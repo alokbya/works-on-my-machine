@@ -142,10 +142,6 @@ await Promise.all([
   })),
 
   group("React", {}, async (page) => {
-    await check("After startup, a build takes less than 3 seconds", async () => {
-      const { milliseconds } = await buildFiles(page, fixed);
-      assert.ok(milliseconds < 3000, `${milliseconds} ms`);
-    });
     const withoutHiddenTests = { ...bank, hiddenTests: {}, pageChecks: [{ path: "/customers/2", shows: ["Walter Lindqvist", "Open"], hides: ["N/A"] }] };
     await check("A page check looks at the text that the real page shows", async () => {
       assert.equal(await solves(page, fixed, withoutHiddenTests), true);
@@ -158,6 +154,10 @@ await Promise.all([
       expectResult("The build", await page.evaluate((all) => window.compilerPage.test(all), untyped),
         { outcome: "did not compile", shows: ["TS7006: Parameter 'text' implicitly has an 'any' type"] });
       assert.equal(await solves(page, untyped, withoutHiddenTests), false);
+    });
+    await check("After startup, a build takes less than 3 seconds", async () => {
+      const { milliseconds } = await buildFiles(page, fixed);
+      assert.ok(milliseconds < 3000, `${milliseconds} ms`);
     });
   }),
   group("Database and pages", {}, async (page) => {

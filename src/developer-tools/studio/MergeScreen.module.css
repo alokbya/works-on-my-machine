@@ -51,7 +51,8 @@
 .result .nothing { border-left-color: #e0962e; }
 .result textarea { display: block; background: #fff; border: 1px solid #8f82b3; border-left: 3px solid #4d7a55; resize: vertical; }
 
-.next { display: flex; flex: none; gap: 14px; align-items: center; justify-content: space-between; padding: 7px 18px; background: #fdf0cf; border-top: 1px solid #e0c078; }
+/* The button is on the left, because the desktop shows its notices at the bottom right. */
+.next { display: flex; flex: none; gap: 14px; align-items: center; padding: 7px 18px; background: #fdf0cf; border-top: 1px solid #e0c078; }
 .next[data-finished="true"] { background: #e2f0e2; border-top-color: #a8c9ab; }
 .next p { margin: 0; font-weight: 600; }
 .next button { flex: none; padding: 5px 14px; font-weight: 600; color: #fff; background: #5d4f8c; border: 1px solid #4b3f72; border-radius: 3px; }

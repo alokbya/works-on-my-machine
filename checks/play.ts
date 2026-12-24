@@ -9,7 +9,7 @@ export const BUILD_MS = 40_000;
 /** Opens a window from the task bar, and returns it. */
 export async function openTool(page: Page, name: string): Promise<Locator> {
   await page.getByRole("navigation", { name: "Task bar" }).getByRole("button", { name }).click();
-  const window = page.getByRole("region", { name, exact: true });
+  const window = page.getByRole("region", { name, exact: true }).first(); // What is inside may have the same name.
   await window.waitFor();
   return window;
 }

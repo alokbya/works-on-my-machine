@@ -1,19 +1,12 @@
 // Building the bank's code: C# and TypeScript together, the hidden tests, and what Build Mule writes in its log.
 
-import type { CSharpBuild, Diagnostic, Services, SourceFiles } from "../shared/computer.ts";
+import type { CSharpBuild, Diagnostic, ReactCompiler, SourceFiles } from "../shared/computer.ts";
 import { type Mission, withHiddenTests } from "../shared/formats/mission.ts";
-import type { Game } from "../shared/parts.ts";
 import type { CSharp } from "./csharp/client.ts";
 
-/** The type errors in the bank's React pages, or none as long as the React preview is not built. */
-export async function checkReact(services: Services, files: SourceFiles): Promise<readonly Diagnostic[]> {
-  let check;
-  try {
-    check = services.react.check;
-  } catch {
-    return []; // src/shared/not-built.ts stands in for the service.
-  }
-  return check(files);
+/** Where to find the React compiler. It is asked for late, because services exist only after every part has started. */
+interface WithReact {
+  readonly services: { readonly react: ReactCompiler };
 }
 
 function add(build: CSharpBuild, more: readonly Diagnostic[]): CSharpBuild {
@@ -22,18 +15,18 @@ function add(build: CSharpBuild, more: readonly Diagnostic[]): CSharpBuild {
   return broken ? { ...build, outcome: "did not compile", diagnostics, tests: [], reason: null } : { ...build, diagnostics };
 }
 
-export function createBuilds(game: Game, csharp: CSharp, freshDatabase: (seedSql: string) => Promise<Uint8Array>) {
+export function createBuilds(game: WithReact, csharp: CSharp, freshDatabase: (seedSql: string) => Promise<Uint8Array>) {
   /** Compiles everything and runs nothing. */
   async function compile(files: SourceFiles): Promise<CSharpBuild> {
     const started = performance.now();
-    const [diagnostics, react] = await Promise.all([csharp.check(files), checkReact(game.services, files)]);
+    const [diagnostics, react] = await Promise.all([csharp.check(files), game.services.react.check(files)]);
     const outcome = diagnostics.some(({ severity }) => severity === "error") ? "did not compile" : "passed";
     return add({ outcome, diagnostics, tests: [], reason: null, milliseconds: performance.now() - started }, react);
   }
 
   /** Compiles everything and runs the tests that the player can see. */
   async function test(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild> {
-    const [build, react] = await Promise.all([csharp.build(files, database), checkReact(game.services, files)]);
+    const [build, react] = await Promise.all([csharp.build(files, database), game.services.react.check(files)]);
     return add(build, react);
   }
 
@@ -46,7 +39,7 @@ export function createBuilds(game: Game, csharp: CSharp, freshDatabase: (seedSql
       return false;
     }
     // Drawing a page does not look at types, so a mistake that only TypeScript finds would go unnoticed below.
-    if (mission.pageChecks.length > 0 && (await checkReact(game.services, files)).some(({ severity }) => severity === "error")) {
+    if (mission.pageChecks.length > 0 && (await game.services.react.check(files)).some(({ severity }) => severity === "error")) {
       return false;
     }
     for (const { path, shows, hides = [] } of mission.pageChecks) {

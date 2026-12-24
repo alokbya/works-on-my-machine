@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
-import { checkReact } from "../builds.ts";
 import { changedFiles, type StudioResult } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { FileList } from "./FileList.tsx";
@@ -34,7 +33,7 @@ function useLiveProblems(files: SourceFiles): readonly Diagnostic[] {
       await whenReady();
       const pages = JSON.stringify(Object.entries(files).filter(([name]) => /\.tsx?$/.test(name)));
       if (react.current?.text !== pages) {
-        react.current = { text: pages, result: checkReact(game.services, files) };
+        react.current = { text: pages, result: game.services.react.check(files) };
       }
       try {
         const found = (await Promise.all([csharp.check(files), react.current.result])).flat();

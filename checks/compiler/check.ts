@@ -2,7 +2,7 @@
 // mistakes of mission 2 that the bank's code already contains, endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Four visitors run at the same time, each with its own compiler.
+// Five visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -10,8 +10,8 @@ import type { Page } from "playwright-core";
 import { build } from "vite";
 import { describeBuild, describeCrash } from "../../src/shared/build-text.ts";
 import type { CSharpBuild, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
-import { type Answer, readMission, withHiddenTests } from "../../src/shared/formats/mission.ts";
-import { securityPolicy } from "../../tooling/vite-plugins.ts";
+import { type Answer, type Mission, readMission, withHiddenTests } from "../../src/shared/formats/mission.ts";
+import { reactFrame, securityPolicy } from "../../tooling/vite-plugins.ts";
 import { filesWithAnswer, readAnswers } from "../answers.ts";
 import { openSite } from "../browser-page.ts";
 import { projectFolder, readContent } from "../files.ts";
@@ -26,7 +26,7 @@ await build({
   publicDir: join(projectFolder, "public"),
   base: "./",
   logLevel: "error",
-  plugins: [securityPolicy()],
+  plugins: [securityPolicy(), reactFrame(projectFolder)],
   worker: { format: "es" },
   build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 20_000 },
 });
@@ -39,6 +39,11 @@ const bank = readMission(content, "mission-1");
 const fixed = filesWithAnswer(content, "mission-1", "fix");
 
 const buildFiles = (page: Page, files: SourceFiles) => page.evaluate((all) => window.compilerPage.build(all), files);
+/** The input goes in as text, because Playwright's types cannot follow a whole mission. */
+const solves = (page: Page, files: SourceFiles, mission: Mission) => page.evaluate((input) => {
+  const [sources, wanted] = JSON.parse(input) as [SourceFiles, Mission];
+  return window.compilerPage.solves(sources, wanted);
+}, JSON.stringify([files, mission]));
 const openPath = (page: Page, files: SourceFiles, path: string): Promise<SiteResponse> =>
   page.evaluate(([all, address]) => window.compilerPage.openPage(all, address), [files, path] as const);
 
@@ -116,24 +121,25 @@ await Promise.all([
     for (const id of missionIds(content)) {
       const mission = readMission(content, id);
       await page.evaluate((sql) => window.compilerPage.reset(sql), mission.seedSql);
-      if (mission.pageChecks.length > 0) {
-        await check(`${id}: page checks`, () => {
-          throw new Error("Page checks need the React preview, which is not built yet. Extend checks/compiler/check.ts together with it.");
-        });
-      }
       for (const answer of readAnswers(content, id).answers) {
         await check(`${id}, ${answer.kind}: ${answer.label}`, async () => {
           const files = filesWithAnswer(content, id, answer.id);
-          expectResult("The build", await buildFiles(page, files), answer.build);
+          const built = await page.evaluate((all) => window.compilerPage.test(all), files);
+          expectResult("The build", built, answer.build);
           if (answer.hiddenTests) {
             expectResult("The hidden tests", await buildFiles(page, withHiddenTests(files, mission)), answer.hiddenTests);
+          }
+          if (answer.kind !== "step") {
+            // Page checks have no result of their own in answers.json, so this is where they count.
+            const solved = built.outcome === "passed" && await solves(page, files, mission);
+            assert.equal(solved, answer.kind === "correct", solved ? "The ticket could be closed" : "The ticket could not be closed");
           }
         });
       }
     }
     await check("Building and testing sends nothing over the network", () =>
       // A new worker after the endless loop loads the compiler's own files again, and nothing else.
-      assert.deepEqual(requests.filter((request) => !/^GET \S+\/(compiler\/\S+|assets\/\S+\.(js|wasm))$/.test(request)), []));
+      assert.deepEqual(requests.filter((request) => !/^GET \S+\/(compiler\/\S+|assets\/\S+\.(js|wasm)|react-preview-frame\.(html|js))$/.test(request)), []));
   }),
 
   group("Mission 2", {}, async (page) => {
@@ -148,6 +154,21 @@ await Promise.all([
     });
   }),
 
+  group("React", {}, async (page) => {
+    const withoutHiddenTests = { ...bank, hiddenTests: {}, pageChecks: [{ path: "/customers/2", shows: ["Walter Lindqvist", "Open"], hides: ["N/A"] }] };
+    await check("A page check looks at the text that the real page shows", async () => {
+      assert.equal(await solves(page, fixed, withoutHiddenTests), true);
+      assert.equal(await solves(page, filesWithAnswer(content, "mission-1", "pasted-na"), withoutHiddenTests), false);
+      assert.equal(await solves(page, filesWithAnswer(content, "mission-1", "original"), withoutHiddenTests), false);
+    });
+    await check("The bank's React pages have no type errors, and one that a page check cannot see still stops the build", async () => {
+      expectResult("The build", await page.evaluate((all) => window.compilerPage.test(all), fixed), { outcome: "passed" });
+      const untyped = { ...fixed, "CustomerPage.tsx": `${fixed["CustomerPage.tsx"]}\nfunction formatDay(text) {\n  return text;\n}\n` };
+      expectResult("The build", await page.evaluate((all) => window.compilerPage.test(all), untyped),
+        { outcome: "did not compile", shows: ["TS7006: Parameter 'text' implicitly has an 'any' type"] });
+      assert.equal(await solves(page, untyped, withoutHiddenTests), false);
+    });
+  }),
   group("Database and pages", {}, async (page) => {
     await check("C# reads a change made in the page's SQLite database", async () => {
       await page.evaluate(() => window.compilerPage.query("UPDATE transactions SET amount_cents = amount_cents + 1 WHERE description = 'Bakery'"));

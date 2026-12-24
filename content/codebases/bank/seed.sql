@@ -7,7 +7,7 @@ CREATE TABLE customers (
   branch TEXT NOT NULL,
   phone TEXT NOT NULL,
   customer_since TEXT NOT NULL,
-  last_contacted_on TEXT
+  last_contacted_at TEXT
 );
 CREATE TABLE accounts (
   id INTEGER PRIMARY KEY,
@@ -24,18 +24,18 @@ CREATE TABLE transactions (
   posted_at TEXT NOT NULL
 );
 
-INSERT INTO customers (id, name, city, branch, phone, customer_since, last_contacted_on) VALUES
-  (1,  'Ruth Adeyemi',         'Harlow Falls', 'Main Street',    '555-0114', '1998-04-02', '2015-09-14'),
-  (2,  'Walter Lindqvist',     'Harlow Falls', 'Main Street',    '555-0127', '2003-11-19', '2015-10-28'),
-  (3,  'Priscilla Boone',      'Cedar Notch',  'Grain Exchange', '555-0161', '2009-02-06', '2015-11-12'),
+INSERT INTO customers (id, name, city, branch, phone, customer_since, last_contacted_at) VALUES
+  (1,  'Ruth Adeyemi',         'Harlow Falls', 'Main Street',    '555-0114', '1998-04-02', '2015-09-14 09:20:00'),
+  (2,  'Walter Lindqvist',     'Harlow Falls', 'Main Street',    '555-0127', '2003-11-19', '2015-10-28 16:40:00'),
+  (3,  'Priscilla Boone',      'Cedar Notch',  'Grain Exchange', '555-0161', '2009-02-06', '2015-11-12 11:05:00'),
   (4,  'Harold Nyberg',        'Cedar Notch',  'Grain Exchange', '555-0138', '1987-06-30', NULL),
-  (5,  'Denise Okafor',        'Millrace',     'Depot Road',     '555-0172', '2001-08-13', '2014-12-01'),
+  (5,  'Denise Okafor',        'Millrace',     'Depot Road',     '555-0172', '2001-08-13', '2014-12-01 10:30:00'),
   (6,  'Thomas Vance',         'Harlow Falls', 'Main Street',    '555-0109', '2011-01-24', NULL),
-  (7,  'Ingrid Solheim',       'Millrace',     'Depot Road',     '555-0155', '1994-10-05', '2013-05-22'),
-  (8,  'Curtis Whitehorse',    'Cedar Notch',  'Grain Exchange', '555-0143', '2006-03-17', '2015-02-09'),
+  (7,  'Ingrid Solheim',       'Millrace',     'Depot Road',     '555-0155', '1994-10-05', '2013-05-22 14:15:00'),
+  (8,  'Curtis Whitehorse',    'Cedar Notch',  'Grain Exchange', '555-0143', '2006-03-17', '2015-02-09 08:55:00'),
   (9,  'Marguerite Dupuis',    'Millrace',     'Depot Road',     '555-0190', '2014-07-08', NULL),
-  (10, 'Leonard Pruitt',       'Harlow Falls', 'Main Street',    '555-0166', '1979-12-11', '2012-08-30'),
-  (11, 'Yolanda Reyes',        'Cedar Notch',  'Grain Exchange', '555-0121', '2008-05-29', '2015-11-03'),
+  (10, 'Leonard Pruitt',       'Harlow Falls', 'Main Street',    '555-0166', '1979-12-11', '2012-08-30 15:10:00'),
+  (11, 'Yolanda Reyes',        'Cedar Notch',  'Grain Exchange', '555-0121', '2008-05-29', '2015-11-03 10:15:00'),
   (12, 'Bernard Kowalczyk',    'Harlow Falls', 'Main Street',    '555-0184', '1990-09-21', NULL);
 
 INSERT INTO accounts (id, customer_id, nickname, opened_on, closed_on) VALUES

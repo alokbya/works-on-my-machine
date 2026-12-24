@@ -14,6 +14,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await page.reload();
     await waitForGame(page);
   };
+  const bankPage = page.getByRole("region", { name: "Browser" }).frameLocator("iframe");
   const goTo = async (address: string) => {
     const browser = await openTool(page, "Browser");
     await browser.getByLabel("Address").fill(address);
@@ -53,12 +54,23 @@ const run: RunFolderCheck = async ({ page, check }) => {
   });
   await check("Another customer's page works, and Back returns to the crash", async () => {
     const browser = await goTo(`http://${TEST_SITE}/customers/1/`);
-    await page.waitForFunction(() => window.game!.getState().computer.browserAddress.endsWith("/customers/1"));
-    await browser.getByText("Server error in").waitFor({ state: "detached" });
+    await bankPage.getByRole("heading", { name: "Ruth Adeyemi" }).waitFor();
     await browser.getByRole("button", { name: "Back" }).click();
     await browser.getByRole("heading", { name: CRASH }).waitFor();
     await goTo(`${TEST_SITE}/nothing-here`);
     await browser.getByRole("heading", { name: "404: there is no page here" }).waitFor();
+  });
+
+  await check("Links between the bank's pages work, and use the address bar and the Back button", async () => {
+    const browser = page.getByRole("region", { name: "Browser" });
+    await browser.getByRole("button", { name: "Go to all customers" }).click();
+    await bankPage.getByRole("link", { name: "Harold Nyberg" }).click();
+    await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
+    assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/4`);
+    await bankPage.getByRole("link", { name: "October 2015" }).click();
+    await bankPage.getByRole("heading", { name: "Statement for October 2015" }).waitFor();
+    await browser.getByRole("button", { name: "Back" }).click();
+    await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
   });
 
   await check("Rowkeeper shows accounts without a closing date", async () => {
@@ -133,16 +145,9 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await mule.getByText("PASS  CustomerPageTests.OpenAccountShowsOpen").waitFor();
   });
   await check("The customer page on the test site is fixed", async () => {
-    const browser = await goTo(`${TEST_SITE}/customers/2`);
-    await browser.getByText("Server error in").waitFor({ state: "detached" });
-    // The page is in a frame of its own when the React preview draws it, and in the window itself before that.
-    await page.waitForFunction(() => window.game!.getState().computer.browserAddress.endsWith("/customers/2"));
-    const texts = async () => (await Promise.all(page.frames().map((frame) => frame.locator("body").innerText().catch(() => "")))).join("\n");
-    const deadline = Date.now() + 10_000;
-    while (!/Walter Lindqvist[^]*\bOpen\b/.test(await texts())) {
-      assert.ok(Date.now() < deadline, await texts());
-      await page.waitForTimeout(100);
-    }
+    await goTo(`${TEST_SITE}/customers/2`);
+    await bankPage.getByRole("heading", { name: "Walter Lindqvist" }).waitFor();
+    await bankPage.getByRole("cell", { name: "Open", exact: true }).waitFor();
   });
   await check("Now the ticket closes, and everything is still there after a reload", async () => {
     const tickets = await openTool(page, "Tickets");

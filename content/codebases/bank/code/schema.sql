@@ -7,7 +7,7 @@ CREATE TABLE customers (
   branch TEXT NOT NULL,
   phone TEXT NOT NULL,
   customer_since TEXT NOT NULL,
-  last_contacted_on TEXT
+  last_contacted_at TEXT
 );
 CREATE TABLE accounts (
   id INTEGER PRIMARY KEY,

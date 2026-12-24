@@ -98,7 +98,7 @@ async function endlessLoops({ page, check }: FolderCheck): Promise<void> {
     });
     await browser.getByLabel("Address").fill(`${TEST_SITE}/customers/1`);
     await browser.getByLabel("Address").press("Enter");
-    await browser.getByText("Server error in").waitFor({ state: "detached", timeout: 30_000 });
+    await browser.frameLocator("iframe").getByRole("heading", { name: "Ruth Adeyemi" }).waitFor({ timeout: 30_000 });
     assert.equal((await state(page)).missions["mission-1"].solved, true); // The ticket is about another page.
   });
 }

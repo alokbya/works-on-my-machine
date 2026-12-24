@@ -7,6 +7,10 @@ author: 9 contributors
 date: 2015-10-19
 usefulness: helpful
 foundBy:
+  - "TS1005: '}' expected."
+  - "error TS1131: Property or signature expected."
+  - "TS17002: Expected corresponding JSX closing tag for 'td'."
+  - TS1381
   - react table from a list
   - react map key
   - react component props typescript
@@ -72,6 +76,20 @@ If the new column stays empty for every boat, then the page is fine and the serv
 ## Differences from HTML
 
 - `class` is called `className`.
-- Every tag has to be closed, also `<br />`. If you forget one, you get TS17008.
+- Every tag has to be closed, also `<br />`.
 - A component returns *one* element. Two next to each other give TS2657.
 - `{true}`, `{null}` and `{undefined}` show nothing at all. A date object is an error. Turn it into text first.
+
+## When it does not compile
+
+TypeScript finds these before anybody sees the table. The line number is where it gave up. The mistake is there or just above.
+
+- **TS17008, JSX element 'td' has no corresponding closing tag.** `</td>` is missing.
+- **TS17002, Expected corresponding JSX closing tag for 'td'.** It was closed with a different tag, such as `</th>`.
+- **TS1005, '}' expected** or **',' expected.** A bracket was opened and never closed. Count them.
+- **TS1381 and TS1382, Unexpected token.** A `}` or a `>` stands alone in the text between two tags.
+- **TS1131, Property or signature expected.** A line in the interface has no colon between the name and the type. TS1128, *Declaration or statement expected*, often comes with it.
+- **TS1110, Type expected.** Nothing follows the colon or the bar.
+- **TS1002, Unterminated string literal.** A quote is missing at the end of a text.
+- **TS2300, Duplicate identifier.** The interface has the same field twice. This is popular after a merge.
+- **TS2551, Property 'ToString' does not exist … Did you mean 'toString'?** Capital letters count. `ToString` is C#.

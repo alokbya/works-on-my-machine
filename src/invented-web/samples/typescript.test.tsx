@@ -129,15 +129,36 @@ it("Lecture 9: every message and every function", () => {
 });
 
 it("React Field Guide: the table of boats, and the differences from HTML", () => {
-  const [boats] = readBlocks("reactfieldguide.example/wiki/tables", "tsx");
+  const address = "reactfieldguide.example/wiki/tables";
+  const [boats] = readBlocks(address, "tsx");
   const list = boats!.replace("export default ", "");
   expect(compile(list)).toEqual([]);
   expect(render(list, `<BoatList boats={[{ id: 1, name: "Second Wind", berth: "C4" }]} />`)).toContain("<tbody><tr><td>Second Wind</td><td>C4</td></tr></tbody>");
-  expect(compile("const x = <td>one;")[0]).toMatch(/^TS17008/);
   expect(compile("const x = <td>one</td><td>two</td>;")[0]).toMatch(/^TS2657/);
   expect(render("", "<p>{true}{null}{undefined}</p>")).toBe("<p></p>");
   expect(compile("const x = <p>{new Date()}</p>;")[0]).toMatch(/^TS2322/);
   expect(() => render("", "<p>{new Date()}</p>")).toThrow("Objects are not valid as a React child");
+
+  for (const [code, ...messages] of [
+    ["const x = <tr><td>one</tr>;", "TS17008: JSX element 'td' has no corresponding closing tag."],
+    ["const x = <td>one</th>;", "TS17002: Expected corresponding JSX closing tag for 'td'."],
+    ["const y = 1; const x = <td>{y</td>;", "TS1005: '}' expected."],
+    ["const f = (y: number) => y; const x = <td>{f(1}</td>;", "TS1005: ',' expected."],
+    ["const x = <td>one}</td>;", "TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?"],
+    ["const x = <td>-> one</td>;", "TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?"],
+    ["interface Boat {\n  berth string;\n}", "TS1131: Property or signature expected.", "TS1128: Declaration or statement expected."],
+    ["interface Boat { berth: string |; }", "TS1110: Type expected."],
+    ['const x = "one;', "TS1002: Unterminated string literal."],
+    ["interface Boat { berth: string; berth: string; }", "TS2300: Duplicate identifier 'berth'."],
+    ['const x = "one".ToString();', "TS2551: Property 'ToString' does not exist on type '\"one\"'. Did you mean 'toString'?"],
+  ] as const) {
+    for (const message of messages) {
+      expect(compile(code)).toContain(message);
+      const [number, words] = message.split(": ") as [string, string];
+      expect(allText(address)).toContain(number);
+      expect(allText(address)).toContain(/^[^.']*(?:'td'[^.]*)?/.exec(words)![0].trim());
+    }
+  }
 });
 
 it("null terminated: what worked in 2013 does not exist any more", () => {

@@ -311,6 +311,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
   });
   await check("After the last decision, Studio leads to the test, the commit and the push", async () => {
     await say("Every conflict is decided. Now see whether the two halves get along.");
+    assert.equal(await studio.getByText("you both changed the same lines").count(), 0); // That is settled now.
     await studio.getByRole("button", { name: "Test the result" }).click();
     await studio.getByRole("button", { name: "Go to the commit" }).click({ timeout: 30_000 });
     await page.keyboard.type(", with later hours");

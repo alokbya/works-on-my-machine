@@ -13,8 +13,8 @@ export interface GitAnswer {
   /** What happened, in plain words. */
   readonly text: string;
   readonly good: boolean;
-  /** The button that goes on from here. */
-  readonly next: "commit" | "pull" | "push" | null;
+  /** The button that goes on from here. "decide": the conflicts, and the answer is out of date once they are decided. */
+  readonly next: "commit" | "pull" | "push" | "decide" | null;
 }
 
 /** The two sides of a conflict, for the player who has to choose. */
@@ -82,7 +82,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     }
     const unfinished = merge?.conflicts.filter((path) => hasMarks(files[path] ?? "")) ?? [];
     if (unfinished.length > 0) {
-      return bad(`${unfinished.join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`);
+      return bad(`${unfinished.join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`, "decide");
     }
     const parents = merge ? [branches.master, merge.theirs] : [branches.master];
     const id = await (await git()).commit(files, parents, message, player());
@@ -150,7 +150,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
       branches: { master, origin: server, server },
     });
     game.send({ type: "code/pulled", conflicts: true });
-    return bad(`${arrived}, but you both changed the same lines in ${result.conflicts.join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`);
+    return bad(`${arrived}, but you both changed the same lines in ${result.conflicts.join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`, "decide");
   });
 
   return {

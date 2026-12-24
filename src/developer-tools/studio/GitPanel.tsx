@@ -97,7 +97,7 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
           {toPush > 0 ? `Push (${toPush})` : "Push"}
         </button>
       </div>
-      {gitSaid && <p role="status" className={gitSaid.good ? styles.gitGood : styles.gitBad}>{gitSaid.text}</p>}
+      {gitSaid && !(gitSaid.next === "decide" && progress?.step !== "decide") && <p role="status" className={gitSaid.good ? styles.gitGood : styles.gitBad}>{gitSaid.text}</p>}
       {progress && <MergeSteps progress={progress} shown={merging} onOpenConflicts={onOpenConflicts} onTest={onTest} />}
 
       <h3>Changes</h3>

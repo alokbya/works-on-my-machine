@@ -10,7 +10,7 @@ None yet.
 
 ### Phone game
 
-None yet.
+None. Every drawing in *Pigeon Commute* is made in code, and there is no sound.
 
 ### Invented web
 

@@ -10,6 +10,7 @@
     "dev": "vite",
     "prebuild": "node src/developer-tools/compiler/build.ts",
     "build": "vite build",
+    "play": "npm run build && vite preview --port 5015 --strictPort --open",
     "check": "node checks/all.ts"
   },
   "dependencies": {

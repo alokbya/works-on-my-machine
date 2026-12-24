@@ -80,4 +80,4 @@ The pages of the invented web refer to these answers. So the real missions must 
 
 `build` is what the player sees after building. `hiddenTests` is what the hidden tests say, and is left out when the code does not run. Both have an `outcome` (`passed`, `tests failed`, `did not compile` or `stopped`) and an optional list `shows`.
 
-Missions 1 and 2 from the prototype, with every wrong answer in section 6 of INTENT.md, already pass in this format. [checks/prototype-missions.ts](../checks/prototype-missions.ts) converts them for that proof.
+[content/missions/mission-1](../content/missions/mission-1) is a complete mission in this format.

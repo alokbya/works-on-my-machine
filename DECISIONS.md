@@ -86,3 +86,13 @@ The numbers are in `src/people-and-time/timing.ts` unless another file is named.
 | One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |
 | Hints stay readable in Deskside under "Notes to self" | There are only three per mission | `writeNote` in `src/people-and-time/messages.ts` |
 | Walking up to a coworker starts a short talk, and coworkers sometimes get coffee | The office looks alive | `ERRANDS`, and `src/people-and-time/words/talks.ts` |
+
+### React preview: the bank's web pages ([pull request 5](https://github.com/alokbya/works-on-my-machine/pull/5))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| TypeScript warns about values that may be `null`, which the TypeScript of 2015 could not do | The warning teaches the lesson of mission 3, and a player who types `string` or `any` can still forget the customers who were never contacted. **It is not true to 2015** | `strict` in `src/react-preview/compiler/check.ts`, and the invented web's pages that mention the warning |
+| Modern JavaScript is accepted in the bank's pages, not only that of 2015 | Any correct fix should count | `target` and `lib` in the same file |
+| React 19 draws the bank's pages | It is the installed version, and pages written in the 2015 style look the same | `src/react-preview/compiler/type-definitions.ts` |
+
+**About the safeguard for React code:** the player's page runs in a frame that cannot reach the game, its save or the network. In Chrome and Edge, an endless loop in that frame does not freeze the game. Firefox and Safari were not tested.

@@ -1,4 +1,4 @@
-# Runs `npm run check` for every pull request and for main, in two jobs at the same time.
+# Runs `npm run check` for every pull request and for main, in three jobs at the same time.
 name: Checks
 
 on:
@@ -23,6 +23,8 @@ jobs:
             checks: types tests content website folders libraries
           - name: C# compiler
             checks: compiler
+          - name: Missions
+            checks: missions
     name: ${{ matrix.name }}
     # This image includes Chrome.
     runs-on: ubuntu-24.04

@@ -1,0 +1,167 @@
+{
+  "format": 1,
+  "title": "Mission 3: add a \"last contacted\" column",
+  "codebase": "bank",
+  "ticket": {
+    "number": "TP-1051",
+    "from": "gwen",
+    "subject": "Show in the customer list when we last contacted each customer",
+    "body": "**Where:** test site, [customer list](test.thirdprairie.example/customers)\n\n**What we need:** One more column, called `Last contacted`. At the end of the table is fine.\n\n**What it says:** The day, as year, month and day, and no time. We last talked to Walter Lindqvist on October 28, so his row says `2015-10-28`.\n\n**If we never contacted a customer:** `Never`. Please don't leave it empty. Last time we had an empty cell, two branches called to ask whether it was broken and one tried to fill it in with a pen.\n\n**Why:** In September, all three branches called the same customer about the same letter. She was very polite to the first two.\n\nThere's no test for this one. You're the test. Then I'm the test.\n\nGwen"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/customers"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "CustomerList.tsx"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "CustomerListPage.cs"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "CustomerRepository.cs"
+    }
+  ],
+  "hints": [
+    "Does the bank already store this somewhere?",
+    "The date has to travel from the database to C# to the page. Where does it stop?",
+    "Sam and I both added a column. Neither of us is wrong."
+  ],
+  "clues": [
+    "Before you write any code, look at the data. Rowkeeper, the customers table, all the way to the right. Look at the whole column and not just at the first rows.",
+    "Follow a column that already works. City is in the SELECT, in the Customer class and in Read, and all three are in CustomerRepository.cs. Then it's in the interface, the heading and the row of CustomerList.tsx. Your date needs the same six stops.",
+    "In C#, GetNullableDateTime reads a date that may be missing, and DateTime? holds one. On the page it arrives as text or as null, so its type there is string | null. If you write \"any\", TypeScript stops asking questions, and the page will ask them instead.",
+    "If Git reports a conflict, open the file. From <<<<<<< to ======= is what you wrote, and from there to >>>>>>> is what somebody else wrote. If both should stay, delete only the lines with the markers. Do that for every place in the file, build, and look at the page before you push."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 13
+      },
+      "text": "Your third ticket! I had a bet with myself. How is the new column?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "I know where it goes. Now it needs a date.",
+          "opinion": 1
+        },
+        {
+          "text": "What was the bet?",
+          "opinion": 0
+        },
+        {
+          "text": "It's an idea so far. I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 16
+      },
+      "text": "I looked at what the server really sends to the customer list. Name, city, branch, phone, a year. No dates at all. So if a new column stays blank, don't be angry with the table. Nobody told it anything.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "The Depot Road branch asks if the column can also say why we called, and whether the customer was in a good mood. I said I'd ask you. How is it going otherwise?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "Dates first. Moods are a different ticket.",
+          "opinion": 1
+        },
+        {
+          "text": "It's going. Please say no to the moods.",
+          "opinion": 0
+        },
+        {
+          "text": "My mood is stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "mission/started",
+        "minutes": 50
+      },
+      "text": "The vending machine just gave me a dollar I didn't put in. I think it's Gwen's. I'm waiting to see if she files a ticket.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "Build Mule only knows that the code compiles and that the tests pass, and no test opens the customer list. So open it yourself, and find Harold Nyberg. In 28 years, nobody has ever called Harold.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [
+    {
+      "folder": "branch-column",
+      "author": "sam",
+      "message": "TP-1050: Show the branch in the customer list",
+      "when": {
+        "after": "mission/started",
+        "minutes": 0
+      }
+    }
+  ],
+  "pageChecks": [
+    {
+      "path": "/customers",
+      "shows": [
+        "Last contacted",
+        "2015-09-14",
+        "2015-10-28",
+        "2015-11-12",
+        "2014-12-01",
+        "2013-05-22",
+        "2015-02-09",
+        "2012-08-30",
+        "2015-11-03",
+        "Never",
+        "Harold Nyberg",
+        "Thomas Vance",
+        "Marguerite Dupuis",
+        "Bernard Kowalczyk",
+        "Branch",
+        "Main Street",
+        "Grain Exchange",
+        "Depot Road"
+      ],
+      "hides": [
+        "09:20",
+        "16:40",
+        "11:05",
+        "null",
+        "undefined"
+      ]
+    }
+  ]
+}

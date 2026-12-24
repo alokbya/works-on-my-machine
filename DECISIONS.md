@@ -143,3 +143,16 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Rowkeeper can restore the morning's database | A player can delete every row | `restoreDatabase` in `src/developer-tools/tools.ts` |
 | Emails are only background. No ticket needs them | Help comes from the chat, the web and coworkers | `src/computer/mail/messages.ts` |
 | Starting the game from its source needs the .NET 10 SDK, which is already on the owner's computer | The compiler is 19 MB, too large for Git | A ready-made copy could become a separate download |
+
+### Missions 2 and 3 ([pull request 10](https://github.com/alokbya/works-on-my-machine/pull/10))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Mission 2 counts as solved wherever the total is repaired: in the calculation, the page or the SQL | The page shows the right total in each case | `content/missions/mission-2/hidden-tests` |
+| Mission 2 also tests other customers and months | Writing the ticket's number into the code must not close the ticket | The same folder |
+| Mission 3 has no C# test. The game opens the customer list and compares its text | The player may do the work in SQL, C# or React | `pageChecks` in `content/missions/mission-3/mission.json` |
+| Mission 3 asks for exactly `2015-10-28`, and `Never` for customers without a date | The game needs one exact text, and the web pages show this one | The ticket and `pageChecks`, in the same file |
+| Mission 3 says that the end of the table is fine | Sam's new column is there too, so the merge conflict happens almost always. A player who pulls first may never see it, and can still finish | The ticket, and `commits/branch-column` in the same folder |
+| Code that fills the memory restarts the C# compiler, even when .NET reports an ordinary error | Otherwise the next, correct build failed too | `#send` in `src/developer-tools/csharp/client.ts` |
+
+**Known limit:** the check for mission 3 compares only text. A player who puts the right dates under a wrong heading can close the ticket.

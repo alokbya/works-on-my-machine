@@ -4,7 +4,7 @@ import { createBuilds } from "../../src/developer-tools/builds.ts";
 import { CSharp } from "../../src/developer-tools/csharp/client.ts";
 import { createDatabase } from "../../src/developer-tools/database/client.ts";
 import { reactPreview } from "../../src/react-preview/index.tsx";
-import type { CSharpBuild, Diagnostic, QueryResult, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
+import type { CSharpBuild, Diagnostic, QueryResult, SiteResponse, SourceFiles, TestResult } from "../../src/shared/computer.ts";
 import type { Mission } from "../../src/shared/formats/mission.ts";
 import type { Game, OwnData } from "../../src/shared/parts.ts";
 
@@ -22,6 +22,8 @@ export interface CompilerPage {
   test(files: SourceFiles): Promise<CSharpBuild>;
   /** What Build Mule does next, to decide whether the ticket can be closed. */
   solves(files: SourceFiles, mission: Mission): Promise<boolean>;
+  /** What is wrong on the pages that a mission checks, as failed tests. `solves` only says yes or no. */
+  checkPages(files: SourceFiles, mission: Mission): Promise<readonly TestResult[]>;
   openPage(files: SourceFiles, path: string): Promise<SiteResponse>;
   query(sql: string): Promise<QueryResult>;
   /** The longest time that the page itself did not react, in milliseconds. */
@@ -45,6 +47,35 @@ const csharp = new CSharp();
 const services = reactPreview.createServices({} as Game, {} as OwnData<null>);
 const builds = createBuilds({ services }, csharp, database.create);
 
+async function checkPages(sources: SourceFiles, { pageChecks, seedSql }: Mission): Promise<TestResult[]> {
+  const failed: TestResult[] = [];
+  for (const { path, shows, hides = [] } of pageChecks) {
+    const fail = (exception: string, message: string, stackTrace = "") =>
+      failed.push({ name: `The page ${path}`, crash: { exception, message, stackTrace }, output: "" });
+    const response = await csharp.openPage(sources, await database.create(seedSql), path);
+    if (response.kind !== "page") {
+      if (response.kind === "crashed") {
+        fail(response.crash.exception, response.crash.message, response.crash.stackTrace);
+      } else {
+        fail("Page check", `The page ${path} did not open: ${response.kind}`);
+      }
+      continue;
+    }
+    const { text, error } = await services.react.render(sources, response.view, response.data);
+    if (error) {
+      fail("Page check", error);
+      continue;
+    }
+    for (const part of shows.filter((wanted) => !text.includes(wanted))) {
+      fail("Page check", `The page ${path} does not show "${part}"`);
+    }
+    for (const part of hides.filter((unwanted) => text.includes(unwanted))) {
+      fail("Page check", `The page ${path} shows "${part}"`);
+    }
+  }
+  return failed;
+}
+
 let longestFreeze = 0;
 let lastTick = performance.now();
 setInterval(() => {
@@ -62,6 +93,7 @@ window.compilerPage = {
   describeCall: (...place) => csharp.describeCall(...place),
   test: async (sources) => builds.test(sources, await database.service.copy()),
   solves: builds.solves,
+  checkPages,
   openPage: async (sources, path) => csharp.openPage(sources, await database.service.copy(), path),
   query: database.service.query,
   longestFreeze: () => longestFreeze,

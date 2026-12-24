@@ -154,6 +154,11 @@ export class CSharp implements CSharpCompiler {
             stopAfter(RUN_LIMIT_MS, TOO_LONG);
             break;
           case "done":
+            // Full memory sometimes ends as an ordinary exception. .NET is damaged after it, and the next build would fail.
+            if (JSON.stringify(data.ran).includes("OutOfMemoryException")) {
+              stop(RUNTIME_BROKE);
+              break;
+            }
             clearTimeout(timer);
             resolve(data);
             break;

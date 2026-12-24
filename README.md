@@ -2,7 +2,7 @@
 
 A browser game about one day as a junior developer at a small bank in 2015, before AI could write your code. [INTENT.md](INTENT.md) says what the game is and why.
 
-**Now:** the first ticket can be played from open to closed. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
+**Now:** all three tickets can be played from open to closed. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
 
 ## Run it
 
@@ -25,6 +25,7 @@ npm run check    runs every automated check
 | `content` | Every mission file and every page of the invented web |
 | `website` | The built game in Chrome: it loads, runs, pauses, saves and restores |
 | `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
+| `missions` | Plays missions 2 and 3 in Chrome like a person, with the expected mistakes and the merge conflict |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
 | `compiler` | The C# compiler itself, then every mission answer in the real C# compiler. Takes about a minute the first time |
 

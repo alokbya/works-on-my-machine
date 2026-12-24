@@ -1,0 +1,260 @@
+{
+  "format": 1,
+  "startsFrom": {
+    "mission": "mission-2",
+    "answer": "fix"
+  },
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it, with Sam's column",
+      "kind": "start",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"Last contacted\""
+        ]
+      }
+    },
+    {
+      "id": "only-csharp",
+      "label": "Half way: C# sends the date, and the page does not show it",
+      "kind": "step",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"Last contacted\""
+        ]
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The blog's function with the missing type, and a date from C#",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-any",
+      "label": "The blog's function with \"any\". It thinks of the empty date, so nothing goes wrong",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-csharp",
+      "label": "Another correct fix: C# writes the finished text",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-query",
+      "label": "Another correct fix: SQL writes the finished text, and the new column is the first one",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-cell",
+      "label": "Another correct fix: everything in the cell",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-component",
+      "label": "Another correct fix: a component in a file of its own",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-date",
+      "label": "Another correct fix: a JavaScript date",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-list-page",
+      "label": "Another correct fix: the list gets data of its own, with another name",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "pasted-without-type",
+      "label": "Wrong: copied JavaScript, before the TypeScript type is added",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "CustomerList.tsx(14,20): error TS7006: Parameter 'text' implicitly has an 'any' type."
+        ]
+      }
+    },
+    {
+      "id": "crash-never-contacted",
+      "label": "Wrong: \"any\" silences TypeScript, and the page crashes for customers who were never contacted",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "TypeError: Cannot read properties of null (reading 'slice')",
+          "at formatDay (CustomerList.tsx:14:15)"
+        ]
+      }
+    },
+    {
+      "id": "crash-with-a-promise",
+      "label": "Wrong: \"string\" promises a date for everybody, and the page crashes in the same way",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "TypeError: Cannot read properties of null (reading 'slice')"
+        ]
+      }
+    },
+    {
+      "id": "possibly-null",
+      "label": "Wrong: the right type, and no thought for the empty date. TypeScript notices",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "error TS18047: 'text' is possibly 'null'."
+        ]
+      }
+    },
+    {
+      "id": "crash-in-csharp",
+      "label": "Wrong: C# insists on a date, so the server crashes",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "InvalidOperationException: Column 'last_contacted_on' is NULL in this row."
+        ]
+      }
+    },
+    {
+      "id": "only-the-page",
+      "label": "Wrong: the page has the column, and C# does not send the date",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"2015-09-14\""
+        ]
+      }
+    },
+    {
+      "id": "without-branch",
+      "label": "Wrong: the conflict is solved by throwing Sam's column away",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"Branch\""
+        ]
+      }
+    },
+    {
+      "id": "with-the-time",
+      "label": "Wrong: the time is still there",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers shows \"09:20\""
+        ]
+      }
+    },
+    {
+      "id": "empty-instead-of-never",
+      "label": "Wrong: an empty cell for customers who were never contacted",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"Never\""
+        ]
+      }
+    },
+    {
+      "id": "without-the-uncontacted",
+      "label": "Wrong: customers who were never contacted are left out",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /customers does not show \"Harold Nyberg\""
+        ]
+      }
+    }
+  ]
+}

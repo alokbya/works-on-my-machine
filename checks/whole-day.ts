@@ -176,10 +176,44 @@ await step("Nothing went wrong on the page during the whole day", () => Promise.
 await site.close();
 finish();
 
-/** From the standup area to the chair. */
+/** From the standup area to the chair: with the placeholder's button, or on foot in the 3D office. */
 async function sitDown(): Promise<void> {
   const plain = page.getByRole("button", { name: "Go to the desk" });
+  const room = page.locator('[data-scene="ready"] canvas');
+  await plain.or(room).first().waitFor({ timeout: 60_000 });
   if (await plain.isVisible()) {
     await plain.click();
+    return;
+  }
+  await walkTo({ x: 9.9, z: 5.5 }); // The opening of the player's cubicle
+  await walkTo({ x: 9.4, z: 4.4 });
+  await page.getByRole("button", { name: "Sit down at your desk" }).waitFor();
+  await page.keyboard.press("KeyE");
+}
+
+/** Walks with real keys: turns with the arrows, and holds W while the view points the right way. */
+async function walkTo(target: { x: number; z: number }): Promise<void> {
+  const pose = () => page.evaluate(() =>
+    (document.querySelector("[data-scene] canvas") as HTMLCanvasElement & { officePose(): { x: number; z: number; yaw: number } }).officePose());
+  const end = Date.now() + 60_000;
+  const held = new Set<string>();
+  const hold = async (key: string, wanted: boolean) => {
+    if (wanted && !held.has(key)) {
+      held.add(key);
+      await page.keyboard.down(key);
+    } else if (!wanted && held.delete(key)) {
+      await page.keyboard.up(key);
+    }
+  };
+  for (let there = false; !there;) {
+    assert.ok(Date.now() < end, `The player did not get to ${JSON.stringify(target)}`);
+    const { x, z, yaw } = await pose();
+    const turn = Math.atan2(x - target.x, z - target.z) - yaw; // Without a turn, the player looks towards smaller z.
+    const left = Math.atan2(Math.sin(turn), Math.cos(turn));
+    there = Math.hypot(target.x - x, target.z - z) < 0.3;
+    await hold("ArrowLeft", !there && left > 0.14);
+    await hold("ArrowRight", !there && left < -0.14);
+    await hold("KeyW", !there && Math.abs(left) < 0.5);
+    await page.waitForTimeout(40);
   }
 }

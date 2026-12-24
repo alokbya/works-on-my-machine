@@ -1,0 +1,646 @@
+// Plays whole days with the real rules and a fast clock. The other folders are left out, so this file does what they
+// would do: it starts the missions, sees the problems and closes the tickets.
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readContent } from "../../checks/files.ts";
+import { createGame, type RunningGame } from "../core/game.ts";
+import type { Save } from "../core/save.ts";
+import type { GameEvent } from "../shared/events.ts";
+import { type Mission, readMission } from "../shared/formats/mission.ts";
+import type { MissionId } from "../shared/missions.ts";
+import type { OwnData, Parts } from "../shared/parts.ts";
+import { type PersonId, THEY } from "../shared/people.ts";
+import type { Introduction } from "../shared/story.ts";
+import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
+import { nextCheckInAt, runDay } from "./day.ts";
+import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
+import { choose } from "./talks.ts";
+import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
+import { at } from "./words/types.ts";
+
+const part = (id: string, more: object = {}) => ({ id, stateVersion: 1, newState: () => null, ...more });
+const parts = {
+  story: part("story"),
+  computer: part("computer"),
+  developerTools: part("developer-tools", { createServices: () => ({}) }),
+  reactPreview: part("react-preview", { createServices: () => ({}) }),
+  office: part("office"),
+  peopleAndTime: part("people-and-time", { newState: newPeopleState, start: runDay }),
+  inventedWeb: part("invented-web"),
+  phoneGame: part("phone-game"),
+} as unknown as Parts;
+
+const example = readMission(readContent(), "example");
+const question = (minutes: number, text: string): Mission["messages"][number] => ({
+  ...example.messages[0]!, text, when: { after: "mission/started", minutes },
+});
+/** Like the real missions: two questions from Diane, one useful message, three clues. */
+const missionLike = (name: string): Mission => ({
+  ...example,
+  clues: [`${name}: clue 1`, `${name}: clue 2`, `${name}: clue 3`],
+  hints: [`${name}: hint 1`, `${name}: hint 2`, `${name}: hint 3`],
+  messages: [
+    question(15, `${name}: first question`),
+    question(70, `${name}: second question`),
+    { from: "gwen", when: { after: "mission/problem-seen", minutes: 30 }, text: `${name}: useful`, clue: true, replies: [] },
+  ],
+});
+const missions = { "mission-1": missionLike("One"), "mission-2": missionLike("Two"), "mission-3": missionLike("Three") };
+
+interface Heard {
+  readonly minutes: number;
+  readonly event: GameEvent;
+}
+type Player = (day: Day) => void;
+
+class Day {
+  readonly heard: Heard[] = [];
+  game: RunningGame;
+  /** What happens at which minute. */
+  readonly plan = new Map<number, readonly GameEvent[]>();
+
+  constructor(introduction: Introduction, seed = 1, own: Partial<PeopleState> = {}) {
+    this.game = createGame({ parts, missions });
+    this.listen();
+    this.own.setState({ ...this.own.getState(), seed, ...own });
+    this.send({ type: "story/commute-finished" }, { type: "story/signature-created", name: "Alex", pronouns: THEY });
+    this.pass(5);
+    this.send(
+      { type: "story/introduction-chosen", introduction },
+      { type: "mission/started", mission: "mission-1" },
+      { type: "player/moved-to", place: "desk" },
+    );
+  }
+
+  get own(): OwnData<PeopleState> {
+    return this.game.ownData("people-and-time") as OwnData<PeopleState>;
+  }
+  get desk(): Desk {
+    return { game: this.game, own: this.own };
+  }
+  get state() {
+    return this.game.getState();
+  }
+  get minutes(): number {
+    return this.state.clock.minutes;
+  }
+
+  private listen(): void {
+    this.game.listen((event) => {
+      if (event.type !== "clock/minute-passed") {
+        this.heard.push({ minutes: this.minutes, event });
+      }
+    });
+  }
+
+  /** Like closing the browser and coming back. */
+  reload(): void {
+    const save = structuredClone(this.game.toSave()) as Save;
+    this.game = createGame({ parts, missions, save });
+    this.listen();
+  }
+
+  send(...events: GameEvent[]): void {
+    for (const event of events) {
+      expect(this.game.send(event), JSON.stringify(event)).toBe(true);
+    }
+  }
+
+  /** The clock moves in steps of 2.5 real seconds. The player acts after each. */
+  pass(minutes: number, player?: Player): void {
+    const steps = Math.round(minutes * 4);
+    for (let step = 0; step < steps; step++) {
+      this.game.advance(REAL_MS_PER_STORY_MINUTE / 4);
+      for (const [minute, events] of this.plan) {
+        if (this.minutes >= minute) {
+          this.plan.delete(minute);
+          this.send(...events);
+        }
+      }
+      player?.(this);
+    }
+  }
+  until(minutes: number, player?: Player): void {
+    this.pass(minutes - this.minutes, player);
+  }
+
+  /** Three missions, one after the other, and a player who works at a normal speed. */
+  planMissions(): this {
+    const solve = (...solved: MissionId[]): GameEvent => ({ type: "site/deployed", commit: "c", solved });
+    this.plan.set(at(9, 25), [{ type: "mission/problem-seen", mission: "mission-1" }]);
+    this.plan.set(at(11, 40), [
+      solve("mission-1"), { type: "mission/ticket-closed", mission: "mission-1" }, { type: "mission/started", mission: "mission-2" },
+    ]);
+    this.plan.set(at(11, 55), [{ type: "mission/problem-seen", mission: "mission-2" }]);
+    this.plan.set(at(14, 15), [
+      solve("mission-1", "mission-2"), { type: "mission/ticket-closed", mission: "mission-2" }, { type: "mission/started", mission: "mission-3" },
+    ]);
+    this.plan.set(at(14, 30), [{ type: "mission/problem-seen", mission: "mission-3" }]);
+    this.plan.set(at(16, 45), [
+      solve("mission-1", "mission-2", "mission-3"), { type: "mission/ticket-closed", mission: "mission-3" },
+    ]);
+    return this;
+  }
+
+  times(type: GameEvent["type"], person?: PersonId): number[] {
+    return this.heard.filter(({ event }) => event.type === type && (!person || ("person" in event && event.person === person)))
+      .map(({ minutes }) => minutes);
+  }
+  get messages() {
+    return this.own.getState().messages;
+  }
+  messageWith(text: string) {
+    return this.messages.find((message) => message.text.includes(text));
+  }
+  /** Messages in which Diane wants something about the work. */
+  get checkIns(): number[] {
+    return this.messages.filter(({ id }) => this.asked.has(id)).map((message) => message.at);
+  }
+  /** Every message that became Diane's open question. */
+  readonly asked = new Set<string>();
+  watch(): void {
+    const { question: open } = this.own.getState();
+    if (open) {
+      this.asked.add(open.message);
+    }
+  }
+}
+
+/** Answers every message after two minutes, with the first, second or third reply. */
+const answers = (index: number): Player => (day) => {
+  day.watch();
+  const message = day.messages.find(({ replies, at: arrived }) => replies.length > 0 && day.minutes >= arrived + 2);
+  if (message) {
+    day.send({ type: "chat/replied", id: message.id, reply: message.replies[index]!.text });
+  }
+  choose(day.desk, index);
+};
+/** Never opens Deskside, but talks to people at the desk. */
+const ignores = (index: number): Player => (day) => {
+  day.watch();
+  choose(day.desk, index);
+};
+/** Does nothing at all. */
+const silent: Player = (day) => day.watch();
+
+const introductions = ["confident", "modest", "joking"] as const;
+const seeds = [1, 2, 3, 4, 5, 6];
+
+beforeEach(() => {
+  // The game says so in the console when it drops an event. None of these days may cause that.
+  vi.spyOn(console, "warn").mockImplementation((text: string) => { throw new Error(text); });
+  vi.spyOn(console, "error").mockImplementation((...texts: unknown[]) => { throw new Error(texts.join(" ")); });
+  return () => vi.restoreAllMocks();
+});
+
+/** Every message or visit that nobody asked for. Answers and clues follow a reply, so they do not count. */
+function interruptions(day: Day): number[] {
+  const asked = new Set(day.messages.flatMap((message, index) =>
+    day.messages.slice(0, index).some((before) => before.from === "player" && before.conversation !== "notes" && message.at - before.at < 5
+      && (message.from === before.conversation || message.from === "marcus")) ? [message.id] : []));
+  return [
+    ...day.messages.filter(({ id, from }) => from !== "player" && !asked.has(id)).map((message) => message.at),
+    ...day.times("visit/arrived"),
+  ].sort((a, b) => a - b);
+}
+
+describe("a whole day, for every introduction", () => {
+  const days = introductions.flatMap((introduction) => seeds.flatMap((seed) =>
+    ([["answers", answers(0)], ["ignores", ignores(1)]] as const).map(([name, player]) => ({ introduction, seed, name, player }))));
+
+  it.each(days)("is never unfair: $introduction, $name, day $seed", ({ introduction, seed, player }) => {
+    const day = new Day(introduction, seed).planMissions();
+    const started = day.minutes;
+    day.until(at(17), player);
+    expect(day.state.story.stage).toBe("five-pm");
+
+    const all = interruptions(day);
+    expect(all[0]! - started, "quiet after standup").toBeGreaterThanOrEqual(QUIET_AFTER_STANDUP);
+    const gaps = all.slice(1).map((time, index) => time - all[index]!);
+    // A visitor stood up before arriving, so a visit may come a little sooner after a message than another message.
+    expect(Math.min(...gaps), all.map(formatTime).join(", ")).toBeGreaterThanOrEqual(BETWEEN_INTERRUPTIONS - 3);
+    expect(gaps.filter((gap) => gap >= 20).length, "quiet stretches").toBeGreaterThanOrEqual(4);
+    const visits = day.times("visit/arrived");
+    expect(visits.slice(1).every((time, index) => time - visits[index]! >= 20), "visits keep their distance").toBe(true);
+
+    const texts = day.messages.filter(({ from, text }) => from !== "player" && !/^(OK|Noted|Great|Thanks|Perfect|Lovely|Excellent)/.test(text)).map(({ text }) => text);
+    expect(texts.filter((text, index) => texts.indexOf(text) !== index), "repeats").toEqual([]);
+    // PPL-4: what really helps always arrives.
+    expect(["One: useful", "Two: useful", "Three: useful"].every((text) => day.messageWith(text))).toBe(true);
+  });
+});
+
+describe("Diane's check-ins (PPL-1)", () => {
+  const checkInsOf = (introduction: Introduction, own?: Partial<PeopleState>) => seeds.map((seed) => {
+    const day = new Day(introduction, seed, own).planMissions();
+    day.until(at(17), answers(0));
+    return day.checkIns.length;
+  }).reduce((sum, count) => sum + count, 0) / seeds.length;
+
+  it("come about twice per mission, less often after the confident introduction and more often after the modest one", () => {
+    const [confident, modest, joking] = introductions.map((introduction) => checkInsOf(introduction));
+    expect(joking).toBeGreaterThanOrEqual(5);
+    expect(joking).toBeLessThanOrEqual(8);
+    expect(confident).toBeLessThan(joking!);
+    expect(modest).toBeGreaterThan(joking!);
+  });
+
+  it("come sooner when the team thinks little of the player", () => {
+    const due = (opinion: number) => {
+      const day = new Day("joking");
+      day.send({ type: "opinion/changed", by: opinion - 50, reason: "test" });
+      return nextCheckInAt(day.desk) - day.minutes;
+    };
+    expect(due(0)).toBeLessThan(due(50));
+    expect(due(50)).toBeLessThan(due(100));
+    expect([0, 50, 100].map((opinion) => checkInInterval(opinion, "joking"))).toEqual([45, 70, 95]);
+  });
+
+  it("use the mission's own questions first, and stop when the ticket is solved", () => {
+    const day = new Day("joking");
+    day.pass(100, answers(1));
+    expect(day.messageWith("One: first question")!.at).toBeLessThan(at(9, 30));
+    expect(day.messageWith("One: second question")).toBeDefined();
+    day.send({ type: "mission/problem-seen", mission: "mission-1" }, { type: "site/deployed", commit: "c", solved: ["mission-1"] });
+    const before = day.checkIns.length;
+    day.pass(120, answers(1));
+    expect(day.checkIns).toHaveLength(before);
+    expect(day.messageWith("You can close that ticket")).toBeDefined();
+  });
+
+  it("remember \"nearly done\"", () => {
+    const day = new Day("joking", 1);
+    day.own.setState({ ...day.own.getState(), planned: [], promise: "mission-1" });
+    const before = day.state.people.opinion;
+    day.pass(30, silent);
+    expect(day.checkIns).toHaveLength(1);
+    expect(day.state.people.opinion).toBe(before + OPINION.brokenPromise);
+    expect(day.own.getState().promise).toBeNull();
+  });
+});
+
+describe("a player who always replies", () => {
+  it("never sees Diane at the desk, and is liked", () => {
+    for (const introduction of introductions) {
+      const day = new Day(introduction, 2).planMissions();
+      day.until(at(17), answers(0));
+      expect(day.times("visit/started", "diane")).toEqual([]);
+      expect(day.state.people.opinion).toBeGreaterThan(70);
+    }
+  });
+
+  it("gets Marcus's clues in order for \"I'm stuck\", and hears when there are no more (PPL-5)", () => {
+    const day = new Day("joking");
+    day.pass(at(16) - day.minutes, answers(2));
+    const fromMarcus = day.messages.filter(({ from }) => from === "marcus").map(({ text }) => text);
+    const clues = fromMarcus.filter((text) => text.includes("One: clue")).map((text) => text.split("\n")[1]);
+    expect(clues).toEqual(["One: clue 1", "One: clue 2", "One: clue 3"]);
+    expect(fromMarcus.some((text) => /everything I know|nothing to add|nothing new/.test(text))).toBe(true);
+  });
+
+  it("hears back from Diane, and from Marcus a few minutes later", () => {
+    const day = new Day("joking");
+    day.pass(20, answers(2));
+    const replied = day.messages.find(({ from }) => from === "player")!;
+    const next = day.messages.slice(day.messages.indexOf(replied) + 1);
+    expect(next.map(({ from }) => from).slice(0, 2)).toEqual(["diane", "marcus"]);
+    expect(next[1]!.at - replied.at).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("a player who ignores everyone (PPL-2)", () => {
+  it("gets a visit about 15 minutes after each question, and is liked less", () => {
+    const day = new Day("joking", 3).planMissions();
+    day.until(at(17), ignores(1));
+    const visits = day.times("visit/arrived", "diane");
+    expect(visits.length).toBeGreaterThanOrEqual(4);
+    for (const visit of visits) {
+      const asked = Math.max(...day.checkIns.filter((time) => time < visit));
+      expect(visit - asked).toBeGreaterThanOrEqual(15);
+      expect(visit - asked).toBeLessThanOrEqual(22);
+    }
+    const replying = new Day("joking", 3).planMissions();
+    replying.until(at(17), answers(0));
+    expect(day.state.people.opinion).toBeLessThan(replying.state.people.opinion - 20);
+  });
+
+  it("spends more time on a visit than on a reply", () => {
+    const day = new Day("modest");
+    day.pass(120, ignores(0));
+    const length = day.times("visit/ended", "diane")[0]! - day.times("visit/arrived", "diane")[0]!;
+    expect(length).toBeGreaterThan(1.2);
+    expect(length).toBeLessThan(5);
+  });
+
+  it("loses even more by saying nothing at the desk, and Diane gives up after a while", () => {
+    const day = new Day("joking").planMissions();
+    day.until(at(10, 5), silent);
+    expect(day.times("visit/ended")).toHaveLength(1);
+    expect(day.state.people.opinion).toBe(50 + OPINION.dianeHadToCome + OPINION.noAnswerInPerson);
+  });
+
+  it("can still stop her while she is walking", () => {
+    const day = new Day("joking");
+    while (!day.state.people.visitor) {
+      day.pass(0.25, silent);
+    }
+    const { question: open } = day.own.getState();
+    const message = day.messages.find(({ id }) => id === open!.message)!;
+    day.send({ type: "chat/replied", id: message.id, reply: message.replies[0]!.text });
+    expect(day.state.people.visitor).toBeNull();
+    day.pass(10, silent);
+    expect(day.times("visit/arrived")).toEqual([]);
+    expect(day.messages.some(({ text }) => /Turning around|Sitting down again/.test(text))).toBe(true);
+  });
+
+  it("is left alone about a ticket that has just been closed", () => {
+    const day = new Day("joking");
+    while (!day.state.people.visitor) {
+      day.pass(0.25, silent);
+    }
+    day.send({ type: "site/deployed", commit: "c", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" });
+    expect(day.state.people.visitor).toBeNull();
+    expect(day.own.getState().question).toBeNull();
+    expect(day.state.people.opinion).toBe(50 + OPINION.ticketClosed);
+  });
+});
+
+describe("a player who is away when Diane arrives (PPL-3)", () => {
+  function untilDianeWaits(): Day {
+    const day = new Day("joking");
+    while (!day.state.people.visitor) {
+      day.pass(0.25, silent);
+    }
+    day.send({ type: "player/moved-to", place: "coffee-machine" });
+    day.pass(3, silent);
+    expect(day.state.people.visitor).toEqual({ person: "diane", arrived: true });
+    return day;
+  }
+
+  it("finds her waiting, however long it takes, and nobody else writes or comes meanwhile", () => {
+    const day = untilDianeWaits();
+    expect(day.own.getState().talk).toBeNull();
+    const before = day.messages.length;
+    day.pass(60, silent);
+    expect(day.messages).toHaveLength(before);
+    expect(day.state.people.visitor).toEqual({ person: "diane", arrived: true });
+    day.send({ type: "player/moved-to", place: "desk" });
+    expect(day.own.getState().talk).toMatchObject({ kind: "visit", person: "diane" });
+    expect(day.state.people.opinion).toBe(50 + OPINION.dianeHadToCome + OPINION.dianeWaitedLong);
+    day.pass(4, ignores(0));
+    expect(day.state.people.visitor).toBeNull();
+  });
+
+  it("can walk away in the middle of the visit, and it goes on afterwards", () => {
+    const day = untilDianeWaits();
+    day.send({ type: "player/moved-to", place: "desk" });
+    day.pass(1.5, silent);
+    expect(choose(day.desk, 0)).toBe(true);
+    day.send({ type: "player/moved-to", place: "bathroom-stall" });
+    day.pass(30, silent);
+    expect(day.own.getState().talk?.choices).toHaveLength(3);
+    day.send({ type: "player/moved-to", place: "desk" });
+    day.pass(5, silent);
+    expect(day.own.getState().talk, "the time to answer starts again").not.toBeNull();
+    day.pass(3, ignores(1));
+    expect(day.state.people.visitor).toBeNull();
+  });
+
+  it("can meet her on the way", () => {
+    const day = new Day("joking");
+    while (!day.state.people.visitor) {
+      day.pass(0.25, silent);
+    }
+    day.send({ type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "diane" });
+    expect(day.own.getState().talk).toMatchObject({ kind: "visit", place: "walking" });
+    expect(day.state.people.opinion, "she did not have to come all the way").toBe(50);
+    day.pass(4, ignores(0));
+    expect(day.state.people.visitor).toBeNull();
+  });
+});
+
+describe("a player who stays late (DAY-9)", () => {
+  it("gets a few messages from home, no visits, and what still helps", () => {
+    const day = new Day("joking").planMissions();
+    day.plan.delete(at(16, 45)); // The third ticket stays open.
+    day.until(at(17), answers(1));
+    day.send({ type: "story/stayed-late" });
+    const before = day.heard.length;
+    const count = day.messages.length;
+    day.until(at(23, 50), (now) => {
+      const train = now.messageWith("on the train");
+      if (train && train.replies.length > 0) {
+        now.send({ type: "chat/replied", id: train.id, reply: "I'm stuck." });
+      }
+    });
+    const later = day.heard.slice(before).map(({ event }) => event.type);
+    expect(later.filter((type) => type.startsWith("visit/") || type === "person/went-to")).toEqual([]);
+    const late = day.messages.slice(count).filter(({ from }) => from !== "player");
+    expect(late.length).toBeGreaterThanOrEqual(8);
+    expect(late.length).toBeLessThanOrEqual(12);
+    expect(late.some(({ text }) => text.includes("Three: clue"))).toBe(true);
+    expect(late.slice(1).every((message, index) => message.at - late[index]!.at >= 1)).toBe(true);
+  });
+
+  it("does not see a visit that was still on its way at 5 pm", () => {
+    const day = new Day("joking");
+    day.until(at(16, 53), answers(0));
+    day.send({ type: "visit/started", person: "diane", arrivesAt: at(17, 5) });
+    day.until(at(17), silent);
+    day.send({ type: "story/stayed-late" });
+    day.pass(20, silent);
+    expect(day.state.people.visitor).toBeNull();
+    expect(day.own.getState()).toMatchObject({ visit: null, talk: null });
+    expect(day.times("visit/arrived").filter((time) => time > at(16, 53))).toEqual([]);
+  });
+});
+
+describe("the introductions (section 8)", () => {
+  it("modest: one free clue from Marcus, after the player has seen the problem, and only one", () => {
+    for (const seed of seeds) {
+      const day = new Day("modest", seed).planMissions();
+      day.until(at(17), answers(0));
+      const free = day.messages.filter(({ text }) => text.includes("one answer in advance"));
+      expect(free).toHaveLength(1);
+      expect(free[0]!.text).toContain("One: clue 1");
+      expect(free[0]!.at).toBeGreaterThanOrEqual(at(9, 40));
+    }
+  });
+
+  it("joking: more chatter, visits without a reason, and useful accidents. The others get none of these visits", () => {
+    const talkative = (introduction: Introduction) => seeds.map((seed) => {
+      const day = new Day(introduction, seed).planMissions();
+      day.until(at(17), answers(0));
+      return { messages: interruptions(day).length, visits: day.times("visit/arrived").length };
+    });
+    const total = (days: { messages: number }[]) => days.reduce((sum, { messages }) => sum + messages, 0);
+    expect(total(talkative("joking"))).toBeGreaterThan(total(talkative("confident")) * 1.3);
+    expect(talkative("joking").every(({ visits }) => visits >= 1 && visits <= 5)).toBe(true);
+    expect([...talkative("modest"), ...talkative("confident")].every(({ visits }) => visits === 0)).toBe(true);
+  });
+});
+
+describe("hints after breaks (BRK-1 to BRK-3)", () => {
+  const coffee: readonly GameEvent[] = [{ type: "player/moved-to", place: "coffee-machine" }, { type: "break/finished", kind: "coffee" }];
+  const thought = (day: Day) => day.own.getState().thought?.text;
+
+  it("come one per break, from vague to specific, and never before the player has seen the problem", () => {
+    const day = new Day("joking");
+    day.send(...coffee);
+    expect(thought(day)).toContain("haven't actually seen the problem");
+    expect(day.state.missions["mission-1"].hintsGiven).toBe(0);
+    day.send({ type: "player/moved-to", place: "desk" }, { type: "mission/problem-seen", mission: "mission-1" });
+
+    day.send(...coffee, { type: "player/moved-to", place: "window-loop" }, { type: "break/finished", kind: "window-loop" });
+    expect(thought(day)).toBe("One: hint 1");
+    expect(day.state.missions["mission-1"].hintsGiven).toBe(1);
+
+    for (const hint of ["One: hint 2", "One: hint 3"]) {
+      day.send({ type: "player/moved-to", place: "desk" });
+      day.pass(3);
+      day.send(...coffee);
+      expect(thought(day)).toBe(hint);
+    }
+    day.send({ type: "player/moved-to", place: "desk" }, ...coffee);
+    expect(thought(day)).toContain("every idea I'm going to have");
+    expect(day.messages.filter(({ conversation }) => conversation === "notes").map(({ text }) => text))
+      .toEqual(["One: hint 1", "One: hint 2", "One: hint 3"]);
+  });
+
+  it("say when the ticket only has to be closed", () => {
+    const day = new Day("joking");
+    day.send({ type: "mission/problem-seen", mission: "mission-1" }, { type: "site/deployed", commit: "c", solved: ["mission-1"] }, ...coffee);
+    expect(thought(day)).toContain("close that ticket");
+    expect(day.state.missions["mission-1"].hintsGiven).toBe(0);
+  });
+});
+
+describe("walking up to a coworker", () => {
+  const walkTo = (day: Day, person: PersonId) => day.send({ type: "player/moved-to", place: "walking" }, { type: "player/approached", person });
+
+  it("lets Marcus give the next clue, and he also writes it down", () => {
+    const day = new Day("joking");
+    walkTo(day, "marcus");
+    day.pass(1);
+    expect(choose(day.desk, 0)).toBe(true);
+    expect(day.own.getState().talk?.lines.at(-1)?.text).toBe("One: clue 1");
+    day.pass(6);
+    expect(day.own.getState().talk).toBeNull();
+    expect(day.messageWith("One: clue 1")?.from).toBe("marcus");
+
+    walkTo(day, "marcus"); // Again, after a few minutes.
+    day.pass(1);
+    choose(day.desk, 0);
+    expect(day.own.getState().cluesGiven["mission-1"]).toBe(1);
+  });
+
+  it("counts as an update when it is Diane, answers her question, and moves her next one", () => {
+    const day = new Day("joking");
+    while (!day.own.getState().question) {
+      day.pass(0.25);
+    }
+    walkTo(day, "diane");
+    day.pass(1);
+    choose(day.desk, 0);
+    expect(day.own.getState().question).toBeNull();
+    expect(day.state.people.opinion).toBe(52);
+    expect(nextCheckInAt(day.desk) - day.minutes).toBeGreaterThan(60);
+    day.pass(25);
+    expect(day.times("visit/started")).toEqual([]);
+  });
+
+  it("is friendly once a day per person, and too much soon after the last talk", () => {
+    const day = new Day("joking");
+    walkTo(day, "gwen");
+    day.pass(1);
+    choose(day.desk, 1);
+    day.pass(3);
+    expect(day.state.people.opinion).toBe(51);
+    walkTo(day, "gwen");
+    expect(day.own.getState().talk?.choices).toEqual([]);
+    day.pass(12);
+    walkTo(day, "gwen");
+    day.pass(1);
+    choose(day.desk, 1);
+    expect(day.state.people.opinion).toBe(51);
+  });
+
+  it("ends when the player walks on or looks back at the monitor", () => {
+    const day = new Day("joking");
+    walkTo(day, "sam");
+    day.send({ type: "player/moved-to", place: "coffee-machine" });
+    expect(day.own.getState().talk).toBeNull();
+    day.send({ type: "player/moved-to", place: "desk" }, { type: "player/looked-at", view: "room" }, { type: "player/approached", person: "sam" });
+    expect(day.own.getState().talk).not.toBeNull();
+    day.send({ type: "player/looked-at", view: "monitor" });
+    expect(day.own.getState().talk).toBeNull();
+  });
+});
+
+describe("pausing and reloading (DAY-7)", () => {
+  it("stops everything while the game is paused, also a sentence", () => {
+    const day = new Day("joking");
+    while (!day.own.getState().talk) {
+      day.pass(0.25, silent);
+    }
+    day.send({ type: "clock/paused" });
+    const before = structuredClone(day.game.toSave());
+    day.pass(200);
+    expect(choose(day.desk, 0)).toBe(false);
+    expect(day.game.toSave()).toEqual(before);
+  });
+
+  it("goes on exactly the same after a reload at any moment", () => {
+    for (const introduction of introductions) {
+      const plain = new Day(introduction, 4).planMissions();
+      const reloaded = new Day(introduction, 4).planMissions();
+      let step = 0;
+      const player = ignores(0);
+      plain.until(at(14), player);
+      reloaded.until(at(14), (day) => {
+        player(day);
+        // Every 1.75 minutes, so that many reloads fall into a walk or a visit.
+        if (++step % 7 === 0) {
+          day.reload();
+        }
+      });
+      expect(plain.times("visit/arrived").length).toBeGreaterThan(2);
+      expect(reloaded.heard).toEqual(plain.heard);
+      expect(reloaded.game.toSave()).toEqual(plain.game.toSave());
+    }
+  });
+});
+
+describe("events from elsewhere", () => {
+  it("handles a visit and a message that another part or window.game started", () => {
+    const day = new Day("joking");
+    day.send({ type: "visit/started", person: "marcus", arrivesAt: day.minutes + 1 });
+    day.pass(2);
+    expect(day.own.getState().talk).toMatchObject({ kind: "visit", person: "marcus" });
+    day.pass(15);
+    expect(day.state.people.visitor).toBeNull();
+    day.send({ type: "chat/message-received", id: "x", from: "sam", text: "Hello" });
+    expect(day.messageWith("Hello")).toMatchObject({ id: "x", conversation: "sam" });
+  });
+
+  it("never leaves a silent visitor at the desk, who would block the monitor", () => {
+    const day = new Day("joking");
+    day.send({ type: "visit/started", person: "diane", arrivesAt: day.minutes }, { type: "visit/arrived", person: "diane" });
+    day.own.setState({ ...day.own.getState(), talk: null, visit: null });
+    day.pass(2);
+    expect(day.state.people.visitor).toBeNull();
+  });
+
+  it("does nothing without missions", () => {
+    const day = new Day("joking");
+    const empty = createGame({ parts });
+    empty.send({ type: "story/commute-finished" });
+    empty.send({ type: "story/signature-created", name: "Alex", pronouns: THEY });
+    empty.send({ type: "story/introduction-chosen", introduction: "modest" });
+    empty.send({ type: "mission/started", mission: "mission-1" });
+    for (let step = 0; step < 4 * 200; step++) {
+      empty.advance(REAL_MS_PER_STORY_MINUTE / 4);
+    }
+    expect(empty.getState().story.stage).toBe(day.state.story.stage);
+  });
+});

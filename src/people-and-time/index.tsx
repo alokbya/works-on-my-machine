@@ -1,11 +1,16 @@
 import type { PeopleAndTimePart } from "../shared/parts.ts";
-import { Placeholder } from "../shared/Placeholder.tsx";
+import { Chat } from "./Chat.tsx";
+import { runDay } from "./day.ts";
+import { newPeopleState, type PeopleState } from "./state.ts";
+import { Thought } from "./Thought.tsx";
+import { Visit } from "./Visit.tsx";
 
-export const peopleAndTime: PeopleAndTimePart<null> = {
+export const peopleAndTime: PeopleAndTimePart<PeopleState> = {
   id: "people-and-time",
-  stateVersion: 1,
-  newState: () => null,
-  Chat: () => <Placeholder name="Deskside" />,
-  Visit: () => null,
-  Thought: () => null,
+  stateVersion: 2,
+  newState: newPeopleState,
+  start: runDay,
+  Chat,
+  Visit,
+  Thought,
 };

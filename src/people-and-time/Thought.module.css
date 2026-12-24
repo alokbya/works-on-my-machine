@@ -1,0 +1,20 @@
+.thought {
+  position: absolute; top: 5%; left: 50%; display: flex; gap: 14px; align-items: flex-start; box-sizing: border-box;
+  max-width: min(560px, 86%); padding: 16px 16px 17px 26px; color: #2f2a3a; background: rgb(255 255 255 / 95%);
+  border-radius: 30px; box-shadow: 0 10px 30px rgb(0 0 0 / 25%); transform: translateX(-50%); animation: appear 0.6s ease-out;
+}
+/* The small bubbles that lead down to the player. */
+.thought::before, .thought::after { position: absolute; content: ""; background: inherit; border-radius: 50%; }
+.thought::before { bottom: -18px; left: 48%; width: 17px; height: 17px; }
+.thought::after { bottom: -34px; left: 51%; width: 9px; height: 9px; }
+.thought p { margin: 0; font: italic 20px/1.4 Georgia, "Times New Roman", serif; }
+.thought button {
+  flex: none; width: 28px; height: 28px; padding: 0; font: 20px/1 system-ui, sans-serif; color: #655e72; cursor: pointer;
+  background: none; border: 0; border-radius: 50%;
+}
+.thought button:hover, .thought button:focus-visible { color: #2f2a3a; background: #ebe8f0; outline: none; }
+
+@keyframes appear { from { opacity: 0; transform: translate(-50%, -10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .thought { animation: none; }
+}

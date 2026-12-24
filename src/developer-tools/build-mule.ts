@@ -6,7 +6,7 @@ import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { TEST_SITE } from "../shared/state.ts";
 import { LATEST } from "../shared/time.ts";
-import { type Builds, countProblems, countTests } from "./builds.ts";
+import { type Builds, countProblems, countTests, printedBy } from "./builds.ts";
 import type { CommitInfo } from "./git/objects.ts";
 import type { DeveloperState, MuleBuild } from "./state.ts";
 import { describeSeconds } from "./story-date.ts";
@@ -45,8 +45,9 @@ function writeLog({ number, commit, author, message }: MuleBuild, files: SourceF
       if (test.crash) {
         lines.push(indent(indent(describeCrash(test.crash))));
       }
-      if (test.output.trim()) {
-        lines.push(indent(indent(`printed: ${test.output.trim()}`)));
+      const printed = printedBy(test);
+      if (printed !== null) {
+        lines.push(indent(indent(`printed: ${printed}`)));
       }
     }
     lines.push(indent(reason ?? countTests(build)));

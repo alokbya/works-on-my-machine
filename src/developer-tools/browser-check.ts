@@ -155,6 +155,30 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     assert.match(await commitAndPush(page, "Show Open for open accounts"), /^Pushed/);
     await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
   });
+  await check("What the code prints is under the test that printed it", async () => {
+    const quiet = (await workingFiles(page))[FILE]!;
+    const printing = quiet.replace("        return account.", '        System.Console.WriteLine("Account " + account.Id);\n        System.Console.WriteLine(account.ClosedOn);\n        return account.');
+    assert.notEqual(printing, quiet);
+    await replaceFile(page, FILE, printing);
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await status.getByText("All tests passed", { exact: true }).waitFor({ timeout: 30_000 });
+    const tests = studio.getByRole("region", { name: "Results" }).getByRole("listitem");
+    assert.match(await tests.filter({ hasText: "OpenAccountShowsOpen" }).innerText(), /printed:\s+Account \d+\n\(empty line\)$/);
+    assert.doesNotMatch(await tests.filter({ hasText: "OctoberTotalMatchesTheStatement" }).innerText(), /printed/);
+  });
+  await check("The menu of a right click can be read, and marks the line under the mouse", async () => {
+    await studio.locator(".view-line").filter({ hasText: "ClosingDate" }).last().click({ button: "right" });
+    const menu = page.locator(".monaco-menu");
+    await menu.getByText("Paste", { exact: true }).hover();
+    const colorOf = (part: Locator) => part.evaluate((element) => {
+      const see = (at: Element | null): string => at === null ? "" : /^rgba\(.*, 0\)$/.test(getComputedStyle(at).backgroundColor) ? see(at.parentElement) : getComputedStyle(at).backgroundColor;
+      return see(element);
+    });
+    assert.equal(await colorOf(menu), "rgb(251, 250, 246)");
+    assert.equal(await colorOf(menu.locator(".focused .action-menu-item")), "rgb(220, 212, 238)");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+  });
   await check("Typing very fast gives exactly what was typed, and the page keeps up", async () => {
     await openFile(page, REPOSITORY);
     await page.keyboard.press("Control+Home");

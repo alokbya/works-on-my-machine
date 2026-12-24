@@ -1,6 +1,6 @@
 // Building the bank's code: C# and TypeScript together, the hidden tests, and what Build Mule writes in its log.
 
-import type { CSharpBuild, Diagnostic, ReactCompiler, SourceFiles } from "../shared/computer.ts";
+import type { CSharpBuild, Diagnostic, ReactCompiler, SourceFiles, TestResult } from "../shared/computer.ts";
 import { type Mission, withHiddenTests } from "../shared/formats/mission.ts";
 import type { CSharp } from "./csharp/client.ts";
 
@@ -71,4 +71,14 @@ export function countProblems(diagnostics: readonly Diagnostic[]): string {
 export function countTests({ tests }: Pick<CSharpBuild, "tests">): string {
   const failed = tests.filter(({ crash }) => crash).length;
   return `${tests.length - failed} passed, ${failed} failed`;
+}
+
+/**
+ * What a test printed with Console.WriteLine, or null if it printed nothing. Printing null gives an empty line. A player
+ * who is looking for a mistake has to see that one too.
+ */
+export function printedBy({ output }: Pick<TestResult, "output">): string | null {
+  return output === ""
+    ? null
+    : output.replace(/\r?\n$/, "").split("\n").map((line) => line.trim() ? line : "(empty line)").join("\n");
 }

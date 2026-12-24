@@ -63,6 +63,11 @@ monaco.editor.defineTheme(THEME, {
     "editorSuggestWidget.focusHighlightForeground": "#ffd97a",
     "editorHoverWidget.background": "#fbfaf6",
     "editorHoverWidget.border": "#8f82b3",
+    "menu.background": "#fbfaf6",
+    "menu.foreground": "#2b2740",
+    "menu.border": "#8f82b3",
+    "list.hoverBackground": "#dcd4ee", // Also marks the line of a menu under the mouse.
+    "list.hoverForeground": "#2b2740",
   },
 });
 // The declaration next to the list, such as "DateTime DateTime.AddDays(double value)". Monaco hides it until somebody
@@ -83,6 +88,7 @@ const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
   fixedOverflowWidgets: true, // Otherwise a small window cuts off the messages that appear over the code.
+  useShadowDOM: false, // With the line above, the theme's colors do not reach a menu in a shadow root. It would be see-through.
   renderLineHighlight: "all",
   padding: { top: 6 },
   // Only Enter and Tab take a suggestion. Otherwise a player who ignores the list and types on would get names by accident.

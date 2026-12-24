@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { describeCrash, describeDiagnostic } from "../../shared/build-text.ts";
 import type { Diagnostic, TestResult } from "../../shared/computer.ts";
 import { formatTime } from "../../shared/time.ts";
-import { countProblems, countTests } from "../builds.ts";
+import { countProblems, countTests, printedBy } from "../builds.ts";
 import type { StudioResult, StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
 import type { Place } from "./Studio.tsx";
@@ -21,7 +21,10 @@ function Output({ result }: { readonly result: StudioResult | null }) {
     `${kind === "build" ? "Build" : "Build and test"} started at ${formatTime(at)}`,
     ...diagnostics.map(describeDiagnostic),
     ...outcome === "stopped" ? [] : [`Compiled with ${countProblems(diagnostics)}.`],
-    ...tests.filter(({ output }) => output.trim()).map(({ name, output }) => `${name} printed: ${output.trim()}`),
+    ...tests.flatMap((test) => {
+      const printed = printedBy(test);
+      return printed === null ? [] : [`${test.name} printed: ${printed}`];
+    }),
     ...reason ? [reason] : [],
     ...tests.length > 0 ? [`Tests: ${countTests({ tests })}.`] : [],
     `Finished in ${(milliseconds / 1000).toFixed(2)} seconds: ${outcome}.`,
@@ -63,9 +66,11 @@ function withLinks(text: string, onGoTo: GoTo): ReactNode[] {
 }
 
 function Test({ test, onGoTo }: { readonly test: TestResult; readonly onGoTo: GoTo }) {
+  const printed = printedBy(test);
   return (
     <li>
       <span className={test.crash ? styles.error : styles.passed}>{test.crash ? "FAILED" : "passed"}</span> {test.name}
+      {printed !== null && <> <small>printed:</small><pre className={styles.printed}>{printed}</pre></>}
       {test.crash && <pre>{withLinks(describeCrash(test.crash), onGoTo)}</pre>}
     </li>
   );

@@ -97,6 +97,9 @@
 .summary { margin: 0 0 6px; font-weight: 600; }
 .tests li { padding: 3px 0; }
 .tests pre { margin: 4px 0 6px 18px; padding: 8px 12px; background: #fbeee8; border-left: 3px solid #b5492f; }
+.tests small { color: #6a6380; }
+/* Six lines. More would push the error below out of sight. */
+.tests .printed { max-height: 117px; overflow: auto; background: #f3f0f9; border-left-color: #8d7fb8; }
 .tests pre button { padding: 0; font: inherit; color: #3d5fa3; text-decoration: underline; background: none; border: 0; }
 
 .statusBar { grid-area: status; display: flex; gap: 20px; padding: 3px 12px; font-size: 12px; color: #fff; background: #4b3f72; }

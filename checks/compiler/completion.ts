@@ -52,6 +52,8 @@ const cases: readonly Case[] = [
   inCustomers("a type that needs its namespace first", property, `${property}\n    public System.Da|`, { has: ["DateTime", "Decimal"] }),
   inCustomers("namespaces", "using System.Linq;", "using System.|", { has: ["Linq", "Globalization", "Collections"], hasNot: ["DateTime"] }),
   { name: "attributes have their short name", file: "tests/CustomerPageTests.cs", piece: "[Test]", by: "[Te|", has: ["Test"], hasNot: ["TestAttribute", "Account"] },
+  // The compiler restarts after player code that ends with this exception. Its name in a list must not do that.
+  inPage("exceptions, such as OutOfMemoryException", "throw new System.|", { has: ["OutOfMemoryException", "DateTime"] }),
   // Nothing to suggest
   inPage("a new name", "var clo| = account.ClosedOn;", { first: [] }),
   inCustomers("the name of a new property", property, `${property}\n    public string Na|`, { first: [] }),

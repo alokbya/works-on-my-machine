@@ -130,6 +130,7 @@ export class CSharp implements CSharpCompiler {
     return new Promise((resolve, reject) => {
       const worker = this.#worker!;
       let timer: ReturnType<typeof setTimeout>;
+      let playerCodeRan = false;
       // Player code cannot be interrupted from inside .NET, so the whole worker goes and a new one starts.
       const stop = (reason: string) => {
         clearTimeout(timer);
@@ -151,11 +152,13 @@ export class CSharp implements CSharpCompiler {
       worker.onmessage = ({ data }: MessageEvent<CSharpAnswer>) => {
         switch (data.type) {
           case "running":
+            playerCodeRan = true;
             stopAfter(RUN_LIMIT_MS, TOO_LONG);
             break;
           case "done":
             // Full memory sometimes ends as an ordinary exception. .NET is damaged after it, and the next build would fail.
-            if (JSON.stringify(data.ran).includes("OutOfMemoryException")) {
+            // A list of suggestions may hold the same name without any harm.
+            if (playerCodeRan && JSON.stringify(data.ran).includes("OutOfMemoryException")) {
               stop(RUNTIME_BROKE);
               break;
             }

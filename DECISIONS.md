@@ -96,3 +96,26 @@ The numbers are in `src/people-and-time/timing.ts` unless another file is named.
 | React 19 draws the bank's pages | It is the installed version, and pages written in the 2015 style look the same | `src/react-preview/compiler/type-definitions.ts` |
 
 **About the safeguard for React code:** the player's page runs in a frame that cannot reach the game, its save or the network. In Chrome and Edge, an endless loop in that frame does not freeze the game. Firefox and Safari were not tested.
+
+### Story: commute, standups, 5 pm and the score ([pull request 6](https://github.com/alokbya/works-on-my-machine/pull/6))
+
+**The score.** `INTENT.md` gives the maximum for each part. The rest was chosen, and the numbers are at the top of `src/story/score.ts`:
+
+```
+tickets   60 × closed tickets / all tickets
+opinion   25 × opinion / 100
+update    straightforward                         15, minus 3 per unfinished ticket
+          roundabout, everything done              5
+          roundabout, unfinished, opinion ≥ 60    10
+          roundabout, unfinished, opinion < 60     0
+After the confident introduction, each unfinished ticket costs 2 more.
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The introduction changes the opinion: confident +5, joking +3, modest +2 | STU-1 asks for an effect | `INTRODUCTION_OPINION` in `src/story/day.ts` |
+| The next ticket arrives as soon as the last one is closed | No empty time. The player decides when to rest | `startNextMission` in `src/story/day.ts` |
+| Diane's first sentence on Wednesday is the only hint of the hidden opinion before the update | The choice should not be a blind guess | `src/story/conversations.ts` |
+| If the C# compiler is still loading, the elevator stops between floors and says why | It is honest, and the player can still go on | `src/story/commute/Commute.tsx` |
+| The player is only seen from behind or with a helmet and scarf | The player's looks stay open. The hands in the phone game are the exception | `src/story/commute/figures.tsx` |
+| The final verdicts sound like a build server, such as "Build passed, with warnings" | It fits the title | `src/story/panels/ScoreScreen.tsx` |

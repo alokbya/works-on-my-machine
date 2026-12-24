@@ -14,12 +14,24 @@
 
 ## Provides
 
-- `Scene`: the scene for the current stage. The commute and the score cover the whole view. The signature form, both standups and the 5 pm choice are panels over the office, which stays visible. While the player is free to move, it shows nothing except a small way to go home, and that only when `canLeaveOffice` allows it (DAY-8, DAY-10).
+- `Scene`: the scene for the current stage. The commute and the score cover the whole view. The signature form and the 5 pm choice are panels over the darkened office. Both standups are a panel in the bottom third of the view. While the player is free to move, it shows nothing except a small way to go home in the top right corner, and that only when `canLeaveOffice` allows it (DAY-8, DAY-10).
 - Events: `story/commute-finished`, `story/signature-created`, `story/introduction-chosen`, `story/stayed-late`, `story/left-office`, `story/update-given`, `story/score-given`, `mission/started`, `mission/problem-seen`, and `opinion/changed` for the introduction.
 
 ## May not touch
 
 Every other folder. The rules that decide which stage comes next are in `src/core/rules.ts`.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `day.ts` | What runs without being on the screen: the order of the missions, seeing the problem, the opinion after the introduction, the facts for the recap |
+| `conversations.ts` | Every line of both standups, the recap's updates, and the comment on the score |
+| `score.ts` | The score, with its formula at the top |
+| `commute/` | The four scenes. Each one draws the picture for one moment, so that a pause and a reload need nothing special |
+| `panels/` | Everything else that the player sees |
+
+`browser-check.ts` plays from the commute to the score, with the keyboard, with the mouse, and with a compiler that does not load. The other checks can skip any scene by sending its event, such as `story/commute-finished`.
 
 ## Good to know
 
@@ -28,3 +40,7 @@ Every other folder. The rules that decide which stage comes next are in `src/cor
 - Office shows the standup area and the coworkers in it. Story shows what they say.
 - The introduction has effects in two folders: Story makes unfinished tickets cost more after the confident one, and People and time does the rest (check-ins, the free clue, the extra chat).
 - The clock stands still during the commute and the final standup, so `clock/minute-passed` does not arrive there. Use your own timers, and stop them while `state.clock.paused` is true.
+- The introduction event ends the first standup, so Story sends it after the team has reacted. Until then the choice is in Story's own data.
+- The final score counts the missions in `game.missions`. A day with one written mission gives all 60 points for its ticket.
+- Keys: Space or Enter goes on, 1 to 3 choose, and H asks about going home while the player looks around the room. Office must not use H, and no other folder may listen to keys while `STAGES[stage].free` is false.
+- "Start a new day" on the score presses the button with the same name in the page's frame (`src/app/Shell.tsx`), because folders have no event for it. The browser check fails if that button is renamed.

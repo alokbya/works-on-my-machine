@@ -110,15 +110,19 @@ internal static class CodeCompletion
                 type.InstanceConstructors.Where(constructor => model.IsAccessible(position, constructor)),
             _ => [],
         };
-        var all = methods.OrderBy(method => method.Parameters.Length).ToList();
+        // The simplest first: few parameters, and texts and numbers before an IFormatProvider.
+        var all = methods.OrderBy(method => method.Parameters.Length)
+            .ThenBy(method => method.Parameters.Count(parameter => parameter.Type.SpecialType == SpecialType.None)).ToList();
         if (all.Count == 0)
         {
             return null;
         }
 
-        var parameter = list!.Arguments.GetSeparators().Count(comma => comma.Span.End <= position);
+        var next = list!.Arguments.GetSeparators().Count(comma => comma.Span.End <= position);
         var chosen = all.IndexOf((model.GetSymbolInfo(list.Parent!).Symbol as IMethodSymbol)!);
-        return new CallHelp(all, chosen >= 0 ? chosen : Math.Max(0, all.FindIndex(method => method.Parameters.Length > parameter)), parameter);
+        // Empty brackets already fit "ToString()". Whoever just typed "(" wants to know what can go in.
+        var fits = chosen >= 0 && all[chosen].Parameters.Length > 0;
+        return new CallHelp(all, fits ? chosen : Math.Max(0, all.FindIndex(method => method.Parameters.Length > next)), next);
     }
 
     /// <summary>The declaration, such as "DateTime DateTime.AddDays(double value)".</summary>

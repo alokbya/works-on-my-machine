@@ -99,6 +99,8 @@ export async function checkCompletion(page: Page, check: (name: string, action: 
       page.evaluate((question) => window.compilerPage.describeCall(...question), prepare(files, { file, piece, by }));
     const format = await describe("CustomerPage.cs", closing, `return account.ClosedOn?.ToString("MMM", |`);
     assert.deepEqual([format?.signatures[format.active]?.label, format?.parameter], ["string DateTime.ToString(string format, IFormatProvider provider)", 1]);
+    const empty = await describe("CustomerPage.cs", closing, "return account.ClosedOn.Value.ToString(|)");
+    assert.equal(empty?.signatures[empty.active]?.label, "string DateTime.ToString(string format)");
     const where = await describe("Statement.cs", `Where(${filter})`, "Where(|");
     assert.equal(where?.signatures[0]?.label, "IEnumerable<Transaction> Where(Func<Transaction, bool> predicate)");
     assert.equal(await describe("CustomerPage.cs", closing, "|"), null);

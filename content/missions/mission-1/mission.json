@@ -1,0 +1,139 @@
+{
+  "format": 1,
+  "title": "Mission 1: the customer page crashes",
+  "codebase": "bank",
+  "ticket": {
+    "number": "TP-1042",
+    "from": "gwen",
+    "subject": "Customer page crashes for some customers",
+    "body": "**Where:** test site, customer page\n\n**What happens:** For some customers, the page crashes. [Walter Lindqvist](test.thirdprairie.example/customers/2) crashes every time. [Ruth Adeyemi](test.thirdprairie.example/customers/1) is fine.\n\n**What should happen:** The page opens for everybody. If an account is still open, the \"Closed\" column says `Open` instead of a date.\n\n**Background:** Until last week, this app only knew accounts from the archive. Now the branches use it for all customers, and I have a list of complaints with your name on it. Nothing personal. Your name was next.\n\nI added a test for what I expect, in `tests/CustomerPageTests.cs`. It fails, which is its job. Build Mule has been red since last night, so nobody else can deploy either. No pressure.\n\nGwen"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/customers/2"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/customers/3"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/customers/6"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/customers/9"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/customers/11"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "CustomerPage.cs"
+    }
+  ],
+  "hints": [
+    "It only crashes for *some* customers. What do they have in common?",
+    "Why would someone who never left the bank have a closing date?",
+    "Wait. What if that date is null?"
+  ],
+  "clues": [
+    "Open Walter's page on the test site and read the whole error. Not just the first word. It names a file and a line, and it is almost never lying.",
+    "Compare a customer who works with one who doesn't. Rowkeeper, accounts table. One column will look different.",
+    "A DateTime? is allowed to be empty, and .Value throws when it is. So check before you ask for the value. HasValue does it, and so do ?. and ??. And the ticket wants the word \"Open\", not whatever a stranger on the internet picked."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 14
+      },
+      "text": "Morning {name}! Settling in? Quick update on the customer page when you get a second.",
+      "clue": false,
+      "replies": [
+        {
+          "text": "I can see the crash. Looking for the cause.",
+          "opinion": 1
+        },
+        {
+          "text": "It's a customer page. It crashes.",
+          "opinion": -1
+        },
+        {
+          "text": "Honestly, I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/started",
+        "minutes": 24
+      },
+      "text": "Tested a few more. Harold Nyberg works. Marguerite Dupuis doesn't. Harold closed his account in 2012. Marguerite is still with us. I'm sure that means nothing.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/started",
+        "minutes": 52
+      },
+      "text": "The vending machine kept my dollar again. Is that a bug or a feature request?",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "Hi again! I have a meeting in ten minutes where someone will ask about this. What can I tell them?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "The page trips over open accounts. I'm fixing it now.",
+          "opinion": 2
+        },
+        {
+          "text": "Tell them it's being looked at.",
+          "opinion": 0
+        },
+        {
+          "text": "That I'm stuck, but politely.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "code/committed",
+        "minutes": 1
+      },
+      "text": "Saw you made a commit. It's only on your machine until you push it, which is also my excuse for most of last year.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "Build Mule has your push. If it goes green, look at Walter's page on the test site before you close the ticket. If it goes red, read the log from the top.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": []
+}

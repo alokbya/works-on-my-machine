@@ -23,7 +23,7 @@ const checks: Record<string, readonly Step[]> = {
   website: [build(), buildForChecks("website"), script("browser.ts")],
   folders: [buildForChecks("folders"), script("folder-browser.ts")],
   libraries: [script("libraries/check.ts")],
-  compiler: [script("compiler.ts")],
+  compiler: [script("compiler/check.ts")],
 };
 
 function run(step: Step, output: string[]): Promise<boolean> {
@@ -42,6 +42,16 @@ const unknown = wanted.filter((name) => !(name in checks));
 if (unknown.length > 0) {
   console.error(`There is no check called ${unknown.join(", ")}. Choose from: ${Object.keys(checks).join(", ")}`);
   process.exit(1);
+}
+
+/** These need the C# compiler in public/compiler. Building it once, first, keeps them from building it at the same time. */
+const needCompiler = ["website", "folders", "compiler"];
+if (wanted.length === 0 || wanted.some((name) => needCompiler.includes(name))) {
+  const output: string[] = [];
+  if (!await run([join(projectFolder, "src/developer-tools/compiler/build.ts")], output)) {
+    console.log(output.join(""));
+    process.exit(1);
+  }
 }
 
 const failed: string[] = [];

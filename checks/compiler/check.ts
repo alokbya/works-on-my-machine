@@ -2,7 +2,7 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Six visitors run at the same time, each with its own compiler.
+// Five visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -106,16 +106,15 @@ const limits: readonly (readonly [label: string, code: string, expected: Answer[
   ["a method that calls itself forever", "return ClosingDate(account);", { outcome: "stopped", shows: ["calling itself"] }],
 ];
 
-const others = missionIds(content).filter((id) => id !== "mission-2" && id !== "mission-3");
+const others = missionIds(content).filter((id) => id !== "mission-3");
 const answerGroups: readonly (readonly [name: string, missions: readonly string[], options: Parameters<typeof site.visit>[0] & object])[] = [
   ["The first answers", others, { locale: "de-DE", timezoneId: "Europe/Berlin" }],
-  ["Mission 2's answers", ["mission-2"], {}],
   // Its dates must not move to another day, wherever the player lives.
   ["Mission 3's answers", ["mission-3"], { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
 ];
 
 await Promise.all([
-  // The missions run at the same time. One of these browsers is German, and must see the same dates and messages.
+  // Mission 3 has a visitor of its own, to save time. Both browsers are German, and must see the same dates and messages.
   ...answerGroups.map(([name, ids, options]) => group(name, options, async (page) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(`${request.method()} ${request.url()}`));

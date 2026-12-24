@@ -116,6 +116,15 @@ async function ticketStaysOpen(page: Page, mission: MissionId): Promise<void> {
   assert.equal((await state(page)).missions[mission].status, "open");
 }
 
+/** How fast this computer is must not decide whether Diane stands at the desk in the middle of a check. */
+const keepDianeAway = (page: Page) => page.evaluate(() => {
+  window.game!.listen((event) => {
+    if (event.type === "visit/started") {
+      window.game!.send({ type: "visit/ended", person: event.person });
+    }
+  });
+});
+
 /** A new game in which the earlier missions are finished through the same buttons, with one push for all of them. */
 async function visitor(first: MissionId, before: readonly MissionId[], play: (page: Page) => Promise<void>): Promise<void> {
   const { page, problems } = await site.visit({ viewport: { width: 1440, height: 900 } });
@@ -123,12 +132,7 @@ async function visitor(first: MissionId, before: readonly MissionId[], play: (pa
   try {
     await page.goto(site.url);
     await waitForGame(page);
-    // How fast this computer is must not decide whether Diane stands at the desk in the middle of a check.
-    await page.evaluate(() => window.game!.listen((event) => {
-      if (event.type === "visit/started") {
-        window.game!.send({ type: "visit/ended", person: event.person });
-      }
-    }));
+    await keepDianeAway(page);
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
     await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
@@ -297,6 +301,16 @@ async function playMission3(page: Page): Promise<void> {
     await studio.getByLabel("Commit message").fill("Too early");
     await studio.getByRole("button", { name: "Commit", exact: true }).click();
     await studio.getByText(/still has conflict markers/).waitFor();
+  });
+  await step("Mission 3: the conflict is still there after a reload of the page", async () => {
+    const before = await file(page, LIST);
+    await page.reload();
+    await waitForGame(page);
+    await keepDianeAway(page);
+    await openTool(page, "Lanternworks Studio");
+    assert.equal(await file(page, LIST), before);
+    await studio.getByRole("tab", { name: /^Git/ }).click();
+    await studio.getByText("Merge in progress").waitFor();
   });
   await step("Mission 3: without the lines with markers, both columns stay", async () => {
     await openFile(page, LIST);

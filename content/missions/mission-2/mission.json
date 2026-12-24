@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "title": "Mission 2: the statement is missing transactions",
+  "codebase": "bank",
+  "ticket": {
+    "number": "TP-1047",
+    "from": "diane",
+    "subject": "October statement doesn't match what the branch calculated",
+    "body": "**Where:** test site, [Priscilla Boone's statement for October](test.thirdprairie.example/customers/3/statements/2015-10)\n\n**What happens:** The total says **$1,114.50**.\n\n**What should happen:** It should say **$1,052.26**. The Grain Exchange branch added it up by hand, twice. Then they gave it to someone who didn't know what the others had, and she got $1,052.26 too. So that number is right, and ours isn't.\n\n**Background:** Priscilla found it. She says that some of what she paid for in October isn't in the total, and that there's no hurry. She has said so three times now, which is why this is a ticket.\n\nPlease fix it for every customer and every month, not only for Priscilla in October. I know that's obvious. I was asked to write it down.\n\nDiane"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/customers/3/statements/2015-10"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "Statement.cs"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "StatementPage.cs"
+    }
+  ],
+  "hints": [
+    "Which transactions are missing? Is there a pattern?",
+    "They're all from the 31st.",
+    "What time is it, exactly, when a date has no time?"
+  ],
+  "clues": [
+    "Start with the difference: $1,114.50 minus $1,052.26 is $62.24. Open the transactions table in Rowkeeper and look at Priscilla, customer 3, in October. Two of her payments add up to exactly that. Then look at when they were posted.",
+    "One line in Statement.cs decides which transactions count. It compares moments, not days. PostedAt has a time in it, and monthEnd comes from StatementPage.cs as a plain date. A plain date is midnight, at the very start of that day.",
+    "Don't look for the last minute of the month. Somebody always buys something after it. Take everything before the next day begins: AddDays(1), with < and not with <=.",
+    "If the statement is right and the build is red, read which test failed and which number it wanted. The tests in Studio are ordinary code, and you may change them: tests/StatementTests.cs. Put in the number that the branch calculated, and say why in the commit message."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 13
+      },
+      "text": "The branch asked me whether we believe their number. I said yes, very firmly. Quick update on the statement?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "Their number is right. I'm finding out why ours isn't.",
+          "opinion": 1
+        },
+        {
+          "text": "Still adding things up.",
+          "opinion": 0
+        },
+        {
+          "text": "I believe them too, and I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 18
+      },
+      "text": "The most punctual thing in this bank is the rent. Scheduled payments post on the 1st at 00:00:00. Not a second later. I've been trying to catch one being late since April.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "mission/started",
+        "minutes": 46
+      },
+      "text": "Someone has booked the big meeting room every Tuesday until 2019. Nobody knows who. We just use the small one.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "Priscilla Boone called the branch again, to say that there's really no hurry. What do I do with that?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "Tell her it'll be fixed today.",
+          "opinion": 1
+        },
+        {
+          "text": "Thank her. I'm still on it.",
+          "opinion": 0
+        },
+        {
+          "text": "Worry a little. I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "If Build Mule is red because of StatementTests: that one's mine. Two weeks ago I opened the page, copied the total and called it a test. It proves that the page hasn't changed. It doesn't prove that the page was right.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": []
+}

@@ -22,6 +22,7 @@ const checks: Record<string, readonly Step[]> = {
   content: [script("content.ts")],
   website: [build(), buildForChecks("website"), script("browser.ts")],
   folders: [buildForChecks("folders"), script("folder-browser.ts")],
+  missions: [buildForChecks("missions"), script("missions.ts")],
   libraries: [script("libraries/check.ts")],
   compiler: [script("compiler/check.ts")],
 };
@@ -45,7 +46,7 @@ if (unknown.length > 0) {
 }
 
 /** These need the C# compiler in public/compiler. Building it once, first, keeps them from building it at the same time. */
-const needCompiler = ["website", "folders", "compiler"];
+const needCompiler = ["website", "folders", "missions", "compiler"];
 if (wanted.length === 0 || wanted.some((name) => needCompiler.includes(name))) {
   const output: string[] = [];
   if (!await run([join(projectFolder, "src/developer-tools/compiler/build.ts")], output)) {

@@ -7,7 +7,7 @@ CREATE TABLE customers (
   branch TEXT NOT NULL,
   phone TEXT NOT NULL,
   customer_since TEXT NOT NULL,
-  last_contacted_at TEXT
+  last_contacted_on TEXT
 );
 CREATE TABLE accounts (
   id INTEGER PRIMARY KEY,
@@ -24,7 +24,7 @@ CREATE TABLE transactions (
   posted_at TEXT NOT NULL
 );
 
-INSERT INTO customers (id, name, city, branch, phone, customer_since, last_contacted_at) VALUES
+INSERT INTO customers (id, name, city, branch, phone, customer_since, last_contacted_on) VALUES
   (1,  'Ruth Adeyemi',         'Harlow Falls', 'Main Street',    '555-0114', '1998-04-02', '2015-09-14 09:20:00'),
   (2,  'Walter Lindqvist',     'Harlow Falls', 'Main Street',    '555-0127', '2003-11-19', '2015-10-28 16:40:00'),
   (3,  'Priscilla Boone',      'Cedar Notch',  'Grain Exchange', '555-0161', '2009-02-06', '2015-11-12 11:05:00'),

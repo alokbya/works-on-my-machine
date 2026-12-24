@@ -1,0 +1,207 @@
+{
+  "format": 1,
+  "startsFrom": {
+    "mission": "mission-1",
+    "answer": "fix"
+  },
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: the last day of the month is missing, and the old test agrees",
+      "kind": "start",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "does not show $1,052.26",
+          "\"total\":\"$1,114.50\"",
+          "The statement of customer 2 for 2015-10 does not show $1,788.10"
+        ]
+      }
+    },
+    {
+      "id": "old-test",
+      "label": "The fix from INTENT.md, but the old test still expects the wrong total",
+      "kind": "step",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 1114.50  But was: 1052.26"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix from INTENT.md: before the next day begins",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-renamed-from-the-shop",
+      "label": "The online shop's answer after the names are changed",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-only-the-day",
+      "label": "Another correct fix: compare days and not moments",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-year-and-month",
+      "label": "Another correct fix: compare the year and the month",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-loop",
+      "label": "Another correct fix: a loop, for a player who does not use LINQ",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-page",
+      "label": "Another correct fix, in another file: the page passes the last moment of the month. The old test does not notice",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-query",
+      "label": "Another correct fix, in another language: SQL picks the transactions of the month",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "pasted-unrenamed",
+      "label": "Wrong: copied from the online shop, with the names unchanged",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "Statement.cs(9,23): error CS0103: The name 'orders' does not exist in the current context"
+        ]
+      }
+    },
+    {
+      "id": "last-minute",
+      "label": "Wrong: the highest-voted answer, 23 hours and 59 minutes later",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 1052.26  But was: 1072.25"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$1,072.25\""
+        ]
+      }
+    },
+    {
+      "id": "last-minute-and-its-test",
+      "label": "Wrong: the same, and the test is changed to the wrong total, so that the build passes",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$1,072.25\""
+        ]
+      }
+    },
+    {
+      "id": "first-of-next-month",
+      "label": "Wrong: the outdated blog post, <= monthEnd.AddDays(1)",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 1052.26  But was: 552.26"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$552.26\"",
+          "\"total\":\"$1,501.25\""
+        ]
+      }
+    },
+    {
+      "id": "only-the-test",
+      "label": "Wrong: only the test is changed",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 1052.26  But was: 1114.50"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$1,114.50\""
+        ]
+      }
+    },
+    {
+      "id": "number-from-the-ticket",
+      "label": "Wrong: the number from the ticket is typed into the code",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The statement of customer 2 for 2015-10 does not show $1,788.10"
+        ]
+      }
+    }
+  ]
+}

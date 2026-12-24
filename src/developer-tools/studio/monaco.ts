@@ -22,6 +22,7 @@ import "monaco-editor/features/parameterHints/register";
 import "monaco-editor/features/smartSelect/register";
 // The list of suggestions. "features/suggest/register" sounds right, but holds only a part that nobody uses here.
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
+import "monaco-editor/features/toggleTabFocusMode/register";
 import "monaco-editor/features/wordHighlighter/register";
 import "monaco-editor/features/wordOperations/register";
 // @ts-expect-error Monaco has no types for its inner parts.
@@ -119,9 +120,11 @@ export interface CodeEditor {
 interface EditorEvents {
   onEdit(path: string, text: string): void;
   onCursor(line: number, column: number): void;
+  /** Ctrl+M decides whether the Tab key indents or leaves the editor, for players without a mouse. */
+  onTabKey(leaves: boolean): void;
 }
 
-export function createCodeEditor(container: HTMLElement, { onEdit, onCursor }: EditorEvents): CodeEditor {
+export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onTabKey }: EditorEvents): CodeEditor {
   const editor = monaco.editor.create(container, { ...OPTIONS, model: null, ariaLabel: "Code" });
   let current: string | null = null;
   let showing = false;
@@ -131,6 +134,13 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor }: E
     }
   });
   editor.onDidChangeCursorPosition(({ position }) => onCursor(position.lineNumber, position.column));
+  const tabFocus = monaco.editor.EditorOption.tabFocusMode;
+  onTabKey(editor.getOption(tabFocus));
+  editor.onDidChangeConfiguration((event) => {
+    if (event.hasChanged(tabFocus)) {
+      onTabKey(editor.getOption(tabFocus));
+    }
+  });
   // Studio saves every change by itself. Without this, the browser would offer to save the web page.
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {});
   const keepView = () => {

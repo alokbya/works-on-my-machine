@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { CommitInfo } from "../git/objects.ts";
 import type { GitAnswer } from "../repository.ts";
-import { type changedFiles, type DeveloperState } from "../state.ts";
+import { type changedFiles, type DeveloperState, fingerprint } from "../state.ts";
 import { describeSeconds } from "../story-date.ts";
 import { useTools } from "../tools.ts";
 import type { MergeProgress } from "./merge-progress.ts";
@@ -65,14 +65,16 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
   readonly onTest: () => void;
 }) {
   const [state, tools] = useTools();
-  const { studio: { message, gitSaid, compared, merging }, ready } = state;
+  const { files, studio: { message, gitSaid, compared, merging, result }, ready } = state;
   const { repository } = tools;
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState<string | null>(null);
   const { commits, toPush } = useHistory(state);
 
-  // What Git said last knows best what comes next. Without it, a commit that waits for its push is the best guess.
-  const next = progress ? (progress.step === "commit" ? "commit" : null) : gitSaid?.next ?? (toPush > 0 ? "push" : null);
+  // What Git said last knows best what comes next. Otherwise it is a push that waits, or a commit of code that passed.
+  const passed = result?.build.outcome === "passed" && result.code === fingerprint(files);
+  const next = progress ? (progress.step === "commit" ? "commit" : null)
+    : gitSaid?.next ?? (toPush > 0 ? "push" : passed && changes.length > 0 ? "commit" : null);
   const wanted = (button: typeof next) => button === next ? styles.wanted : "";
 
   const run = async (command: () => Promise<GitAnswer>): Promise<GitAnswer> => {

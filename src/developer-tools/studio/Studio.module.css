@@ -11,6 +11,7 @@
 .state { padding-left: 8px; }
 .good { font-weight: 600; color: #2f6b3e; }
 .bad { font-weight: 600; color: #a1331c; }
+.outdated { color: #6a6380; }
 .toolbar .project { margin-left: auto; padding-right: 4px; color: #6a6380; }
 
 .side { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: #f6f4fa; border-right: 1px solid #c9c2d8; }

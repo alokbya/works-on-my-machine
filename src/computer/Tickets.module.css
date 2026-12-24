@@ -1,9 +1,9 @@
 .tickets { display: grid; grid-template-columns: minmax(210px, 260px) 1fr; height: 100%; background: #fff; }
 
-.tickets nav { padding: 12px 10px; overflow-y: auto; background: #f1ecdf; border-right: 1px solid #d6cfbc; }
-.tickets nav h3 { margin: 2px 4px 10px; font-size: 13px; font-weight: 600; color: #6a6556; }
+.tickets nav { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; overflow-y: auto; background: #f1ecdf; border-right: 1px solid #d6cfbc; }
+.tickets nav h3 { margin: 2px 4px; font-size: 13px; font-weight: 600; color: #6a6556; }
 .tickets nav p { margin: 4px; font-size: 14px; color: #6a6556; }
-.tickets nav button { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; width: 100%; margin-bottom: 8px; padding: 10px; font: inherit; font-size: 13px; text-align: left; color: #3a3a33; background: #fff; border: 1px solid #d6cfbc; border-left: 4px solid #d9a441; cursor: pointer; }
+.tickets nav button { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; width: 100%; padding: 10px; font: inherit; font-size: 13px; text-align: left; color: #3a3a33; background: #fff; border: 1px solid #d6cfbc; border-left: 4px solid #d9a441; cursor: pointer; }
 .tickets nav button[aria-pressed="true"] { border-color: #4a6b66; box-shadow: 0 0 0 1px #4a6b66; }
 .tickets nav button > span:last-child { grid-column: 1 / -1; }
 

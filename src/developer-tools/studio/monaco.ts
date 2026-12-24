@@ -148,11 +148,27 @@ export function createComparison(container: HTMLElement, path: string, before: s
   const original = monaco.editor.createModel(before, languageOf(path));
   const modified = monaco.editor.createModel(after, languageOf(path));
   comparison.setModel({ original, modified });
+  let ready = false;
+  let left = false;
+  const dispose = () => {
+    comparison.dispose();
+    original.dispose();
+    modified.dispose();
+  };
+  comparison.onDidUpdateDiff(() => {
+    if (left) {
+      dispose();
+    } else if (!ready) {
+      comparison.revealFirstDiff();
+    }
+    ready = true;
+  });
   return {
     dispose() {
-      comparison.dispose();
-      original.dispose();
-      modified.dispose();
+      left = true;
+      if (ready) {
+        dispose(); // Otherwise Monaco reports an error, because it is still comparing.
+      }
     },
   };
 }

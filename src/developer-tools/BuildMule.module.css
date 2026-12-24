@@ -3,8 +3,8 @@
 .mule > header span { color: #e2d3bf; }
 .mule > header .site { margin-left: auto; }
 
-.mule > nav { grid-area: list; padding: 8px; overflow-y: auto; background: #f3ece2; border-right: 1px solid #d6c8b4; }
-.mule > nav button { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; width: 100%; margin-bottom: 6px; padding: 9px 10px; font: inherit; text-align: left; color: #33291f; background: #fff; border: 1px solid #d6c8b4; border-radius: 3px; cursor: pointer; }
+.mule > nav { grid-area: list; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow-y: auto; background: #f3ece2; border-right: 1px solid #d6c8b4; }
+.mule > nav button { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; width: 100%; padding: 9px 10px; font: inherit; text-align: left; color: #33291f; background: #fff; border: 1px solid #d6c8b4; border-radius: 3px; cursor: pointer; }
 .mule > nav button[aria-pressed="true"] { border-color: #6b5442; box-shadow: 0 0 0 1px #6b5442; }
 .message, .mule > nav small { grid-column: 1 / -1; }
 .mule > nav small { color: #7d6d5b; }

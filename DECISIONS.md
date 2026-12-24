@@ -26,10 +26,17 @@ Each decision says what was chosen, why, and how to undo it.
 
 ### 4. Most of step 4 runs at the same time as step 3
 
-- **Chosen:** `INTENT.md` finishes mission 1 (step 3) before the parallel sessions (step 4) start. Instead, seven sessions run together: mission 1 with the developer tools and the computer, story scenes, office, people and time, invented web, phone game, and React preview.
+- **Chosen:** `INTENT.md` finishes mission 1 (step 3) before the parallel sessions (step 4) start. Instead, seven parts are built side by side: mission 1 with the developer tools and the computer, story scenes, office, people and time, invented web, phone game, and React preview.
 - **Why:** step 2 wrote exact interfaces and working placeholders for every folder, so these parts no longer have to wait for mission 1. This saves a large part of the waiting time.
 - **Risk:** the parts first meet when they are merged, so problems between them show up later. Step 6, a full playthrough, is there to find them.
 - **To undo:** nothing to undo. It changes the order of the work, not the game.
+
+### 5. From step 3 on, subagents build the parts instead of separate sessions
+
+- **Chosen:** each part is built by a subagent of the managing session, in its own copy of the repository, with its own branch and pull request.
+- **Why:** the app does not start new sessions while the owner is on Remote Control and has not just sent a message. Waiting for a message would have stopped the build.
+- **What it means for the owner:** these parts do not appear as sessions in the sidebar. Their pull requests hold the full record.
+- **To undo:** nothing to undo. Later work can go back to separate sessions.
 
 ## Left for the owner
 
@@ -54,3 +61,38 @@ Each pull request has a section "Decisions for the owner" with every choice, the
 | Sam's change in mission 3 is pushed the moment the mission starts | Pushed later, it could erase the player's work without a conflict. A player who pulls before editing sees no conflict | `checks/mission-format.ts` |
 | Until the game is released, a change to the save format ends older saves, after asking the player | Converting saves of an unfinished game is wasted work | `canOpen` in `src/core/save.ts` |
 | Four packages that `INTENT.md` does not name: `react-markdown`, `yaml`, `buffer` and `zod` | Page files, Git in the browser, and readable error messages in the checks | `package.json` |
+
+### Phone game: *Pigeon Commute* ([pull request 3](https://github.com/alokbya/works-on-my-machine/pull/3))
+
+A pigeon collects crumbs on its way to work. Each crumb is worth more than the last and makes every flap weaker, and crumbs count only after the pigeon lands on a wire.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Difficulty set by calculation and an automatic pilot, not by a person playing | Nobody was there to play it. **Worth trying yourself** | The numbers at the top of `src/phone-game/flight.ts`, and `src/phone-game/city.ts` |
+| The hands holding the phone have one medium brown skin tone and blue sleeves | `INTENT.md` does not describe the player | The colors at the top of `src/phone-game/Hands.tsx` |
+| A flight that Diane or 5 pm interrupts is kept for later | An interruption should not cost the player their score | `save` in `src/phone-game/PhoneGame.tsx` |
+| No sound | Section 13 leaves sound to the owner | Not built |
+
+### People and time: chat, visits, hints and opinion ([pull request 4](https://github.com/alokbya/works-on-my-machine/pull/4))
+
+The numbers are in `src/people-and-time/timing.ts` unless another file is named. They were tuned with simulated days, so the pace still needs a person playing.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Diane asks for an update about every 70 story minutes. A low opinion or a modest introduction makes it more often, a high opinion or a confident one less often | Section 8 gives the direction, not the numbers | `timing.ts` |
+| Nobody writes in the first 7 minutes after standup, unasked messages are at least 5 minutes apart, and three stretches of about 40 minutes are quiet | Annoying, but not unfair | `QUIET_AFTER_STANDUP`, `BETWEEN_INTERRUPTIONS`, `QUIET_TIMES` |
+| Diane remembers "nearly done": if the ticket is still open the next time she asks, the opinion drops by 3 | A comfortable answer should have a price | `OPINION.brokenPromise` |
+| Opinion: closing a ticket gives +6, and making Diane walk to the desk costs 4. The pull request lists the rest | Section 8 gives no numbers | `OPINION` |
+| One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |
+| Hints stay readable in Deskside under "Notes to self" | There are only three per mission | `writeNote` in `src/people-and-time/messages.ts` |
+| Walking up to a coworker starts a short talk, and coworkers sometimes get coffee | The office looks alive | `ERRANDS`, and `src/people-and-time/words/talks.ts` |
+
+### React preview: the bank's web pages ([pull request 5](https://github.com/alokbya/works-on-my-machine/pull/5))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| TypeScript warns about values that may be `null`, which the TypeScript of 2015 could not do | The warning teaches the lesson of mission 3, and a player who types `string` or `any` can still forget the customers who were never contacted. **It is not true to 2015** | `strict` in `src/react-preview/compiler/check.ts`, and the invented web's pages that mention the warning |
+| Modern JavaScript is accepted in the bank's pages, not only that of 2015 | Any correct fix should count | `target` and `lib` in the same file |
+| React 19 draws the bank's pages | It is the installed version, and pages written in the 2015 style look the same | `src/react-preview/compiler/type-definitions.ts` |
+
+**About the safeguard for React code:** the player's page runs in a frame that cannot reach the game, its save or the network. In Chrome and Edge, an endless loop in that frame does not freeze the game. Firefox and Safari were not tested.

@@ -75,7 +75,7 @@
         "after": "mission/started",
         "minutes": 24
       },
-      "text": "Tested a few more. Harold Nyberg works. Marguerite Dupuis doesn't. Harold closed his account in 2012. Marguerite is still with us. I'm sure that means nothing.",
+      "text": "I opened all twelve test customers. Five crash, and it's the same five every time. A random bug doesn't keep a list. Something about those five is different, and the database knows what.",
       "clue": true,
       "replies": []
     },

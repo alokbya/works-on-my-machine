@@ -45,6 +45,10 @@ export function createBuilds(game: Game, csharp: CSharp, freshDatabase: (seedSql
       && (await csharp.build(withHiddenTests(files, mission), database)).outcome !== "passed") {
       return false;
     }
+    // Drawing a page does not look at types, so a mistake that only TypeScript finds would go unnoticed below.
+    if (mission.pageChecks.length > 0 && (await checkReact(game.services, files)).some(({ severity }) => severity === "error")) {
+      return false;
+    }
     for (const { path, shows, hides = [] } of mission.pageChecks) {
       const response = await csharp.openPage(files, database, path);
       if (response.kind !== "page") {

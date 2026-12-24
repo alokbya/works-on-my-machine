@@ -11,5 +11,6 @@ export default defineConfig({
   worker: { format: "es" },
   // SQLite finds its .wasm file next to its script, so the development server must not move the script.
   optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
-  test: { include: ["src/**/*.test.{ts,tsx}", "checks/**/*.test.ts"] },
+  // Some tests simulate a whole day or a long flight. The usual 5 seconds are too short when every check runs at once.
+  test: { include: ["src/**/*.test.{ts,tsx}", "checks/**/*.test.ts"], testTimeout: 30_000 },
 });

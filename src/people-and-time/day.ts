@@ -1,0 +1,459 @@
+// Decides, minute by minute, who does what next: messages, visits, trips to the coffee machine, hints.
+//
+//   a mission's message is due ─┐
+//   Diane wants an update ──────┼─► once per minute, at most one of them happens ─► chat, or a walk to the desk
+//   someone feels like chatting ┘
+
+import type { GameEvent, GameEventType } from "../shared/events.ts";
+import { HINTS_PER_MISSION, MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import type { Game, OwnData } from "../shared/parts.ts";
+import type { Stage } from "../shared/story.ts";
+import { type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
+import {
+  closeQuestion, deliver, deliverQuestion, keepForeignMessage, onReplied, plan, planClue, takeFromPlan, writeNote,
+} from "./messages.ts";
+import {
+  around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
+} from "./state.ts";
+import * as timing from "./timing.ts";
+import {
+  endTalkWhenDue, endWalkUp, onApproached, onPlayerMoved, onVisitArrived, onVisitEnded, onVisitStarted, startVisit,
+} from "./talks.ts";
+import { brokenPromises, checkIns } from "./words/check-ins.ts";
+import { chatter, lateMessages, reactions } from "./words/chatter.ts";
+import { freeClue } from "./words/marcus.ts";
+import { thoughts } from "./words/thoughts.ts";
+import { dropIns } from "./words/visits.ts";
+
+const isBetween = (at: StoryMinutes, [from, to]: readonly [StoryMinutes, StoryMinutes]): boolean => at >= from && at < to;
+
+/** A message to which Diane expects a reply. */
+const isQuestion = ({ from, replies }: PlannedMessage): boolean => from === "diane" && replies.length > 0;
+/** A question that is only a "quick update", so it takes the place of one of Diane's own check-ins. */
+const isCheckIn = (message: PlannedMessage): boolean => message.kind === "mission" && isQuestion(message) && !message.useful;
+
+export function runDay(game: Game, own: OwnData<PeopleState>): void {
+  const desk: Desk = { game, own };
+  game.listen((event) => onEvent(desk, event));
+  game.subscribe(() => endTalkWhenDue(desk));
+}
+
+function onEvent(desk: Desk, event: GameEvent): void {
+  switch (event.type) {
+    case "clock/minute-passed":
+      return everyMinute(desk, event.minutes);
+    case "story/stage-entered":
+      return onStageEntered(desk, event.stage);
+    case "mission/started":
+      startCheckIns(desk);
+      planMissionMessages(desk, event.type, event.mission);
+      return promiseFreeClue(desk, timing.FREE_CLUE_AT_LATEST);
+    case "mission/problem-seen":
+      change(desk, { problemSeenAt: now(desk) });
+      planMissionMessages(desk, event.type, event.mission);
+      return promiseFreeClue(desk, timing.FREE_CLUE_AFTER_PROBLEM);
+    case "mission/ticket-closed":
+      return onTicketClosed(desk, event.mission);
+    case "code/committed":
+    case "code/pushed":
+      return planMissionMessages(desk, event.type);
+    case "code/pulled":
+      if (event.conflicts) {
+        react(desk, "conflict", reactions.conflict, 2);
+      }
+      return;
+    case "build-mule/finished":
+      return onBuildFinished(desk, event.outcome === "passed");
+    case "site/deployed":
+      return onDeployed(desk, event.solved);
+    case "chat/message-received":
+      return keepForeignMessage(desk, event.id, event.from, event.text);
+    case "chat/replied":
+      return onReplied(desk, event.id, event.reply);
+    case "visit/started":
+      return onVisitStarted(desk, event.person);
+    case "visit/arrived":
+      return onVisitArrived(desk, event.person);
+    case "visit/ended":
+      return onVisitEnded(desk, event.person);
+    case "player/approached":
+      return onApproached(desk, event.person);
+    case "player/moved-to":
+      onPlayerMoved(desk, event.place);
+      if (event.place === "desk") {
+        backAtTheDesk(desk);
+      }
+      return;
+    case "player/looked-at":
+      return event.view === "monitor" ? endWalkUp(desk) : undefined;
+    case "break/finished":
+      return onBreakFinished(desk);
+  }
+}
+
+// The stages of the day
+
+function onStageEntered(desk: Desk, stage: Stage): void {
+  const at = now(desk);
+  // The rules bring everyone back to their desk or home, and end every visit.
+  change(desk, { visit: null, talk: null, errands: [] });
+  if (stage === "work") {
+    change(desk, {
+      workStartedAt: at,
+      lastInterruptionAt: at,
+      nextChatterAt: at + timing.QUIET_AFTER_STANDUP + 3 + roll(desk) * 8,
+      nextDropInAt: at + timing.FIRST_DROP_IN + around(desk, 10),
+      errands: timing.ERRANDS.map(({ person, at: average, minutes }) => {
+        const leavesAt = average + around(desk, 8);
+        return { person, leavesAt, backAt: leavesAt + minutes };
+      }),
+    });
+    return;
+  }
+  closeQuestion(desk);
+  if (stage === "late") {
+    change(desk, {
+      lastInterruptionAt: at,
+      // Everyone has gone home. What still helps arrives, and the rest does not.
+      planned: [
+        ...desk.own.getState().planned.filter(({ useful }) => useful),
+        ...lateMessages.map(({ from, text, after, needsTicket, replies = [] }) => ({
+          kind: "late" as const, from, text, due: at + after, mission: null, useful: false, replies, needsTicket: needsTicket ?? false,
+        })),
+      ],
+    });
+  }
+}
+
+// Every minute, at most one thing
+
+function everyMinute(desk: Desk, at: StoryMinutes): void {
+  const { game, own } = desk;
+  if (!isFree(desk)) {
+    return;
+  }
+  const { people, story } = game.getState();
+  const { visitor } = people;
+  if (visitor) {
+    const { visit } = own.getState();
+    if (!visitor.arrived && at >= people.whereabouts[visitor.person].arrivesAt) {
+      game.send({ type: "visit/arrived", person: visitor.person });
+    } else if (visitor.arrived && visitor.person !== "diane" && !own.getState().talk && at >= (visit?.arrivedAt ?? 0) + timing.DROP_IN_WAITS) {
+      game.send({ type: "visit/ended", person: visitor.person }); // Only Diane waits for the player (PPL-3).
+    } else if (visitor.arrived && !own.getState().talk && game.getState().player.place === "desk") {
+      // Should not happen. But a visitor who says nothing would keep the player from the monitor for the whole day.
+      game.send({ type: "visit/ended", person: visitor.person });
+    }
+    return;
+  }
+  moveCoworkers(desk, at);
+  if (own.getState().talk) {
+    return;
+  }
+
+  const asked = nextPlanned(desk, at, ({ kind }) => kind === "answer" || kind === "clue");
+  if (asked) {
+    send(desk, asked, at);
+    return;
+  }
+  const { question } = own.getState();
+  if (question && at >= question.comesAt && at <= timing.LAST_VISIT && story.stage === "work") {
+    startVisit(desk, "diane", "no reply", at);
+    return;
+  }
+  if (isTooSoon(own.getState(), at)) {
+    return;
+  }
+  if (sendPlanned(desk, at) || story.stage !== "work") {
+    return;
+  }
+  // The first of these that is due happens.
+  void (giveFreeClue(desk, at) || checkIn(desk, at) || dropIn(desk, at) || chat(desk, at));
+}
+
+function isTooSoon({ workStartedAt, lastInterruptionAt }: PeopleState, at: StoryMinutes): boolean {
+  return at < lastInterruptionAt + timing.BETWEEN_INTERRUPTIONS || at < (workStartedAt ?? WORKDAY_START) + timing.QUIET_AFTER_STANDUP;
+}
+
+function nextPlanned(desk: Desk, at: StoryMinutes, fits: (message: PlannedMessage) => boolean): PlannedMessage | undefined {
+  return desk.own.getState().planned.filter((message) => message.due <= at && fits(message)).sort((a, b) => a.due - b.due)[0];
+}
+
+function send(desk: Desk, message: PlannedMessage, at: StoryMinutes): void {
+  takeFromPlan(desk, message);
+  if (message.needsTicket && !openMission(desk)) {
+    return;
+  }
+  if (isQuestion(message) && message.kind === "mission" && desk.game.getState().story.stage === "work") {
+    askForUpdate(desk, message, at);
+  } else {
+    deliver(desk, message, at);
+  }
+}
+
+/** What the missions and the day's events have planned. Diane's plain questions wait for her next check-in. */
+function sendPlanned(desk: Desk, at: StoryMinutes): boolean {
+  const { question } = desk.own.getState();
+  const message = nextPlanned(desk, at, (planned) => !isCheckIn(planned) && !(isQuestion(planned) && question));
+  if (message) {
+    send(desk, message, at);
+  }
+  return message !== undefined;
+}
+
+// Diane's check-ins (PPL-1)
+
+/** A new mission: the first check-in comes earlier than the ones after it. */
+function startCheckIns(desk: Desk): void {
+  change(desk, { checkIn: { after: now(desk), share: timing.FIRST_CHECK_IN, shift: around(desk, 3) } });
+}
+
+/** When Diane asks next. It moves with the opinion: a low one brings it closer. A mission's own question may come earlier. */
+export function nextCheckInAt({ game, own }: Desk, from: "diane" | "mission" = "diane"): StoryMinutes {
+  const { people, story } = game.getState();
+  const { checkIn: { after, share, shift }, dianeHeardAt } = own.getState();
+  const interval = timing.checkInInterval(people.opinion, story.introduction) * (from === "mission" ? timing.MISSION_QUESTION : 1);
+  const due = after + interval * share + shift;
+  return Math.max(due, dianeHeardAt === null ? 0 : dianeHeardAt + timing.AFTER_DIANE_HEARD);
+}
+
+function askForUpdate(desk: Desk, message: Pick<PlannedMessage, "from" | "text" | "replies">, at: StoryMinutes): void {
+  const { nextChatterAt } = desk.own.getState();
+  deliverQuestion(desk, message, at);
+  change(desk, {
+    checkIn: { after: at, share: 1, shift: around(desk, 5) },
+    nextChatterAt: Math.max(nextChatterAt, at + timing.QUIET_AFTER_DIANE),
+  });
+}
+
+function checkIn(desk: Desk, at: StoryMinutes): boolean {
+  const { game, own } = desk;
+  const { planned, promise, question } = own.getState();
+  const mission = openMission(desk);
+  if (!mission || question || at > timing.LAST_CHECK_IN || game.getState().missions[mission].solved) {
+    return false;
+  }
+  const isDue = at >= nextCheckInAt(desk);
+  if (isDue && promise === mission) {
+    const broken = pickUnused(desk, brokenPromises);
+    change(desk, { promise: null });
+    if (broken) {
+      game.send({ type: "opinion/changed", by: timing.OPINION.brokenPromise, reason: "Said \"nearly done\", and it was not" });
+      askForUpdate(desk, { from: "diane", ...broken }, at);
+      return true;
+    }
+  }
+  // The mission's own questions fit better than the general ones, so a general one makes room for them.
+  const fromMission = planned.filter(isCheckIn).sort((a, b) => a.due - b.due)[0];
+  if (fromMission && fromMission.due <= at + timing.AFTER_DIANE_HEARD) {
+    if (fromMission.due > at || at < nextCheckInAt(desk, "mission")) {
+      return false;
+    }
+    send(desk, fromMission, at);
+    return true;
+  }
+  const general = isDue ? pickUnused(desk, checkIns) : undefined;
+  if (general) {
+    askForUpdate(desk, { from: "diane", ...general }, at);
+  }
+  return general !== undefined;
+}
+
+// Coworkers without a reason
+
+const isQuietTime = (at: StoryMinutes): boolean => timing.QUIET_TIMES.some((time) => isBetween(at, time));
+
+function dropIn(desk: Desk, at: StoryMinutes): boolean {
+  const { game, own } = desk;
+  const { dianeHeardAt, nextDropInAt, question, used } = own.getState();
+  const { people, player, story } = game.getState();
+  if (
+    story.introduction !== "joking" || at < nextDropInAt || at > timing.LAST_DROP_IN || isQuietTime(at) || question
+    || player.place !== "desk" || nextCheckInAt(desk) < at + 10
+    || (dianeHeardAt !== null && at < dianeHeardAt + timing.DROP_IN_AFTER_DIANE)
+  ) {
+    return false;
+  }
+  const next = dropIns.find(({ id, person }) => !used.includes(id) && people.whereabouts[person].place === "own-desk");
+  if (!next) {
+    return false;
+  }
+  change(desk, { nextDropInAt: at + timing.BETWEEN_DROP_INS + around(desk, 15) });
+  startVisit(desk, next.person, "drop-in", at);
+  return true;
+}
+
+function chat(desk: Desk, at: StoryMinutes): boolean {
+  const { game, own } = desk;
+  const { messages, nextChatterAt, problemSeenAt, question } = own.getState();
+  // Nobody adds to the pile while Diane is still waiting for an answer.
+  if (at < nextChatterAt || question || isQuietTime(at)) {
+    return false;
+  }
+  const { introduction } = game.getState().story;
+  const mission = openMission(desk);
+  const hasSeenProblem = mission !== undefined && game.getState().missions[mission].problemSeen
+    && at >= (problemSeenAt ?? 0) + timing.USEFUL_AFTER_PROBLEM;
+  const dianeAsksSoon = mission !== undefined && nextCheckInAt(desk) < at + timing.BEFORE_CHECK_IN;
+  const lastFrom = messages.filter(({ from }) => from !== "player").at(-1)?.from;
+  const possible = chatter.filter((message) =>
+    !own.getState().used.includes(message.id)
+    && (!message.between || isBetween(at, message.between))
+    && (!message.mission || (message.mission === mission && hasSeenProblem))
+    && !(message.from === "diane" && dianeAsksSoon)
+    && message.from !== lastFrom);
+  // After the joking introduction, coworkers are more often useful (section 8 of INTENT.md).
+  const useful = introduction === "joking" ? possible.filter((message) => message.mission) : [];
+  // What fits only now comes before what fits all day.
+  const timely = roll(desk) < 0.6 ? possible.filter((message) => message.between) : [];
+  const picked = pickUnused(desk, useful.length > 0 ? useful : timely.length > 0 ? timely : possible);
+  if (!picked) {
+    return false;
+  }
+  deliver(desk, { from: picked.from, text: picked.text, replies: picked.replies ?? [] }, at);
+  change(desk, { nextChatterAt: at + timing.chatterInterval(introduction) * (0.75 + roll(desk) * 0.5) });
+  return true;
+}
+
+function moveCoworkers(desk: Desk, at: StoryMinutes): void {
+  const { game, own } = desk;
+  const { errands, talk } = own.getState();
+  for (const errand of errands) {
+    const { person, leavesAt, backAt } = errand;
+    const { place } = game.getState().people.whereabouts[person];
+    if (talk?.person === person || at < leavesAt) {
+      continue; // Nobody walks away in the middle of a sentence.
+    }
+    if (at < backAt && place === "own-desk") {
+      game.send({ type: "person/went-to", person, place: "coffee-machine", arrivesAt: at + timing.WALK_TO_COFFEE });
+    } else if (at >= backAt) {
+      if (place === "coffee-machine") {
+        game.send({ type: "person/went-to", person, place: "own-desk", arrivesAt: at + timing.WALK_TO_COFFEE });
+      }
+      change(desk, { errands: own.getState().errands.filter((other) => other !== errand) });
+    }
+  }
+}
+
+// Missions
+
+/** `when` counts from the first time that something happens in this mission. */
+function planMissionMessages(desk: Desk, event: GameEventType, only?: MissionId): void {
+  const { missions } = desk.game.getState();
+  for (const id of MISSION_IDS) {
+    if (missions[id].status !== "open" || (only && only !== id) || !once(desk, `${id}/${event}`)) {
+      continue;
+    }
+    for (const { from, text, when, clue, replies } of desk.game.missions[id]?.messages ?? []) {
+      if (when.after === event) {
+        plan(desk, { kind: "mission", from, text, due: now(desk) + when.minutes, mission: id, useful: clue, replies });
+      }
+    }
+  }
+}
+
+/** The modest introduction brings one clue without asking (section 8 of INTENT.md). */
+function promiseFreeClue(desk: Desk, minutes: number): void {
+  const { freeClueAt, used } = desk.own.getState();
+  if (desk.game.getState().story.introduction === "modest" && !used.includes("free-clue")) {
+    const at = now(desk) + minutes;
+    // A new mission starts the wait again, and seeing the problem makes it shorter.
+    change(desk, { freeClueAt: minutes === timing.FREE_CLUE_AT_LATEST ? at : Math.min(freeClueAt ?? at, at) });
+  }
+}
+
+function giveFreeClue(desk: Desk, at: StoryMinutes): boolean {
+  const { freeClueAt } = desk.own.getState();
+  const mission = openMission(desk);
+  if (freeClueAt === null || at < freeClueAt || !mission || !needsHelp(desk.game.getState().missions[mission])) {
+    return false;
+  }
+  change(desk, { freeClueAt: null });
+  // Without any clue left, the promise holds for the next mission.
+  if (planClue(desk, at, { extra: freeClue })) {
+    once(desk, "free-clue");
+    const clue = nextPlanned(desk, at, ({ kind }) => kind === "clue");
+    if (clue) {
+      send(desk, clue, at);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Someone tells a player who has solved the ticket and does not close it. */
+function onDeployed(desk: Desk, solved: readonly MissionId[]): void {
+  const mission = openMission(desk);
+  if (mission && solved.includes(mission) && once(desk, `reaction/solved/${mission}`)) {
+    const message = reactions.solved[MISSION_IDS.indexOf(mission)]!;
+    plan(desk, { kind: "reaction", ...message, due: now(desk) + timing.REMIND_TO_CLOSE, mission, useful: true });
+  }
+}
+
+function onTicketClosed(desk: Desk, mission: MissionId): void {
+  const { game, own } = desk;
+  const { people, story, missions } = game.getState();
+  const { planned, promise, visit } = own.getState();
+  change(desk, { planned: planned.filter((message) => message.mission !== mission), promise: promise === mission ? null : promise });
+  closeQuestion(desk, "The ticket is closed. No reply needed.");
+  if (visit?.reason === "no reply" && people.visitor && !people.visitor.arrived) {
+    game.send({ type: "visit/ended", person: "diane" });
+  }
+  game.send({ type: "opinion/changed", by: timing.OPINION.ticketClosed, reason: "Closed a ticket" });
+  const closed = Math.max(0, MISSION_IDS.filter((id) => missions[id].status === "closed").length - 1);
+  const late = story.stage === "late";
+  const message = (late ? reactions.ticketClosedLate : reactions.ticketClosed)[closed];
+  if (message) {
+    plan(desk, { kind: "reaction", ...message, due: now(desk) + 2 });
+  }
+}
+
+function onBuildFinished(desk: Desk, passed: boolean): void {
+  if (passed) {
+    react(desk, "firstGoodBuild", reactions.firstGoodBuild, 2);
+  } else if (!react(desk, "firstFailedBuild", reactions.firstFailedBuild, 1)) {
+    react(desk, "secondFailedBuild", reactions.secondFailedBuild, 2);
+  }
+}
+
+/** Returns whether this was the first time. After 5 pm nobody looks. */
+function react(desk: Desk, name: string, message: Pick<PlannedMessage, "from" | "text">, minutes: number): boolean {
+  if (desk.game.getState().story.stage !== "work" || !once(desk, `reaction/${name}`)) {
+    return false;
+  }
+  plan(desk, { kind: "reaction", ...message, due: now(desk) + minutes });
+  return true;
+}
+
+// Breaks
+
+function backAtTheDesk(desk: Desk): void {
+  const { thought } = desk.own.getState();
+  const talking = desk.game.getState().people.visitor?.arrived;
+  const until = now(desk) + timing.THOUGHT_STAYS_AT_DESK + (talking ? 3 : 0);
+  change(desk, { hadIdeaOnThisBreak: false, thought: thought && { ...thought, until: Math.min(thought.until, until) } });
+}
+
+function onBreakFinished(desk: Desk): void {
+  const { game, own } = desk;
+  const id = openMission(desk);
+  if (!id || own.getState().hadIdeaOnThisBreak) {
+    return;
+  }
+  const { problemSeen, solved, hintsGiven } = game.getState().missions[id];
+  const think = (text: string) => change(desk, { thought: { text, until: now(desk) + timing.THOUGHT_STAYS } });
+  const hint = game.missions[id]?.hints[hintsGiven];
+  if (problemSeen && !solved && hintsGiven < HINTS_PER_MISSION && hint !== undefined) {
+    const text = fill(desk, hint);
+    if (game.send({ type: "mission/hint-given", mission: id })) {
+      think(text);
+      writeNote(desk, text);
+      change(desk, { hadIdeaOnThisBreak: true });
+    }
+    return;
+  }
+  const reason = solved ? "solved" : problemSeen ? "noMoreIdeas" : "notSeenYet";
+  if (once(desk, `thought/${id}/${reason}`)) {
+    think(thoughts[reason]);
+  }
+}

@@ -64,10 +64,10 @@ export function BrowserWindow() {
           <button key={bookmark} type="button" onClick={() => bookmark === address ? setVisit(visit + 1) : go(bookmark)}>{name}</button>
         ))}
       </nav>
-      <div className={styles.page} key={`${visit} ${onTestSite ? "" : address}`}>
+      <div className={styles.page}>
         {onTestSite
-          ? <TestSite path={address.slice(TEST_SITE.length) || "/"} onNavigate={(path) => go(cleanAddress(TEST_SITE + path) || TEST_SITE)} />
-          : <inventedWeb.WebPage address={address} onNavigate={go} />}
+          ? <TestSite visit={visit} path={address.slice(TEST_SITE.length) || "/"} onNavigate={(path) => go(cleanAddress(TEST_SITE + path) || TEST_SITE)} />
+          : <inventedWeb.WebPage key={`${visit} ${address}`} address={address} onNavigate={go} />}
       </div>
     </div>
   );

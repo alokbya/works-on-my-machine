@@ -122,9 +122,10 @@ await Promise.all([
       const after = await state(page);
       assert.equal(await clock(page), "Tuesday, 10:35 am");
       assert.equal(after.computer.openTool, "rowkeeper");
-      assert.deepEqual([after.player, after.clock.day, after.computer], [before.player, before.clock.day, before.computer]);
-      // The clock may move on for a moment between the question and the reload.
-      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.1, `${before.clock.minutes} → ${after.clock.minutes}`);
+      // The clock keeps running while this check reads the state, so its exact value may differ by a few ticks.
+      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.5, `${before.clock.minutes} became ${after.clock.minutes}`);
+      const withoutTicks = ({ player, clock, computer }: typeof before) => [player, { ...clock, minutes: 0 }, computer];
+      assert.deepEqual(withoutTicks(after), withoutTicks(before));
     });
     await check("Pause stops the clock, also after a reload", async () => {
       await click(page, "Pause");

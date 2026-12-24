@@ -7,9 +7,16 @@ import { useGame, useGameState, useParts } from "../../shared/hooks.ts";
 import styles from "./Browser.module.css";
 
 interface Answer {
-  readonly path: string;
   readonly files: SourceFiles;
-  readonly response: SiteResponse;
+  readonly response: SiteResponse | { readonly kind: "server down"; readonly reason: string };
+  readonly path: string;
+}
+
+interface Props {
+  readonly path: string;
+  /** Another number opens the same page again. */
+  readonly visit: number;
+  readonly onNavigate: (path: string) => void;
 }
 
 function ServerError({ title, text, children }: { readonly title: string; readonly text: string; readonly children?: ReactNode }) {
@@ -24,55 +31,23 @@ function ServerError({ title, text, children }: { readonly title: string; readon
   );
 }
 
-export function TestSite({ path, onNavigate }: { readonly path: string; readonly onNavigate: (path: string) => void }) {
-  const game = useGame();
+function BankPage({ answer: { files, response, path }, onNavigate }: { readonly answer: Answer } & Pick<Props, "onNavigate">) {
   const { reactPreview } = useParts();
-  const waiting = useGameState((state) => state.computer.deployed === null);
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [pageError, setPageError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (waiting) {
-      return;
-    }
-    let left = false;
-    setFailure(null);
-    setPageError(null);
-    async function open(): Promise<void> {
-      const { repository, database, csharp } = game.services;
-      // The commit from right now. A page that is already open stays as it is after a new deployment, until a reload.
-      const files = await repository.filesAt(game.getState().computer.deployed!);
-      const response = await csharp.openPage(files, await database.copy(), path);
-      if (!left) {
-        setAnswer({ path, files, response });
-        game.send({ type: "site/page-opened", path, crashed: response.kind === "crashed" });
-      }
-    }
-    open().catch((error: unknown) => {
-      if (!left) {
-        console.warn(error);
-        setFailure(error instanceof Error ? error.message : String(error));
-      }
-    });
-    return () => { left = true; };
-  }, [game, path, waiting]);
-
-  if (failure) {
-    return <ServerError title="The server did not start" text={`${failure} Reload the page to try again.`} />;
-  }
-  if (!answer || answer.path !== path) {
-    return <p className={styles.loading}>Waiting for the test server…</p>;
-  }
-  const { response, files } = answer;
+  const [pageError, setPageError] = useState<{ readonly text: string; readonly on: Answer["response"] } | null>(null);
   switch (response.kind) {
     case "page":
       return (
         <div className={styles.bankPage}>
-          {pageError && (
-            <div className={styles.pageError} role="alert"><strong>This page stopped working.</strong> <code>{pageError}</code></div>
+          {pageError?.on === response && (
+            <div className={styles.pageError} role="alert"><strong>This page stopped working.</strong> <code>{pageError.text}</code></div>
           )}
-          <reactPreview.Preview files={files} view={response.view} data={response.data} onNavigate={onNavigate} onError={setPageError} />
+          <reactPreview.Preview
+            files={files}
+            view={response.view}
+            data={response.data}
+            onNavigate={onNavigate}
+            onError={(text) => setPageError({ text, on: response })}
+          />
         </div>
       );
     case "crashed":
@@ -84,6 +59,8 @@ export function TestSite({ path, onNavigate }: { readonly path: string; readonly
       );
     case "stopped":
       return <ServerError title="The page took too long" text={response.reason} />;
+    case "server down":
+      return <ServerError title="The server did not start" text={`${response.reason} Reload the page to try again.`} />;
     case "did not compile":
       return (
         <ServerError title="The code does not compile" text="The server could not start the app.">
@@ -99,4 +76,46 @@ export function TestSite({ path, onNavigate }: { readonly path: string; readonly
         </div>
       );
   }
+}
+
+export function TestSite({ path, visit, onNavigate }: Props) {
+  const game = useGame();
+  const starting = useGameState((state) => state.computer.deployed === null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (starting) {
+      return;
+    }
+    let left = false;
+    async function open(): Promise<Answer> {
+      const { repository, database, csharp } = game.services;
+      // The commit from right now. A page that is already open stays as it is after a new deployment, until a reload.
+      const files = await repository.filesAt(game.getState().computer.deployed!);
+      return { path, files, response: await csharp.openPage(files, await database.copy(), path) };
+    }
+    setLoading(true);
+    open().catch((error: unknown): Answer => {
+      console.warn("The test site did not answer.", error);
+      return { path, files: {}, response: { kind: "server down", reason: error instanceof Error ? error.message : String(error) } };
+    }).then((next) => {
+      if (!left) {
+        setAnswer(next);
+        setLoading(false);
+        if (next.response.kind !== "server down") {
+          game.send({ type: "site/page-opened", path, crashed: next.response.kind === "crashed" });
+        }
+      }
+    });
+    return () => { left = true; };
+  }, [game, path, visit, starting]);
+
+  // The old page stays until the new one is there, as in a real browser. The preview then keeps its frame.
+  return (
+    <>
+      {loading && <div className={styles.progress} role="progressbar" aria-label="Loading the page" />}
+      {answer ? <BankPage answer={answer} onNavigate={onNavigate} /> : <p className={styles.loading}>Waiting for the test server…</p>}
+    </>
+  );
 }

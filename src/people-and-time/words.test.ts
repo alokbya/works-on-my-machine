@@ -1,0 +1,73 @@
+// Rules for the writing: no real brands, no broken placeholders, nothing twice.
+
+import { expect, it } from "vitest";
+import { textProblems } from "../../checks/content-text.ts";
+import { MISSION_IDS } from "../shared/missions.ts";
+import { HE, PERSON_IDS, SHE, THEY } from "../shared/people.ts";
+import { writeAbout } from "../shared/player-text.ts";
+import * as checkIns from "./words/check-ins.ts";
+import { chatter, lateMessages, reactions } from "./words/chatter.ts";
+import * as marcus from "./words/marcus.ts";
+import * as talks from "./words/talks.ts";
+import { thoughts } from "./words/thoughts.ts";
+import * as visits from "./words/visits.ts";
+
+/** Every text in these files, however deep. Ids and names of people are not texts. */
+function textsIn(value: unknown, key = ""): string[] {
+  if (typeof value === "string") {
+    return ["id", "from", "person", "mission"].includes(key) ? [] : [value];
+  }
+  return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
+}
+const all = textsIn([checkIns, chatter, lateMessages, reactions, marcus, talks, thoughts, visits]);
+
+it("names no real brand and uses only placeholders that exist", () => {
+  expect(all.length).toBeGreaterThan(300);
+  expect(all.flatMap((text) => textProblems(text).map((problem) => `${text}: ${problem}`))).toEqual([]);
+});
+
+it("repeats no message, question or joke", () => {
+  const said = [
+    ...checkIns.checkIns, ...checkIns.brokenPromises, ...chatter, ...lateMessages, ...visits.dropIns.map(({ ask }) => ({ text: ask })),
+    ...visits.topics.flatMap(({ rounds }) => rounds.map(({ ask }) => ({ text: ask }))),
+  ].map(({ text }) => text);
+  expect(new Set(said).size).toBe(said.length);
+  const answers = [...checkIns.checkIns, ...chatter].flatMap(({ replies = [] }) => replies.map(({ answer }) => answer))
+    .concat(visits.topics.flatMap(({ rounds }) => rounds.flatMap(({ choices }) => choices.map(({ answer }) => answer))));
+  expect(answers.filter((answer, index) => answers.indexOf(answer) !== index)).toEqual([]);
+  const ids = [...checkIns.checkIns, ...checkIns.brokenPromises, ...chatter, ...lateMessages, ...visits.topics, ...visits.dropIns].map(({ id }) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+it("keeps messages short enough to read at a glance, and replies short enough for a button", () => {
+  expect([...checkIns.checkIns, ...chatter, ...lateMessages].filter(({ text }) => text.length > 170)).toEqual([]);
+  const replies = [...checkIns.checkIns, ...chatter, ...lateMessages].flatMap(({ replies = [] }) => replies);
+  expect(replies.filter(({ text }) => text.length > 45)).toEqual([]);
+});
+
+it("offers exactly one \"I'm stuck\" in every question about the ticket (PPL-5)", () => {
+  for (const { id, replies } of [...checkIns.checkIns, ...checkIns.brokenPromises]) {
+    expect(replies.filter(({ stuck }) => stuck), id).toHaveLength(1);
+  }
+  for (const { id, rounds } of visits.topics) {
+    expect(rounds[0].choices.filter(({ stuck }) => stuck), id).toHaveLength(1);
+  }
+});
+
+it("has something from everyone, and something useful for every mission (PPL-4)", () => {
+  for (const person of PERSON_IDS) {
+    expect(chatter.filter(({ from }) => from === person).length, person).toBeGreaterThanOrEqual(10);
+  }
+  for (const mission of MISSION_IDS) {
+    expect(chatter.some((message) => message.mission === mission), mission).toBe(true);
+  }
+});
+
+it("speaks about the player with the right pronouns and verbs (DAY-4)", () => {
+  const about = chatter.map(({ text }) => text).filter((text) => text.includes("{they}"));
+  expect(about.length).toBeGreaterThanOrEqual(3);
+  const write = (pronouns: typeof SHE) => about.map((text) => writeAbout({ name: "Alex", pronouns }, text)).join("\n");
+  expect(write(SHE)).toContain("Ask Alex, she is on that one today. She looks busy but she doesn't bite.");
+  expect(write(HE)).toContain("I said his name is Alex and he is busy.");
+  expect(write(THEY)).toContain("\"Alex is on it, and they have everything they need.\"");
+});

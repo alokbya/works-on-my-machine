@@ -12,10 +12,15 @@
 .bookmarks button:hover { background: #d9e1e0; }
 
 .page { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.progress { position: sticky; top: 0; z-index: 1; height: 3px; margin-bottom: -3px; overflow: hidden; background: #c3cccb; }
+.progress::after { content: ""; display: block; width: 35%; height: 100%; background: #5f86a8; animation: search 1s ease-in-out infinite alternate; }
+@keyframes search { to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .progress::after { width: 100%; animation: none; } }
 .loading { margin: 0; padding: 40px; text-align: center; color: #66635a; }
 
 .bankPage { display: flex; flex-direction: column; height: 100%; }
 .bankPage > :last-child { flex: 1; min-height: 0; }
+.pageError code { display: block; margin-top: 4px; font: 13px/1.5 Consolas, Menlo, monospace; white-space: pre-wrap; }
 .pageError { padding: 10px 14px; font-size: 14px; color: #6d2413; background: #fbe6dd; border-bottom: 2px solid #b5492f; }
 
 .serverError { max-width: 860px; padding: 22px 30px; font-family: Verdana, Geneva, sans-serif; font-size: 14px; line-height: 1.5; }

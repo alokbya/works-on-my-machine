@@ -152,7 +152,7 @@ internal static class PageJson
             case string text: json.WriteStringValue(text); break;
             case char letter: json.WriteStringValue(letter.ToString()); break;
             case bool flag: json.WriteBooleanValue(flag); break;
-            case DateTime moment: json.WriteStringValue(moment.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)); break;
+            case DateTime moment: json.WriteStringValue(moment.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)); break;
             case Enum name: json.WriteStringValue(name.ToString()); break;
             case decimal money: json.WriteNumberValue(money); break;
             case double or float: json.WriteNumberValue(Convert.ToDouble(value, CultureInfo.InvariantCulture)); break;

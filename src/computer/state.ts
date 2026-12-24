@@ -49,7 +49,7 @@ export const newComputerState = (): ComputerState => ({
 export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly place: WindowPlace }>> = {
   "mail": { name: "Mail", place: { x: 0.12, y: 0.06, width: 0.74, height: 0.82, full: false } },
   "tickets": { name: "Tickets", place: { x: 0.17, y: 0.1, width: 0.7, height: 0.8, full: false } },
-  "chat": { name: "Deskside", place: { x: 0.42, y: 0.08, width: 0.54, height: 0.84, full: false } },
+  "chat": { name: "Deskside", place: { x: 0.33, y: 0.06, width: 0.64, height: 0.86, full: false } },
   "browser": { name: "Browser", place: { x: 0.1, y: 0.03, width: 0.84, height: 0.93, full: false } },
   "studio": { name: "Lanternworks Studio", place: { x: 0.1, y: 0.04, width: 0.86, height: 0.9, full: true } },
   "rowkeeper": { name: "Rowkeeper", place: { x: 0.14, y: 0.06, width: 0.78, height: 0.86, full: false } },

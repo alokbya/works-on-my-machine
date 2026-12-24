@@ -1,13 +1,9 @@
 import type { PhoneGamePart } from "../shared/parts.ts";
-import { Placeholder } from "../shared/Placeholder.tsx";
+import { PhoneGame, type PhoneGameState } from "./PhoneGame.tsx";
 
-export const phoneGame: PhoneGamePart<null> = {
+export const phoneGame: PhoneGamePart<PhoneGameState> = {
   id: "phone-game",
   stateVersion: 1,
   newState: () => null,
-  PhoneGame: ({ onClose }) => (
-    <Placeholder name="Pigeon Commute">
-      <button type="button" onClick={onClose}>Put the phone away</button>
-    </Placeholder>
-  ),
+  PhoneGame,
 };

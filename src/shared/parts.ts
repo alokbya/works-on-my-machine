@@ -60,22 +60,23 @@ export interface Part<State = unknown> {
   start?(game: Game, own: OwnData<State>): void;
 }
 
-/** Owner: steps 3 and 5. Commute, signature, both standups, the 5 pm choice, the score, and the order of the missions. */
+/** Owner: Story. Commute, signature, both standups, the 5 pm choice, the score, and the order of the missions. */
 export interface StoryPart<State = unknown> extends Part<State> {
   /**
-   * Covers the office with the scene for the current stage. While the player is free to move, it shows nothing except
-   * a small way to go home, and that only when `canLeaveOffice` allows it.
+   * The scene for the current stage. The commute and the score cover the whole view. The signature form, the standups
+   * and the 5 pm choice are panels, and the office stays visible behind them. While the player is free to move, it shows
+   * nothing except a small way to go home, and that only when `canLeaveOffice` allows it.
    */
   readonly Scene: ComponentType;
 }
 
-/** Owner: steps 3 and 5. The monitor's contents: windows, Mail, Tickets, the Browser window and the bank's test site. */
+/** Owner: step 3, then step 5. The monitor's contents: windows, Mail, Tickets, the Browser window and the bank's test site. */
 export interface ComputerPart<State = unknown> extends Part<State> {
   /** Fills the box that Office gives it. */
   readonly Screen: ComponentType;
 }
 
-/** Owner: Developer tools (step 4). */
+/** Owner: step 3, then Developer tools (step 4). */
 export interface DeveloperToolsPart<State = unknown> extends Part<State> {
   createServices(game: Game, own: OwnData<State>): Pick<Services, "csharp" | "database" | "repository">;
   readonly Studio: ComponentType;

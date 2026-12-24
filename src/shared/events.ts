@@ -76,7 +76,7 @@ export interface GameEvents {
   "build-mule/finished": { commit: CommitId; outcome: BuildOutcome };
   /**
    * The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit.
-   * Build Mule sends this after a build that passes. Story sends it once for the starting code.
+   * Build Mule sends this after a build that passes, and Developer tools once for the starting code.
    */
   "site/deployed": { commit: CommitId; solved: readonly MissionId[] };
 

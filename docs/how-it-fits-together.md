@@ -45,14 +45,14 @@ Each folder exports one part from its `index.tsx`. Now it holds placeholders. Re
 `npm run dev` has two things that the real website does not have:
 
 - `window.game`, in the browser's console. It puts the game in any situation: `game.send({ type: "visit/started", person: "diane", arrivesAt: 545 })`.
-- The example mission in place of mission 1, until mission 1 is written. So there are messages, hints and a ticket to work with.
+- The example mission in place of mission 1, until mission 1 is written. It starts after the first standup, so there are messages, hints and a ticket to work with.
 
 Two kinds of checks can live in your folder. `npm run check` finds them without a change to any shared file.
 
 | File | What it is |
 |---|---|
 | `*.test.ts` | A test without a browser. It may import `createGame` from `src/core/game.ts` and `parts` from `src/app/parts.ts`, to play the real rules |
-| `browser-check.ts` | A check in Chrome. It starts at 9 am with the player at the desk, and may import from `checks/` |
+| `browser-check.ts` | A check in Chrome. It starts at 9 am with the player at the desk and mission 1 open, and may import from `checks/` |
 
 ```ts
 // src/office/browser-check.ts

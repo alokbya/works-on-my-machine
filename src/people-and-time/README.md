@@ -10,7 +10,7 @@
 - `game.missions`: the messages, clues and hints of each mission.
 - `break/finished`, which may give a hint.
 - `player/approached`, when the player walks up to someone.
-- `state.story.introduction`, which changes how often Diane checks in.
+- `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 
 ## Provides
 

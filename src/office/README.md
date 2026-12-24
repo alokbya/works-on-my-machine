@@ -11,6 +11,8 @@
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
 
+During the standups the player stands in the standup area and cannot walk, and the coworkers are there too. Show them. Story shows the conversation in a panel over the office. Story also covers the whole view during the commute and the score.
+
 ## Provides
 
 - `Office`: the whole 3D view.

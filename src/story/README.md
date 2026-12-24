@@ -1,6 +1,6 @@
 # Story
 
-**Owner:** steps 3 and 5. Section 10 of INTENT.md gives these scenes to no step 4 session, so no step 4 session changes this folder.
+**Owner:** the Story session, which works at the same time as step 3. Section 10 of INTENT.md gives these scenes to no step 4 session.
 
 **Covers:** DAY-1, DAY-3, DAY-4 (the form), DAY-5, DAY-8, DAY-10, STU-1, STU-2, STU-3, and the order of the missions.
 
@@ -8,13 +8,14 @@
 
 - The stage of the day in `state.story`, and `story/stage-entered` when it changes.
 - `site/page-opened` and `code/file-opened`, to compare with a mission's `problemSeenWhen`.
-- The services `repository` and `database`, to set up the bank's code and to push a coworker's change.
+- `mission/ticket-closed`, to start the next mission.
+- `game.services.csharp.start()`: resolves when the compiler is ready, which is when the player may skip the commute (DAY-1). It rejects if the download fails, and the next call tries again. Until step 3 has built the compiler, it resolves at once.
 - `canLeaveOffice` from `src/shared/state.ts`: whether the player can go home now.
 
 ## Provides
 
-- `Scene`: covers the office with the current scene. While the player is free to move, it shows nothing except a small way to go home, and that only when `canLeaveOffice` allows it (DAY-8, DAY-10).
-- Events: `story/commute-finished`, `story/signature-created`, `story/introduction-chosen`, `story/stayed-late`, `story/left-office`, `story/update-given`, `story/score-given`, `mission/started`, `mission/problem-seen`, and once `site/deployed` for the starting code.
+- `Scene`: the scene for the current stage. The commute and the score cover the whole view. The signature form, both standups and the 5 pm choice are panels over the office, which stays visible. While the player is free to move, it shows nothing except a small way to go home, and that only when `canLeaveOffice` allows it (DAY-8, DAY-10).
+- Events: `story/commute-finished`, `story/signature-created`, `story/introduction-chosen`, `story/stayed-late`, `story/left-office`, `story/update-given`, `story/score-given`, `mission/started`, `mission/problem-seen`, and `opinion/changed` for the introduction.
 
 ## May not touch
 
@@ -22,5 +23,8 @@ Every other folder. The rules that decide which stage comes next are in `src/cor
 
 ## Good to know
 
-- A new game needs the starting code on the test site: call `repository.reset(files)`, then send `site/deployed` with that commit and `solved: []`. Every later `site/deployed` comes from Build Mule.
-- Push a coworker's commit when its `when` is due, with `repository.pushAsCoworker`. [docs/mission-format.md](../../docs/mission-format.md) says why a commit that changes an existing file is due at once.
+- Start a mission only if `game.missions` has it. Until missions 2 and 3 are written, their tickets do not exist.
+- Developer tools sets up the bank's code and database, and pushes coworkers' commits. Story does nothing with code.
+- Office shows the standup area and the coworkers in it. Story shows what they say.
+- The introduction has effects in two folders: Story makes unfinished tickets cost more after the confident one, and People and time does the rest (check-ins, the free clue, the extra chat).
+- The clock stands still during the commute and the final standup, so `clock/minute-passed` does not arrive there. Use your own timers, and stop them while `state.clock.paused` is true.

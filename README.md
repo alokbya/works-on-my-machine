@@ -34,15 +34,15 @@ npm run check    runs every automated check
 | [src/shared](src/shared) | Types, events, state and file formats that everyone uses | Changes only in a separate pull request |
 | [src/core](src/core) | Clock, rules, saving | Step 2 |
 | [src/app](src/app) | Puts the parts on the screen | Step 2 |
-| [src/story](src/story/README.md) | Commute, signature, standups, 5 pm, score, order of missions | Steps 3 and 5 |
-| [src/computer](src/computer/README.md) | Desktop, Mail, Tickets, Browser window, test site | Steps 3 and 5 |
+| [src/story](src/story/README.md) | Commute, signature, standups, 5 pm, score, order of missions | Story session, at the same time as step 3 |
+| [src/computer](src/computer/README.md) | Desktop, Mail, Tickets, Browser window, test site | Step 3, then step 5 |
 | [src/developer-tools](src/developer-tools/README.md) | Lanternworks Studio, Rowkeeper, Git, Build Mule | Step 3, then step 4, Developer tools |
 | [src/react-preview](src/react-preview/README.md) | TypeScript and the sandboxed frame | Step 4, React preview |
 | [src/office](src/office/README.md) | 3D floor, walking, desk, people | Step 4, Office |
 | [src/people-and-time](src/people-and-time/README.md) | Deskside chat, visits, hints, opinion | Step 4, People and time |
 | [src/invented-web](src/invented-web/README.md) | Search, pages, training notebook | Step 4, Invented web |
 | [src/phone-game](src/phone-game/README.md) | *Pigeon Commute* | Step 4, Phone game |
-| [content](docs/mission-format.md) | Missions and the bank's code | Steps 3 and 5 |
+| [content](docs/mission-format.md) | Missions and the bank's code | Step 3, then step 5 |
 | [checks](checks), build settings, `package.json`, `public` | The automated checks and the build | Step 3, then only in a separate pull request |
 | [prototype](prototype/README.md) | The C# compiler from step 1, until [step 3 moves it](docs/compiler.md) | Step 1 |
 

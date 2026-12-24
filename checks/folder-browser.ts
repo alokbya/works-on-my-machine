@@ -13,10 +13,10 @@ import { PART_IDS } from "../src/shared/parts.ts";
 import { type OpenedSite, openSite } from "./browser-page.ts";
 import { projectFolder } from "./files.ts";
 import { createReport } from "./report.ts";
-import { send, startWork, waitForGame } from "./window-game.ts";
+import { send, startWork, state, waitForGame } from "./window-game.ts";
 
 export interface FolderCheck {
-  /** An open game at the start of the workday, with the player at the desk. */
+  /** An open game at the start of the workday, with the player at the desk and mission 1 open. */
   readonly page: Page;
   /** Runs one named check. It fails if the action throws, for example from node:assert. */
   check(name: string, action: () => unknown): Promise<void>;
@@ -51,6 +51,9 @@ await Promise.all(found.map(async ({ id, file }) => {
     await waitForGame(page);
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
+    if ((await state(page)).missions["mission-1"].status === "waiting") {
+      await send(page, { type: "mission/started", mission: "mission-1" }); // Story may start it later than at 9 am.
+    }
     await run({ page, site, check: (name, action) => check(`${id}: ${name}`, action) });
   } catch (error) {
     await check(`${id}: stopped early`, () => { throw error; });

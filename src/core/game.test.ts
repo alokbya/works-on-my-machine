@@ -265,6 +265,10 @@ describe("events between parts", () => {
     expect(game.getState().people.opinion).toBe(100);
   });
 
+  it("lets Story wait for the compiler before anyone has built it (DAY-1)", async () => {
+    await expect(createGame({ parts }).services.csharp.start()).resolves.toBeUndefined();
+  });
+
   it("names the missing service when a part uses one that is not built yet", () => {
     expect(() => createGame({ parts }).services.database.copy()).toThrow('"database" is not built yet');
   });

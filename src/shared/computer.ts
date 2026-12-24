@@ -1,8 +1,6 @@
 // The computer's tools, and the services that one folder provides and others use.
 // Everything here runs in the player's own browser (firm rule 1).
 
-import type { PersonId } from "./people.ts";
-
 export const TOOL_IDS = [
   "studio", // Lanternworks Studio
   "rowkeeper",
@@ -87,7 +85,10 @@ export interface Completion {
  * Every call takes all files and its own copy of the database, so no call depends on an earlier one.
  */
 export interface CSharpCompiler {
-  /** Starts the download (DAY-2). Resolves when the compiler is ready. Calling it again changes nothing. */
+  /**
+   * Starts the download (DAY-2) and resolves when the compiler is ready. Calling it again waits for the same download.
+   * Rejects if the download fails. The next call then tries again.
+   */
   start(): Promise<void>;
   /** Compiles the files and runs every test in them. */
   build(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild>;
@@ -104,10 +105,8 @@ export interface QueryResult {
   readonly rows: readonly (readonly SqlValue[])[];
 }
 
-/** The bank's SQLite database, which the page owns. Provided by Developer tools. */
+/** The bank's SQLite database, which the page owns. Provided by Developer tools, which also fills it for a new game. */
 export interface BankDatabase {
-  /** Replaces the whole database with the result of this SQL. */
-  reset(seedSql: string): Promise<void>;
   /** Runs one SQL statement. Throws an Error with SQLite's own message (PC-2). */
   query(sql: string, values?: readonly SqlValue[]): Promise<QueryResult>;
   /** The whole database as bytes, for the C# compiler. */
@@ -115,17 +114,13 @@ export interface BankDatabase {
 }
 
 /**
- * The bank's Git repository. Provided by Developer tools. Only what other folders need is here: committing, pushing,
- * pulling and conflicts belong to Lanternworks Studio and stay inside that folder.
+ * The bank's Git repository. Provided by Developer tools. Only what other folders need is here: the starting code,
+ * coworkers' commits, committing, pushing, pulling and conflicts stay inside that folder.
  */
 export interface Repository {
-  /** Replaces the repository with one commit that holds these files. */
-  reset(files: SourceFiles): Promise<CommitId>;
   /** The files as the player has them now, saved or not committed. */
   workingFiles(): Promise<SourceFiles>;
   filesAt(commit: CommitId): Promise<SourceFiles>;
-  /** A coworker pushes a change. The player gets it with the next pull. Files that are not listed stay the same. */
-  pushAsCoworker(author: PersonId, message: string, files: SourceFiles): Promise<CommitId>;
 }
 
 export interface RenderedPage {

@@ -1,12 +1,13 @@
 # Computer
 
-**Owner:** steps 3 and 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
+**Owner:** step 3, then step 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
 
 **Covers:** PC-1, PC-4, and the bank's test site.
 
 ## Receives
 
-- `state.computer`: the open tool, the browser's address and the commit on the test site.
+- `state.computer`: the open tool, the browser's address and the commit on the test site, which is `null` until Developer tools has set up the bank's code.
+- `state.missions` and `game.missions`, for the tickets. Story starts each mission. A mission that is `waiting` has no ticket yet.
 - Components from other folders with `useParts()`: `Studio`, `Rowkeeper`, `BuildMule`, `Chat`, `WebPage` and `Preview`.
 - `chat/message-received` and `state.people.unreadMessages`, for a notification and a count while Deskside is closed (PPL-1). Computer shows both, whatever window is open.
 - The services `csharp`, `database` and `repository`, to run the bank's app: `repository.filesAt(commit)` → `csharp.openPage(…)` → `Preview`. When the player clicks a link inside a page, `Preview` calls `onNavigate`, and the Browser window goes to that address of the test site.

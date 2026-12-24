@@ -7,6 +7,7 @@ public class Customer
     public int Id { get; set; }
     public string Name { get; set; }
     public string City { get; set; }
+    public string Branch { get; set; }
     public string Phone { get; set; }
     public int CustomerSince { get; set; }
 }
@@ -14,7 +15,7 @@ public class Customer
 /// <summary>Reads customers from the database.</summary>
 public static class CustomerRepository
 {
-    private const string Select = "SELECT id, name, city, phone, customer_since FROM customers";
+    private const string Select = "SELECT id, name, city, branch, phone, customer_since FROM customers";
 
     public static List<Customer> All()
     {
@@ -34,6 +35,7 @@ public static class CustomerRepository
             Id = row.GetInt32("id"),
             Name = row.GetString("name"),
             City = row.GetString("city"),
+            Branch = row.GetString("branch"),
             Phone = row.GetString("phone"),
             CustomerSince = row.GetDateTime("customer_since").Year
         };

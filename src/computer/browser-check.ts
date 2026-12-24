@@ -156,12 +156,17 @@ const run: RunFolderCheck = async ({ page, check }) => {
   });
   await check("Now the ticket closes, and everything is still there after a reload", async () => {
     const tickets = await openTool(page, "Tickets");
+    // The next ticket arrives at once and takes the closed one's place on the screen.
+    const seeClosedTicket = async () => {
+      await tickets.getByRole("button", { name: "TP-1042" }).click();
+      await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
+    };
     await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
-    await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
+    await seeClosedTicket();
     const before = await state(page);
     assert.equal(before.missions["mission-1"].status, "closed");
     await reload();
-    await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
+    await seeClosedTicket();
     assert.deepEqual((await state(page)).computer, before.computer);
     const rowkeeper = await openTool(page, "Rowkeeper");
     await rowkeeper.getByLabel("SQL").fill("SELECT city FROM customers WHERE id = 1");

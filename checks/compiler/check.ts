@@ -103,6 +103,8 @@ const limits: readonly (readonly [label: string, code: string, expected: Answer[
   ["an endless loop", `while (account.ClosedOn == null) { } ${closingDate}`, { outcome: "stopped", shows: ["3 seconds"] }],
   ["an endless loop that also fills memory", `var copies = new System.Collections.Generic.List<string>(); while (true) { copies.Add(new string('x', 10000)); }`,
     { outcome: "stopped", shows: ["stopped"] }],
+  ["an endless loop that also fills memory with long texts", `var copies = new System.Collections.Generic.List<string>(); while (true) { copies.Add(new string('x', 20000)); }`,
+    { outcome: "stopped", shows: ["stopped"] }],
   ["a method that calls itself forever", "return ClosingDate(account);", { outcome: "stopped", shows: ["calling itself"] }],
 ];
 

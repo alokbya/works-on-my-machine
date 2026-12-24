@@ -19,7 +19,7 @@ it.each(pages.flatMap((page) => page.foundBy.map((query) => [query, page] as con
 it.each([
   ["mission-1", ["page crashes for open account", "c# date is null show open", "show open instead of closed date", "Nullable object must have a value.", "c# empty date", "closed date null crash", "datetime null c#"]],
   ["mission-2", ["last day of the month missing", "transactions on the last day are missing", "c# date range last day not included", "october 31 missing from statement", "c# end of day", "c# list where date between", "sum of a list between two dates"]],
-  ["mission-3", ["react add a column to a table", "show never when there is no date", "typescript null", "Property 'lastContacted' does not exist on type 'Customer'.", "Parameter 'text' implicitly has an 'any' type.", "Argument of type 'string | null' is not assignable to parameter of type 'string'.", "'customer.lastContacted' is possibly 'null'.", "git merge conflict", "<<<<<<< HEAD"]],
+  ["mission-3", ["react add a column to a table", "show never when there is no date", "typescript null", "Property 'lastContacted' does not exist on type 'Customer'.", "Parameter 'text' implicitly has an 'any' type.", "Argument of type 'string | null' is not assignable to parameter of type 'string'.", "'customer.lastContacted' is possibly 'null'.", "git merge conflict", "<<<<<<< master"]],
 ] as const)("finds a way to the fix of %s in a player's own words", (mission, queries) => {
   const good = leadsToFix(mission);
   expect(queries.filter((query) => !firstPage(query).some((page) => good.includes(page)))).toEqual([]);

@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "startsFrom": null,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: the page crashes when an account has no closing date",
+      "kind": "start",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "InvalidOperationException: Nullable object must have a value.",
+          "in CustomerPage.cs:line 30"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "InvalidOperationException: Nullable object must have a value."
+        ]
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix from INTENT.md: ?. and ??",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-has-value",
+      "label": "Another correct fix: HasValue",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-formatting",
+      "label": "Another correct fix: string.Format with a culture",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "pasted-na",
+      "label": "Wrong: the copied answer that shows \"N/A\"",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"Open\"  But was: \"N/A\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page of customer 2 does not show \"Open\""
+        ]
+      }
+    },
+    {
+      "id": "default-value",
+      "label": "Wrong: the highest-voted answer, GetValueOrDefault()",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"Open\"  But was: \"Jan 1, 0001\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"closed\":\"Jan 1, 0001\""
+        ]
+      }
+    },
+    {
+      "id": "swallowed-crash",
+      "label": "Wrong: catch the crash and show nothing",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"Open\"  But was: \"\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page of customer 2 does not show \"Open\""
+        ]
+      }
+    },
+    {
+      "id": "endless-loop",
+      "label": "Wrong: a loop that never ends",
+      "kind": "wrong",
+      "build": {
+        "outcome": "stopped",
+        "shows": [
+          "still running after 3 seconds"
+        ]
+      }
+    }
+  ]
+}

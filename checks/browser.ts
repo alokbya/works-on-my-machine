@@ -14,7 +14,7 @@ import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
-const [website, withWindowGame] = await Promise.all([openSite("dist"), openSite("dist-checks/website")]);
+const [website, withWindowGame] = await Promise.all([openSite("dist"), openSite("dist-checks/game")]);
 
 const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const clock = (page: Page) => page.getByTestId("clock").textContent();
@@ -112,6 +112,8 @@ await Promise.all([
     await page.clock.install();
     await page.goto(withWindowGame.url);
     await waitForGame(page);
+    // The bank's code and database are ready. The clock stands still until the workday starts.
+    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
     await startWork(page);
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });

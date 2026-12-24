@@ -6,7 +6,9 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "predev": "node src/developer-tools/compiler/build.ts",
     "dev": "vite",
+    "prebuild": "node src/developer-tools/compiler/build.ts",
     "build": "vite build",
     "check": "node checks/all.ts"
   },

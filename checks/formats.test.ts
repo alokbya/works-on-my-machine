@@ -4,8 +4,7 @@ import { linksIn, readWebPage } from "../src/shared/formats/web-page.ts";
 import { filesWithAnswer } from "./answers.ts";
 import { findBrands } from "./content-text.ts";
 import { readContent, readWebPages } from "./files.ts";
-import { missionProblems } from "./mission-format.ts";
-import { readPrototypeMissions } from "./prototype-missions.ts";
+import { missionIds, missionProblems } from "./mission-format.ts";
 import { webPageProblems } from "./web-page-format.ts";
 
 const content = readContent();
@@ -18,16 +17,35 @@ function changeExample<File>(name: string, change: (file: File) => void): Conten
   return { ...content, [path]: JSON.stringify(file) };
 }
 
+/** Another mission after mission 1, with one commit by Sam that replaces one file. */
+function nextMission(file: string, minutes: number): ContentFiles {
+  const mission = JSON.parse(content["missions/mission-1/mission.json"]!) as MissionFile;
+  const answers = JSON.parse(content["missions/mission-1/answers.json"]!) as AnswersFile;
+  return {
+    ...content,
+    "missions/next/mission.json": JSON.stringify({
+      ...mission,
+      coworkerCommits: [{ folder: "sam", author: "sam", message: "Tidy up", when: { after: "mission/started", minutes } }],
+    }),
+    "missions/next/answers.json": JSON.stringify({
+      ...answers,
+      startsFrom: { mission: "mission-1", answer: "fix" },
+      answers: answers.answers.filter(({ id }) => id === "original" || id === "fix"),
+    }),
+    "missions/next/hidden-tests/HiddenTests.cs": "",
+    "missions/next/answers/fix/Statement.cs": "",
+    [`missions/next/commits/sam/${file}`]: "",
+  };
+}
+
 describe("the mission format", () => {
-  it("accepts the example, and missions 1 and 2 from the prototype", async () => {
-    const prototype = await readPrototypeMissions();
-    expect(missionProblems(content, "example")).toEqual([]);
-    expect(missionProblems(prototype, "mission-1")).toEqual([]);
-    expect(missionProblems(prototype, "mission-2")).toEqual([]);
+  it("accepts every mission", () => {
+    expect(missionIds(content)).toEqual(expect.arrayContaining(["example", "mission-1"]));
+    expect(missionIds(content).flatMap((id) => missionProblems(content, id))).toEqual([]);
   });
 
-  it("starts mission 2 from the player's fixed mission 1", async () => {
-    const files = filesWithAnswer(await readPrototypeMissions(), "mission-2", "original");
+  it("starts a mission from the player's fix of the mission before", () => {
+    const files = filesWithAnswer(nextMission("New.cs", 5), "next", "original");
     expect(files["CustomerPage.cs"]).toContain('?? "Open"');
     expect(files["Statement.cs"]).toContain("<= monthEnd)");
   });
@@ -38,31 +56,28 @@ describe("the mission format", () => {
     expect(Object.keys(files)).toEqual(["Greeting.cs", "tests/HiddenGreetingTests.cs"]);
   });
 
-  it("needs the answers that the web pages count on", async () => {
-    const prototype = await readPrototypeMissions();
+  it("needs the answers that the web pages count on", () => {
     const path = "missions/mission-1/answers.json";
-    const renamed = { ...prototype, [path]: prototype[path]!.replaceAll("pasted-na", "not-available") };
+    const renamed = { ...content, [path]: content[path]!.replaceAll("pasted-na", "not-available") };
     expect(missionProblems(renamed, "mission-1").join("\n")).toContain('needs an answer "pasted-na"');
   });
 
-  describe("a coworker's commit that changes an existing file", () => {
-    /** Mission 2 with a commit by Sam that replaces one file. */
-    async function withCommit(file: string, minutes: number): Promise<string> {
-      const prototype = await readPrototypeMissions();
-      const path = "missions/mission-2/mission.json";
-      const mission = JSON.parse(prototype[path]!) as MissionFile;
-      mission.coworkerCommits.push({ folder: "sam", author: "sam", message: "Tidy up", when: { after: "mission/started", minutes } });
-      return missionProblems({ ...prototype, [path]: JSON.stringify(mission), [`missions/mission-2/commits/sam/${file}`]: "" }, "mission-2").join("\n");
-    }
+  it("starts the bank's database from the tables in the bank's own code", () => {
+    const { startingFiles, seedSql } = readMission(content, "mission-1");
+    expect(seedSql.startsWith(startingFiles["schema.sql"]!)).toBe(true);
+  });
 
-    it("is pushed when the mission starts, so that Git shows a conflict and nothing is lost", async () => {
-      expect(await withCommit("Statement.cs", 0)).toBe("");
-      expect(await withCommit("Statement.cs", 5)).toContain("0 minutes after mission/started");
-      expect(await withCommit("New.cs", 5)).toBe("");
+  describe("a coworker's commit that changes an existing file", () => {
+    const problems = (file: string, minutes: number) => missionProblems(nextMission(file, minutes), "next").join("\n");
+
+    it("is pushed when the mission starts, so that Git shows a conflict and nothing is lost", () => {
+      expect(problems("Statement.cs", 0)).toBe("");
+      expect(problems("Statement.cs", 5)).toContain("0 minutes after mission/started");
+      expect(problems("New.cs", 5)).toBe("");
     });
 
-    it("cannot replace a file that the player fixed in an earlier mission", async () => {
-      expect(await withCommit("CustomerPage.cs", 0)).toContain("undo the player's work");
+    it("cannot replace a file that the player fixed in an earlier mission", () => {
+      expect(problems("CustomerPage.cs", 0)).toContain("undo the player's work");
     });
   });
 

@@ -1,0 +1,194 @@
+// Monaco with only the parts that Lanternworks Studio uses. This file is large, so Studio loads it when it opens.
+
+import * as monaco from "monaco-editor/editor/editor.api";
+import EditorWorker from "monaco-editor/editor/editor.worker?worker";
+import "monaco-editor/features/bracketMatching/register";
+import "monaco-editor/features/caretOperations/register";
+import "monaco-editor/features/clipboard/register";
+import "monaco-editor/features/codicon/register";
+import "monaco-editor/features/comment/register";
+import "monaco-editor/features/contextmenu/register";
+import "monaco-editor/features/cursorUndo/register";
+import "monaco-editor/features/diffEditor/register";
+import "monaco-editor/features/find/register";
+import "monaco-editor/features/folding/register";
+import "monaco-editor/features/gotoError/register";
+import "monaco-editor/features/hover/register";
+import "monaco-editor/features/indentation/register";
+import "monaco-editor/features/lineSelection/register";
+import "monaco-editor/features/linesOperations/register";
+import "monaco-editor/features/multicursor/register";
+import "monaco-editor/features/smartSelect/register";
+import "monaco-editor/features/suggest/register";
+import "monaco-editor/features/wordHighlighter/register";
+import "monaco-editor/features/wordOperations/register";
+import "monaco-editor/languages/definitions/csharp/register";
+import "monaco-editor/languages/definitions/sql/register";
+import "monaco-editor/languages/definitions/typescript/register";
+import type { Diagnostic } from "../../shared/computer.ts";
+
+globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
+
+const THEME = "lanternworks";
+monaco.editor.defineTheme(THEME, {
+  base: "vs",
+  inherit: true,
+  rules: [
+    { token: "keyword", foreground: "5b3fa8" },
+    { token: "string", foreground: "a3502b" },
+    { token: "comment", foreground: "5f7a52" },
+    { token: "number", foreground: "1b6b75" },
+    { token: "type", foreground: "1b6b75" },
+    { token: "tag", foreground: "7a3b6b" },
+  ],
+  colors: {
+    "editor.background": "#fffdf8",
+    "editor.lineHighlightBackground": "#f6f0e1",
+    "editorLineNumber.foreground": "#a59f8c",
+    "editorLineNumber.activeForeground": "#4b3f72",
+    "editor.selectionBackground": "#d9d0f0",
+    "editorCursor.foreground": "#4b3f72",
+  },
+});
+
+const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions = {
+  theme: THEME,
+  automaticLayout: true,
+  editContext: false, // Typing goes to a normal text field, so other folders see that these keys are not for them.
+  fontFamily: "Consolas, Menlo, 'DejaVu Sans Mono', monospace",
+  fontSize: 14,
+  lineHeight: 20,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  fixedOverflowWidgets: true, // Otherwise a small window cuts off the messages that appear over the code.
+  renderLineHighlight: "all",
+  padding: { top: 6 },
+};
+
+function languageOf(path: string): string {
+  return path.endsWith(".cs") ? "csharp" : path.endsWith(".sql") ? "sql" : "typescript";
+}
+
+const addressOf = (path: string) => monaco.Uri.from({ scheme: "bank", path: `/${path}` });
+const views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
+
+/** The text of a file inside Monaco, with its own history for undo. It lives as long as the page. */
+function modelOf(path: string, text: string): monaco.editor.ITextModel {
+  let model = monaco.editor.getModel(addressOf(path));
+  if (!model) {
+    model = monaco.editor.createModel(text, languageOf(path), addressOf(path));
+    model.setEOL(monaco.editor.EndOfLineSequence.LF);
+    model.updateOptions({ tabSize: path.endsWith(".cs") ? 4 : 2, insertSpaces: true });
+  } else if (model.getValue() !== text) {
+    // Something else changed the file, such as a pull. The player can still undo that.
+    model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null);
+  }
+  return model;
+}
+
+export interface CodeEditor {
+  /** Shows a file, or takes over a text that changed outside of the editor. */
+  show(path: string, text: string): void;
+  goTo(line: number, column: number): void;
+  focus(): void;
+  dispose(): void;
+}
+
+interface EditorEvents {
+  onEdit(path: string, text: string): void;
+  onCursor(line: number, column: number): void;
+}
+
+export function createCodeEditor(container: HTMLElement, { onEdit, onCursor }: EditorEvents): CodeEditor {
+  const editor = monaco.editor.create(container, { ...OPTIONS, model: null, ariaLabel: "Code" });
+  let current: string | null = null;
+  let showing = false;
+  editor.onDidChangeModelContent(() => {
+    if (current !== null && !showing) {
+      onEdit(current, editor.getModel()!.getValue());
+    }
+  });
+  editor.onDidChangeCursorPosition(({ position }) => onCursor(position.lineNumber, position.column));
+  // Studio saves every change by itself. Without this, the browser would offer to save the web page.
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {});
+  const keepView = () => {
+    if (current !== null) {
+      views.set(current, editor.saveViewState());
+    }
+  };
+  return {
+    show(path, text) {
+      showing = true;
+      const model = modelOf(path, text);
+      if (path !== current) {
+        keepView();
+        editor.setModel(model);
+        editor.restoreViewState(views.get(path) ?? null);
+        current = path;
+      }
+      showing = false;
+    },
+    goTo(line, column) {
+      editor.setPosition({ lineNumber: line, column });
+      editor.revealLineInCenter(line);
+      editor.focus();
+    },
+    focus: () => editor.focus(),
+    dispose() {
+      keepView();
+      editor.dispose();
+    },
+  };
+}
+
+/** Shows two texts next to each other. The player cannot edit here. */
+export function createComparison(container: HTMLElement, path: string, before: string, after: string): { dispose(): void } {
+  // An element of its own, because the previous comparison may still be finishing in the same container.
+  const element = document.createElement("div");
+  element.style.height = "100%";
+  container.replaceChildren(element);
+  const comparison = monaco.editor.createDiffEditor(element, {
+    ...OPTIONS, readOnly: true, originalEditable: false, renderSideBySide: true, useInlineViewWhenSpaceIsLimited: false, renderOverviewRuler: false,
+  });
+  const original = monaco.editor.createModel(before, languageOf(path));
+  const modified = monaco.editor.createModel(after, languageOf(path));
+  comparison.setModel({ original, modified });
+  let ready = false;
+  let left = false;
+  const dispose = () => {
+    comparison.dispose();
+    original.dispose();
+    modified.dispose();
+  };
+  comparison.onDidUpdateDiff(() => {
+    if (left) {
+      dispose();
+    } else if (!ready) {
+      comparison.revealFirstDiff();
+    }
+    ready = true;
+  });
+  return {
+    dispose() {
+      left = true;
+      if (ready) {
+        dispose(); // Otherwise Monaco reports an error, because it is still comparing.
+      }
+    },
+  };
+}
+
+/** Underlines the mistakes in every open file. */
+export function showProblems(diagnostics: readonly Diagnostic[]): void {
+  for (const model of monaco.editor.getModels().filter(({ uri }) => uri.scheme === "bank")) {
+    const markers = diagnostics.filter(({ file }) => `/${file}` === model.uri.path).map(({ line, column, severity, code, message }) => {
+      const lineNumber = Math.min(line, model.getLineCount());
+      const word = model.getWordAtPosition({ lineNumber, column: Math.min(column, model.getLineMaxColumn(lineNumber)) });
+      return {
+        startLineNumber: lineNumber, startColumn: column, endLineNumber: lineNumber, endColumn: Math.max(column + 1, word?.endColumn ?? 0),
+        severity: severity === "error" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning, message, code,
+      };
+    });
+    monaco.editor.setModelMarkers(model, "compiler", markers);
+  }
+}

@@ -1,0 +1,192 @@
+// Plays mission 1 from the open ticket to the closed one, with the same clicks and keys as a person.
+//   npm run check -- folders computer
+
+import assert from "node:assert/strict";
+import type { RunFolderCheck } from "../../checks/folder-browser.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, openTool } from "../../checks/play.ts";
+import { send, state, waitForGame } from "../../checks/window-game.ts";
+import { TEST_SITE } from "../shared/state.ts";
+
+const CRASH = "InvalidOperationException: Nullable object must have a value.";
+
+const run: RunFolderCheck = async ({ page, check }) => {
+  const reload = async () => {
+    await page.reload();
+    await waitForGame(page);
+  };
+  const bankPage = page.getByRole("region", { name: "Browser" }).frameLocator("iframe");
+  const goTo = async (address: string) => {
+    const browser = await openTool(page, "Browser");
+    await browser.getByLabel("Address").fill(address);
+    await browser.getByLabel("Address").press("Enter");
+    return browser;
+  };
+
+  await check("The desktop opens Mail, and a message counts as read", async () => {
+    await page.getByRole("button", { name: "Open Mail" }).click();
+    const mail = page.getByRole("region", { name: "Mail", exact: true });
+    const unread = page.getByRole("navigation", { name: "Task bar" }).getByRole("button", { name: /Mail, \d+ unread/ });
+    const before = await unread.getAttribute("aria-label");
+    await mail.getByRole("button", { name: /Your first day with real tickets/ }).click();
+    await mail.getByText("so today you write code").waitFor();
+    await page.waitForFunction((old) => !document.querySelector(`[aria-label="${old}"]`), before);
+  });
+  await check("Mail shows the player's signature", async () => {
+    const mail = page.getByRole("region", { name: "Mail", exact: true });
+    await mail.getByRole("button", { name: "Sent" }).click();
+    await mail.getByRole("button", { name: /Signature test/ }).click();
+    assert.match(await mail.getByRole("article").innerText(), /Alex \(they\/them\)\s+Junior Developer/);
+  });
+
+  await check("The ticket cannot be closed yet, and says why", async () => {
+    const tickets = await openTool(page, "Tickets");
+    await tickets.getByRole("heading", { name: "Customer page crashes for some customers" }).waitFor();
+    await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
+    await tickets.getByText("the problem is still there").waitFor();
+    assert.equal((await state(page)).missions["mission-1"].status, "open");
+  });
+  await check("A link in the ticket opens the customer page, and the page crashes", async () => {
+    await page.getByRole("region", { name: "Tickets" }).getByRole("link", { name: "Walter Lindqvist" }).click();
+    const browser = page.getByRole("region", { name: "Browser" });
+    // The compiler may still be starting. Every other error on the test site has a heading of this level too.
+    const error = browser.getByRole("alert").getByRole("heading", { level: 2 });
+    const asked = Date.now();
+    await error.waitFor({ timeout: 60_000 });
+    console.log(`      first page of the test site: ${Date.now() - asked} ms`);
+    assert.equal(await error.textContent(), CRASH);
+    await browser.getByText("CustomerPage.cs:line 30").first().waitFor();
+    assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/2`);
+  });
+  await check("Another customer's page works, and Back returns to the crash", async () => {
+    const browser = await goTo(`http://${TEST_SITE}/customers/1/`);
+    await bankPage.getByRole("heading", { name: "Ruth Adeyemi" }).waitFor();
+    await browser.getByRole("button", { name: "Back" }).click();
+    await browser.getByRole("heading", { name: CRASH }).waitFor();
+    await goTo(`${TEST_SITE}/nothing-here`);
+    await browser.getByRole("heading", { name: "404: there is no page here" }).waitFor();
+  });
+
+  await check("Links between the bank's pages work, and use the address bar and the Back button", async () => {
+    const browser = page.getByRole("region", { name: "Browser" });
+    await browser.getByRole("button", { name: "Go to all customers" }).click();
+    await bankPage.getByRole("link", { name: "Harold Nyberg" }).click();
+    await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
+    assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/4`);
+    await bankPage.getByRole("link", { name: "October 2015" }).click();
+    await bankPage.getByRole("heading", { name: "Statement for October 2015" }).waitFor();
+    await browser.getByRole("button", { name: "Back" }).click();
+    await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
+  });
+
+  await check("Rowkeeper shows accounts without a closing date", async () => {
+    const rowkeeper = await openTool(page, "Rowkeeper");
+    await rowkeeper.getByRole("button", { name: "Table accounts" }).click();
+    await rowkeeper.getByRole("cell", { name: "NULL" }).first().waitFor();
+    await rowkeeper.getByLabel("SQL").fill("SELECT count(*) AS still_open FROM accounts WHERE closed_on IS NULL AND customer_id = 2");
+    await rowkeeper.getByRole("button", { name: "Run query" }).click();
+    await rowkeeper.getByRole("columnheader", { name: "still_open" }).waitFor();
+  });
+  await check("Rowkeeper changes data, and shows SQLite's own message for a mistake", async () => {
+    const rowkeeper = page.getByRole("region", { name: "Rowkeeper" });
+    await rowkeeper.getByLabel("SQL").fill("UPDATE customers SET city = 'Testville' WHERE id = 1");
+    await rowkeeper.getByLabel("SQL").press("Control+Enter");
+    await rowkeeper.getByText("Done. 1 row changed").waitFor();
+    await rowkeeper.getByLabel("SQL").fill("SELECT closing_date FROM accounts");
+    await rowkeeper.getByRole("button", { name: "Run query" }).click();
+    await rowkeeper.getByText("no such column: closing_date").waitFor();
+  });
+
+  const studio = await openTool(page, "Lanternworks Studio");
+  await check("Run tests shows the failing test, and its stack trace leads to the line", async () => {
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await studio.getByRole("status").getByText("Tests failed").waitFor({ timeout: 20_000 });
+    await studio.getByRole("button", { name: "CustomerPage.cs:line 30" }).first().click();
+    await studio.getByText("Line 30, column 1").waitFor();
+  });
+  await check("A mistake in the code is reported while the player types", async () => {
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.type("return account.ClosedOn?.ToString(\"MMM d, yyyy\") ?? Open;");
+    await studio.getByText("1 error in the code").waitFor();
+    await studio.getByRole("tab", { name: /^Problems/ }).click();
+    await studio.getByText("The name 'Open' does not exist in the current context").waitFor();
+    await studio.getByRole("button", { name: "Build", exact: true }).click();
+    await studio.getByRole("status").getByText("Build failed").waitFor();
+  });
+  await check("After the fix, the build and the tests pass", async () => {
+    await studio.locator(".monaco-editor .view-line").filter({ hasText: "?? Open" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.type("return account.ClosedOn?.ToString(\"MMM d, yyyy\") ?? \"Open\";");
+    await studio.getByText("No errors in the code").waitFor();
+    await studio.getByRole("button", { name: "Build", exact: true }).click();
+    await studio.getByRole("status").getByText("Build passed").waitFor();
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await studio.getByRole("status").getByText("All tests passed").waitFor();
+  });
+  await check("A reload keeps the edited code, the open windows and the last test results", async () => {
+    await reload();
+    await studio.getByRole("status").getByText("All tests passed").waitFor();
+    await clickIntoCode(studio);
+    await page.keyboard.press("Control+End");
+    await studio.locator(".monaco-editor .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
+    assert.equal((await state(page)).computer.openTool, "studio");
+  });
+  await check("Git shows the changed lines", async () => {
+    await studio.getByRole("tab", { name: "Git" }).click();
+    await studio.getByRole("button", { name: "Show the changes in CustomerPage.cs" }).click();
+    await studio.locator(".monaco-diff-editor .modified .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
+    await studio.locator(".monaco-diff-editor .original .view-line").filter({ hasText: "ClosedOn.Value" }).waitFor();
+  });
+  await check("Commit and push start a build in Build Mule", async () => {
+    assert.match(await commitAndPush(page, "TP-1042: Show \"Open\" for accounts without a closing date"), /^Pushed 1 commit/);
+    const mule = await openTool(page, "Build Mule");
+    await mule.getByRole("heading", { name: "Build #1188 Building" }).waitFor();
+  });
+  await check("A reload during the build does not lose the build", async () => {
+    await reload();
+    const mule = page.getByRole("region", { name: "Build Mule" });
+    await mule.getByText("On the test site: build #1188").waitFor({ timeout: BUILD_MS });
+    await mule.getByText("PASS  CustomerPageTests.OpenAccountShowsOpen").waitFor();
+  });
+  await check("The customer page on the test site is fixed", async () => {
+    await goTo(`${TEST_SITE}/customers/2`);
+    await bankPage.getByRole("heading", { name: "Walter Lindqvist" }).waitFor();
+    await bankPage.getByRole("cell", { name: "Open", exact: true }).waitFor();
+  });
+  await check("Now the ticket closes, and everything is still there after a reload", async () => {
+    const tickets = await openTool(page, "Tickets");
+    await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
+    await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
+    const before = await state(page);
+    assert.equal(before.missions["mission-1"].status, "closed");
+    await reload();
+    await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
+    assert.deepEqual((await state(page)).computer, before.computer);
+    const rowkeeper = await openTool(page, "Rowkeeper");
+    await rowkeeper.getByLabel("SQL").fill("SELECT city FROM customers WHERE id = 1");
+    await rowkeeper.getByRole("button", { name: "Run query" }).click();
+    await rowkeeper.getByRole("cell", { name: "Testville" }).waitFor();
+  });
+
+  await check("Windows move, come to the front with a click, and close", async () => {
+    const mail = await openTool(page, "Mail");
+    const before = (await mail.boundingBox())!;
+    await page.mouse.move(before.x + 200, before.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 260, before.y + 52, { steps: 4 });
+    await page.mouse.up();
+    const after = (await mail.boundingBox())!;
+    assert.ok(Math.abs(after.x - before.x - 60) < 3 && Math.abs(after.y - before.y - 40) < 3, JSON.stringify({ before, after }));
+    await mail.getByRole("button", { name: "Close Mail" }).click();
+    await mail.waitFor({ state: "detached" });
+    assert.equal((await state(page)).computer.openTool, "rowkeeper");
+  });
+  await check("A chat message shows a notice while another window is open, and the notice opens Deskside", async () => {
+    await send(page, { type: "chat/message-received", id: "check-1", from: "gwen", text: "Did you read the ticket?" });
+    await page.getByRole("button", { name: /Gwen Larkin.*Did you read the ticket/ }).click();
+    assert.equal((await state(page)).computer.openTool, "chat");
+  });
+};
+
+export default run;

@@ -9,7 +9,7 @@
 - `state.computer`: the open tool, the browser's address and the commit on the test site, which is `null` until Developer tools has set up the bank's code.
 - `state.missions` and `game.missions`, for the tickets. Story starts each mission. A mission that is `waiting` has no ticket yet.
 - Components from other folders with `useParts()`: `Studio`, `Rowkeeper`, `BuildMule`, `Chat`, `WebPage` and `Preview`.
-- `chat/message-received` and `state.people.unreadMessages`, for a notification and a count while Deskside is closed (PPL-1). Computer shows both, whatever window is open.
+- `chat/message-received` and `state.people.unreadMessages`, for a notice and a count while Deskside is closed (PPL-1). `build-mule/finished` and `mission/started` give a notice too.
 - The services `csharp`, `database` and `repository`, to run the bank's app: `repository.filesAt(commit)` → `csharp.openPage(…)` → `Preview`. When the player clicks a link inside a page, `Preview` calls `onNavigate`, and the Browser window goes to that address of the test site.
 
 ## Provides
@@ -20,3 +20,23 @@
 ## May not touch
 
 Every other folder. The Browser window shows `WebPage` for every address except the test site's, which is `TEST_SITE` in `src/shared/state.ts`.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `Screen.tsx` | Desktop, windows, task bar, notices |
+| `state.ts` | What this folder saves, and the size and place of each window |
+| `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
+| `mail/messages.ts` | Every email. All of them are background |
+| `Tickets.tsx` | The tickets, and why one cannot be closed yet |
+| `browser/` | The address bar, and the bank's test site with its error pages |
+| `browser-check.ts` | Plays mission 1 like a person. `checks/play.ts` has the helpers, for example to paste code into the editor |
+
+## Good to know
+
+- **A new mission needs no change here.** Its ticket appears when Story starts it. A link in a ticket is Markdown with an address such as `test.thirdprairie.example/customers/2`.
+- Several windows can be open. The front one is `state.computer.openTool`, and the others stay as they are behind it.
+- Deskside is the exception: it is only on the screen while it is in front, because it marks messages as read while it is there.
+- The test site shows the commit from the moment when the page was opened. The player reloads to see a new one, as on a real site.
+- An old page stays on the screen until the next one has arrived, so `Preview` keeps its frame.

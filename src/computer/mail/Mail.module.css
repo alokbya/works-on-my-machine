@@ -1,0 +1,27 @@
+.mail { display: grid; grid-template-columns: 132px minmax(220px, 300px) 1fr; height: 100%; background: #fbf9f3; }
+
+.folders { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; background: #e6e1d3; border-right: 1px solid #cdc6b2; }
+.folders button { display: flex; justify-content: space-between; padding: 7px 10px; font: inherit; text-align: left; color: #3a3a33; background: none; border: 0; border-radius: 3px; cursor: pointer; }
+.folders button:hover { background: #d9d2bf; }
+.folders button[aria-pressed="true"] { font-weight: 600; color: #fff; background: #4a6b66; }
+.unread { min-width: 18px; padding: 0 5px; font-size: 12px; line-height: 18px; text-align: center; color: #fff; background: #b5492f; border-radius: 9px; }
+
+.list { margin: 0; padding: 0; overflow-y: auto; list-style: none; border-right: 1px solid #d9d3c3; }
+.list button { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; padding: 9px 12px; font: inherit; font-size: 13px; text-align: left; color: #55534a; background: none; border: 0; border-bottom: 1px solid #e8e3d5; border-left: 3px solid transparent; cursor: pointer; }
+.list button:hover { background: #f1ecdf; }
+.list button[aria-pressed="true"] { background: #dfe9e5; border-left-color: #4a6b66; }
+.list time { font-size: 12px; color: #77736a; }
+.from, .subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject { grid-column: 1 / -1; }
+.new .from, .new .subject { font-weight: 700; color: #22221e; }
+
+.reader { overflow-y: auto; background: #fff; }
+.message { max-width: 640px; padding: 18px 26px; }
+.message header { padding-bottom: 10px; border-bottom: 1px solid #e3decf; }
+.message h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.message header p { margin: 0; font-size: 13px; color: #66635a; }
+.text { padding: 14px 0; line-height: 1.55; white-space: pre-wrap; }
+
+.signature { margin-top: 12px; padding-top: 12px; font-style: normal; font-size: 14px; line-height: 1.5; color: #4d4b43; border-top: 2px solid #d9a441; }
+.signature small { color: #77736a; }
+.empty { margin: 0; padding: 18px; font-size: 14px; color: #77736a; }

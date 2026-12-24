@@ -1,0 +1,126 @@
+// Runs the C# compiler, the player's code and a copy of the database, away from the page.
+// The page stops this whole worker when the player's code runs for too long.
+
+import type { Json, SqlValue } from "../../shared/computer.ts";
+import { type Database, loadSqlite, type Sqlite } from "../database/sqlite.ts";
+
+export type CSharpRequest =
+  /** The first message. .NET's own files are in public/, so only the page knows their address. */
+  | { readonly type: "start"; readonly runtime: string }
+  | { readonly type: "check"; readonly names: string[]; readonly texts: string[] }
+  | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array }
+  | { readonly type: "open page"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array; readonly path: string };
+
+export type CSharpAnswer =
+  /** The player's code starts now. From here on, the page counts the seconds. */
+  | { readonly type: "running" }
+  /** `compiled` holds the compiler's messages, and `ran` what the code did, if it compiled. */
+  | { readonly type: "done"; readonly compiled: Json; readonly ran: Json }
+  /** The .NET runtime itself broke. This worker is of no use anymore. */
+  | { readonly type: "broken"; readonly message: string };
+
+/** The methods with [JSExport] in compiler/host/CompilerHost.cs. */
+interface Host {
+  Start(): Promise<void>;
+  Check(names: string[], texts: string[]): string;
+  Compile(names: string[], texts: string[]): string;
+  RunTests(): string;
+  OpenPage(path: string): string;
+}
+
+const warmUp = `using System;
+using System.Linq;
+using ThirdPrairie.Data;
+using ThirdPrairie.Testing;
+using ThirdPrairie.Web;
+
+public class WarmUp
+{
+    [Test]
+    public void Runs()
+    {
+        var day = BankDatabase.Query("SELECT '2015-11-17' AS day").Select(row => row.GetNullableDateTime("day")).Single();
+        Assert.AreEqual("Nov 17, 2015", day?.ToString("MMM d, yyyy") ?? "none");
+    }
+
+    [Route("/")]
+    public static Page Home()
+    {
+        return Page.Show("Home.tsx", new { Ready = true });
+    }
+}
+`;
+
+let sqlite: Sqlite;
+let database: Database | undefined;
+let host: Host;
+
+const say = (answer: CSharpAnswer) => self.postMessage(answer);
+
+async function start(runtimeAddress: string): Promise<void> {
+  // Tells .NET that this worker runs it. Without this, .NET takes a worker that already listens for messages for one of
+  // its own helper threads, and waits forever.
+  Object.assign(globalThis, { dotnetSidecar: true });
+  const { dotnet } = await import(/* @vite-ignore */ runtimeAddress) as {
+    dotnet: { withApplicationCulture(culture: string): { create(): Promise<{
+      setModuleImports(name: string, imports: object): void;
+      getAssemblyExports(name: string): Promise<{ WorksOnMyMachine: { Compiler: { CompilerHost: Host } } }>;
+    }>; }; };
+  };
+  const [runtime, loadedSqlite] = await Promise.all([
+    // One fixed culture for every player. Otherwise a German browser formats a date as "Nov. 17, 2015".
+    dotnet.withApplicationCulture("en-US").create(),
+    loadSqlite(),
+  ]);
+  sqlite = loadedSqlite;
+  // BankDatabase.Query in C# calls this. It gets one flat list: the number of columns, their names, then every cell.
+  runtime.setModuleImports("bank-database", {
+    query(sql: string, values: SqlValue[]) {
+      const { columns, rows } = sqlite.query(database!, sql, values);
+      return [columns.length, ...columns, ...rows.flat()];
+    },
+  });
+  host = (await runtime.getAssemblyExports("Compiler.dll")).WorksOnMyMachine.Compiler.CompilerHost;
+  await host.Start();
+
+  // The first build is slow, because .NET has to prepare the compiler's own code. Do it before the player needs it.
+  database = sqlite.create("");
+  const compiled = JSON.parse(host.Compile(["WarmUp.cs"], [warmUp])) as { success: boolean };
+  const tested = compiled.success && JSON.parse(host.RunTests()) as { success: boolean };
+  if (!tested || !tested.success) {
+    throw new Error(`The warm-up build failed: ${JSON.stringify(tested || compiled)}`);
+  }
+  host.OpenPage("/");
+}
+
+function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
+  const { names, texts } = request;
+  if (request.type === "check") {
+    say({ type: "done", compiled: JSON.parse(host.Check(names, texts)) as Json, ran: null });
+    return;
+  }
+  const compiled = JSON.parse(host.Compile(names, texts)) as { success: boolean };
+  if (!compiled.success) {
+    say({ type: "done", compiled: compiled as unknown as Json, ran: null });
+    return;
+  }
+  database?.close();
+  database = sqlite.fromBytes(request.database);
+  say({ type: "running" });
+  const ran = request.type === "build" ? host.RunTests() : host.OpenPage(request.path);
+  say({ type: "done", compiled: compiled as unknown as Json, ran: JSON.parse(ran) as Json });
+}
+
+self.onmessage = async ({ data }: MessageEvent<CSharpRequest>) => {
+  try {
+    if (data.type === "start") {
+      await start(data.runtime);
+      say({ type: "done", compiled: null, ran: null });
+    } else {
+      handle(data);
+    }
+  } catch (error) {
+    // Failing tests and crashing pages are ordinary results. Anything that lands here broke the .NET runtime itself.
+    say({ type: "broken", message: error instanceof Error ? error.message : String(error) });
+  }
+};

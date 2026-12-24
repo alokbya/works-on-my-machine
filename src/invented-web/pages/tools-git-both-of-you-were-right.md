@@ -23,11 +23,11 @@ It happens when you pull, and somebody has pushed a change to the same lines whi
 
 ```text
         <th>Name</th>
-<<<<<<< HEAD
+<<<<<<< master
         <th>Phone</th>
 =======
         <th>Town</th>
->>>>>>> origin
+>>>>>>> origin/master
 ```
 
 From `<<<<<<<` to `=======` is what *you* wrote. From `=======` to `>>>>>>>` is what *they* wrote.

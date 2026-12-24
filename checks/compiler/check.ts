@@ -1,5 +1,5 @@
-// Runs the game's C# compiler in a real browser: every answer of every mission (rule 4 in section 10 of INTENT.md), the
-// mistakes of mission 2 that the bank's code already contains, endless loops, and the pages of the bank's app.
+// Runs the game's C# compiler in a real browser: every answer of every mission (rule 4 in section 10 of INTENT.md),
+// endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
 // Five visitors run at the same time, each with its own compiler.
@@ -35,8 +35,9 @@ const { check, finish } = createReport();
 const site = await openSite(outDir);
 const content = readContent();
 const bank = readMission(content, "mission-1");
-/** The bank's code after mission 1. */
+/** The bank's code after mission 1, and after mission 2. */
 const fixed = filesWithAnswer(content, "mission-1", "fix");
+const mission2Fixed = filesWithAnswer(content, "mission-2", "fix");
 
 const buildFiles = (page: Page, files: SourceFiles) => page.evaluate((all) => window.compilerPage.build(all), files);
 /** The input goes in as text, because Playwright's types cannot follow a whole mission. */
@@ -44,6 +45,18 @@ const solves = (page: Page, files: SourceFiles, mission: Mission) => page.evalua
   const [sources, wanted] = JSON.parse(input) as [SourceFiles, Mission];
   return window.compilerPage.solves(sources, wanted);
 }, JSON.stringify([files, mission]));
+/** The hidden tests and the page checks together, as one result. */
+async function runHiddenChecks(page: Page, files: SourceFiles, mission: Mission): Promise<CSharpBuild> {
+  const build: CSharpBuild = Object.keys(mission.hiddenTests).length > 0
+    ? await buildFiles(page, withHiddenTests(files, mission))
+    : { outcome: "passed", diagnostics: [], tests: [], reason: null, milliseconds: 0 };
+  const pages = await page.evaluate((input) => {
+    const [sources, wanted] = JSON.parse(input) as [SourceFiles, Mission];
+    return window.compilerPage.checkPages(sources, wanted);
+  }, JSON.stringify([files, mission]));
+  const outcome = build.outcome === "passed" && pages.length > 0 ? "tests failed" : build.outcome;
+  return { ...build, outcome, tests: [...build.tests, ...pages] };
+}
 const openPath = (page: Page, files: SourceFiles, path: string): Promise<SiteResponse> =>
   page.evaluate(([all, address]) => window.compilerPage.openPage(all, address), [files, path] as const);
 
@@ -83,26 +96,6 @@ async function group(
   await page.context().close();
 }
 
-// Mission 2 has no folder yet, but its mistake and its old wrong test are already in the bank's code.
-const filter = "transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)";
-const mission2 = (newFilter: string, total: string): SourceFiles =>
-  replace(replace(fixed, "Statement.cs", filter, newFilter), "tests/StatementTests.cs", "1114.50m", `${total}m`);
-const goodFilter = "transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt < monthEnd.AddDays(1))";
-const mission2Versions: readonly (readonly [label: string, filter: string, total: string, expected: Answer["build"]])[] = [
-  ["the code as it is, and the old test passes", filter, "1114.50", { outcome: "passed" }],
-  ["the code as it is, with an updated test", filter, "1052.26", { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1114.50"] }],
-  ["correct fix, old test", goodFilter, "1114.50", { outcome: "tests failed", shows: ["Expected: 1114.50  But was: 1052.26"] }],
-  ["correct fix, updated test", goodFilter, "1052.26", { outcome: "passed" }],
-  ["another correct fix: compare only the date", "transactions.Where(t => t.PostedAt.Date >= monthStart && t.PostedAt.Date <= monthEnd)", "1052.26", { outcome: "passed" }],
-  ["wrong: copied from an online shop, unchanged", "orders.Where(o => o.OrderDate >= start && o.OrderDate < end.AddDays(1))", "1052.26",
-    { outcome: "did not compile", shows: ["Statement.cs(9,23): error CS0103: The name 'orders' does not exist in the current context"] }],
-  ["the online shop's answer after the names are changed", "transactions.Where(o => o.PostedAt >= monthStart && o.PostedAt < monthEnd.AddDays(1))", "1052.26", { outcome: "passed" }],
-  ["wrong: add 23 hours and 59 minutes", "transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd.AddHours(23).AddMinutes(59))", "1052.26",
-    { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1072.25"] }],
-  ["wrong: <= monthEnd.AddDays(1)", "transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd.AddDays(1))", "1052.26",
-    { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 552.26"] }],
-];
-
 const closingDate = `return account.ClosedOn.Value.ToString("MMM d, yyyy");`;
 const limits: readonly (readonly [label: string, code: string, expected: Answer["build"]])[] = [
   ["C# 9 syntax, which 2015 did not have", `return account.ClosedOn is not null ? account.ClosedOn.Value.ToString("MMM d, yyyy") : "Open";`,
@@ -110,15 +103,24 @@ const limits: readonly (readonly [label: string, code: string, expected: Answer[
   ["an endless loop", `while (account.ClosedOn == null) { } ${closingDate}`, { outcome: "stopped", shows: ["3 seconds"] }],
   ["an endless loop that also fills memory", `var copies = new System.Collections.Generic.List<string>(); while (true) { copies.Add(new string('x', 10000)); }`,
     { outcome: "stopped", shows: ["stopped"] }],
+  ["an endless loop that also fills memory with long texts", `var copies = new System.Collections.Generic.List<string>(); while (true) { copies.Add(new string('x', 20000)); }`,
+    { outcome: "stopped", shows: ["stopped"] }],
   ["a method that calls itself forever", "return ClosingDate(account);", { outcome: "stopped", shows: ["calling itself"] }],
 ];
 
+const others = missionIds(content).filter((id) => id !== "mission-3");
+const answerGroups: readonly (readonly [name: string, missions: readonly string[], options: Parameters<typeof site.visit>[0] & object])[] = [
+  ["The first answers", others, { locale: "de-DE", timezoneId: "Europe/Berlin" }],
+  // Its dates must not move to another day, wherever the player lives.
+  ["Mission 3's answers", ["mission-3"], { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
+];
+
 await Promise.all([
-  // A German browser must see the same dates and messages as an English one.
-  group("Answers", { locale: "de-DE", timezoneId: "Europe/Berlin" }, async (page) => {
+  // Mission 3 has a visitor of its own, to save time. Both browsers are German, and must see the same dates and messages.
+  ...answerGroups.map(([name, ids, options]) => group(name, options, async (page) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(`${request.method()} ${request.url()}`));
-    for (const id of missionIds(content)) {
+    for (const id of ids) {
       const mission = readMission(content, id);
       await page.evaluate((sql) => window.compilerPage.reset(sql), mission.seedSql);
       for (const answer of readAnswers(content, id).answers) {
@@ -127,32 +129,19 @@ await Promise.all([
           const built = await page.evaluate((all) => window.compilerPage.test(all), files);
           expectResult("The build", built, answer.build);
           if (answer.hiddenTests) {
-            expectResult("The hidden tests", await buildFiles(page, withHiddenTests(files, mission)), answer.hiddenTests);
+            expectResult("The hidden checks", await runHiddenChecks(page, files, mission), answer.hiddenTests);
           }
           if (answer.kind !== "step") {
-            // Page checks have no result of their own in answers.json, so this is where they count.
             const solved = built.outcome === "passed" && await solves(page, files, mission);
             assert.equal(solved, answer.kind === "correct", solved ? "The ticket could be closed" : "The ticket could not be closed");
           }
         });
       }
     }
-    await check("Building and testing sends nothing over the network", () =>
+    await check(`${name}: building and testing sends nothing over the network`, () =>
       // A new worker after the endless loop loads the compiler's own files again, and nothing else.
       assert.deepEqual(requests.filter((request) => !/^GET \S+\/(compiler\/\S+|assets\/\S+\.(js|wasm)|react-preview-frame\.(html|js))$/.test(request)), []));
-  }),
-
-  group("Mission 2", {}, async (page) => {
-    for (const [label, code, total, expected] of mission2Versions) {
-      await check(`Mission 2's mistake, ${label} -> ${expected.outcome}`, async () => {
-        expectResult("The build", await buildFiles(page, mission2(code, total)), expected);
-      });
-    }
-    await check("After startup, a build takes less than 3 seconds", async () => {
-      const { milliseconds } = await buildFiles(page, fixed);
-      assert.ok(milliseconds < 3000, `${milliseconds} ms`);
-    });
-  }),
+  })),
 
   group("React", {}, async (page) => {
     const withoutHiddenTests = { ...bank, hiddenTests: {}, pageChecks: [{ path: "/customers/2", shows: ["Walter Lindqvist", "Open"], hides: ["N/A"] }] };
@@ -168,11 +157,15 @@ await Promise.all([
         { outcome: "did not compile", shows: ["TS7006: Parameter 'text' implicitly has an 'any' type"] });
       assert.equal(await solves(page, untyped, withoutHiddenTests), false);
     });
+    await check("After startup, a build takes less than 3 seconds", async () => {
+      const { milliseconds } = await buildFiles(page, fixed);
+      assert.ok(milliseconds < 3000, `${milliseconds} ms`);
+    });
   }),
   group("Database and pages", {}, async (page) => {
     await check("C# reads a change made in the page's SQLite database", async () => {
       await page.evaluate(() => window.compilerPage.query("UPDATE transactions SET amount_cents = amount_cents + 1 WHERE description = 'Bakery'"));
-      expectResult("The build", await buildFiles(page, mission2(goodFilter, "1052.26")), { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1052.27"] });
+      expectResult("The build", await buildFiles(page, mission2Fixed), { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1052.27"] });
       await page.evaluate((sql) => window.compilerPage.reset(sql), bank.seedSql);
     });
     await check("A wrong column name in the SQL shows SQLite's own message", async () => {
@@ -200,7 +193,7 @@ await Promise.all([
       const response = await openPath(page, bank.startingFiles, "/customers");
       assert.ok(response.kind === "page", JSON.stringify(response));
       assert.equal(response.view, "CustomerList.tsx");
-      assert.deepEqual((response.data["customers"] as object[]).at(-1), { id: 11, name: "Yolanda Reyes", city: "Cedar Notch", phone: "555-0121", customerSince: 2008 });
+      assert.deepEqual((response.data["customers"] as object[]).at(-1), { id: 11, name: "Yolanda Reyes", city: "Cedar Notch", branch: "Grain Exchange", phone: "555-0121", customerSince: 2008 });
     });
     await check("A customer with an open account crashes the page, and the trace names the player's file and line", async () => {
       const response = await openPath(page, bank.startingFiles, "/customers/2");

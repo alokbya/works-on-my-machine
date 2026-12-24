@@ -57,7 +57,8 @@ interface IndexedPage {
   readonly length: number;
   /** Pairs of neighbouring words, to recognise a pasted error message. */
   readonly pairs: ReadonlySet<string>;
-  readonly text: string;
+  /** The text as it is shown, cut at its spaces, with what each piece is compared by. */
+  readonly text: readonly { readonly word: string; readonly keys: readonly string[] }[];
 }
 
 function indexPage(page: WebPage): IndexedPage {
@@ -82,7 +83,7 @@ function indexPage(page: WebPage): IndexedPage {
   add(SITE_NAMES[hostOf(page.address)] ?? "", SITE);
   add(text, TEXT);
   add(posts.flatMap(({ comments = [] }) => comments.map((comment) => comment.text)).join("\n"), COMMENTS);
-  return { page, counts, length, pairs, text };
+  return { page, counts, length, pairs, text: text.split(/\s+/).map((word) => ({ word, keys: wordsIn(word).flatMap(({ keys }) => keys) })) };
 }
 
 export function createSearch(pages: readonly WebPage[]): (query: string) => Results {
@@ -104,7 +105,7 @@ export function createSearch(pages: readonly WebPage[]): (query: string) => Resu
   /** Ordinary words that can replace a mistyped one, with the number of times that they occur. */
   const spellings = new Map<string, number>();
   for (const { page, text } of index) {
-    for (const word of `${page.title} ${page.title} ${text}`.toLowerCase().match(/(?<![\w'’])[a-z]{4,}(?![\w'’])/g) ?? []) {
+    for (const word of `${page.title} ${page.title} ${text.map(({ word }) => word).join(" ")}`.toLowerCase().match(/(?<![\w'’])[a-z]{4,}(?![\w'’])/g) ?? []) {
       spellings.set(word, (spellings.get(word) ?? 0) + 1);
     }
   }
@@ -178,9 +179,9 @@ export function createSearch(pages: readonly WebPage[]): (query: string) => Resu
 }
 
 /** The part of the text that says most about the query, with the words that match. */
-function snippetOf(text: string, keys: readonly string[], weightOf: (key: string) => number): SnippetPart[] {
+function snippetOf(text: IndexedPage["text"], keys: readonly string[], weightOf: (key: string) => number): SnippetPart[] {
   const wanted = new Set(keys);
-  const words = text.split(/\s+/).map((word) => ({ word, matches: wordsIn(word).flatMap((found) => found.keys.filter((key) => wanted.has(key))) }));
+  const words = text.map(({ word, keys: own }) => ({ word, matches: own.filter((key) => wanted.has(key)) }));
   let start = 0;
   let most = -1;
   for (let from = 0; from === 0 || from + SNIPPET_WORDS <= words.length; from++) {

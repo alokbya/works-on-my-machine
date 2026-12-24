@@ -213,8 +213,16 @@ export class PlayerRig {
       .sort((one, other) => distance(one.at, this.pose) - distance(other.at, this.pose))[0]?.id;
   }
 
-  /** Moves the player and the camera. Returns whether the view is still on its way, so that another picture is needed. */
-  update(seconds: number, width: number, height: number): boolean {
+  /** Whether the player walks, turns or is about to, so that the next picture should come soon. */
+  get isMoving(): boolean {
+    return this.#blend !== null || this.#glance !== null || this.#speed.x !== 0 || this.#speed.z !== 0 || this.#controls.isUsed;
+  }
+
+  /**
+   * Moves the player and the camera. `drawn` says whether a picture follows. Returns whether the view is still on its
+   * way, so that another picture is needed.
+   */
+  update(seconds: number, width: number, height: number, drawn: boolean): boolean {
     const { game, hud, camera } = this.#options;
     const state = game.getState();
     const active = hasAttention(state);
@@ -244,7 +252,9 @@ export class PlayerRig {
       this.#mode = mode;
     }
     this.#aimCamera(mode === "monitor" ? monitorView(width, height) : this.#ownView(), seconds);
-    this.#pointToDesk(state, active, width, height);
+    if (drawn) {
+      this.#pointToDesk(state, active, width, height); // Moving this sign makes the browser draw the whole page again.
+    }
     return this.#blend !== null || this.#glance !== null;
   }
 

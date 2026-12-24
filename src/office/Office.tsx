@@ -3,6 +3,7 @@
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGame, useGameState } from "../shared/hooks.ts";
 import type { OfficeProps } from "../shared/parts.ts";
+import { findGraphics } from "./graphics.ts";
 import { Hud } from "./hud.ts";
 import { HudView } from "./HudView.tsx";
 import { type Box, monitorBox } from "./monitor-box.ts";
@@ -19,14 +20,6 @@ const LOOK_AWAY_KEY = "F9";
 const FRAME = 26;
 /** After this long, a player who waits for the 3D scene can already get around with buttons. */
 const SLOW_MS = 6000;
-
-function hasWebGl(): boolean {
-  try {
-    return document.createElement("canvas").getContext("webgl2") !== null;
-  } catch {
-    return false;
-  }
-}
 
 /** If the scene cannot load or breaks, the player goes on with plain buttons. */
 class SceneGuard extends Component<{ readonly onError: () => void; readonly children: ReactNode }, { readonly failed: boolean }> {
@@ -91,7 +84,8 @@ function MonitorEdge({ box, onLookAway }: { readonly box: Box; readonly onLookAw
 export function Office({ screen }: OfficeProps) {
   const game = useGame();
   const [size, observe] = useSize();
-  const [scene, setScene] = useState<"waiting" | "loading" | "ready" | "failed">(() => (hasWebGl() ? "waiting" : "failed"));
+  const [graphics] = useState(findGraphics);
+  const [scene, setScene] = useState<"waiting" | "loading" | "ready" | "failed">(graphics === "none" ? "failed" : "waiting");
   const [slow, setSlow] = useState(false);
   const hud = useMemo(() => new Hud(), []);
   const rig = useRef<PlayerRig | null>(null);
@@ -128,7 +122,7 @@ export function Office({ screen }: OfficeProps) {
         <div className={styles.scene}>
           <SceneGuard onError={onFailed}>
             <Suspense fallback={null}>
-              <OfficeScene hud={hud} onReady={onReady} onRig={onRig} onLost={onFailed} />
+              <OfficeScene hud={hud} inSoftware={graphics === "software"} onReady={onReady} onRig={onRig} onLost={onFailed} />
             </Suspense>
           </SceneGuard>
         </div>

@@ -304,6 +304,58 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await other.context().close();
   });
 
+  await check("On a slow computer the pictures get simpler, the clock stays right, and nothing is drawn behind the monitor", async () => {
+    const { page: other } = await site.visit({ viewport: SMALL });
+    await other.addInitScript(() => {
+      // Looks like a graphics card, but one that needs a tenth of a second for each picture.
+      const { getParameter, drawElements } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+        return name === 0x9246 ? "A slow card" : getParameter.call(this, name);
+      };
+      const counter = window as unknown as { drawn: number };
+      counter.drawn = 0;
+      WebGL2RenderingContext.prototype.drawElements = function (...all) {
+        counter.drawn++;
+        drawElements.apply(this, all);
+      };
+      const next = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (run) => next(() => setTimeout(() => next(run), 85));
+    });
+    await other.goto(site.url);
+    await waitForGame(other);
+    await sceneReady(other);
+    const pixels = () => other.locator("[data-scene] canvas").evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.clientWidth);
+    assert.equal(await pixels(), 1);
+    await startWork(other);
+    await send(other, { type: "player/moved-to", place: "walking" });
+    await until("the pictures have fewer pixels", async () => Math.abs(await pixels() - 0.5) < 0.01, 40_000);
+
+    const times = () => other.evaluate(() => ({ story: window.game!.getState().clock.minutes, real: performance.now() / 10_000 }));
+    const before = await times();
+    await other.keyboard.down("ArrowLeft");
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await other.keyboard.up("ArrowLeft");
+    const after = await times();
+    const difference = after.story - before.story - (after.real - before.real);
+    assert.ok(Math.abs(difference) < 0.06, `The story's clock is ${difference} minutes off after 4 seconds`);
+
+    await send(other, { type: "player/moved-to", place: "desk" }, { type: "player/looked-at", view: "monitor" });
+    const drawn = () => other.evaluate(() => (window as unknown as { drawn: number }).drawn);
+    const isStill = async () => {
+      const first = await drawn();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return await drawn() === first;
+    };
+    await until("the last picture of the desk", isStill);
+    const { minutes } = (await state(other)).clock;
+    await send(other, { type: "person/went-to", person: "gwen", place: "coffee-machine", arrivesAt: minutes + 0.2 });
+    await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(20_000));
+    assert.ok(await isStill(), "Something was drawn behind the monitor.");
+    await send(other, { type: "player/looked-at", view: "room" });
+    assert.ok(!await isStill(), "Nothing was drawn after looking up.");
+    await other.context().close();
+  });
+
   await check("Without WebGL, buttons lead to the desk and to every break", async () => {
     const { page: other } = await site.visit({ viewport: SMALL });
     other.setDefaultTimeout(10_000);

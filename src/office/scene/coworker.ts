@@ -190,6 +190,10 @@ export class Coworker {
     return this.root.visible;
   }
 
+  isWalking(minutes: number): boolean {
+    return this.#walk !== null && minutes >= this.#walk.start;
+  }
+
   /** How high the face is above the floor, in meters. */
   get faceHeight(): number {
     return this.#head.getWorldPosition(a).y + 0.1;

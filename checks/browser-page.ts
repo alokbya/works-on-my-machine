@@ -12,6 +12,23 @@ export interface OpenedSite {
   close(): Promise<void>;
 }
 
+/**
+ * The same site, whose visitors get the office as plain buttons. Without a graphics card, several 3D offices at the same
+ * time leave no processor for anything else. Only the build for the checks listens to this.
+ */
+export function withPlainOffice(site: OpenedSite): OpenedSite {
+  return {
+    ...site,
+    async visit(options) {
+      const visitor = await site.visit(options);
+      await visitor.page.context().addInitScript(() => {
+        window.plainOffice = true;
+      });
+      return visitor;
+    },
+  };
+}
+
 export async function openSite(outDir: string): Promise<OpenedSite> {
   const server = await preview({
     root: projectFolder,

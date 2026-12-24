@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
 import { PART_IDS } from "../src/shared/parts.ts";
-import { type OpenedSite, openSite } from "./browser-page.ts";
+import { type OpenedSite, openSite, withPlainOffice } from "./browser-page.ts";
 import { projectFolder } from "./files.ts";
 import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
@@ -35,15 +35,18 @@ const found = PART_IDS
   .filter(({ file }) => existsSync(file));
 
 const { check, finish } = createReport();
-const site = await openSite("dist-checks/game");
+const game = await openSite("dist-checks/game");
+/** Only the office's own check needs the 3D office. */
+const siteFor = (id: string): OpenedSite => id === "office" ? game : withPlainOffice(game);
 await check("The build for these checks has window.game and a first mission", async () => {
-  const { page } = await site.visit();
-  await page.goto(site.url);
+  const { page } = await withPlainOffice(game).visit();
+  await page.goto(game.url);
   await page.waitForFunction(() => window.game?.missions["mission-1"]);
   await page.context().close();
 });
 
 async function checkFolder({ id, file }: (typeof found)[number]): Promise<void> {
+  const site = siteFor(id);
   const { page, problems } = await site.visit();
   page.setDefaultTimeout(20_000);
   try {
@@ -79,5 +82,5 @@ await Promise.all(Array.from({ length: atOnce }, async () => {
   }
 }));
 
-await site.close();
+await game.close();
 finish();

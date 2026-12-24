@@ -131,6 +131,11 @@ export class Controls {
     this.#look.y -= limit(y) * RADIANS_PER_PIXEL;
   }
 
+  /** Whether a walking key is down, or the player did something since the last picture. */
+  get isUsed(): boolean {
+    return this.#held.size > 0 || this.#tapped.size > 0 || this.#look.x !== 0 || this.#look.y !== 0;
+  }
+
   /** How far the mouse turned the view since the last call, in radians. */
   takeLook(): { x: number; y: number } {
     const look = this.#look;

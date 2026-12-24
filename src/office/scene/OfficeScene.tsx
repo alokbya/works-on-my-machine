@@ -2,8 +2,8 @@
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Physics, useRapier } from "@react-three/rapier";
-import { Suspense, useEffect, useMemo, useRef } from "react";
-import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, DirectionalLight as Sun, type Group, HemisphereLight, MeshBasicMaterial, MeshLambertMaterial, NeutralToneMapping, type Object3D, type PerspectiveCamera, PlaneGeometry, PointLight } from "three";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, DirectionalLight as Sun, type Group, HemisphereLight, type Mesh, MeshBasicMaterial, MeshLambertMaterial, NeutralToneMapping, type Object3D, type PerspectiveCamera, PlaneGeometry, PointLight } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
 import { PERSON_IDS } from "../../shared/people.ts";
@@ -43,6 +43,32 @@ const LAMPS: readonly (readonly [x: number, z: number])[] = [
  */
 const moves = (state: GameState): boolean =>
   !state.clock.paused && !state.player.holding && !atMonitor(state) && state.player.place !== "outside" && state.story.stage !== "score";
+
+/**
+ * How much work a picture may be, from the best to the cheapest. The game starts with the first one, and goes on to the
+ * next when pictures come too slowly. Without a graphics card it starts with the last one, because the processor then
+ * draws every picture and also has to run the rest of the game.
+ */
+const QUALITIES = [
+  { pixels: [1, 1.5] as [number, number], shadows: "percentage", sparing: false },
+  { pixels: 0.6, shadows: "basic", sparing: false },
+  { pixels: 0.5, shadows: "basic", sparing: true },
+] as const;
+
+/** `sparing` draws a new picture only when there is something to see. Walking and the prompts keep their pace. */
+const SPARING = {
+  /** Seconds between two pictures while the player walks or turns, and while only someone else moves. */
+  moving: 1 / 12,
+  watching: 1 / 5,
+  /** After the last movement, people still turn their heads. Then they stand still until something happens. */
+  settling: 1.2,
+};
+
+/** Too slow: on average more than this many seconds per picture. Some browsers draw only 30 per second to save power. */
+const SLOW = 1 / 22;
+/** The first pictures are always slow. After those, the game looks at this many. */
+const WARMING_UP = 15;
+const MEASURED = 30;
 
 /** Sun, sky and lamps for one moment. */
 class Lighting {
@@ -89,12 +115,15 @@ class Lighting {
 
 interface WorldProps {
   readonly hud: Hud;
+  readonly quality: number;
+  readonly onSlow: () => void;
   readonly onRig: (rig: PlayerRig) => void;
   /** The first picture is on the screen. */
   readonly onDrawn: () => void;
 }
 
-function World({ hud, onRig, onDrawn }: WorldProps) {
+function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
+  const { sparing } = QUALITIES[quality]!;
   const game = useGame();
   const player = useGameState((state) => state.player);
   const people = useGameState((state) => state.people);
@@ -135,19 +164,25 @@ function World({ hud, onRig, onDrawn }: WorldProps) {
   );
   const rig = useRef<PlayerRig | null>(null);
   const clock = useMemo(() => new SmoothClock(), []);
+  const pictures = useRef({ prepared: false, any: false, at: -1, waiting: 0, sinceLast: 0, changed: true, viewChanged: true, settling: 0, measured: 0, took: 0 });
+  /** Asks for one new picture. */
+  const refresh = useCallback(() => {
+    pictures.current.changed = true;
+    invalidate();
+  }, [invalidate]);
 
   useEffect(() => {
     const walker = createWalker(rapier, world);
     const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, notebook: () => notebook.current });
     rig.current = created;
     onRig(created);
-    invalidate();
+    refresh();
     return () => {
       created.dispose();
       walker.dispose();
       rig.current = null;
     };
-  }, [rapier, world, game, own, hud, camera, gl, coworkers, onRig, invalidate]);
+  }, [rapier, world, game, own, hud, camera, gl, coworkers, onRig, refresh]);
 
   useEffect(() => {
     const light = lightAt(minute, late);
@@ -156,21 +191,90 @@ function World({ hud, onRig, onDrawn }: WorldProps) {
     scene.fog = outside.fog;
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-    invalidate();
-  }, [minute, late, lighting, outside, scene, gl, invalidate]);
+    refresh();
+  }, [minute, late, lighting, outside, scene, gl, refresh]);
   // Everything else that can change while the player looks at the monitor
-  useEffect(() => invalidate(), [player, people, story, paused, ownState, size, invalidate]);
+  useEffect(() => refresh(), [paused, ownState, refresh]);
+  useEffect(() => {
+    pictures.current.settling = SPARING.settling;
+    refresh();
+  }, [people, story, refresh]);
+  useEffect(() => {
+    pictures.current.settling = SPARING.settling;
+    pictures.current.viewChanged = true;
+    refresh();
+  }, [player, size, sparing, refresh]);
+  useEffect(() => {
+    // Another kind of shadow is another program for the graphics card.
+    scene.traverse((child) => {
+      const materials = (child as Mesh).material ?? [];
+      for (const each of Array.isArray(materials) ? materials : [materials]) {
+        each.needsUpdate = true;
+      }
+    });
+    gl.shadowMap.needsUpdate = true;
+    pictures.current.measured = 0;
+    pictures.current.took = 0;
+  }, [quality, scene, gl]);
 
   useEffect(() => {
-    // Prepares every material before the player sees the room, so that the first look around does not stutter.
-    void gl.compileAsync(scene, camera).finally(() => invalidate());
-  }, [gl, scene, camera, invalidate]);
+    // Prepares every material before the first picture. Otherwise that picture stops the page until all are ready, which
+    // takes seconds without a graphics card.
+    void gl.compileAsync(scene, camera).catch(() => {}).then(() => {
+      pictures.current.prepared = true;
+      refresh();
+    });
+  }, [gl, scene, camera, refresh]);
 
-  const drawn = useRef({ any: false, at: -1, waiting: 0 });
+  /** Whether a new picture is worth its time. */
+  function isDue(minutes: number, seconds: number): "now" | "later" | "no" {
+    const last = pictures.current;
+    last.sinceLast += seconds;
+    if (!last.prepared) {
+      return "no";
+    }
+    if (!sparing || !last.any) {
+      return "now";
+    }
+    const moving = rig.current!.isMoving;
+    last.viewChanged ||= moving;
+    if (!moves(game.getState())) {
+      // The monitor, the phone or a scene of the story covers the room. The light may wait until someone looks at it.
+      last.settling = 0;
+      if (!last.viewChanged) {
+        return "no";
+      }
+    } else if (moving || coworkers.some((coworker) => coworker.isWalking(minutes))) {
+      last.settling = SPARING.settling;
+    } else {
+      last.settling -= seconds;
+      if (!last.changed && !last.viewChanged && last.settling <= 0) {
+        return "no";
+      }
+    }
+    return last.sinceLast >= (moving ? SPARING.moving : SPARING.watching) ? "now" : "later";
+  }
+
+  /** Notices a computer that cannot keep up. */
+  function measure(seconds: number): void {
+    const last = pictures.current;
+    last.measured++;
+    if (last.measured > WARMING_UP) {
+      last.took += Math.min(seconds, 0.25); // A longer wait was something else, such as another tab.
+    }
+    if (last.measured === WARMING_UP + MEASURED) {
+      if (last.took / MEASURED > SLOW) {
+        onSlow();
+      }
+      last.measured = WARMING_UP;
+      last.took = 0;
+    }
+  }
+
   useFrame((_, sinceLast) => {
     // The checks play hours in a few seconds and then ask for hundreds of pictures between two real ones. Only the real
     // ones are drawn. The page's own timeline tells them apart, because the checks cannot speed it up.
-    const last = drawn.current;
+    const last = pictures.current;
     const now = Number(document.timeline.currentTime ?? last.at + 1);
     last.waiting += sinceLast;
     if (now === last.at) {
@@ -178,6 +282,7 @@ function World({ hud, onRig, onDrawn }: WorldProps) {
       return;
     }
     const seconds = last.waiting;
+    const took = (now - last.at) / 1000; // In real time
     last.at = now;
     last.waiting = 0;
 
@@ -188,9 +293,19 @@ function World({ hud, onRig, onDrawn }: WorldProps) {
     if (!view) {
       return;
     }
-    const busy = view.update(time, size.width, size.height);
+    if (moves(current)) {
+      measure(took);
+    }
+    const due = isDue(minutes, seconds);
+    const busy = view.update(time, size.width, size.height, due === "now");
     for (const coworker of coworkers) {
       coworker.update(current, minutes, time, view.pose);
+    }
+    if (busy || due === "later") {
+      invalidate();
+    }
+    if (due !== "now") {
+      return;
     }
     if (hand.current?.visible) {
       hand.current.position.copy(camera.position);
@@ -198,9 +313,9 @@ function World({ hud, onRig, onDrawn }: WorldProps) {
       hand.current.translateY(Math.sin(view.step * 3.7) * 0.004);
     }
     gl.render(scene, camera);
-    if (busy) {
-      invalidate();
-    }
+    last.changed = false;
+    last.viewChanged = false;
+    last.sinceLast = 0;
     if (!last.any) {
       last.any = true;
       requestAnimationFrame(onDrawn);
@@ -254,25 +369,33 @@ export interface OfficeSceneProps {
   readonly hud: Hud;
   /** The scene is on the screen. */
   readonly onReady: () => void;
+  /** The processor draws, because there is no graphics card. */
+  readonly inSoftware: boolean;
   readonly onRig: (rig: PlayerRig) => void;
   readonly onLost: () => void;
 }
 
-export default function OfficeScene({ hud, onReady, onRig, onLost }: OfficeSceneProps) {
+export default function OfficeScene({ hud, inSoftware, onReady, onRig, onLost }: OfficeSceneProps) {
   const moving = useGameState(moves);
+  const [quality, setQuality] = useState(inSoftware ? QUALITIES.length - 1 : 0);
+  const onSlow = useCallback(() => setQuality((now) => Math.min(now + 1, QUALITIES.length - 1)), []);
+  const { pixels, shadows } = QUALITIES[quality]!;
   return (
     <Canvas
       frameloop={moving ? "always" : "demand"}
-      dpr={[1, 1.5]}
-      shadows="percentage"
+      dpr={pixels}
+      shadows={shadows}
       camera={{ fov: 60, near: 0.04, far: 700, position: [8.6, 1.2, 3.7] }}
-      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: NeutralToneMapping }}
-      onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", onLost)}
+      gl={{ antialias: !inSoftware, powerPreference: "high-performance", toneMapping: NeutralToneMapping }}
+      onCreated={({ gl }) => {
+        gl.debug.checkShaderErrors = import.meta.env.DEV; // Asking for errors stops the page until a shader is ready.
+        gl.domElement.addEventListener("webglcontextlost", onLost);
+      }}
     >
       <Suspense fallback={null}>
         {/* Nothing here falls or rolls. The physics only answers where the player can walk, so its own clock is off. */}
         <Physics paused gravity={[0, 0, 0]}>
-          <World hud={hud} onRig={onRig} onDrawn={onReady} />
+          <World hud={hud} quality={quality} onSlow={onSlow} onRig={onRig} onDrawn={onReady} />
         </Physics>
       </Suspense>
     </Canvas>

@@ -3,6 +3,7 @@ import { TOOL_IDS, type ToolId } from "../shared/computer.ts";
 import { useGame, useGameState, useParts } from "../shared/hooks.ts";
 import type { ComputerPart } from "../shared/parts.ts";
 import { Placeholder } from "../shared/Placeholder.tsx";
+import { TEST_SITE } from "../shared/state.ts";
 
 const names: Record<ToolId, string> = {
   "studio": "Lanternworks Studio",
@@ -14,10 +15,31 @@ const names: Record<ToolId, string> = {
   "tickets": "Tickets",
 };
 
+/** Something for the React preview to draw, until the bank's app has pages. */
+const examplePage = {
+  files: {
+    "CustomerPage.tsx": `export default function CustomerPage({ name }: { name: string }) {
+  return <main><h1>{name}</h1><a href="/customers">All customers</a></main>;
+}
+`,
+  },
+  view: "CustomerPage.tsx",
+  data: { name: "Ruth Adeyemi" },
+};
+
 function BrowserWindow() {
   const game = useGame();
-  const { inventedWeb } = useParts();
+  const { inventedWeb, reactPreview } = useParts();
   const address = useGameState((state) => state.computer.browserAddress);
+  if (address.startsWith(TEST_SITE)) {
+    return (
+      <reactPreview.Preview
+        {...examplePage}
+        onNavigate={(path) => game.send({ type: "browser/navigated", address: TEST_SITE + path })}
+        onError={(message) => console.warn(message)}
+      />
+    );
+  }
   return (
     <inventedWeb.WebPage address={address} onNavigate={(next) => game.send({ type: "browser/navigated", address: next })} />
   );

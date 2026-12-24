@@ -2,7 +2,7 @@
 // The README in each folder says the same in words, with the requirements that the folder covers.
 
 import type { ComponentType, ReactNode } from "react";
-import type { Json, Services, SourceFiles } from "./computer.ts";
+import type { PageData, Services, SourceFiles } from "./computer.ts";
 import type { GameEvent } from "./events.ts";
 import type { Mission } from "./formats/mission.ts";
 import type { MissionId } from "./missions.ts";
@@ -62,12 +62,16 @@ export interface Part<State = unknown> {
 
 /** Owner: steps 3 and 5. Commute, signature, both standups, the 5 pm choice, the score, and the order of the missions. */
 export interface StoryPart<State = unknown> extends Part<State> {
-  /** Covers the office with the scene for the current stage. Shows nothing while the player is free to move. */
+  /**
+   * Covers the office with the scene for the current stage. While the player is free to move, it shows nothing except
+   * a small way to go home, and that only when `canLeaveOffice` allows it.
+   */
   readonly Scene: ComponentType;
 }
 
 /** Owner: steps 3 and 5. The monitor's contents: windows, Mail, Tickets, the Browser window and the bank's test site. */
 export interface ComputerPart<State = unknown> extends Part<State> {
+  /** Fills the box that Office gives it. */
   readonly Screen: ComponentType;
 }
 
@@ -83,7 +87,9 @@ export interface PreviewProps {
   readonly files: SourceFiles;
   /** The TSX file that draws the page, as in SiteResponse. */
   readonly view: string;
-  readonly data: Json;
+  readonly data: PageData;
+  /** The player clicked a link inside the page, such as <a href="/customers/2">. */
+  readonly onNavigate: (path: string) => void;
   /** The player's React code threw, or ran for too long. */
   readonly onError: (message: string) => void;
 }
@@ -96,7 +102,10 @@ export interface ReactPreviewPart<State = unknown> extends Part<State> {
 }
 
 export interface OfficeProps {
-  /** The monitor's contents, a flat web page that Office places over the 3D monitor (OFF-1, OFF-2). */
+  /**
+   * The monitor's contents, a flat web page that Office places over the 3D monitor (OFF-1, OFF-2). Give it a box with a
+   * definite width and height: at least 900 by 560 pixels in a window of 1366 by 768.
+   */
   readonly screen: ReactNode;
 }
 

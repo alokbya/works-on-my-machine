@@ -1,20 +1,27 @@
 // Runs every automated check at the same time and prints each result when it is ready.
 //   npm run check                    everything
 //   npm run check -- types website   only the named checks
+//   npm run check -- folders office  only the browser checks of one folder
 
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { PART_IDS } from "../src/shared/parts.ts";
 import { projectFolder } from "./files.ts";
 
 type Step = readonly string[];
 const tool = (path: string, ...options: string[]): Step => [join(projectFolder, "node_modules", path), ...options];
 const script = (name: string): Step => [join(projectFolder, "checks", name)];
 
+const build = (...options: string[]) => tool("vite/bin/vite.js", "build", "--logLevel", "warn", ...options);
+/** The game with `window.game`, and with the example mission as long as mission 1 is not written. */
+const buildForChecks = (folder: string) => build("--mode", "check", "--outDir", `dist-checks/${folder}`, "--emptyOutDir");
+
 const checks: Record<string, readonly Step[]> = {
   types: [tool("typescript/bin/tsc", "--noEmit")],
   tests: [tool("vitest/vitest.mjs", "run")],
   content: [script("content.ts")],
-  website: [tool("vite/bin/vite.js", "build", "--logLevel", "warn"), script("browser.ts")],
+  website: [build(), buildForChecks("website"), script("browser.ts")],
+  folders: [buildForChecks("folders"), script("folder-browser.ts")],
   libraries: [script("libraries/check.ts")],
   compiler: [script("compiler.ts")],
 };
@@ -28,7 +35,9 @@ function run(step: Step, output: string[]): Promise<boolean> {
   });
 }
 
-const wanted = process.argv.slice(2);
+const names = process.argv.slice(2);
+const folders = names.filter((name) => (PART_IDS as readonly string[]).includes(name));
+const wanted = names.filter((name) => !folders.includes(name));
 const unknown = wanted.filter((name) => !(name in checks));
 if (unknown.length > 0) {
   console.error(`There is no check called ${unknown.join(", ")}. Choose from: ${Object.keys(checks).join(", ")}`);
@@ -44,7 +53,7 @@ await Promise.all(
       const output: string[] = [];
       let passed = true;
       for (const step of steps) {
-        passed &&= await run(step, output);
+        passed &&= await run(name === "folders" && step[0]?.endsWith(".ts") ? [...step, ...folders] : step, output);
       }
       if (!passed) {
         failed.push(name);

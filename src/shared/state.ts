@@ -74,3 +74,16 @@ export function newGameState(): GameState {
     phone: { bestScore: 0 },
   };
 }
+
+/** Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). */
+export function canLeaveOffice(state: GameState): boolean {
+  switch (state.story.stage) {
+    case "five-pm":
+    case "late":
+      return true;
+    case "work":
+      return MISSION_IDS.every((id) => state.missions[id].status === "closed");
+    default:
+      return false;
+  }
+}

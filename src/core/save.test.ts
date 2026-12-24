@@ -54,6 +54,25 @@ describe("saving (DAY-7)", () => {
     expect(own.files.read("map.bin")).toEqual(new Uint8Array([1, 2, 3]));
   });
 
+  it("never holds the moment between an event and the events that follow from it", async () => {
+    const stored: number[] = [];
+    const game = createGame({ parts });
+    const saving = keepSaved(game, {
+      load: async () => undefined,
+      store: async (save) => void stored.push(save.state.people.opinion),
+      clear: async () => {},
+    }, () => {});
+    game.listen((event) => {
+      if (event.type === "story/commute-finished") {
+        game.send({ type: "opinion/changed", by: 5, reason: "on time" });
+      }
+    });
+    game.send({ type: "story/commute-finished" });
+    await vi.waitFor(() => expect(stored).not.toEqual([]));
+    await saving.stop();
+    expect(stored).toEqual([55]);
+  });
+
   it("writes many quick changes together, and the last one is in the save", async () => {
     const { storage, writes } = createMemoryStorage();
     const game = createGame({ parts });

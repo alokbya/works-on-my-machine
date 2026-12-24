@@ -3,6 +3,7 @@
 import type { AnswersFile, ContentFiles } from "../src/shared/formats/mission.ts";
 import { linksIn, readWebPage, type WebPage } from "../src/shared/formats/web-page.ts";
 import { answerHeaderSchema, pageHeaderSchema } from "../src/shared/formats/web-page-schema.ts";
+import { ANSWER_IDS, isMissionId } from "../src/shared/missions.ts";
 import { BROWSER_HOME, TEST_SITE } from "../src/shared/state.ts";
 import { textProblems } from "./content-text.ts";
 
@@ -33,9 +34,18 @@ function readChecked(text: string, report: (problem: string) => void): WebPage |
   return issues.length === 0 ? page : undefined;
 }
 
+/** The answers of a mission, or the agreed ones as long as nobody has written the mission. */
+function answerIds(mission: string, content: ContentFiles): readonly string[] | undefined {
+  const written = content[`missions/${mission}/answers.json`];
+  if (written) {
+    return (JSON.parse(written) as AnswersFile).answers.map(({ id }) => id);
+  }
+  return isMissionId(mission) ? ANSWER_IDS[mission] : undefined;
+}
+
 /**
  * Every mistake in all pages together, because pages link to each other.
- * `content` holds the mission files. A page may name a mission that nobody has written yet.
+ * `content` holds the mission files. A page may name a real mission that nobody has written yet.
  */
 export function webPageProblems(pages: Readonly<Record<string, string>>, content: ContentFiles): string[] {
   const problems: string[] = [];
@@ -84,9 +94,11 @@ export function webPageProblems(pages: Readonly<Record<string, string>>, content
       }
     }
     for (const { mission, answer } of posts.flatMap(({ leadsTo }) => leadsTo ?? [])) {
-      const answers = content[`missions/${mission}/answers.json`];
-      if (answers && !(JSON.parse(answers) as AnswersFile).answers.some(({ id }) => id === answer)) {
-        report(`leadsTo: ${mission} has no answer "${answer}"`);
+      const known = answerIds(mission, content);
+      if (!known) {
+        report(`leadsTo: there is no mission "${mission}"`);
+      } else if (!known.includes(answer)) {
+        report(`leadsTo: ${mission} has no answer "${answer}". It has: ${known.join(", ")}`);
       }
     }
     // Only brands: braces are ordinary in code, and web pages never mention the player.

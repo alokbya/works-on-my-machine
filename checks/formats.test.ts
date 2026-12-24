@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type AnswersFile, type ContentFiles, readMission, withHiddenTests } from "../src/shared/formats/mission.ts";
+import { type AnswersFile, type ContentFiles, type MissionFile, readMission, withHiddenTests } from "../src/shared/formats/mission.ts";
 import { linksIn, readWebPage } from "../src/shared/formats/web-page.ts";
 import { filesWithAnswer } from "./answers.ts";
+import { findBrands } from "./content-text.ts";
 import { readContent, readWebPages } from "./files.ts";
 import { missionProblems } from "./mission-format.ts";
 import { readPrototypeMissions } from "./prototype-missions.ts";
@@ -35,6 +36,34 @@ describe("the mission format", () => {
     const mission = readMission(content, "example");
     const files = withHiddenTests({ ...mission.startingFiles, "tests/Mine.cs": "" }, mission);
     expect(Object.keys(files)).toEqual(["Greeting.cs", "tests/HiddenGreetingTests.cs"]);
+  });
+
+  it("needs the answers that the web pages count on", async () => {
+    const prototype = await readPrototypeMissions();
+    const path = "missions/mission-1/answers.json";
+    const renamed = { ...prototype, [path]: prototype[path]!.replaceAll("pasted-na", "not-available") };
+    expect(missionProblems(renamed, "mission-1").join("\n")).toContain('needs an answer "pasted-na"');
+  });
+
+  describe("a coworker's commit that changes an existing file", () => {
+    /** Mission 2 with a commit by Sam that replaces one file. */
+    async function withCommit(file: string, minutes: number): Promise<string> {
+      const prototype = await readPrototypeMissions();
+      const path = "missions/mission-2/mission.json";
+      const mission = JSON.parse(prototype[path]!) as MissionFile;
+      mission.coworkerCommits.push({ folder: "sam", author: "sam", message: "Tidy up", when: { after: "mission/started", minutes } });
+      return missionProblems({ ...prototype, [path]: JSON.stringify(mission), [`missions/mission-2/commits/sam/${file}`]: "" }, "mission-2").join("\n");
+    }
+
+    it("is pushed when the mission starts, so that Git shows a conflict and nothing is lost", async () => {
+      expect(await withCommit("Statement.cs", 0)).toBe("");
+      expect(await withCommit("Statement.cs", 5)).toContain("0 minutes after mission/started");
+      expect(await withCommit("New.cs", 5)).toBe("");
+    });
+
+    it("cannot replace a file that the player fixed in an earlier mission", async () => {
+      expect(await withCommit("CustomerPage.cs", 0)).toContain("undo the player's work");
+    });
   });
 
   const answer = (file: AnswersFile, id: string) => file.answers.find((other) => other.id === id)!;
@@ -80,6 +109,8 @@ describe("the web page format", () => {
     ["a link to a page that does not exist", "Never mind", "See [this](blog.example/gone)", "blog.example/gone"],
     ["a link to a real website", "Never mind", "See [this](https://real.com)", "https://real.com"],
     ["a mission answer that does not exist", "answer: fix", "answer: fixx", '"fixx"'],
+    ["a mission that does not exist", "mission: example", "mission: mission-4", 'no mission "mission-4"'],
+    ["an answer that nobody agreed on for a mission that is not written yet", "mission: example\n    answer: fix", "mission: mission-2\n    answer: fixed", 'mission-2 has no answer "fixed"'],
     ["a real brand", "Never mind", "Ask Google", "Google"],
     ["a duplicate without its original", "usefulness: helpful", "usefulness: duplicate", "duplicateOf"],
     ["a header without an end", /accepted: true[^]*?---/, "accepted: true", "every header"],
@@ -87,7 +118,15 @@ describe("the web page format", () => {
     expect(change(from, to)).toContain(expected);
   });
 
+  it("accepts an agreed answer of a mission that is not written yet", () => {
+    expect(change("mission: example\n    answer: fix", "mission: mission-2\n    answer: pasted-unrenamed")).toBe("");
+  });
+
   it("rejects two pages with one address", () => {
     expect(webPageProblems({ a: pages[path]!, b: pages[path]! }, content).join("\n")).toContain("already uses");
   });
+});
+
+it("tells real brands from ordinary words", () => {
+  expect(findBrands("Ask Google, or google it. The oracle saw an eclipse, and the windows went dark.")).toEqual(["Google", "google"]);
 });

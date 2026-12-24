@@ -21,6 +21,7 @@ Every other folder. The address bar and the back button belong to Computer.
 
 ## Good to know
 
+- `leadsTo` names answers of missions that others are writing at the same time. Their ids are agreed in `ANSWER_IDS` in `src/shared/missions.ts`.
 - Read pages with `import.meta.glob("./pages/*.md", { query: "?raw", import: "default" })` and `readWebPage`. Leave out `example-greeting.md`.
 - `foundBy` lists searches that must find each page. Test them with your real search (WEB-5).
 - Your own tests should also count what WEB-2, WEB-3 and WEB-6 ask for. The format check does not.

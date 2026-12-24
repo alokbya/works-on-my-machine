@@ -60,10 +60,16 @@ export interface CSharpBuild {
   readonly milliseconds: number;
 }
 
+/** The data of one page of the bank's app. Each field becomes a prop of the component that draws the page. */
+export type PageData = { readonly [prop: string]: Json };
+
 /** What the bank's app answers when someone opens one of its pages. */
 export type SiteResponse =
-  /** `view` is the TSX file that draws the page, and `data` goes to that file's component. */
-  | { readonly kind: "page"; readonly view: string; readonly data: Json }
+  /**
+   * `view` is the TSX file that draws the page, such as "CustomerList.tsx". Its default export is a React component.
+   * docs/mission-format.md says what that file may import.
+   */
+  | { readonly kind: "page"; readonly view: string; readonly data: PageData }
   | { readonly kind: "not found" }
   | { readonly kind: "crashed"; readonly crash: Crash }
   | { readonly kind: "did not compile"; readonly diagnostics: readonly Diagnostic[] }
@@ -134,7 +140,7 @@ export interface ReactCompiler {
   /** Type checks the .ts and .tsx files among these files. Empty when all is well. */
   check(files: SourceFiles): Promise<readonly Diagnostic[]>;
   /** Draws a page in a hidden sandboxed frame. Mission checks read the text. */
-  render(files: SourceFiles, view: string, data: Json): Promise<RenderedPage>;
+  render(files: SourceFiles, view: string, data: PageData): Promise<RenderedPage>;
 }
 
 export interface Services {

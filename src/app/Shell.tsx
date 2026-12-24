@@ -4,6 +4,8 @@ import { Component, type ReactNode } from "react";
 import { useGame, useGameState, useParts } from "../shared/hooks.ts";
 import { formatTime } from "../shared/time.ts";
 
+export const NEW_DAY_QUESTION = "Start the day again? This deletes your saved progress.";
+
 /** If one part crashes, the rest of the game stays on the screen and the save stays as it is. */
 class Guard extends Component<{ readonly name: string; readonly children: ReactNode }, { readonly failed: boolean }> {
   override state = { failed: false };
@@ -33,7 +35,7 @@ function TopBar({ onNewDay, saved }: ShellProps) {
       <button
         type="button"
         onClick={() => {
-          if (confirm("Start the day again? This deletes your saved progress.")) {
+          if (confirm(NEW_DAY_QUESTION)) {
             onNewDay();
           }
         }}
@@ -84,17 +86,24 @@ export function Shell(props: ShellProps) {
     <>
       <TopBar {...props} />
       {paused && <p role="status">Paused. The clock is not running.</p>}
-      {/* A paused game stays on the screen, but nothing in it reacts to the mouse or the keyboard. */}
-      <main inert={paused}>
-        <Guard name="The office">
-          <office.Office screen={<Guard name="The computer"><computer.Screen /></Guard>} />
-        </Guard>
-        <InHands />
-        <Guard name="Coworkers">
-          <peopleAndTime.Visit />
-          <peopleAndTime.Thought />
-        </Guard>
-        <Guard name="The story"><story.Scene /></Guard>
+      {/*
+        Each layer covers the whole view, and a later one lies on top. Clicks go through its empty areas.
+        A paused game stays on the screen, but nothing in it reacts to the mouse or the keyboard.
+      */}
+      <main className="layers" inert={paused}>
+        <div>
+          <Guard name="The office">
+            <office.Office screen={<Guard name="The computer"><computer.Screen /></Guard>} />
+          </Guard>
+        </div>
+        <div><InHands /></div>
+        <div>
+          <Guard name="Coworkers">
+            <peopleAndTime.Visit />
+            <peopleAndTime.Thought />
+          </Guard>
+        </div>
+        <div><Guard name="The story"><story.Scene /></Guard></div>
       </main>
     </>
   );

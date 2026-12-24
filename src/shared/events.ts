@@ -33,7 +33,7 @@ export interface GameEvents {
   "mission/started": { mission: MissionId };
   "mission/problem-seen": { mission: MissionId };
   "mission/hint-given": { mission: MissionId };
-  /** Possible only when the code on the test site solves the mission. */
+  /** Possible only when the code on the test site solves the mission, and not during the choice at 5 pm. */
   "mission/ticket-closed": { mission: MissionId };
 
   // The player in the office
@@ -63,8 +63,10 @@ export interface GameEvents {
   "computer/tool-closed": object;
   "browser/navigated": { address: string };
   "web/searched": { query: string };
+  /** Sent every time a page of the bank's app opens, also when it is the same page again. */
   "site/page-opened": { path: string; crashed: boolean };
   "database/queried": { sql: string };
+  /** Sent every time a file comes into view in the code editor, also when its tab was already open. */
   "code/file-opened": { path: string };
   "code/built": { outcome: BuildOutcome };
   "code/committed": { commit: CommitId };
@@ -72,7 +74,10 @@ export interface GameEvents {
   "code/pulled": { conflicts: boolean };
   "build-mule/started": { commit: CommitId };
   "build-mule/finished": { commit: CommitId; outcome: BuildOutcome };
-  /** The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit. */
+  /**
+   * The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit.
+   * Build Mule sends this after a build that passes. Story sends it once for the starting code.
+   */
   "site/deployed": { commit: CommitId; solved: readonly MissionId[] };
 
   // Phone game

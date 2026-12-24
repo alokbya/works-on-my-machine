@@ -14,28 +14,28 @@ interface PrototypeMission {
 }
 
 type Kind = AnswersFile["answers"][number]["kind"];
-/** What INTENT.md adds to the prototype: the kind of each answer, and what the hidden tests say. */
-type Judgement = readonly [kind: Kind, hiddenTestsShow?: string];
+/** What INTENT.md adds to the prototype: the id and kind of each answer, and what the hidden tests say. */
+type Judgement = readonly [id: string, kind: Kind, hiddenTestsShow?: string];
 
 const judgements: Record<"mission1" | "mission2", Record<string, Judgement>> = {
   mission1: {
-    original: ["start", "InvalidOperationException: Nullable object must have a value."],
-    fix: ["correct"],
-    fixWithHasValue: ["correct"],
-    fixWithFormatting: ["correct"],
-    wrongNotAvailable: ["wrong", 'Expected: "Open"  But was: "N/A"'],
-    wrongDefaultValue: ["wrong", 'Expected: "Open"  But was: "Jan 1, 0001"'],
+    original: ["original", "start", "InvalidOperationException: Nullable object must have a value."],
+    fix: ["fix", "correct"],
+    fixWithHasValue: ["fix-with-has-value", "correct"],
+    fixWithFormatting: ["fix-with-formatting", "correct"],
+    wrongNotAvailable: ["pasted-na", "wrong", 'Expected: "Open"  But was: "N/A"'],
+    wrongDefaultValue: ["default-value", "wrong", 'Expected: "Open"  But was: "Jan 1, 0001"'],
   },
   mission2: {
-    original: ["start", "Expected: 1052.26  But was: 1114.50"],
-    originalUpdatedTest: ["step", "Expected: 1052.26  But was: 1114.50"],
-    fixOldTest: ["step"],
-    fix: ["correct"],
-    fixWithDate: ["correct"],
-    wrongShopNames: ["wrong"],
-    shopNamesChanged: ["correct"],
-    wrongMinutes: ["wrong", "Expected: 1052.26  But was: 1072.25"],
-    wrongNextMidnight: ["wrong", "Expected: 1052.26  But was: 552.26"],
+    original: ["original", "start", "Expected: 1052.26  But was: 1114.50"],
+    originalUpdatedTest: ["original-updated-test", "step", "Expected: 1052.26  But was: 1114.50"],
+    fixOldTest: ["old-test", "step"],
+    fix: ["fix", "correct"],
+    fixWithDate: ["fix-with-date", "correct"],
+    wrongShopNames: ["pasted-unrenamed", "wrong"],
+    shopNamesChanged: ["pasted-renamed", "correct"],
+    wrongMinutes: ["last-minute", "wrong", "Expected: 1052.26  But was: 1072.25"],
+    wrongNextMidnight: ["first-of-next-month", "wrong", "Expected: 1052.26  But was: 552.26"],
   },
 };
 
@@ -51,9 +51,8 @@ function writeMission(id: string, prototype: PrototypeMission, judged: Record<st
   files[`missions/${id}/hidden-tests/${testName}`] = testText;
 
   const answers = Object.entries(prototype.versions).map(([versionId, version]): AnswersFile["answers"][number] => {
-    const [kind, hiddenTestsShow] = judged[versionId]!;
+    const [answerId, kind, hiddenTestsShow] = judged[versionId]!;
     const { outcome, text = [] } = version.expect;
-    const answerId = versionId.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     if (kind !== "start") {
       for (const [name, changed] of Object.entries(version.files)) {
         files[`missions/${id}/answers/${answerId}/${repositoryPath(name)}`] = changed;

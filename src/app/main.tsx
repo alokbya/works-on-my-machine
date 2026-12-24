@@ -7,8 +7,16 @@ import { createGame } from "../core/game.ts";
 import { canOpen, keepSaved } from "../core/save.ts";
 import { waitForOtherTabs } from "../core/single-tab.ts";
 import { GameContext } from "../shared/hooks.ts";
+import type { Game } from "../shared/parts.ts";
 import { parts } from "./parts.ts";
-import { Shell } from "./Shell.tsx";
+import { NEW_DAY_QUESTION, Shell } from "./Shell.tsx";
+
+declare global {
+  interface Window {
+    /** Only in development and in the folders' browser checks: `game.send({ type: "mission/started", mission: "mission-1" })`. */
+    game?: Game;
+  }
+}
 
 const root = createRoot(document.getElementById("root")!);
 const storage = createBrowserStorage();
@@ -45,7 +53,10 @@ async function start(): Promise<void> {
     return;
   }
 
-  const game = createGame({ parts, missions: loadMissions(), save: stored });
+  const game = createGame({ parts, missions: await loadMissions(), save: stored });
+  if (import.meta.env.MODE !== "production") {
+    window.game = game;
+  }
   const access = { game, parts, ownData: game.ownData };
   const render = (saved: boolean) => root.render(
     <GameContext value={access}>
@@ -57,6 +68,7 @@ async function start(): Promise<void> {
   );
   const saving = keepSaved(game, storage, render);
   render(true);
+  saving.saveNow(); // The parts may have sent events while they started.
   runClock(game);
   // Browsers also report this when the page closes or reloads.
   document.addEventListener("visibilitychange", () => {
@@ -68,5 +80,10 @@ async function start(): Promise<void> {
 
 start().catch((error: unknown) => {
   console.error(error);
-  root.render(<p role="alert">The game could not start. Reload the page to try again.</p>);
+  root.render(
+    <main>
+      <p role="alert">The game could not start. Reload the page to try again.</p>
+      <button type="button" onClick={() => confirm(NEW_DAY_QUESTION) && void startNewDay()}>Start a new day</button>
+    </main>,
+  );
 });

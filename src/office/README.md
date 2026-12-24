@@ -6,7 +6,7 @@
 
 ## Receives
 
-- `screen`: the monitor's contents. Place it flat over the 3D monitor while the player looks at the monitor (OFF-1, OFF-2).
+- `screen`: the monitor's contents. Place it flat over the 3D monitor while the player looks at the monitor (OFF-1, OFF-2). Its box needs a definite size, at least 900 by 560 pixels in a window of 1366 by 768.
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
@@ -26,4 +26,5 @@ Every other folder. The phone game and the notebook appear by themselves after `
 
 - Keep the exact position and direction of the player in your own data, about once per second, so that a reload returns the player to the same spot.
 - Stop walking and animations while `state.clock.paused` is true.
-- Models must be files in this folder. drei's `Text` and `Environment` load from other sites unless you give them local files.
+- Listen to walking keys only while the player is free, looks at the room and has empty hands. The phone game and text fields use the same keys.
+- Models must be files in this folder. Import one with `import desk from "./models/desk.glb?url"`. drei's `Text` and `Environment` load from other sites unless you give them local files.

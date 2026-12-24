@@ -7,7 +7,8 @@ import { expect, it } from "vitest";
 import { PART_IDS } from "../src/shared/parts.ts";
 import { projectFolder, readFolder } from "./files.ts";
 
-const sources = Object.entries(readFolder("src")).filter(([path]) => /\.tsx?$/.test(path));
+// A folder's own tests and browser check may use the real game and the helpers in checks/.
+const sources = Object.entries(readFolder("src")).filter(([path]) => /\.tsx?$/.test(path) && !/\.test\.tsx?$|\/browser-check\.ts$/.test(path));
 
 /** The folders of src/ that a file imports from, other than its own. */
 function importedFolders(path: string, text: string): string[] {

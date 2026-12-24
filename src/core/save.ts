@@ -68,6 +68,8 @@ export function keepSaved(game: Changing, storage: SaveStorage, onResult: (worke
   }
 
   async function writeUntilUpToDate(): Promise<void> {
+    // One event often causes more events. Let them all happen first, so that no save shows the moment in between.
+    await Promise.resolve();
     while (needed && !stopped) {
       needed = false;
       await write();

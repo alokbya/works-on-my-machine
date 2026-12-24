@@ -1,6 +1,6 @@
 # Developer tools
 
-**Owner:** the Developer tools session (step 4).
+**Owner:** step 3 first, because it moves the C# compiler here and needs the first version of every tool. Then the Developer tools session (step 4).
 
 **Covers:** PC-1 to PC-4 for Lanternworks Studio, Rowkeeper, Git and Build Mule, DAY-2, and "an infinite loop does not freeze the game" from section 11.
 
@@ -17,7 +17,7 @@
 - The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`.
 - Events: `code/file-opened`, `code/built`, `code/committed`, `code/pushed`, `code/pulled`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `database/queried`.
 
-`site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too.
+`site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too. Story sends the first `site/deployed`, for the starting code.
 
 ## May not touch
 

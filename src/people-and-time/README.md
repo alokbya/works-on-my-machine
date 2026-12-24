@@ -19,6 +19,8 @@
 - `Thought`: the idea after a break.
 - Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
+Computer shows the notification for a new message, so that it also appears while Deskside is closed.
+
 ## May not touch
 
 Every other folder. Office draws the people, and Story runs both standups.
@@ -26,5 +28,5 @@ Every other folder. Office draws the people, and Story runs both standups.
 ## Good to know
 
 - Send `visit/arrived` yourself when the story reaches `arrivesAt`. Do not wait for Office.
-- After `visit/arrived`, the player cannot look at the monitor until you send `visit/ended`.
+- After `visit/arrived`, the player cannot look at the monitor or open the notebook until you send `visit/ended`. A player who is away from the desk keeps their phone, and finds the visitor waiting (PPL-3).
 - The rules already limit hints: none before the problem is seen, and three per mission. One hint per break is yours to keep.

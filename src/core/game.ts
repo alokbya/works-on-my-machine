@@ -82,17 +82,23 @@ export function createGame({ parts, missions = {}, save }: Options): RunningGame
     return true;
   }
 
+  function applyWaiting(): void {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      apply(next);
+    }
+  }
+
   function send(event: GameEvent): boolean {
     if (sending) {
+      // The answer has to count the events that are still waiting, because they come first.
+      const ahead = waiting.reduce((next, earlier) => applyEvent(next, earlier) ?? next, state);
       waiting.push(event);
-      return applyEvent(state, event) !== null;
+      return applyEvent(ahead, event) !== null;
     }
     sending = true;
     try {
       const accepted = apply(event);
-      for (let next = waiting.shift(); next; next = waiting.shift()) {
-        apply(next);
-      }
+      applyWaiting();
       return accepted;
     } finally {
       sending = false;
@@ -179,8 +185,16 @@ export function createGame({ parts, missions = {}, save }: Options): RunningGame
     ...parts.developerTools.createServices(game, ownData["developer-tools"]),
     ...parts.reactPreview.createServices(game, ownData["react-preview"]),
   };
+  // Events that a part sends from start() wait until every part listens.
+  sending = true;
   for (const part of partList) {
-    part.start?.(game, ownData[part.id]);
+    try {
+      part.start?.(game, ownData[part.id]);
+    } catch (error) {
+      console.error(`The part "${part.id}" did not start.`, error);
+    }
   }
+  applyWaiting();
+  sending = false;
   return game;
 }

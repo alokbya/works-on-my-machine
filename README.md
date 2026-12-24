@@ -22,7 +22,8 @@ npm run check    runs every automated check
 | `types` | TypeScript types |
 | `tests` | The clock, the rules of the day, saving, the file formats, which folder imports what, and the credits |
 | `content` | Every mission file and every page of the invented web |
-| `website` | The built empty game in Chrome: it loads, runs, pauses, saves and restores |
+| `website` | The built game in Chrome: it loads, runs, pauses, saves and restores |
+| `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
 | `compiler` | The step 1 prototype's own check, then every mission answer in the real C# compiler. Takes about a minute the first time |
 
@@ -35,13 +36,14 @@ npm run check    runs every automated check
 | [src/app](src/app) | Puts the parts on the screen | Step 2 |
 | [src/story](src/story/README.md) | Commute, signature, standups, 5 pm, score, order of missions | Steps 3 and 5 |
 | [src/computer](src/computer/README.md) | Desktop, Mail, Tickets, Browser window, test site | Steps 3 and 5 |
-| [src/developer-tools](src/developer-tools/README.md) | Lanternworks Studio, Rowkeeper, Git, Build Mule | Step 4, Developer tools |
+| [src/developer-tools](src/developer-tools/README.md) | Lanternworks Studio, Rowkeeper, Git, Build Mule | Step 3, then step 4, Developer tools |
 | [src/react-preview](src/react-preview/README.md) | TypeScript and the sandboxed frame | Step 4, React preview |
 | [src/office](src/office/README.md) | 3D floor, walking, desk, people | Step 4, Office |
 | [src/people-and-time](src/people-and-time/README.md) | Deskside chat, visits, hints, opinion | Step 4, People and time |
 | [src/invented-web](src/invented-web/README.md) | Search, pages, training notebook | Step 4, Invented web |
 | [src/phone-game](src/phone-game/README.md) | *Pigeon Commute* | Step 4, Phone game |
 | [content](docs/mission-format.md) | Missions and the bank's code | Steps 3 and 5 |
+| [checks](checks), build settings, `package.json`, `public` | The automated checks and the build | Step 3, then only in a separate pull request |
 | [prototype](prototype/README.md) | The C# compiler from step 1, until [step 3 moves it](docs/compiler.md) | Step 1 |
 
 ## Documents

@@ -114,6 +114,16 @@ describe("the day", () => {
     game.send({ type: "site/deployed", commit: "abc", solved: [] });
     expect(refuses(game, { type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
   });
+
+  it("closes no ticket during the choice at 5 pm (DAY-8)", () => {
+    const game = startWork();
+    game.send({ type: "mission/started", mission: "mission-1" });
+    game.send({ type: "site/deployed", commit: "abc", solved: ["mission-1"] });
+    game.advance(minutes(480));
+    expect(refuses(game, { type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
+    game.send({ type: "story/stayed-late" });
+    expect(game.send({ type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
+  });
 });
 
 describe("hints (BRK-2, BRK-3)", () => {
@@ -141,6 +151,27 @@ describe("visits (PPL-2, PPL-3)", () => {
     expect(game.send({ type: "player/looked-at", view: "monitor" })).toBe(true);
   });
 
+  it("takes the notebook out of the player's hands, and keeps it closed until the visit ends", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "desk" });
+    game.send({ type: "player/picked-up", item: "notebook" });
+    game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
+    game.send({ type: "visit/arrived", person: "diane" });
+    expect(game.getState().player.holding).toBeNull();
+    expect(refuses(game, { type: "player/picked-up", item: "notebook" })).toBe(true);
+    game.send({ type: "visit/ended", person: "diane" });
+    expect(game.send({ type: "player/picked-up", item: "notebook" })).toBe(true);
+  });
+
+  it("does not interrupt the phone game in the bathroom", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "bathroom-stall" });
+    game.send({ type: "player/picked-up", item: "phone" });
+    game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
+    game.send({ type: "visit/arrived", person: "diane" });
+    expect(game.getState().player.holding).toBe("phone");
+  });
+
   it("keeps the visitor waiting when the desk is empty", () => {
     const game = startWork();
     game.send({ type: "player/moved-to", place: "coffee-machine" });
@@ -165,6 +196,51 @@ describe("events between parts", () => {
     game.send(untilWork[0]!);
     expect(heard).toEqual(["story/commute-finished", "story/stage-entered", "opinion/changed"]);
     expect(game.getState().people.opinion).toBe(55);
+  });
+
+  it("tells a listener whether its event will be possible after the ones that already wait", () => {
+    const game = startWork();
+    const answers: boolean[] = [];
+    game.listen((event) => {
+      if (event.type === "mission/started") {
+        answers.push(game.send({ type: "mission/problem-seen", mission: "mission-1" }));
+        answers.push(game.send({ type: "mission/hint-given", mission: "mission-1" }));
+        answers.push(game.send({ type: "mission/ticket-closed", mission: "mission-1" }));
+      }
+    });
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    game.send({ type: "mission/started", mission: "mission-1" });
+    warning.mockRestore();
+    expect(answers).toEqual([true, true, false]);
+    expect(game.getState().missions["mission-1"].hintsGiven).toBe(1);
+  });
+
+  it("lets every part hear the events that another part sends while it starts", () => {
+    const heard: string[] = [];
+    createGame({
+      parts: {
+        ...parts,
+        story: { ...parts.story, start: (game) => void game.send({ type: "opinion/changed", by: 1, reason: "test" }) },
+        phoneGame: { ...parts.phoneGame, start: (game) => void game.listen((event) => heard.push(event.type)) },
+      },
+    });
+    expect(heard).toEqual(["opinion/changed"]);
+  });
+
+  it("starts the other parts when one part cannot start", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const started = vi.fn();
+    const game = createGame({
+      parts: {
+        ...parts,
+        story: { ...parts.story, start: () => { throw new Error("broken part"); } },
+        phoneGame: { ...parts.phoneGame, start: started },
+      },
+    });
+    expect(started).toHaveBeenCalledOnce();
+    expect(game.send(untilWork[0]!)).toBe(true);
+    expect(error).toHaveBeenCalledOnce();
+    error.mockRestore();
   });
 
   it("goes on when one part fails", () => {

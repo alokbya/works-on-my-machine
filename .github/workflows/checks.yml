@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - name: Game
-            checks: types tests content website libraries
+            checks: types tests content website folders libraries
           - name: C# compiler
             checks: compiler
             dotnet: true

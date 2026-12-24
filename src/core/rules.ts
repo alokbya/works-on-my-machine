@@ -4,7 +4,7 @@ import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts"
 import { HINTS_PER_MISSION, type MissionId, type MissionProgress, MISSION_IDS } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
-import type { GameState } from "../shared/state.ts";
+import { canLeaveOffice, type GameState } from "../shared/state.ts";
 import { type Stage, STAGES } from "../shared/story.ts";
 import { WORKDAY_START } from "../shared/time.ts";
 
@@ -43,18 +43,6 @@ function sendPerson(state: GameState, person: PersonId, place: PersonPlace, arri
       whereabouts: { ...state.people.whereabouts, [person]: { place, from, arrivesAt } },
     },
   };
-}
-
-function canLeaveOffice(state: GameState): boolean {
-  switch (state.story.stage) {
-    case "five-pm":
-    case "late":
-      return true;
-    case "work":
-      return MISSION_IDS.every((id) => state.missions[id].status === "closed"); // DAY-10
-    default:
-      return false;
-  }
 }
 
 const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
@@ -125,7 +113,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   },
   "mission/ticket-closed": (state, { mission }) => {
     const { status, solved } = state.missions[mission];
-    return status === "open" && solved ? updateMission(state, mission, { status: "closed" }) : null;
+    return isFree(state) && status === "open" && solved ? updateMission(state, mission, { status: "closed" }) : null;
   },
 
   "player/moved-to": (state, { place }) => {
@@ -144,7 +132,8 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   },
   "player/picked-up": (state, { item }) => {
     const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7
-    return isFree(state) && state.player.place === where && !state.player.holding
+    const mustTalk = item === "notebook" && state.people.visitor?.arrived; // PPL-2
+    return isFree(state) && state.player.place === where && !state.player.holding && !mustTalk
       ? { ...state, player: { ...state.player, holding: item } }
       : null;
   },
@@ -173,7 +162,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     }
     return {
       ...state,
-      player: { ...state.player, view: "room" },
+      player: { ...state.player, view: "room", holding: state.player.place === "desk" ? null : state.player.holding },
       people: { ...state.people, visitor: { person, arrived: true } },
     };
   },

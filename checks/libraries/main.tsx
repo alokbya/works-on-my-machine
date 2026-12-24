@@ -15,7 +15,6 @@ import { createRoot } from "react-dom/client";
 import Markdown from "react-markdown";
 import ts from "typescript";
 import { createMemoryFileSystem } from "./memory-files.ts";
-import { reactPreview } from "../../src/react-preview/index.tsx";
 
 declare global {
   interface Window {
@@ -98,7 +97,10 @@ const checks: Record<string, () => Promise<string> | string> = {
         resolve(origin === "null" ? "loads without an origin" : `failed: it has the origin ${origin}`);
       }
     });
-    createRoot(container(200)).render(<reactPreview.Preview files={{}} view="" data={null} onError={() => {}} />);
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.src = "./react-preview-frame.html";
+    container(200).append(frame);
   }),
 };
 

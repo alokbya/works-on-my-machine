@@ -1,8 +1,16 @@
-/* A plain look for the empty game. Each folder brings its own styles later. */
+/* Only the page's frame. Each folder brings its own styles as CSS modules, so nothing here styles its contents. */
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1f2328; background: #f4f4f1; }
-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 0.75rem 1rem; background: #fff; }
-main { padding: 1rem; }
-button { font: inherit; margin: 0 0.5rem 0.5rem 0; }
-button[aria-pressed="true"] { font-weight: bold; }
-.placeholder { border: 1px dashed #767676; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+#root { display: flex; flex-direction: column; height: 100vh; }
+#root > header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 0.5rem 1rem; background: #fff; }
+#root > p { margin: 0; padding: 0.5rem 1rem; }
+
+.layers { position: relative; flex: 1; min-height: 0; }
+.layers > div { position: absolute; inset: 0; isolation: isolate; overflow: hidden; pointer-events: none; }
+.layers > div > * { pointer-events: auto; }
+
+.placeholder { border: 1px dashed #767676; padding: 0.75rem 1rem; background: #fff; }
 .placeholder > p { margin: 0 0 0.5rem; }
+.placeholder button { margin: 0 0.5rem 0.5rem 0; }
+.placeholder button[aria-pressed="true"] { font-weight: bold; }
+/* Placeholders on top of the office sit at the bottom, so they do not cover the ones below. */
+.layers > div:not(:first-child) > .placeholder { position: absolute; bottom: 0; left: 0; right: 0; }

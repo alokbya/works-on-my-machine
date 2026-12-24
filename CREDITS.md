@@ -1,8 +1,28 @@
 # Credits
 
-The game contains no outside art, sound or text yet. It uses these software packages. The compiler's own packages are listed in [prototype/CREDITS.md](prototype/CREDITS.md).
+## Art, models, sounds and text
 
-## In the game
+Each folder lists its outside assets under its own heading, with the source and the license.
+
+### Office
+
+None yet.
+
+### Phone game
+
+None yet.
+
+### Invented web
+
+None yet.
+
+### Everything else
+
+None yet.
+
+## Software in the game
+
+The compiler's own packages are listed in [prototype/CREDITS.md](prototype/CREDITS.md).
 
 | Package | Used for | License |
 |---|---|---|
@@ -20,7 +40,7 @@ The game contains no outside art, sound or text yet. It uses these software pack
 | [react-markdown](https://github.com/remarkjs/react-markdown) | Draws the invented web's pages | MIT |
 | [yaml](https://github.com/eemeli/yaml) | Reads the headers of the invented web's pages | ISC |
 
-## Only for building and checking
+## Software only for building and checking
 
 | Package | Used for | License |
 |---|---|---|

@@ -45,8 +45,8 @@ leadsTo:
     edit: change the names to transactions, monthStart and monthEnd
 ```
 
-`answer` is an id from the mission's `answers.json`, so the C# compiler proves what happens to a player who follows the page. `edit` says what the player must change before the copied code works (WEB-3). Leave it out when there is nothing to copy. A page may name a mission that nobody has written yet. The answer is checked as soon as the mission exists.
+`answer` is an id from the mission's `answers.json`, so the C# compiler proves what happens to a player who follows the page. `edit` says what the player must change before the copied code works (WEB-3). Leave it out when there is nothing to copy. As long as nobody has written the mission, `answer` must be one of the agreed ids in `ANSWER_IDS` in [src/shared/missions.ts](../src/shared/missions.ts).
 
 ## Links
 
-`[like this](heapunderflow.example/questions/20417)`. Every link must lead to a page that exists, to the search engine `lookabout.example`, or to the bank's test site `test.thirdprairie.example`. Links to real websites are not allowed, and neither are the names of real companies and products (firm rule 4). The check knows about 35 of the most likely names, not every one.
+`[like this](heapunderflow.example/questions/20417)`. Every link must lead to a page that exists, to the search engine `lookabout.example`, or to the bank's test site `test.thirdprairie.example`. Links to real websites are not allowed, and neither are the names of real companies and products (firm rule 4). The check knows about 30 of the most likely names, not every one.

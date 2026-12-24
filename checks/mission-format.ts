@@ -3,6 +3,7 @@
 import type * as z from "zod";
 import { type AnswersFile, type ContentFiles, filesIn, type MissionFile } from "../src/shared/formats/mission.ts";
 import { answersFileSchema, missionFileSchema } from "../src/shared/formats/mission-schema.ts";
+import { ANSWER_IDS, isMissionId } from "../src/shared/missions.ts";
 import { textProblems } from "./content-text.ts";
 
 function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, schema: Schema, problems: string[]) {
@@ -71,6 +72,36 @@ function checkMissionFile(files: ContentFiles, folder: string, mission: MissionF
   return problems;
 }
 
+/**
+ * A coworker's commit replaces whole files. The player's own work in those files must not disappear:
+ * - Pushed as soon as the mission starts, the commit is always older than the player's push. Git then refuses the push
+ *   until the player pulls, and shows a conflict.
+ * - A file that an earlier mission changed already holds the player's fix.
+ */
+function checkCoworkerCommits(files: ContentFiles, folder: string, mission: MissionFile, startsFrom: AnswersFile["startsFrom"]): string[] {
+  const problems: string[] = [];
+  const existing = filesIn(`codebases/${mission.codebase}/code`, files);
+  const changedEarlier = new Set<string>();
+  const seen = new Set<string>();
+  for (let earlier = startsFrom?.mission; earlier && !seen.has(earlier);) {
+    seen.add(earlier);
+    for (const path of Object.keys(filesIn(`missions/${earlier}/answers`, files))) {
+      changedEarlier.add(path.slice(path.indexOf("/") + 1));
+    }
+    earlier = parseJson(files, `missions/${earlier}/answers.json`, answersFileSchema, [])?.startsFrom?.mission;
+  }
+  for (const { folder: name, when } of mission.coworkerCommits) {
+    for (const path of Object.keys(filesIn(`${folder}/commits/${name}`, files))) {
+      if (changedEarlier.has(path)) {
+        problems.push(`${folder}/commits/${name}/${path}: would undo the player's work from an earlier mission`);
+      } else if (path in existing && (when.after !== "mission/started" || when.minutes !== 0)) {
+        problems.push(`${folder}/commits/${name}/${path}: changes an existing file, so it must be pushed 0 minutes after mission/started`);
+      }
+    }
+  }
+  return problems;
+}
+
 function checkAnswers(files: ContentFiles, id: string, { startsFrom, answers }: AnswersFile): string[] {
   const folder = `missions/${id}`;
   const path = `${folder}/answers.json`;
@@ -94,6 +125,9 @@ function checkAnswers(files: ContentFiles, id: string, { startsFrom, answers }: 
   }
 
   const ids = answers.map((answer) => answer.id);
+  for (const missing of isMissionId(id) ? ANSWER_IDS[id].filter((name) => !ids.includes(name)) : []) {
+    problems.push(`${path}: needs an answer "${missing}", because ANSWER_IDS in src/shared/missions.ts promises it`);
+  }
   for (const duplicate of new Set(ids.filter((name, index) => ids.indexOf(name) !== index))) {
     problems.push(`${path}: two answers have the id "${duplicate}"`);
   }
@@ -134,6 +168,7 @@ export function missionProblems(files: ContentFiles, id: string): string[] {
   const answers = parseJson(files, `${folder}/answers.json`, answersFileSchema, problems);
   if (mission) {
     problems.push(...checkMissionFile(files, folder, mission));
+    problems.push(...checkCoworkerCommits(files, folder, mission, answers?.startsFrom ?? null));
   }
   if (answers) {
     problems.push(...checkAnswers(files, id, answers));

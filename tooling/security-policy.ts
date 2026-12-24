@@ -10,7 +10,7 @@ const game = {
   "connect-src": "'self' blob: data:",
   "img-src": "'self' blob: data:",
   "font-src": "'self' data:",
-  "media-src": "'self'",
+  "media-src": "'self' data:",
   // React, Monaco and the 3D scene set styles from code.
   "style-src": "'self' 'unsafe-inline'",
   "frame-src": "'self'",

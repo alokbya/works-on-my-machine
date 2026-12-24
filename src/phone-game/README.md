@@ -19,4 +19,5 @@ Every other folder. The best score is part of the shared state and is saved ther
 ## Good to know
 
 - The story's clock keeps running while the player plays. Playing costs time, which is the point.
+- The phone game has the keyboard while it is open. Stop listening when it closes, and while `paused` is true.
 - Names, art and sounds must be original and may not resemble an existing game (firm rule 4).

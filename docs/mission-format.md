@@ -35,6 +35,26 @@ The three real missions are called `mission-1`, `mission-2` and `mission-3`, and
 
 Text can use the player's name and pronouns: `{name}`, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
 
+## The bank's React pages
+
+A page of the bank's app is one TSX file in the bank's code, such as `CustomerList.tsx`. The bank's C# code decides which file draws an address and with which data.
+
+- Its default export is the component. Each field of the data is one prop: `<CustomerList {...data} />`.
+- It may import `react`, and other files of the bank with a relative path.
+- It is checked as strict TypeScript.
+- A link is an ordinary `<a href="/customers/2">`. The test site opens it.
+
+Three addresses are agreed: `/customers` is the list, `/customers/2` is one customer, and `/customers/2/statements/2015-10` is a statement.
+
+## Commits by coworkers
+
+A coworker's commit replaces whole files. Two rules keep it from deleting the player's work, and the check enforces both:
+
+- A commit that changes an existing file must have `"when": { "after": "mission/started", "minutes": 0 }`. The commit is then always older than the player's push. Git refuses the push until the player pulls, and the player gets the conflict that mission 3 needs. A commit with only new files may come later.
+- It may not change a file that an earlier mission's answer changes, because that file already holds the player's fix.
+
+There is no conflict if the player pulls before editing the file. In mission 3, a message can say that Sam has pushed something, but should not come before the player has started.
+
 ## When is a mission solved?
 
 **When the build passes and the hidden tests pass.** The visible tests are not enough: in mission 2 the original mistake passes the old test.
@@ -55,6 +75,8 @@ code at the start → previous mission's answer (startsFrom) → coworkerCommits
 | `step` | Be right so far but not finished, such as a correct fix with the old test |
 | `correct` | Pass the build and the hidden tests. At least one |
 | `wrong` | Fail, and say in `shows` which text the player sees |
+
+The pages of the invented web refer to these answers. So the real missions must use the ids in `ANSWER_IDS` in [src/shared/missions.ts](../src/shared/missions.ts), such as `pasted-na`. They may have more answers.
 
 `build` is what the player sees after building. `hiddenTests` is what the hidden tests say, and is left out when the code does not run. Both have an `outcome` (`passed`, `tests failed`, `did not compile` or `stopped`) and an optional list `shows`.
 

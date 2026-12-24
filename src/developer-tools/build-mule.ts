@@ -74,10 +74,16 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     own.setState({ ...state, builds: state.builds.map((build) => build.number === number ? { ...build, ...change } : build) });
   }
 
-  async function run(build: MuleBuild): Promise<Finished> {
+  const missions = MISSION_IDS.flatMap((id) => game.missions[id] ? [{ id, mission: game.missions[id] }] : []);
+
+  async function test(build: MuleBuild): Promise<{ files: SourceFiles; result: CSharpBuild; log: string }> {
     const files = await filesAt(build.commit);
-    const missions = MISSION_IDS.flatMap((id) => game.missions[id] ? [{ id, mission: game.missions[id] }] : []);
     const result = await builds.test(files, await freshDatabase(missions[0]!.mission.seedSql));
+    return { files, result, log: writeLog(build, files, result) };
+  }
+
+  async function run(build: MuleBuild): Promise<Finished> {
+    const { files, result, log } = await test(build);
     const solved: MissionId[] = [];
     if (result.outcome === "passed") {
       for (const { id, mission } of missions) {
@@ -86,7 +92,7 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
         }
       }
     }
-    return { outcome: result.outcome, log: writeLog(build, files, result), solved };
+    return { outcome: result.outcome, log, solved };
   }
 
   function work(build: MuleBuild): void {
@@ -146,8 +152,8 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     /** Writes the logs of builds from before today, by really building them. */
     async writeOldLogs(): Promise<void> {
       for (const build of own.getState().builds.filter(({ status, log }) => log === null && status !== "waiting" && status !== "running")) {
-        const { outcome, log } = await run(build);
-        change(build.number, { status: outcome, log });
+        const { result, log } = await test(build);
+        change(build.number, { status: result.outcome, log });
       }
     },
 

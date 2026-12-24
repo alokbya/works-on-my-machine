@@ -53,7 +53,21 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
       game.send({ type: "site/deployed", commit: deployed, solved: [] });
     }
     setUpDone();
-    await mule.writeOldLogs();
+    mule.writeOldLogs().catch((error: unknown) => console.warn("Old builds have no log yet. The next start of the game tries again.", error));
+  }
+
+  /** Tries more than once, because nothing works without the bank's code. A download can fail, or the computer can sleep. */
+  async function setUpOrRetry(triesLeft = 5): Promise<void> {
+    try {
+      await setUp();
+    } catch (error) {
+      if (triesLeft === 0) {
+        throw error;
+      }
+      console.warn("The developer tools could not be set up. Trying again.", error);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await setUpOrRetry(triesLeft - 1);
+    }
   }
 
   /** Pushes every coworker's commit that is due (docs/mission-format.md). */
@@ -84,7 +98,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
 
     start(): void {
       csharp.start().catch((error: unknown) => console.warn("The C# compiler did not start. The next build tries again.", error));
-      setUp().catch((error: unknown) => console.error("The developer tools could not be set up.", error));
+      setUpOrRetry().catch((error: unknown) => console.error("The developer tools could not be set up.", error));
       mule.start();
       game.listen((event) => {
         switch (event.type) {

@@ -113,6 +113,7 @@ await Promise.all([
     await page.goto(withWindowGame.url);
     await waitForGame(page);
     await startWork(page);
+    await page.waitForFunction(() => window.game!.getState().computer.deployed); // The bank's code and database are ready.
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });
       await passMinutes(page, 95.5); // Half a minute more, because the clock moves in small steps.
@@ -121,7 +122,9 @@ await Promise.all([
       const after = await state(page);
       assert.equal(await clock(page), "Tuesday, 10:35 am");
       assert.equal(after.computer.openTool, "rowkeeper");
-      assert.deepEqual([after.player, after.clock, after.computer], [before.player, before.clock, before.computer]);
+      assert.deepEqual([after.player, after.clock.day, after.computer], [before.player, before.clock.day, before.computer]);
+      // The clock may move on for a moment between the question and the reload.
+      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.1, `${before.clock.minutes} → ${after.clock.minutes}`);
     });
     await check("Pause stops the clock, also after a reload", async () => {
       await click(page, "Pause");

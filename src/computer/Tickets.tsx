@@ -54,7 +54,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
       </div>
       <footer>
         {status === "closed" ? (
-          <p className={styles.done}>Closed{closedAt[id] !== undefined && ` at ${formatTime(closedAt[id])}`}. Nobody will thank you, but the page works.</p>
+          <p className={styles.done}>Closed{closedAt[id] !== undefined && ` at ${formatTime(closedAt[id])}`}. Nobody will thank you, but it works.</p>
         ) : (
           <>
             <button type="button" onClick={close}>Close ticket</button>

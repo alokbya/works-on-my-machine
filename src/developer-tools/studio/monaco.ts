@@ -54,6 +54,7 @@ monaco.editor.defineTheme(THEME, {
 const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions = {
   theme: THEME,
   automaticLayout: true,
+  editContext: false, // Typing goes to a normal text field, so other folders see that these keys are not for them.
   fontFamily: "Consolas, Menlo, 'DejaVu Sans Mono', monospace",
   fontSize: 14,
   lineHeight: 20,
@@ -142,7 +143,11 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor }: E
 
 /** Shows two texts next to each other. The player cannot edit here. */
 export function createComparison(container: HTMLElement, path: string, before: string, after: string): { dispose(): void } {
-  const comparison = monaco.editor.createDiffEditor(container, {
+  // An element of its own, because the previous comparison may still be finishing in the same container.
+  const element = document.createElement("div");
+  element.style.height = "100%";
+  container.replaceChildren(element);
+  const comparison = monaco.editor.createDiffEditor(element, {
     ...OPTIONS, readOnly: true, originalEditable: false, renderSideBySide: true, useInlineViewWhenSpaceIsLimited: false, renderOverviewRuler: false,
   });
   const original = monaco.editor.createModel(before, languageOf(path));

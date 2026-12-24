@@ -22,7 +22,16 @@ None yet.
 
 ## Software in the game
 
-The compiler's own packages are listed in [prototype/CREDITS.md](prototype/CREDITS.md).
+The C# compiler is built from two packages that npm does not know:
+
+| Package | Version | Used for | License |
+|---|---|---|---|
+| [.NET browser runtime](https://github.com/dotnet/runtime) | 10.0 | Runs C# in the browser | MIT |
+| [Microsoft.CodeAnalysis.CSharp (Roslyn)](https://github.com/dotnet/roslyn) | 5.13.0 | C# compiler | MIT |
+
+[.NET Lab](https://github.com/jjonescz/DotNetLab) (MIT) was read as a reference. No code was copied from it.
+
+All other packages come from npm:
 
 | Package | Used for | License |
 |---|---|---|

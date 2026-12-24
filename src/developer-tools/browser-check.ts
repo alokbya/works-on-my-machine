@@ -163,6 +163,19 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
   });
 }
 
+async function pause({ page, check }: FolderCheck): Promise<void> {
+  await check("Build Mule waits while the game is paused, and goes on afterwards", async () => {
+    await replaceFile(page, FILE, answer("fix"));
+    assert.match(await commitAndPush(page, "Show Open"), /^Pushed/);
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    const { deployed } = (await state(page)).computer;
+    await page.waitForTimeout(13_000); // Longer than a build takes.
+    assert.equal((await state(page)).computer.deployed, deployed);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
+  });
+}
+
 async function database({ page, check }: FolderCheck): Promise<void> {
   const rowkeeper = await openTool(page, "Rowkeeper");
   const query = async (sql: string) => {
@@ -217,6 +230,7 @@ const run: RunFolderCheck = async (first) => {
     asNewVisitor("Endless loops", endlessLoops),
     asNewVisitor("Coworkers", coworkers),
     asNewVisitor("Database", database),
+    asNewVisitor("Pause", pause),
   ]);
 };
 

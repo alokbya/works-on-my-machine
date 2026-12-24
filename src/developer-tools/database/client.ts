@@ -5,27 +5,33 @@ import type { OwnFiles } from "../../shared/parts.ts";
 import type { DatabaseAnswer, DatabaseRequest } from "./worker.ts";
 
 const FILE = "bank.sqlite";
-const LIMIT_MS = 5000;
+const QUERY_LIMIT_MS = 5000;
+/** The first request also waits for SQLite to download. */
+const OPEN_LIMIT_MS = 60_000;
 
 export function createDatabase(files: OwnFiles, whenReady: () => Promise<void>) {
   let worker: Worker | undefined;
   let queue: Promise<unknown> = Promise.resolve();
 
-  function ask(request: DatabaseRequest): Promise<DatabaseAnswer> {
+  function ask(current: Worker, request: DatabaseRequest): Promise<DatabaseAnswer> {
     return new Promise((resolve, reject) => {
-      const current = worker!;
       const timer = setTimeout(() => {
         // A query cannot be interrupted, so the worker goes. The next request opens the last saved copy again.
         current.terminate();
         worker = undefined;
-        resolve({ error: `The query was still running after ${LIMIT_MS / 1000} seconds, so Rowkeeper stopped it. Nothing was changed.` });
-      }, LIMIT_MS);
+        if (request.type === "query") {
+          resolve({ error: `The query was still running after ${QUERY_LIMIT_MS / 1000} seconds, so Rowkeeper stopped it. Nothing was changed.` });
+        } else {
+          reject(new Error("The database did not open. Try again."));
+        }
+      }, request.type === "query" ? QUERY_LIMIT_MS : OPEN_LIMIT_MS);
       current.onmessage = ({ data }: MessageEvent<DatabaseAnswer>) => {
         clearTimeout(timer);
         resolve(data);
       };
       current.onerror = (event) => {
         clearTimeout(timer);
+        worker = undefined;
         reject(new Error(event.message || "The database did not load."));
       };
       current.postMessage(request);
@@ -36,13 +42,14 @@ export function createDatabase(files: OwnFiles, whenReady: () => Promise<void>) 
   function run(request: DatabaseRequest): Promise<DatabaseAnswer> {
     const answer = queue.then(async () => {
       if (!worker) {
-        worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+        const started = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
         const saved = files.read(FILE);
         if (saved) {
-          await ask({ type: "open", bytes: saved });
+          await ask(started, { type: "open", bytes: saved });
         }
+        worker = started;
       }
-      return ask(request);
+      return ask(worker, request);
     });
     queue = answer.catch(() => {});
     return answer;

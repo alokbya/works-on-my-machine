@@ -1,0 +1,202 @@
+/* Gord's Code Attic */
+.attic {
+  --code-back: #fbfff4; --code-border: 1px solid #a9c77f; --code-radius: 0;
+  min-height: 100%; padding: 0 0 30px; font: 12.5px/1.6 Verdana, "DejaVu Sans", Geneva, sans-serif; color: #333; background: #dfe8cf repeating-linear-gradient(45deg, #0000 0 6px, #ffffff55 6px 12px);
+
+  > * { max-width: 880px; margin: 0 auto; }
+  > header { padding: 22px 26px; color: #fff; background: linear-gradient(#b7dd74 0%, #82b52f 49%, #6a9c18 50%, #8cc13a 100%); border: 1px solid #577f14; border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 0 3px 8px #0004; }
+  > header h1 { margin: 0; font: bold 30px/1.2 "Trebuchet MS", "DejaVu Sans", sans-serif; text-shadow: 1px 2px 2px #0006; }
+  > header a { color: #fff; text-decoration: none; }
+  > header p { margin: 2px 0 0; font-style: italic; }
+  > div { display: grid; grid-template-columns: minmax(0, 1fr) 208px; gap: 14px; padding-top: 14px; }
+  main, aside { padding: 14px 20px; background: #fff; border: 1px solid #b9cf97; border-radius: 10px; }
+  aside { align-self: start; padding: 10px 14px; font-size: 11px; }
+  main h2 { margin: 0; font: bold 21px/1.3 "Trebuchet MS", "DejaVu Sans", sans-serif; color: #5b8a12; }
+  aside h3 { margin: 12px 0 4px; padding: 3px 8px; font-size: 12px; color: #fff; background: linear-gradient(#a4d054, #76a823); border-radius: 5px; }
+  aside pre { margin: 6px 0; font: 11px/1.5 "Courier New", Courier, monospace; }
+  aside ul { margin: 4px 0; padding-left: 18px; }
+  a { color: #4c7a08; }
+  :not(pre) > code { font: 1em "Courier New", Courier, monospace; }
+  section { margin-top: 20px; border-top: 2px solid #a4d054; }
+  section h2 { margin: 12px 0 8px; font-size: 16px; }
+  section ol { margin: 0; padding: 0; list-style: none; }
+  section li { margin-bottom: 8px; padding: 8px 12px; background: #f3f9e8; border: 1px dotted #a9c77f; }
+  section cite { font-weight: bold; font-style: normal; }
+  section cite::after { content: " said:"; font-weight: normal; }
+  section p { margin: 3px 0 0; }
+}
+.posted { font-size: 10.5px; color: #87936f; }
+.counter { text-align: center; }
+.counter b { padding: 1px 6px; font: bold 13px "Courier New", monospace; color: #9f6; background: #000; }
+
+/* Semicolons & Sourdough */
+.sourdough {
+  --code-back: #fffdf6; --code-border: 0; --code-comment: #8a7a5c; --code-keyword: #7b4b1d; --code-type: #5d6b2f; --code-string: #a5401f;
+  min-height: 100%; padding: 30px 24px 70px; font: 18px/1.7 "Palatino Linotype", Palatino, "Book Antiqua", "DejaVu Serif", Georgia, serif; color: #4a3826; background: #f6ecd9;
+
+  > * { max-width: 600px; margin: 0 auto; }
+  > header { text-align: center; }
+  > header svg { width: 96px; }
+  > header a { display: block; font-size: 32px; color: #6b4522; text-decoration: none; }
+  > header em { color: #c98d4b; }
+  > header p { margin: 0; font-size: 14px; font-style: italic; color: #a08561; }
+  h1 { margin: 40px 0 10px; font-size: 28px; font-weight: normal; text-align: center; }
+  h1::after { content: "~"; display: block; line-height: 1; color: #c98d4b; }
+  pre { border-left: 4px solid #c98d4b; }
+  :not(pre) > code { font: 0.82em Consolas, Menlo, "DejaVu Sans Mono", monospace; }
+  a { color: #9c5a1c; }
+  section { margin-top: 46px; padding-top: 6px; font-size: 16px; border-top: 1px solid #dcc59d; }
+  section h2 { font-size: 17px; font-weight: normal; font-style: italic; }
+  section ol { padding: 0; list-style: none; }
+  section li { margin: 12px 0; padding-left: 16px; }
+  section li p { margin: 0; }
+  section cite::before { content: "– "; }
+}
+.signed { font-style: italic; text-align: right; }
+
+/* Northwharf Consulting */
+.northwharf {
+  --accent: #1c5d99; --code-back: #f2f5f8; --code-border: 0; --code-radius: 0;
+  min-height: 100%; font: 15px/1.65 Calibri, Carlito, "Segoe UI", "DejaVu Sans", sans-serif; color: #44505c; background: #fff;
+
+  > header { display: flex; justify-content: space-between; align-items: center; padding: 16px 40px; }
+  > header a { color: #15324d; text-decoration: none; }
+  > header b { letter-spacing: 0.12em; }
+  > header nav a { margin-left: 26px; font-size: 13px; text-transform: uppercase; }
+  > header nav a:hover { color: var(--accent); }
+  a { color: var(--accent); }
+  h3 { margin: 1.6em 0 0.4em; font-size: 19px; color: #15324d; }
+  aside section { margin-bottom: 18px; padding: 18px; font-size: 13.5px; background: #f2f5f8; }
+  aside section p { margin: 6px 0 12px; }
+  aside i { float: left; width: 46px; height: 46px; margin-right: 12px; font: 17px/46px sans-serif; text-align: center; color: #fff; background: #15324d; }
+  main section { margin-top: 36px; }
+  main section h2 { font-size: 18px; color: #15324d; }
+  main section ol { padding: 0; list-style: none; }
+  main section li { padding: 12px 0; border-top: 1px solid #dbe2e8; }
+  main section cite { font-style: normal; font-weight: bold; color: #15324d; }
+  main section p { margin: 2px 0 0; }
+}
+.hero { padding: 48px 40px 42px; color: #fff; background: linear-gradient(115deg, #15324d 55%, #1c5d99 55.2% 78%, #3d8ac7 78.2%); }
+.hero p { margin: 0; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.75; }
+.hero h1 { max-width: 560px; margin: 6px 0 0; font-size: 36px; font-weight: 300; line-height: 1.2; }
+.halves { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; max-width: 1040px; padding: 22px 40px 50px; }
+.button { display: inline-block; padding: 9px 16px; color: #fff !important; text-decoration: none; background: #1c5d99; }
+
+/* Rows and Regrets */
+.regrets {
+  --code-back: #263238; --code-text: #e3e6df; --code-border: 0; --code-radius: 0; --code-keyword: #f0b35f; --code-string: #a8cf9a; --code-number: #a8cf9a;
+  min-height: 100%; padding-bottom: 50px; font: 16px/28px Cambria, Caladea, Georgia, "DejaVu Serif", serif; color: #2b2f2d;
+  background: #fcfbf4 repeating-linear-gradient(#0000 0 27px, #cfdcd6 27px 28px); background-attachment: local;
+
+  > header { display: flex; justify-content: space-between; align-items: end; gap: 30px; padding: 28px 40px 28px 110px; background: #263238; color: #cfd8d2; }
+  > header a { font-size: 32px; line-height: 1.1; color: #fff; text-decoration: none; }
+  > header dl { display: grid; grid-template-columns: auto auto; gap: 0 14px; margin: 0; font: 12px/18px "Courier New", Courier, monospace; }
+  > header dd { margin: 0; text-align: right; font-weight: bold; color: #f0b35f; }
+  > main { max-width: 800px; margin-left: 78px; padding: 28px 40px 0 32px; border-left: 3px double #d98a8a; }
+  h1 { margin: 0 0 28px; font-size: 28px; line-height: 28px; }
+  p { margin: 0 0 28px; }
+  a { color: #a43f3f; }
+  div:has(> pre) { margin: 0 0 28px; }
+  pre { line-height: 20px; }
+  :not(pre) > code { font: 0.88em/1 "Courier New", Courier, monospace; }
+  table { width: 100%; border-collapse: collapse; font: 13px/28px "Courier New", Courier, monospace; }
+  th { text-align: left; }
+  td, th { padding: 0 12px 0 0; }
+  section h2 { margin: 28px 0 0; font-size: 18px; line-height: 28px; }
+  section ol { margin: 0; padding: 0; list-style: none; }
+  section li { display: grid; grid-template-columns: 130px 1fr; }
+  section li p { margin: 0; }
+  section cite { font-style: normal; font-weight: bold; }
+}
+.entry { display: flex; justify-content: space-between; font: 12px/28px "Courier New", Courier, monospace; color: #7b8580; }
+
+/* Frontend Weather */
+.weather {
+  --code-back: #f3f6fc; --code-border: 0; --code-radius: 8px; --code-keyword: #d6336c; --code-string: #0b7a75; --code-type: #6741d9;
+  min-height: 100%; font: 19px/1.7 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; font-weight: 300; color: #333a4a; background: #fff;
+
+  > header { padding: 26px 40px 60px; text-align: center; color: #fff; background: linear-gradient(140deg, #4facc9, #7a6fd0 55%, #e07a9b); }
+  > header a { font-size: 14px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; text-decoration: none; }
+  > header h1 { margin: 54px 0 10px; font-size: 64px; font-weight: 200; line-height: 1.05; }
+  > header p { margin: 0; font-size: 15px; opacity: 0.9; }
+  > main { max-width: 680px; margin: 0 auto; padding: 34px 24px 80px; }
+  main > p:first-child::first-letter { float: left; margin: 0.07em 0.09em 0 0; font-size: 3.5em; line-height: 0.8; color: #7a6fd0; }
+  h2 { margin: 1.7em 0 0.4em; font-size: 28px; font-weight: 300; color: #7a6fd0; }
+  a { color: #7a6fd0; }
+  :not(pre) > code { font: 0.82em Consolas, Menlo, "DejaVu Sans Mono", monospace; color: #d6336c; }
+  section { margin-top: 60px; font-size: 16px; border-top: 1px solid #e5e5ef; }
+  section ol { padding: 0; list-style: none; }
+  section li { margin: 14px 0; padding: 14px 20px; background: #f7f7fc; border-radius: 8px; }
+  section cite { font-size: 14px; font-style: normal; font-weight: 600; }
+  section p { margin: 2px 0 0; }
+}
+
+/* null terminated */
+.terminal {
+  --code-back: #0b1410; --code-text: #b9e8c6; --code-border: 1px dashed #2e5a40; --code-radius: 0; --code-comment: #5d8a6c; --code-string: #e8d48b; --code-keyword: #7fd6ff; --code-number: #e8d48b; --code-type: #b9e8c6;
+  min-height: 100%; padding: 22px 32px 40px; font: 14px/1.65 Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace; color: #9fd3ae; background: #101b16;
+
+  > * { max-width: 800px; }
+  h1 { margin: 26px 0 0; font-size: 14px; color: #e4ffec; }
+  h1::before { content: "# "; }
+  a { color: #7fd6ff; }
+  ul { padding-left: 0; list-style: none; }
+  li::before { content: "- "; }
+  strong, em { color: #e4ffec; font-style: normal; font-weight: normal; }
+  :not(pre) > code { font: inherit; color: #e8d48b; }
+  section { margin: 30px 0; padding-top: 12px; border-top: 1px dashed #2e5a40; }
+  section h2 { font-size: 14px; font-weight: normal; }
+  section ol { padding: 0; list-style: none; }
+  section li p { display: inline; margin: 0 0 0 8px; }
+  section li { margin-bottom: 8px; }
+  section cite { font-style: normal; color: #e8d48b; }
+}
+.dim { margin-top: 0; color: #5d8a6c; }
+.cursor { display: inline-block; width: 9px; height: 16px; vertical-align: -3px; background: #9fd3ae; }
+
+/* The Cozy Ladle */
+.ladle {
+  min-height: 100%; font: 15px/1.75 Georgia, "DejaVu Serif", serif; color: #5b4646; background: #fff8f6;
+
+  > header { padding: 26px; text-align: center; background: #fbe4df; border-bottom: 6px dotted #fff8f6; }
+  > header a { font: italic 46px/1.2 "Brush Script MT", "Segoe Script", "Snell Roundhand", Georgia, cursive; color: #c4574f; text-decoration: none; }
+  > header p { margin: 0; font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; }
+  > div { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 36px; max-width: 920px; margin: 0 auto; padding: 24px 28px 50px; }
+  h1 { margin: 0; font-size: 30px; font-weight: normal; line-height: 1.25; text-align: center; color: #c4574f; }
+  main > svg { width: 100%; margin: 14px 0 6px; border-radius: 8px; }
+  main h2 { margin: 1.4em 0 0.3em; font: italic 27px/1.3 "Brush Script MT", "Segoe Script", "Snell Roundhand", Georgia, cursive; color: #c4574f; }
+  aside { text-align: center; font-size: 13px; }
+  aside h2 { font: italic 21px/1.3 "Brush Script MT", "Segoe Script", "Snell Roundhand", Georgia, cursive; color: #c4574f; }
+  section ol { padding: 0; list-style: none; }
+  section li { margin: 10px 0; padding: 10px 16px; background: #fdeeea; border-radius: 16px; }
+  section p { margin: 0; }
+  section cite { font-weight: bold; font-style: normal; }
+}
+.pinkDate { margin: 6px 0; font-size: 12px; text-align: center; color: #b59090; }
+
+/* Peak Chadwick */
+.chadwick {
+  min-height: 100%; font: 19px/1.55 "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", Arial, sans-serif; color: #eee; background: #121212;
+
+  > header { padding: 34px 40px 0; }
+  > header a { font: 900 58px/0.92 Impact, "Arial Black", "DejaVu Sans", sans-serif; color: #d7b04a; text-decoration: none; }
+  > main { max-width: 740px; padding: 12px 40px 60px; }
+  h1 { font-size: 34px; line-height: 1.15; }
+  h1 + p { color: #8d8d8d; }
+  main > p strong { color: #d7b04a; }
+  h3 { padding-top: 18px; font-size: 25px; border-top: 4px solid #d7b04a; }
+  li { margin: 8px 0; }
+  li::marker { font-weight: bold; color: #d7b04a; }
+  a { color: #d7b04a; }
+  section { margin-top: 40px; font-size: 17px; }
+  section ol { padding: 0; list-style: none; }
+  section li { padding: 14px 18px; background: #1f1f1f; }
+  section p { margin: 0; }
+  section cite { font-style: normal; color: #d7b04a; }
+}
+.offer { margin: 0; padding: 10px 40px; font-size: 16px; color: #121212; background: #d7b04a; }
+
+@container (max-width: 760px) {
+  .attic > div, .halves, .ladle > div { grid-template-columns: 1fr !important; }
+  .weather > header h1 { font-size: 44px; }
+}

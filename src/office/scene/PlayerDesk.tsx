@@ -1,0 +1,142 @@
+// What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the chair and the cup.
+
+import { useMemo } from "react";
+import { BufferAttribute, type BufferGeometry, Color, LatheGeometry, type Material, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Vector2 } from "three";
+import type { GameState } from "../../shared/state.ts";
+import { cubicleOf, DESK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
+import { MONITOR } from "../monitor-view.ts";
+import type { OfficeState } from "../player.ts";
+import type { Furniture } from "./build-floor.ts";
+import { PAINT } from "./paint.ts";
+import { Shapes } from "./shapes.ts";
+import { notebookCover, playersDesktop, printOne, stallNotice } from "./signs.ts";
+
+const { desk, seat } = insideCubicle(cubicleOf("player"));
+export const NOTEBOOK = { x: desk.x - 0.3, z: desk.z + 0.085, turn: 0.16, width: 0.17, height: 0.022, depth: 0.235 } as const;
+
+function buildMonitor(shape: number): BufferGeometry {
+  const { height, frame } = MONITOR;
+  const width = height * shape;
+  const shapes = new Shapes();
+  const [w, h] = [width / 2, height / 2];
+  shapes.block(-w - frame, w + frame, h, h + frame, -0.03, 0.006, PAINT.screenOff);
+  shapes.block(-w - frame, w + frame, -h - frame, -h, -0.03, 0.006, PAINT.screenOff);
+  shapes.block(-w - frame, -w, -h, h, -0.03, 0.006, PAINT.screenOff);
+  shapes.block(w, w + frame, -h, h, -0.03, 0.006, PAINT.screenOff);
+  shapes.block(-w - frame, w + frame, -h - frame, h + frame, -0.05, -0.012, PAINT.screenOff);
+  shapes.block(-0.1, 0.1, -h * 0.6, h * 0.5, -0.075, -0.05, PAINT.screenOff);
+  shapes.block(w - 0.03, w - 0.018, -h - frame * 0.65, -h - frame * 0.4, 0.006, 0.0075, "#7fd08a");
+  return shapes.toGeometry();
+}
+
+/** A keyboard with single keys, because it lies right in front of the player all day. `back` is its far edge. */
+function keyboard(shapes: Shapes, x: number, back: number): void {
+  const key = 0.0186;
+  const rows = 6;
+  const slope = (row: number) => DESK.height + 0.017 - row * 0.0016;
+  const width = key * 19 + 0.02;
+  shapes.box({ x, y: DESK.height, z: back + (rows * key) / 2 + 0.008 }, width, 0.012, rows * key + 0.018, "#2c3237");
+  for (let row = 0; row < rows; row++) {
+    const z = back + 0.012 + (row + 0.5) * key;
+    for (let column = 0; column < 19; column++) {
+      const gap = column === 15;
+      const space = row === 5 && column > 3 && column < 11;
+      if (gap || (space && column !== 7)) {
+        continue;
+      }
+      const paint = column > 15 || column === 0 || column === 14 || row === 0 || row === 5 ? "#59636a" : "#788289";
+      shapes.box({ x: x - width / 2 + 0.01 + (column + 0.5) * key, y: slope(row) - 0.006, z }, space ? key * 7 - 0.003 : key - 0.003, 0.007, key - 0.003, paint);
+    }
+  }
+}
+
+function buildDeskThings(furniture: Furniture): BufferGeometry {
+  const shapes = new Shapes();
+  shapes.box({ x: MONITOR.x, y: DESK.height, z: MONITOR.z - 0.05 }, 0.24, 0.012, 0.17, PAINT.screenOff);
+  shapes.box({ x: MONITOR.x, y: DESK.height, z: MONITOR.z - 0.075 }, 0.06, 0.2, 0.03, PAINT.screenOff);
+  keyboard(shapes, MONITOR.x, MONITOR.z + 0.05);
+  shapes.box({ x: MONITOR.x + 0.28, y: DESK.height, z: MONITOR.z + 0.13 }, 0.15, 0.004, 0.17, "#46565d");
+  shapes.model(furniture["mouse"]!, { x: MONITOR.x + 0.265, y: DESK.height + 0.004, z: MONITOR.z + 0.115, turn: -0.12, scale: [1, 0.6, 1] });
+  return shapes.toGeometry();
+}
+
+/** A paper cup with the bank's green band. */
+function buildCup(): BufferGeometry {
+  const profile = [[0, 0.004, PAINT.cup], [0.027, 0.004, PAINT.cup], [0.03, 0.034, PAINT.cup], [0.03, 0.034, PAINT.bank], [0.0345, 0.07, PAINT.bank], [0.0345, 0.07, PAINT.cup], [0.037, 0.095, PAINT.cup], [0.039, 0.097, PAINT.cup], [0.036, 0.097, PAINT.cup], [0.035, 0.086, PAINT.cup], [0.035, 0.086, PAINT.coffee], [0, 0.086, PAINT.coffee]] as const;
+  const geometry = new LatheGeometry(profile.map(([radius, height]) => new Vector2(radius, height)), 14);
+  // The corners come in columns, one for each step around the cup.
+  const colors = new Float32Array(geometry.getAttribute("position").count * 3);
+  for (let corner = 0; corner * 3 < colors.length; corner++) {
+    new Color(profile[corner % profile.length]![2]).toArray(colors, corner * 3);
+  }
+  return geometry.setAttribute("color", new BufferAttribute(colors, 3));
+}
+
+/** The door of the first stall. It closes when the player sits down. */
+function StallDoor({ closed, material }: { readonly closed: boolean; readonly material: Material }) {
+  const geometry = useMemo(() => {
+    const shapes = new Shapes();
+    shapes.block(0, STALL.doorWidth, 0.18, STALL.height, -0.02, 0.02, PAINT.stallDoor);
+    shapes.block(STALL.doorWidth - 0.13, STALL.doorWidth - 0.05, 1.02, 1.06, -0.05, 0.05, PAINT.metal);
+    return shapes.toGeometry();
+  }, []);
+  const notice = useMemo(() => new MeshLambertMaterial({ map: printOne(512, 360, stallNotice) }), []);
+  return (
+    <group position={[STALL.x0 + (STALL.width - STALL.doorWidth) / 2, 0, STALL.front]} rotation={[0, closed ? 0 : -Math.PI / 2 + 0.06, 0]}>
+      <mesh geometry={geometry} material={material} />
+      <mesh material={notice} position={[STALL.doorWidth / 2, 1.3, 0.022]}><planeGeometry args={[0.4, 0.28]} /></mesh>
+    </group>
+  );
+}
+
+interface PlayerDeskProps {
+  readonly player: GameState["player"];
+  readonly own: OfficeState;
+  readonly furniture: Furniture;
+  readonly material: Material;
+  /** Width divided by height of the monitor's page. */
+  readonly shape: number;
+  readonly notebook: React.RefObject<Object3D | null>;
+  readonly hand: React.RefObject<Object3D | null>;
+}
+
+export function PlayerDesk({ player, own, furniture, material, shape, notebook, hand }: PlayerDeskProps) {
+  const monitor = useMemo(() => buildMonitor(shape), [shape]);
+  const things = useMemo(() => buildDeskThings(furniture), [furniture]);
+  const cup = useMemo(buildCup, []);
+  const picture = useMemo(() => new MeshBasicMaterial({ map: printOne(1024, 576, playersDesktop) }), []);
+  const cover = useMemo(() => {
+    const plain = new MeshLambertMaterial({ color: "#efe7d6" });
+    const print = new MeshLambertMaterial({ map: printOne(384, 512, notebookCover) });
+    return [plain, plain, print, plain, plain, plain];
+  }, []);
+  const seated = player.place === "desk";
+  const brewing = own.coffeeReadyAt !== null;
+  return (
+    <>
+      <group position={[MONITOR.x, MONITOR.y, MONITOR.z]} rotation={[-MONITOR.lean, 0, 0]}>
+        <mesh geometry={monitor} material={material} />
+        <mesh material={picture} scale={[MONITOR.height * shape, MONITOR.height, 1]}><planeGeometry /></mesh>
+      </group>
+      <mesh geometry={things} material={material} castShadow />
+      <mesh
+        ref={notebook as React.Ref<never>}
+        visible={player.holding !== "notebook"}
+        position={[NOTEBOOK.x, DESK.height + NOTEBOOK.height / 2 + 0.001, NOTEBOOK.z]}
+        rotation={[0, NOTEBOOK.turn, 0]}
+        material={cover}
+      >
+        <boxGeometry args={[NOTEBOOK.width, NOTEBOOK.height, NOTEBOOK.depth]} />
+      </mesh>
+      {!seated && (
+        <mesh geometry={(furniture["chair"] as unknown as { geometry: BufferGeometry }).geometry} material={material} position={[seat.x, 0, seat.z]} rotation={[0, -0.4, 0]} />
+      )}
+      {own.cup === "desk" && <mesh geometry={cup} material={material} position={[desk.x + 0.365, DESK.height, desk.z - 0.2]} rotation={[0, 0.5, 0]} />}
+      {brewing && <mesh geometry={cup} material={material} position={[KITCHEN.machine.x, 1.0, KITCHEN.machine.z - 0.07]} rotation={[0, 2.2, 0]} />}
+      <StallDoor closed={player.place === "bathroom-stall"} material={material} />
+      <group ref={hand as React.Ref<never>} visible={own.cup === "hand" && !seated}>
+        <mesh geometry={cup} material={material} position={[0.2, -0.27, -0.42]} rotation={[0.12, 0, -0.04]} frustumCulled={false} />
+      </group>
+    </>
+  );
+}

@@ -6,27 +6,60 @@
 
 ## Receives
 
-- `screen`: the monitor's contents. Place it flat over the 3D monitor while the player looks at the monitor (OFF-1, OFF-2). Its box needs a definite size, at least 900 by 560 pixels in a window of 1366 by 768.
+- `screen`: the monitor's contents. They lie flat over the 3D monitor and are only on the page while the player looks at the monitor (OFF-1, OFF-2). Their box has whole pixels, no transform, and at least 900 by 560 pixels in a window of 1366 by 768.
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
 
-During the standups the player stands in the standup area and cannot walk, and the coworkers are there too. Show them. Story shows the conversation in a panel over the office. Story also covers the whole view during the commute and the score.
+During the standups the player stands in the standup area with all four coworkers and cannot walk. The bottom third of the view stays free for Story's panel. Nothing is drawn during the commute and the score, because Story covers them.
 
 ## Provides
 
-- `Office`: the whole 3D view.
+- `Office`: the whole 3D view, or plain buttons where the browser has no WebGL 2.
 - Events: `player/moved-to`, `player/looked-at`, `player/picked-up`, `player/approached`, `break/finished`.
 
-Send `break/finished` when the player has got coffee, has walked the window loop, or leaves the bathroom stall.
+Another folder may also send `player/moved-to`. The player then stands at the starting spot of that place.
 
 ## May not touch
 
 Every other folder. The phone game and the notebook appear by themselves after `player/picked-up`.
 
+## Keys
+
+| Key | What it does |
+|---|---|
+| W A S D, or the arrow keys | Walk. The left and right arrows turn. |
+| Shift | Hurry |
+| Mouse | Look around after a click on the room. Dragging works without a click. |
+| Escape | Gives the mouse back |
+| E, or a click | Uses the thing in front of the player |
+| N | Opens the notebook, at the desk |
+| W | Gets up from the desk or the stall |
+| F9 | Looks up from the monitor. It works while the player types in the code editor. A click beside the monitor does the same. |
+
+## Files
+
+- `layout.ts`: the floor plan. Walls, furniture that blocks the way, starting spots, coworkers' spots, the window loop, and `RESERVED_ON_DESK`, the three spots on the player's desk that stay empty for a plant, a photo and a rubber duck.
+- `player.ts`: what the player does, without 3D. The 3D scene and the plain buttons both use it, so the story hears the same events from both.
+- `daylight.ts`: sun, sky and lamps for each minute of the day.
+- `monitor-box.ts`, `monitor-view.ts`: where the monitor's page is, and the camera that puts the 3D monitor exactly behind it.
+- `paths.ts`: how coworkers find their way. `walker.ts`: what stops the player (Rapier).
+- `Office.tsx`, `HudView.tsx`, `PlainOffice.tsx`: the page. `scene/`: everything that needs three.js, loaded after the first screen.
+- `scene/player-rig.ts`: keys, mouse and camera. `scene/coworker.ts`: one coworker. `scene/build-floor.ts`: the room as one mesh. `scene/signs.ts`: everything with writing on it.
+- `browser-check.ts`: plays the office with real keys.
+
+## Models
+
+`models/*.glb` come out of `models/make-models.mjs`, which makes the packs' files smaller and gives them the office's colors. Sources and licenses are in [CREDITS.md](../../CREDITS.md). To make the models again, unpack the packs somewhere outside the project and run:
+
+```
+node src/office/models/make-models.mjs <furniture pack's Models folder> <folder with the people's .glb files>
+```
+
 ## Good to know
 
-- Keep the exact position and direction of the player in your own data, about once per second, so that a reload returns the player to the same spot.
-- Stop walking and animations while `state.clock.paused` is true.
-- Listen to walking keys only while the player is free, looks at the room and has empty hands. The phone game and text fields use the same keys.
-- Models must be files in this folder. Import one with `import desk from "./models/desk.glb?url"`. drei's `Text` and `Environment` load from other sites unless you give them local files.
+- Pictures are drawn all the time only while the player looks around the room. At the monitor, and behind the phone or the notebook, a new one is drawn only when something changes.
+- The room is one mesh with colors in its corners. Add a thing to `build-floor.ts` and not as a new mesh, so that the number of draw calls stays low (about 20).
+- Shadows are drawn again once per story minute, when the sun moves. Things that move have a painted shadow.
+- Raise `stateVersion` in `index.tsx` when `OfficeState` changes.
+- In development and in the checks, `document.querySelector("[data-scene] canvas").officePose()` returns where the player stands.

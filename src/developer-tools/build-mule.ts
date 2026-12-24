@@ -1,0 +1,158 @@
+// Build Mule: takes every push, builds and tests it for real, and puts it on the test site if all is well.
+
+import { describeCrash, describeDiagnostic } from "../shared/build-text.ts";
+import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import type { Game, OwnData } from "../shared/parts.ts";
+import { TEST_SITE } from "../shared/state.ts";
+import { LATEST } from "../shared/time.ts";
+import { type Builds, countProblems, countTests } from "./builds.ts";
+import type { CommitInfo } from "./git/objects.ts";
+import type { DeveloperState, MuleBuild } from "./state.ts";
+import { describeSeconds } from "./story-date.ts";
+
+/** In story minutes. The real build takes a fraction of a second, but nobody would believe a build server that fast. */
+const WAITS = 0.15;
+const TAKES = 0.9;
+
+interface Finished {
+  readonly outcome: BuildOutcome;
+  readonly log: string;
+  readonly solved: readonly MissionId[];
+}
+
+const indent = (text: string) => text.replace(/^/gm, "    ");
+
+/** The whole log of one build. */
+function writeLog({ number, commit, author, message }: MuleBuild, files: SourceFiles, build: CSharpBuild): string {
+  const { outcome, diagnostics, tests, reason } = build;
+  const lines = [
+    `Build #${number}: ${commit.slice(0, 7)} by ${author}`,
+    `"${message.split("\n")[0]}"`,
+    "",
+    "[1/4] Fetch",
+    indent(`${Object.keys(files).length} files from the branch master`),
+    indent("Database: a new copy of last night's backup. What you change in Rowkeeper stays on your machine."),
+    "",
+    "[2/4] Compile",
+    ...diagnostics.map((diagnostic) => indent(describeDiagnostic(diagnostic))),
+    indent(countProblems(diagnostics)),
+  ];
+  if (outcome !== "did not compile") {
+    lines.push("", "[3/4] Test");
+    for (const test of tests) {
+      lines.push(indent(`${test.crash ? "FAIL" : "PASS"}  ${test.name}`));
+      if (test.crash) {
+        lines.push(indent(indent(describeCrash(test.crash))));
+      }
+      if (test.output.trim()) {
+        lines.push(indent(indent(`printed: ${test.output.trim()}`)));
+      }
+    }
+    lines.push(indent(reason ?? countTests(build)));
+  }
+  lines.push("", ...outcome === "passed"
+    ? ["[4/4] Deploy", indent(`Now on ${TEST_SITE}`), "", "Result: passed"]
+    : ["The rest was skipped, and the test site stays as it is.", "", `Result: ${outcome}`]);
+  return lines.join("\n");
+}
+
+interface Options {
+  readonly game: Game;
+  readonly own: OwnData<DeveloperState>;
+  readonly builds: Builds;
+  freshDatabase(seedSql: string): Promise<Uint8Array>;
+  filesAt(commit: CommitId): Promise<SourceFiles>;
+}
+
+export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: Options) {
+  /** The build that is being worked on. After a reload it starts again, because its result was not saved. */
+  let current: { readonly number: number; finished?: Finished } | undefined;
+
+  function change(number: number, change: Partial<MuleBuild>): void {
+    const state = own.getState();
+    own.setState({ ...state, builds: state.builds.map((build) => build.number === number ? { ...build, ...change } : build) });
+  }
+
+  async function run(build: MuleBuild): Promise<Finished> {
+    const files = await filesAt(build.commit);
+    const missions = MISSION_IDS.flatMap((id) => game.missions[id] ? [{ id, mission: game.missions[id] }] : []);
+    const result = await builds.test(files, await freshDatabase(missions[0]!.mission.seedSql));
+    const solved: MissionId[] = [];
+    if (result.outcome === "passed") {
+      for (const { id, mission } of missions) {
+        if (await builds.solves(files, mission)) {
+          solved.push(id);
+        }
+      }
+    }
+    return { outcome: result.outcome, log: writeLog(build, files, result), solved };
+  }
+
+  function work(build: MuleBuild): void {
+    const mine = { number: build.number } as { number: number; finished?: Finished };
+    current = mine;
+    run(build).then(
+      (finished) => { mine.finished = finished; },
+      (error: unknown) => {
+        // Not the player's fault, such as a compiler that did not download. Try again a little later.
+        console.warn("Build Mule could not build.", error);
+        change(build.number, { endsAt: Math.min(LATEST, game.getState().clock.minutes + TAKES) });
+        setTimeout(() => { current = undefined; }, 5000);
+      },
+    );
+  }
+
+  /** Runs several times per second while the clock runs, so builds wait while the game is paused. */
+  function tick(): void {
+    const build = own.getState().builds.find(({ status }) => status === "waiting" || status === "running");
+    const { minutes } = game.getState().clock;
+    if (!build || minutes < build.startsAt) {
+      return;
+    }
+    if (build.status === "waiting") {
+      change(build.number, { status: "running" });
+      work(build);
+      game.send({ type: "build-mule/started", commit: build.commit });
+      return;
+    }
+    if (current?.number !== build.number) {
+      work(build);
+    } else if (current.finished && minutes >= build.endsAt) {
+      const { outcome, log, solved } = current.finished;
+      current = undefined;
+      const deployed = outcome === "passed";
+      change(build.number, { status: outcome, log, deployed });
+      game.send({ type: "build-mule/finished", commit: build.commit, outcome });
+      if (deployed) {
+        game.send({ type: "site/deployed", commit: build.commit, solved });
+      }
+    }
+  }
+
+  return {
+    /** Adds a build for a new commit on the server. */
+    add({ commit, author, message }: CommitInfo): void {
+      const state = own.getState();
+      const last = state.builds.at(-1);
+      const startsAt = Math.min(LATEST, Math.max(game.getState().clock.minutes, last?.endsAt ?? 0) + WAITS);
+      const build: MuleBuild = {
+        number: (last?.number ?? 0) + 1, commit, author: author.name, message, pushed: describeSeconds(author.timestamp),
+        startsAt, endsAt: Math.min(LATEST, startsAt + TAKES), status: "waiting", deployed: false, log: null,
+      };
+      own.setState({ ...state, builds: [...state.builds, build] });
+    },
+
+    /** Writes the logs of builds from before today, by really building them. */
+    async writeOldLogs(): Promise<void> {
+      for (const build of own.getState().builds.filter(({ status, log }) => log === null && status !== "waiting" && status !== "running")) {
+        const { outcome, log } = await run(build);
+        change(build.number, { status: outcome, log });
+      }
+    },
+
+    start(): void {
+      game.subscribe(tick);
+    },
+  };
+}

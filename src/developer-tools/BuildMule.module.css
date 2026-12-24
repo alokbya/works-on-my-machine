@@ -1,0 +1,26 @@
+.mule { display: grid; grid-template: "head head" auto "list log" minmax(0, 1fr) / 274px minmax(0, 1fr); height: 100%; font-size: 13px; background: #fff; }
+.mule > header { grid-area: head; display: flex; gap: 12px; align-items: baseline; padding: 9px 14px; color: #f7efe3; background: #6b5442; }
+.mule > header span { color: #e2d3bf; }
+.mule > header .site { margin-left: auto; }
+
+.mule > nav { grid-area: list; padding: 8px; overflow-y: auto; background: #f3ece2; border-right: 1px solid #d6c8b4; }
+.mule > nav button { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center; width: 100%; margin-bottom: 6px; padding: 9px 10px; font: inherit; text-align: left; color: #33291f; background: #fff; border: 1px solid #d6c8b4; border-radius: 3px; cursor: pointer; }
+.mule > nav button[aria-pressed="true"] { border-color: #6b5442; box-shadow: 0 0 0 1px #6b5442; }
+.message, .mule > nav small { grid-column: 1 / -1; }
+.mule > nav small { color: #7d6d5b; }
+
+.passed, .failed, .active { padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 2px; }
+.passed { color: #fff; background: #4d7a55; }
+.failed { color: #fff; background: #b3452b; }
+.active { color: #5b4208; background: #f5dd9d; }
+
+.mule > main { grid-area: log; padding: 14px 18px; overflow: auto; user-select: text; }
+.mule > main h3 { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.mule > main pre { margin: 0; padding: 14px 16px; font: 13px/1.5 Consolas, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #ece3d4; background: #2d2620; border-radius: 3px; }
+
+.progress { max-width: 460px; }
+.progress > div { height: 12px; overflow: hidden; background: #eee3d3; border: 1px solid #cdbba2; border-radius: 6px; }
+.progress > div > div { height: 100%; background: #c98b2f; transition: width 0.25s linear; }
+.progress ol { display: flex; justify-content: space-between; margin: 7px 0 14px; padding: 0; list-style: none; color: #9a8a76; }
+.progress li[aria-current="true"] { font-weight: 700; color: #33291f; }
+.progress p { margin: 0; color: #7d6d5b; }

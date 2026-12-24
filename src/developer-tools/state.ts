@@ -1,0 +1,95 @@
+// What this folder saves with the game, next to Git's objects and the database in its own files.
+
+import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import type { MissionFile } from "../shared/formats/mission.ts";
+import type { MissionId } from "../shared/missions.ts";
+import type { StoryMinutes } from "../shared/time.ts";
+
+/** A build of one push in Build Mule. */
+export interface MuleBuild {
+  readonly number: number;
+  readonly commit: CommitId;
+  readonly author: string;
+  readonly message: string;
+  /** When it was pushed, as text: "Tue 10:42 am". */
+  readonly pushed: string;
+  readonly startsAt: StoryMinutes;
+  readonly endsAt: StoryMinutes;
+  readonly status: "waiting" | "running" | BuildOutcome;
+  readonly deployed: boolean;
+  /** Null until the build has finished. The builds from before today get theirs once the compiler is ready. */
+  readonly log: string | null;
+}
+
+/** What the last Build or Run tests in Studio said. */
+export interface StudioResult {
+  readonly kind: "build" | "tests";
+  readonly at: StoryMinutes;
+  readonly build: CSharpBuild;
+}
+
+export interface StudioState {
+  /** Open files, from left to right. */
+  readonly tabs: readonly string[];
+  readonly active: string | null;
+  readonly side: "files" | "git";
+  /** The changed file whose old and new text are shown next to each other, instead of the editor. */
+  readonly compared: string | null;
+  readonly panel: "output" | "problems" | "tests";
+  /** The commit message that the player is writing. */
+  readonly message: string;
+  /** What Git said last, in plain words. */
+  readonly gitSaid: { readonly text: string; readonly good: boolean } | null;
+  readonly result: StudioResult | null;
+}
+
+type Trigger = MissionFile["coworkerCommits"][number]["when"]["after"];
+
+export interface DeveloperState {
+  /** False until a new game has the bank's code and database. */
+  readonly ready: boolean;
+  /** The bank's code as the player has it now. */
+  readonly files: SourceFiles;
+  /** The files of the last commit, to see what changed since. */
+  readonly committed: SourceFiles;
+  readonly branches: {
+    /** The player's last commit. */
+    readonly master: CommitId;
+    /** The server's last commit, as far as the player's computer knows: after the last push or pull. */
+    readonly origin: CommitId;
+    /** The server's last commit. A coworker can push at any time. */
+    readonly server: CommitId;
+  };
+  /**
+   * A pull that left conflicts. `theirs` is the server's commit, and the player's files hold conflict markers. The next
+   * commit ends the merge. A screen for conflicts can read all three versions of a file with `versionsOf` in repository.ts.
+   */
+  readonly merge: { readonly theirs: CommitId; readonly conflicts: readonly string[] } | null;
+  readonly builds: readonly MuleBuild[];
+  /** When things first happened in each mission, for the coworkers' commits. */
+  readonly heard: Readonly<Partial<Record<MissionId, Readonly<Partial<Record<Trigger, StoryMinutes>>>>>>;
+  /** Coworkers' commits that are on the server, as "mission-3/branch-column". */
+  readonly coworkerPushes: readonly string[];
+  readonly studio: StudioState;
+  readonly rowkeeper: { readonly sql: string; readonly table: string | null };
+}
+
+export const newDeveloperState = (): DeveloperState => ({
+  ready: false,
+  files: {},
+  committed: {},
+  branches: { master: "", origin: "", server: "" },
+  merge: null,
+  builds: [],
+  heard: {},
+  coworkerPushes: [],
+  studio: { tabs: [], active: null, side: "files", compared: null, panel: "output", message: "", gitSaid: null, result: null },
+  rowkeeper: { sql: "", table: null },
+});
+
+/** The files that differ from the last commit, in alphabetical order. */
+export function changedFiles({ files, committed }: Pick<DeveloperState, "files" | "committed">): { path: string; change: "changed" | "new" | "deleted" }[] {
+  return [...new Set([...Object.keys(files), ...Object.keys(committed)])].sort()
+    .filter((path) => files[path] !== committed[path])
+    .map((path) => ({ path, change: !(path in committed) ? "new" : !(path in files) ? "deleted" : "changed" }));
+}

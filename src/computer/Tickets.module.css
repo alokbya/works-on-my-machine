@@ -1,0 +1,31 @@
+.tickets { display: grid; grid-template-columns: minmax(210px, 260px) 1fr; height: 100%; background: #fff; }
+
+.tickets nav { padding: 12px 10px; overflow-y: auto; background: #f1ecdf; border-right: 1px solid #d6cfbc; }
+.tickets nav h3 { margin: 2px 4px 10px; font-size: 13px; font-weight: 600; color: #6a6556; }
+.tickets nav p { margin: 4px; font-size: 14px; color: #6a6556; }
+.tickets nav button { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; width: 100%; margin-bottom: 8px; padding: 10px; font: inherit; font-size: 13px; text-align: left; color: #3a3a33; background: #fff; border: 1px solid #d6cfbc; border-left: 4px solid #d9a441; cursor: pointer; }
+.tickets nav button[aria-pressed="true"] { border-color: #4a6b66; box-shadow: 0 0 0 1px #4a6b66; }
+.tickets nav button > span:last-child { grid-column: 1 / -1; }
+
+.open, .closed { padding: 1px 8px; font-size: 12px; font-weight: 600; border-radius: 2px; }
+.open { color: #5b4208; background: #f5dd9d; }
+.closed { color: #fff; background: #4d7a55; }
+
+.detail { overflow-y: auto; }
+.ticket { max-width: 720px; padding: 18px 28px 28px; line-height: 1.55; }
+.number { margin: 0; font-size: 13px; color: #6a6556; }
+.ticket h3 { margin: 0 0 10px; font-size: 21px; font-weight: 600; }
+.ticket dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0; padding: 10px 0; font-size: 13px; border-block: 1px solid #e3decf; }
+.ticket dl div { display: flex; gap: 6px; align-items: baseline; }
+.ticket dt { color: #77736a; }
+.ticket dd { margin: 0; }
+.text { padding: 6px 0 10px; }
+.text code { padding: 1px 5px; font: 13px Consolas, Menlo, monospace; background: #f1ecdf; border-radius: 2px; }
+.text a { color: #24608a; }
+
+.ticket footer { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 14px; border-top: 1px solid #e3decf; }
+.ticket footer p { margin: 0; font-size: 13px; color: #66635a; }
+.ticket footer button { padding: 7px 16px; font: inherit; font-weight: 600; color: #fff; background: #4a6b66; border: 1px solid #36524e; border-radius: 3px; cursor: pointer; }
+.ticket footer button:hover { background: #3c5a55; }
+.ticket footer .refused { flex-basis: 100%; padding: 10px 12px; color: #6d2413; background: #fbe6dd; border-left: 4px solid #b5492f; }
+.ticket footer .done { color: #35593c; font-size: 14px; }

@@ -1,0 +1,74 @@
+// The Browser window: an address bar over the invented web and the bank's test site.
+
+import { type FormEvent, useEffect, useState } from "react";
+import { useGame, useGameState, useOwnData, useParts } from "../../shared/hooks.ts";
+import { BROWSER_HOME, TEST_SITE } from "../../shared/state.ts";
+import type { ComputerState } from "../state.ts";
+import styles from "./Browser.module.css";
+import { TestSite } from "./TestSite.tsx";
+
+const BOOKMARKS = [
+  { name: "Lookabout", address: BROWSER_HOME },
+  { name: "Customer lookup (test site)", address: `${TEST_SITE}/customers` },
+];
+
+/** "http://Test.ThirdPrairie.example/customers/" → "test.thirdprairie.example/customers" */
+function cleanAddress(typed: string): string {
+  return typed.trim().replace(/^[a-z]+:\/\//i, "").replace(/\/+$/, "").toLowerCase();
+}
+
+export function BrowserWindow() {
+  const game = useGame();
+  const { inventedWeb } = useParts();
+  const [{ browser }, own] = useOwnData<ComputerState>("computer");
+  const address = useGameState((state) => state.computer.browserAddress);
+  const [typed, setTyped] = useState(address);
+  /** Counts how often the player pressed Reload. */
+  const [visit, setVisit] = useState(0);
+  useEffect(() => setTyped(address), [address]);
+
+  const go = (next: string) => game.send({ type: "browser/navigated", address: next });
+  const step = (by: number) => {
+    const at = browser.at + by;
+    own.setState({ ...own.getState(), browser: { ...browser, at } });
+    go(browser.history[at]!);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const next = cleanAddress(typed);
+    if (next === address) {
+      setVisit(visit + 1);
+    } else if (next) {
+      go(next);
+    }
+  };
+
+  const onTestSite = address === TEST_SITE || address.startsWith(`${TEST_SITE}/`);
+  return (
+    <div className={styles.browser}>
+      <form className={styles.bar} onSubmit={submit}>
+        <button type="button" aria-label="Back" disabled={browser.at === 0} onClick={() => step(-1)}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2.200" /></svg>
+        </button>
+        <button type="button" aria-label="Forward" disabled={browser.at >= browser.history.length - 1} onClick={() => step(1)}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.200" /></svg>
+        </button>
+        <button type="button" aria-label="Reload" onClick={() => setVisit(visit + 1)}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.500-3.500M13 1.500v3.500H9.500" fill="none" stroke="currentColor" strokeWidth="1.800" /></svg>
+        </button>
+        <input aria-label="Address" value={typed} spellCheck={false} onChange={(event) => setTyped(event.target.value)} onFocus={(event) => event.target.select()} />
+        <button type="submit">Go</button>
+      </form>
+      <nav className={styles.bookmarks} aria-label="Bookmarks">
+        {BOOKMARKS.map(({ name, address: bookmark }) => (
+          <button key={bookmark} type="button" onClick={() => bookmark === address ? setVisit(visit + 1) : go(bookmark)}>{name}</button>
+        ))}
+      </nav>
+      <div className={styles.page} key={`${visit} ${onTestSite ? "" : address}`}>
+        {onTestSite
+          ? <TestSite path={address.slice(TEST_SITE.length) || "/"} onNavigate={(path) => go(cleanAddress(TEST_SITE + path) || TEST_SITE)} />
+          : <inventedWeb.WebPage address={address} onNavigate={go} />}
+      </div>
+    </div>
+  );
+}

@@ -100,6 +100,13 @@ export function createGitObjects(own: Pick<OwnFiles, "names" | "read" | "write" 
       return commit === older || git.isDescendent({ fs, gitdir, oid: commit, ancestor: older, depth: -1 });
     },
 
+    /** The last commit that both have. */
+    async mergeBase(one: CommitId, other: CommitId): Promise<CommitId | undefined> {
+      await ready;
+      const [base] = await git.findMergeBase({ fs, gitdir, oids: [one, other] }) as CommitId[];
+      return base;
+    },
+
     /** Puts two histories together, as `git merge` does. Makes no commit. */
     async merge(ours: CommitId, theirs: CommitId, author: Author): Promise<MergeResult> {
       await ready;

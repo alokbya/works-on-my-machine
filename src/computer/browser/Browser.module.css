@@ -1,0 +1,30 @@
+.browser { display: flex; flex-direction: column; height: 100%; background: #fff; }
+
+.bar { display: flex; gap: 4px; align-items: center; padding: 7px 8px; background: #dfe5e4; border-bottom: 1px solid #c3cccb; }
+.bar button { display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 7px; font: inherit; font-size: 13px; color: #33474a; background: #f5f8f7; border: 1px solid #b7c2c1; border-radius: 3px; cursor: pointer; }
+.bar button:hover:not(:disabled) { background: #fff; }
+.bar button:disabled { opacity: 0.45; cursor: default; }
+.bar input { flex: 1; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 10px; font: 14px system-ui, sans-serif; color: #22221e; background: #fff; border: 1px solid #a9b6b5; border-radius: 3px; }
+.bar input:focus { outline: 2px solid #5f86a8; outline-offset: -1px; }
+
+.bookmarks { display: flex; gap: 2px; padding: 3px 8px; font-size: 13px; background: #edf1f0; border-bottom: 1px solid #c3cccb; }
+.bookmarks button { padding: 3px 9px; font: inherit; color: #33474a; background: none; border: 0; border-radius: 3px; cursor: pointer; }
+.bookmarks button:hover { background: #d9e1e0; }
+
+.page { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.loading { margin: 0; padding: 40px; text-align: center; color: #66635a; }
+
+.bankPage { display: flex; flex-direction: column; height: 100%; }
+.bankPage > :last-child { flex: 1; min-height: 0; }
+.pageError { padding: 10px 14px; font-size: 14px; color: #6d2413; background: #fbe6dd; border-bottom: 2px solid #b5492f; }
+
+.serverError { max-width: 860px; padding: 22px 30px; font-family: Verdana, Geneva, sans-serif; font-size: 14px; line-height: 1.5; }
+.serverError h1 { margin: 0; padding-bottom: 8px; font-size: 22px; font-weight: normal; color: #a1331c; border-bottom: 1px solid #ccc; }
+.serverError h2 { font-size: 17px; font-weight: 600; font-style: italic; color: #702414; }
+.serverError h3 { margin: 18px 0 6px; font-size: 14px; }
+.serverError pre { margin: 0; padding: 14px; overflow-x: auto; font: 13px/1.55 Consolas, Menlo, monospace; background: #fff6cf; border: 1px solid #ecdfa0; }
+.serverError footer { margin-top: 26px; padding-top: 8px; font-size: 12px; color: #77736a; border-top: 1px solid #ccc; }
+
+.notFound { padding: 40px; }
+.notFound h1 { margin-top: 0; font-size: 22px; font-weight: 600; }
+.notFound button { padding: 5px 12px; font: inherit; cursor: pointer; }

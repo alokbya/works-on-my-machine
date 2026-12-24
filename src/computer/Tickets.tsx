@@ -1,0 +1,93 @@
+import { useState } from "react";
+import Markdown from "react-markdown";
+import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
+import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import { PEOPLE } from "../shared/people.ts";
+import { writeAbout } from "../shared/player-text.ts";
+import { formatTime } from "../shared/time.ts";
+import type { ComputerState } from "./state.ts";
+import styles from "./Tickets.module.css";
+
+function Ticket({ id }: { readonly id: MissionId }) {
+  const game = useGame();
+  const { ticket } = game.missions[id]!;
+  const { status } = useGameState((state) => state.missions[id]);
+  const player = useGameState((state) => state.player);
+  const deployed = useGameState((state) => state.computer.deployed);
+  const [{ closedAt }] = useOwnData<ComputerState>("computer");
+  const [refused, setRefused] = useState<string | null>(null);
+
+  const openLink = (address: string) => {
+    game.send({ type: "browser/navigated", address });
+    game.send({ type: "computer/tool-opened", tool: "browser" });
+  };
+
+  const close = () => {
+    const { solved } = game.getState().missions[id];
+    const closed = solved && game.send({ type: "mission/ticket-closed", mission: id });
+    setRefused(closed ? null : `${PEOPLE[ticket.from].name} tried the test site, and the problem is still there. `
+      + "A ticket can only close when the test site runs code that solves it: commit, push, and wait for Build Mule to deploy.");
+  };
+
+  return (
+    <article className={styles.ticket}>
+      <header>
+        <p className={styles.number}>{ticket.number}</p>
+        <h3>{ticket.subject}</h3>
+        <dl>
+          <div><dt>Status</dt><dd><span className={status === "closed" ? styles.closed : styles.open}>{status === "closed" ? "Closed" : "Open"}</span></dd></div>
+          <div><dt>Reported by</dt><dd>{PEOPLE[ticket.from].name}</dd></div>
+          <div><dt>Assigned to</dt><dd>{player.name}</dd></div>
+        </dl>
+      </header>
+      <div className={styles.text}>
+        <Markdown
+          urlTransform={(url) => url}
+          components={{
+            a: ({ href = "", children }) => (
+              <a href={href} onClick={(event) => { event.preventDefault(); openLink(href); }}>{children}</a>
+            ),
+          }}
+        >
+          {writeAbout(player, ticket.body)}
+        </Markdown>
+      </div>
+      <footer>
+        {status === "closed" ? (
+          <p className={styles.done}>Closed{closedAt[id] !== undefined && ` at ${formatTime(closedAt[id])}`}. Nobody will thank you, but the page works.</p>
+        ) : (
+          <>
+            <button type="button" onClick={close}>Close ticket</button>
+            <p>{deployed ? <>The test site runs commit <code>{deployed.slice(0, 7)}</code>.</> : "The test site is starting."}</p>
+            {refused && <p role="alert" className={styles.refused} key={refused}>{refused}</p>}
+          </>
+        )}
+      </footer>
+    </article>
+  );
+}
+
+export function Tickets() {
+  const game = useGame();
+  const missions = useGameState((state) => state.missions);
+  const ids = MISSION_IDS.filter((id) => game.missions[id] && missions[id].status !== "waiting");
+  const [chosen, setChosen] = useState<MissionId | null>(null);
+  // The newest open ticket is on the screen at first, because that is the one to work on.
+  const shown = chosen ?? ids.findLast((id) => missions[id].status === "open") ?? ids.at(-1);
+  return (
+    <div className={styles.tickets}>
+      <nav aria-label="Your tickets">
+        <h3>Assigned to you</h3>
+        {ids.map((id) => (
+          <button key={id} type="button" aria-pressed={id === shown} onClick={() => setChosen(id)}>
+            <span className={missions[id].status === "closed" ? styles.closed : styles.open}>{missions[id].status === "closed" ? "Closed" : "Open"}</span>
+            <strong>{game.missions[id]!.ticket.number}</strong>
+            <span>{game.missions[id]!.ticket.subject}</span>
+          </button>
+        ))}
+        {ids.length === 0 && <p>No tickets yet. Enjoy it.</p>}
+      </nav>
+      <div className={styles.detail}>{shown && <Ticket key={shown} id={shown} />}</div>
+    </div>
+  );
+}

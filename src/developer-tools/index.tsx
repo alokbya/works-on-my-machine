@@ -1,18 +1,39 @@
+import { lazy, Suspense } from "react";
 import type { CSharpCompiler } from "../shared/computer.ts";
 import { notBuiltYet } from "../shared/not-built.ts";
 import type { DeveloperToolsPart } from "../shared/parts.ts";
-import { Placeholder } from "../shared/Placeholder.tsx";
+import { BuildMule } from "./BuildMule.tsx";
+import { Rowkeeper } from "./Rowkeeper.tsx";
+import { type DeveloperState, newDeveloperState } from "./state.ts";
+import { toolsFor } from "./tools.ts";
 
-export const developerTools: DeveloperToolsPart<null> = {
+/** Tests of the rules run without a browser. The compiler and the database cannot run there. */
+const hasWorkers = typeof Worker !== "undefined";
+
+/** Monaco is large, so it loads when the player opens Studio for the first time. */
+const LazyStudio = lazy(() => import("./studio/Studio.tsx"));
+
+export const developerTools: DeveloperToolsPart<DeveloperState> = {
   id: "developer-tools",
-  stateVersion: 1,
-  newState: () => null,
-  createServices: () => ({
-    csharp: notBuiltYet<CSharpCompiler>("csharp", { start: async () => {} }), // Nothing to download, so Story does not have to wait.
-    database: notBuiltYet("database"),
-    repository: notBuiltYet("repository"),
-  }),
-  Studio: () => <Placeholder name="Lanternworks Studio" />,
-  Rowkeeper: () => <Placeholder name="Rowkeeper" />,
-  BuildMule: () => <Placeholder name="Build Mule" />,
+  stateVersion: 2,
+  newState: newDeveloperState,
+  createServices(game, own) {
+    if (!hasWorkers) {
+      return {
+        csharp: notBuiltYet<CSharpCompiler>("csharp", { start: async () => {} }),
+        database: notBuiltYet("database"),
+        repository: notBuiltYet("repository"),
+      };
+    }
+    const { csharp, database, repository } = toolsFor(game, own);
+    return { csharp, database: database.service, repository: repository.service };
+  },
+  start(game, own) {
+    if (hasWorkers) {
+      toolsFor(game, own).start();
+    }
+  },
+  Studio: () => <Suspense fallback={<p>Lanternworks Studio is starting…</p>}><LazyStudio /></Suspense>,
+  Rowkeeper,
+  BuildMule,
 };

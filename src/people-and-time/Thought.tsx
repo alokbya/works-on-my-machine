@@ -9,7 +9,9 @@ import styles from "./Thought.module.css";
 export function Thought() {
   const game = useGame();
   const [{ thought }, own] = useOwnData<PeopleState>("people-and-time");
-  const visible = useGameState(({ clock, story }) => thought !== null && clock.minutes < thought.until && STAGES[story.stage].free);
+  // The phone game shows its title and its points in the same place. After the phone, the thought is there again.
+  const visible = useGameState(({ clock, player, story }) =>
+    thought !== null && clock.minutes < thought.until && STAGES[story.stage].free && player.holding !== "phone");
   if (!thought || !visible) {
     return null;
   }

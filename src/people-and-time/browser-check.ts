@@ -102,6 +102,10 @@ const run: RunFolderCheck = async ({ page, check }) => {
     const hint = await page.evaluate(() => window.game!.missions["mission-1"]!.hints[0]!);
     const thought = page.getByRole("status", { name: "Your thought" });
     await thought.getByText(hint).waitFor();
+    await send(page, { type: "player/moved-to", place: "bathroom-stall" }, { type: "player/picked-up", item: "phone" });
+    await thought.waitFor({ state: "detached" }); // It would cover the points of the phone game.
+    await send(page, { type: "player/put-down" });
+    await thought.getByText(hint).waitFor();
     await send(page, { type: "break/finished", kind: "window-loop" });
     assert.equal((await state(page)).missions["mission-1"].hintsGiven, 1);
     await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "chat" });

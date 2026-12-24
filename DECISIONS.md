@@ -46,6 +46,12 @@ These are not being decided while the owner is away:
 - **Putting the game on a public website.** It runs on the owner's computer only.
 - **Installing machine-wide tools** or .NET workloads.
 
+## What nobody has tested yet
+
+- **Difficulty and pace.** The automated player closes all three tickets in about 20 minutes of the story, because it does not read or think. Only a person can tell whether a ticket is too hard, or a day too long. A full day until 5 pm takes 80 real minutes, set by `REAL_MS_PER_STORY_MINUTE` in `src/shared/time.ts`.
+- **Browsers other than Chrome,** a Mac, a touch screen, screen readers, and a laptop with a weak graphics chip.
+- **A real web server.** The game has only run on the owner's computer and on GitHub's test computers.
+
 ## Choices made in each step
 
 Each pull request has a section "Decisions for the owner" with every choice, the reason, and the file to change. The choices below are the ones a player would notice, or that are hard to change later.

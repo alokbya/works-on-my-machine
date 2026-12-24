@@ -1,0 +1,132 @@
+import { describe, expect, it, vi } from "vitest";
+import { parts } from "../app/parts.ts";
+import { createGame, type RunningGame } from "../core/game.ts";
+import { exampleMission } from "../core/example-mission.ts";
+import type { GameEvent } from "../shared/events.ts";
+import type { Mission } from "../shared/formats/mission.ts";
+import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import { THEY } from "../shared/people.ts";
+import type { Introduction } from "../shared/story.ts";
+import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
+import type { StoryState } from "./state.ts";
+
+const allMissions: Partial<Record<MissionId, Mission>> = Object.fromEntries(MISSION_IDS.map((id) => [id, {
+  ...exampleMission,
+  problemSeenWhen: [
+    { event: "site/page-opened", path: `/${id}` },
+    { event: "code/file-opened", path: `${id}.cs` },
+  ],
+}]));
+
+/** Only Story's own part runs here, so that the chat and the visits of other parts do not change the numbers. */
+const storyOnly = Object.fromEntries(Object.entries(parts).map(([name, part]) => [
+  name,
+  part.id === "story" ? part : { ...part, start: () => {} },
+])) as unknown as typeof parts;
+
+function startWork(missions = allMissions, introduction: Introduction = "modest"): RunningGame {
+  const game = createGame({ parts: storyOnly, missions });
+  send(
+    game,
+    { type: "story/commute-finished" },
+    { type: "story/signature-created", name: "Alex", pronouns: THEY },
+    { type: "story/introduction-chosen", introduction },
+  );
+  return game;
+}
+
+function send(game: RunningGame, ...events: GameEvent[]): void {
+  for (const event of events) {
+    expect(game.send(event), event.type).toBe(true);
+  }
+}
+
+const statuses = (game: RunningGame) => MISSION_IDS.map((id) => game.getState().missions[id].status);
+const facts = (game: RunningGame) => (game.ownData("story").getState() as StoryState).facts;
+const solve = (game: RunningGame, mission: MissionId) =>
+  send(game, { type: "site/deployed", commit: mission, solved: [mission] }, { type: "mission/ticket-closed", mission });
+const pass = (game: RunningGame, minutes: number) => game.advance(minutes * REAL_MS_PER_STORY_MINUTE);
+
+describe("the order of the missions", () => {
+  it("starts the first one after standup, and each next one when a ticket is closed", () => {
+    const game = startWork();
+    expect(statuses(game)).toEqual(["open", "waiting", "waiting"]);
+    solve(game, "mission-1");
+    expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
+    solve(game, "mission-2");
+    solve(game, "mission-3");
+    expect(statuses(game)).toEqual(["closed", "closed", "closed"]);
+  });
+
+  it("goes on after 5 pm for a player who stays late", () => {
+    const game = startWork();
+    pass(game, 480);
+    send(game, { type: "story/stayed-late" });
+    solve(game, "mission-1");
+    expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
+  });
+
+  it("starts nothing that nobody has written, and starts it in a saved game once it is written", () => {
+    const { "mission-1": first } = allMissions;
+    const game = startWork({ "mission-1": first! });
+    solve(game, "mission-1");
+    expect(statuses(game)).toEqual(["closed", "waiting", "waiting"]);
+    const later = createGame({ parts: storyOnly, missions: allMissions, save: game.toSave() });
+    expect(statuses(later)).toEqual(["closed", "open", "waiting"]);
+  });
+});
+
+describe("seeing the problem (BRK-3)", () => {
+  const seen = (game: RunningGame) => MISSION_IDS.map((id) => game.getState().missions[id].problemSeen);
+
+  it("counts a page or a file that the open mission names, and nothing else", () => {
+    const game = startWork();
+    send(game, { type: "site/page-opened", path: "/other", crashed: true }, { type: "code/file-opened", path: "mission-2.cs" });
+    expect(seen(game)).toEqual([false, false, false]);
+    send(game, { type: "site/page-opened", path: "/mission-1", crashed: true });
+    expect(seen(game)).toEqual([true, false, false]);
+    solve(game, "mission-1");
+    send(game, { type: "code/file-opened", path: "mission-2.cs" });
+    expect(seen(game)).toEqual([true, true, false]);
+  });
+
+  it("tells the game only once", () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const game = startWork();
+    send(game, { type: "site/page-opened", path: "/mission-1", crashed: true }, { type: "site/page-opened", path: "/mission-1", crashed: true });
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
+});
+
+describe("the introduction (STU-1)", () => {
+  it.each([["confident", 55], ["modest", 52], ["joking", 53]] as const)("%s: the opinion starts at %i", (introduction, opinion) => {
+    expect(startWork(allMissions, introduction).getState().people.opinion).toBe(opinion);
+  });
+});
+
+describe("the facts of the day", () => {
+  it("remembers when the player went home, although the clock then shows Wednesday", () => {
+    const game = startWork();
+    pass(game, 480);
+    send(game, { type: "story/stayed-late" });
+    pass(game, 95);
+    send(game, { type: "story/left-office" });
+    expect(game.getState().clock).toMatchObject({ day: "wednesday", minutes: 540 });
+    expect(facts(game).leftAt).toBe(17 * 60 + 95);
+  });
+
+  it("counts builds, searches, breaks and visits", () => {
+    const game = startWork();
+    send(
+      game,
+      { type: "code/built", outcome: "did not compile" },
+      { type: "code/built", outcome: "passed" },
+      { type: "web/searched", query: "nullable" },
+      { type: "break/finished", kind: "coffee" },
+      { type: "visit/started", person: "diane", arrivesAt: 542 },
+      { type: "visit/arrived", person: "diane" },
+    );
+    expect(facts(game)).toMatchObject({ builds: 2, failedBuilds: 1, searches: 1, breaks: 1, visits: 1 });
+  });
+});

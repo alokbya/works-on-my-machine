@@ -1,0 +1,40 @@
+.view, .scroll { position: absolute; inset: 0; }
+.view { background: #9fc0cf; }
+.scroll { display: flex; padding: 24px; overflow: auto; background: rgb(24 34 44 / 30%); }
+
+.card {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin: auto;
+  padding: 32px 36px;
+  color: #22303b;
+  background: #fbf6ea;
+  border: 2px solid #22303b;
+  outline: none;
+  animation: arrive 0.5s ease-out;
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.card header { display: flex; gap: 28px; align-items: center; }
+.card h1 { margin: 0; font-size: 22px; }
+.total { flex: none; margin: 0; font-size: 16px; color: #46535d; text-align: center; }
+.total strong { display: block; font-size: 84px; line-height: 0.95; color: #22303b; }
+.comment { margin: 4px 0 0; font-size: 20px; line-height: 1.4; }
+
+.card dl { margin: 26px 0 0; }
+.card dl > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid #d5cdba; }
+.card dt { font-size: 17px; font-weight: 600; }
+.card dd { margin: 0; }
+.points { font-size: 17px; font-variant-numeric: tabular-nums; }
+.bar { grid-column: 1 / -1; height: 10px; background: #e4dbc5; }
+.bar i { display: block; height: 100%; background: #2f7f86; animation: grow 0.9s 0.3s ease-out backwards; }
+@keyframes grow {
+  from { width: 0; }
+}
+.why { grid-column: 1 / -1; font-size: 15px; color: #46535d; }
+.facts { margin: 8px 0 20px; padding-top: 12px; font-size: 15px; color: #46535d; border-top: 1px solid #d5cdba; }
+
+.card button { padding: 10px 20px; font: 600 16px/1.4 system-ui, sans-serif; color: #fbf6ea; cursor: pointer; background: #22303b; border: 0; }
+.card button:hover { background: #35495a; }
+.card button:focus-visible { outline: 3px solid #e08a2e; outline-offset: 2px; }

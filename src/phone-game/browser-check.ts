@@ -16,6 +16,8 @@ const FRAME_MS = 16;
 const START_TIME = 1_600_000;
 
 const takeOutPhone = (page: Page) => send(page, { type: "player/moved-to", place: "bathroom-stall" }, { type: "player/picked-up", item: "phone" });
+/** Only the phone's own picture. The 3D office behind it is a canvas too. */
+const phoneScreen = (page: Page) => page.getByRole("group", { name: "Your phone" }).locator("canvas");
 const read = async (page: Page, id: string) => Number(await page.getByTestId(id).textContent());
 
 /**
@@ -23,7 +25,7 @@ const read = async (page: Page, id: string) => Number(await page.getByTestId(id)
  * Chrome may draw the same picture with slightly different edges, so small differences do not count.
  */
 async function rememberPicture(page: Page): Promise<() => Promise<number>> {
-  const read = () => page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+  const read = () => phoneScreen(page).evaluate((canvas: HTMLCanvasElement) => {
     const small = document.createElement("canvas");
     small.width = 240;
     small.height = 135;
@@ -173,7 +175,7 @@ const run: RunFolderCheck = async ({ site, check }) => {
     const { bestScore } = (await state(page)).phone;
     await page.getByRole("button", { name: "Put the phone away" }).click();
     assert.equal((await state(page)).player.holding, null);
-    assert.equal(await page.locator("canvas").count(), 0);
+    assert.equal(await phoneScreen(page).count(), 0);
     await takeOutPhone(page);
     await pass(3000 + CRASH_MS);
     for (let tries = 0; tries < 20 && await page.getByTestId("pigeon-best-score").count() === 0; tries++) {

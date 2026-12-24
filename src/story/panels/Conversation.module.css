@@ -1,0 +1,68 @@
+.panel {
+  position: absolute;
+  bottom: clamp(12px, 3vh, 32px);
+  left: 50%;
+  box-sizing: border-box;
+  width: min(1040px, calc(100% - 48px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 20px 24px;
+  color: #22303b;
+  background: #fbf6ea;
+  border: 2px solid #22303b;
+  transform: translateX(-50%);
+  animation: rise 0.25s ease-out;
+}
+
+.panel[data-wide="true"] { width: min(1260px, calc(100% - 48px)); padding: 16px 20px; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+}
+
+.conversation { display: flex; gap: 20px; align-items: flex-start; min-height: 104px; }
+.portrait { flex: none; width: 104px; height: 104px; }
+.speech { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.speaker { margin: 0 0 4px; font-size: 16px; }
+.speaker span { margin-left: 6px; color: #5b6770; font-size: 14px; }
+.line, .narration { margin: 0; font-size: 21px; line-height: 1.45; animation: appear 0.2s ease-out; }
+.narration { padding-top: 18px; font-style: italic; color: #46535d; }
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+.footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.progress { display: flex; gap: 6px; }
+.progress i { width: 14px; height: 5px; background: #d5cdba; }
+.progress i[data-said="true"] { background: #7d8890; }
+
+.next, .choices button {
+  font: inherit;
+  color: #22303b;
+  cursor: pointer;
+  border: 2px solid #22303b;
+}
+.next { padding: 8px 16px; color: #fbf6ea; background: #22303b; }
+.next:hover { background: #35495a; }
+.next:focus-visible, .choices button:focus-visible { outline: 3px solid #e08a2e; outline-offset: 2px; }
+
+.panel kbd {
+  display: inline-block;
+  min-width: 12px;
+  padding: 0 6px;
+  font: 600 12px/18px system-ui, sans-serif;
+  text-align: center;
+  color: #22303b;
+  background: #fbf6ea;
+  border: 1px solid #22303b;
+  border-radius: 3px;
+}
+.next kbd { margin-left: 8px; }
+
+.ask { margin: 0 0 12px; font-size: 17px; }
+.choices { display: grid; flex: 1; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; outline: none; }
+.choices button { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; text-align: left; background: #fff; }
+.choices button:hover { background: #f3e6c8; }
+.manner { color: #46535d; font-size: 14px; }
+.quote { font-size: 18px; line-height: 1.4; }

@@ -129,3 +129,17 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Some pages use the bank's own variable names | Pasted code then compiles and fails later, which is a different lesson from code that does not compile | The code blocks in the same folder |
 | The notebook uses a handwriting font that is already on the player's computer | No font file had to be added. It looks different on another system | `src/invented-web/notebook/Notebook.module.css` |
 | The notebook is a flat page over the office, not a book in the 3D scene | The text has to be readable | `src/invented-web/notebook/Notebook.tsx` |
+
+### Mission 1, the computer and the developer tools ([pull request 8](https://github.com/alokbya/works-on-my-machine/pull/8))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Gwen's failing test is in the code from the start, so Build Mule is red when the day begins | The player has something to run, and a careful tester works this way | `history` in `src/developer-tools/set-up.ts` |
+| Tests in the code editor use the player's own database, and Build Mule uses a fresh copy | It is the joke in the game's title, and changing data cannot close a ticket | `build` in `src/developer-tools/tools.ts` |
+| A build in Build Mule takes about ten real seconds | Long enough to feel like a build, short enough to wait for | `WAITS` and `TAKES` in `src/developer-tools/build-mule.ts` |
+| Mission 1 counts as solved only when the C# is fixed. Hiding the crash in the web page is not enough | The crash is in the C# code | `content/missions/mission-1/hidden-tests/` |
+| The code editor saves every change by itself | Losing code to a reload is not fun | `edit` in `src/developer-tools/tools.ts` |
+| Git refuses to pull while changes are not committed | One simple rule that is always the same | `pull` in `src/developer-tools/repository.ts` |
+| Rowkeeper can restore the morning's database | A player can delete every row | `restoreDatabase` in `src/developer-tools/tools.ts` |
+| Emails are only background. No ticket needs them | Help comes from the chat, the web and coworkers | `src/computer/mail/messages.ts` |
+| Starting the game from its source needs the .NET 10 SDK, which is already on the owner's computer | The compiler is 19 MB, too large for Git | A ready-made copy could become a separate download |

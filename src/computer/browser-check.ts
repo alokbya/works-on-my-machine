@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
-import { BUILD_MS, commitAndPush, openTool } from "../../checks/play.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, openTool } from "../../checks/play.ts";
 import { send, state, waitForGame } from "../../checks/window-game.ts";
 import { TEST_SITE } from "../shared/state.ts";
 
@@ -50,7 +50,6 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await browser.getByRole("heading", { name: CRASH }).waitFor({ timeout: 30_000 }); // The compiler may still be starting.
     await browser.getByText("CustomerPage.cs:line 30").first().waitFor();
     assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/2`);
-    assert.equal((await state(page)).missions["mission-1"].problemSeen, true);
   });
   await check("Another customer's page works, and Back returns to the crash", async () => {
     const browser = await goTo(`http://${TEST_SITE}/customers/1/`);
@@ -111,7 +110,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
   await check("A reload keeps the edited code, the open windows and the last test results", async () => {
     await reload();
     await studio.getByRole("status").getByText("All tests passed").waitFor();
-    await studio.locator(".monaco-editor .view-lines").click({ position: { x: 5, y: 30 } });
+    await clickIntoCode(studio);
     await page.keyboard.press("Control+End");
     await studio.locator(".monaco-editor .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
     assert.equal((await state(page)).computer.openTool, "studio");

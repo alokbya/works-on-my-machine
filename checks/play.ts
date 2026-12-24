@@ -1,5 +1,6 @@
 // Uses the computer inside the game like a person does: with clicks, keys and the real code editor.
 
+import assert from "node:assert/strict";
 import type { Locator, Page } from "playwright-core";
 
 /** Waits longer than a build in Build Mule takes: about one story minute, or ten seconds. */
@@ -13,26 +14,31 @@ export async function openTool(page: Page, name: string): Promise<Locator> {
   return window;
 }
 
+export async function clickIntoCode(studio: Locator): Promise<void> {
+  await studio.locator(".monaco-editor").first().click({ position: { x: 300, y: 40 } });
+}
+
 /** Opens a file in Lanternworks Studio, and puts the cursor into its text. */
 export async function openFile(page: Page, path: string): Promise<Locator> {
   const studio = await openTool(page, "Lanternworks Studio");
   await studio.getByRole("tab", { name: "Files" }).click();
   await studio.getByRole("navigation", { name: "Files" }).getByRole("button", { name: path.replace("tests/", "") }).click();
   await studio.getByRole("tab", { name: path.replace("tests/", ""), selected: true }).waitFor();
-  await studio.locator(".monaco-editor .view-lines").click({ position: { x: 5, y: 30 } });
+  await clickIntoCode(studio);
   return studio;
 }
 
-/** Replaces the whole text of a file. */
+/** Replaces the whole text of a file by pasting. Typing would add spaces, because the editor indents by itself. */
 export async function replaceFile(page: Page, path: string, text: string): Promise<void> {
   await openFile(page, path);
   await page.keyboard.press("Control+A");
-  await page.keyboard.press("Delete");
-  await page.keyboard.insertText(text);
-  await page.waitForFunction(
-    async ([name, wanted]) => (await window.game!.services.repository.workingFiles())[name!] === wanted,
-    [path, text],
-  );
+  await page.evaluate((pasted) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", pasted);
+    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+  const now = await page.evaluate(async (name) => (await window.game!.services.repository.workingFiles())[name], path);
+  assert.equal(now, text);
 }
 
 /** Commits everything and pushes it. Returns what Git said last. */

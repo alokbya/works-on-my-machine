@@ -39,7 +39,7 @@
     "Before you write any code, look at the data. Rowkeeper, the customers table, all the way to the right. Look at the whole column and not just at the first rows.",
     "Follow a column that already works. City is in the SELECT, in the Customer class and in Read, and all three are in CustomerRepository.cs. Then it's in the interface, the heading and the row of CustomerList.tsx. Your date needs the same six stops.",
     "In C#, GetNullableDateTime reads a date that may be missing, and DateTime? holds one. On the page it arrives as text or as null, so its type there is string | null. If you write \"any\", TypeScript stops asking questions, and the page will ask them instead.",
-    "If Git reports a conflict, open the file. From <<<<<<< to ======= is what you wrote, and from there to >>>>>>> is what somebody else wrote. If both should stay, delete only the lines with the markers. Do that for every place in the file, build, and look at the page before you push."
+    "If Git reports a conflict, Studio shows both versions side by side: what you wrote and what somebody else wrote. If both should stay, choose \"Keep both\". Do that for every place in the file, and run the tests. You can also open the file and delete only the lines with <<<<<<<, ======= and >>>>>>>. Then look at the page, because the tests don't."
   ],
   "messages": [
     {

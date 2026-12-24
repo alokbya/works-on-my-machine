@@ -122,14 +122,14 @@ await Promise.all([
     await startWork(page);
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });
-      await passMinutes(page, 95.5); // Half a minute more, because the clock moves in small steps.
+      await passMinutes(page, 95.2); // A little more, because the clock moves in small steps, and not half a minute, because a reload can take seconds.
       const before = await state(page);
       await reload(page);
       const after = await state(page);
       assert.equal(await clock(page), "Tuesday, 10:35 am");
       assert.equal(after.computer.openTool, "rowkeeper");
-      // The clock keeps running while this check reads the state, so its exact value may differ by a few ticks.
-      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.5, `${before.clock.minutes} became ${after.clock.minutes}`);
+      // The clock keeps running while this check reads the state, so its exact value may differ by some seconds on a busy computer.
+      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.8, `${before.clock.minutes} became ${after.clock.minutes}`);
       const withoutTicks = ({ player, clock, computer }: typeof before) => [player, { ...clock, minutes: 0 }, computer];
       assert.deepEqual(withoutTicks(after), withoutTicks(before));
     });

@@ -186,6 +186,8 @@ const run: RunFolderCheck = async ({ page: game, check }) => {
     });
     await show(page, fixed, LIST, oneNeverContacted);
     await inFrame(page).getByText("Never").waitFor();
+    // On a busy computer, the next page could otherwise replace this one before a picture of it was drawn.
+    await frame.waitForFunction(() => (window as unknown as { seen: Set<string> }).seen.size === 2);
     await show(page, { ...fixed, [LIST]: fixed[LIST]!.replace("\"Never\"", "\"Not yet\"") }, LIST, oneNeverContacted);
     await inFrame(page).getByText("Not yet").waitFor();
     // The same document is still there, it showed all three pages, and it was never empty in between.

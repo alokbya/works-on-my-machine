@@ -69,13 +69,17 @@ monaco.editor.defineTheme(THEME, {
 // finds the key for it, and remembers that here.
 StandaloneServices.get(IStorageService).store("expandSuggestionDocs", true, 0, 0);
 
+const SMALL_TEXT = { fontSize: 14, lineHeight: 20 } as const;
+/** For an editor with room for about 25 lines or more. */
+const LARGE_TEXT = { fontSize: 16, lineHeight: 23 } as const;
+const LARGE_FROM_HEIGHT = 580;
+
 const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions = {
   theme: THEME,
   automaticLayout: true,
   editContext: false, // Typing goes to a normal text field, so other folders see that these keys are not for them.
   fontFamily: "Consolas, Menlo, 'DejaVu Sans Mono', monospace",
-  fontSize: 14,
-  lineHeight: 20,
+  ...SMALL_TEXT,
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
   fixedOverflowWidgets: true, // Otherwise a small window cuts off the messages that appear over the code.
@@ -128,6 +132,9 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onT
   const editor = monaco.editor.create(container, { ...OPTIONS, model: null, ariaLabel: "Code" });
   let current: string | null = null;
   let showing = false;
+  const fitText = ({ height }: { readonly height: number }) => editor.updateOptions(height >= LARGE_FROM_HEIGHT ? LARGE_TEXT : SMALL_TEXT);
+  fitText(editor.getLayoutInfo());
+  editor.onDidLayoutChange(fitText);
   editor.onDidChangeModelContent(() => {
     if (current !== null && !showing) {
       onEdit(current, editor.getModel()!.getValue());

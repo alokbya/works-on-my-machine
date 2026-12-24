@@ -142,9 +142,18 @@ await step("Ticket 3: from the missing column over a merge conflict to the close
   await picture("mission-3-refused");
   const studio = panel("Lanternworks Studio");
   await studio.getByRole("button", { name: "Pull" }).click();
-  await studio.getByText("Merge in progress").waitFor();
+  await studio.getByRole("region", { name: "Conflict 1 of 3" }).waitFor();
   await picture("mission-3-conflict");
-  await writeAnswer("mission-3", "fix");
+  for (const place of [1, 2, 3]) {
+    await studio.getByRole("region", { name: `Conflict ${place} of 3` }).getByRole("button", { name: "Keep both" }).click();
+  }
+  await picture("mission-3-conflict-decided");
+  await studio.getByRole("button", { name: "Test the result" }).click();
+  await studio.getByRole("button", { name: "Go to the commit" }).click();
+  await picture("mission-3-merge-tested");
+  // Both columns are there now, exactly as in the correct answer.
+  const merged = await page.evaluate(() => window.game!.services.repository.workingFiles());
+  assert.equal(merged["CustomerList.tsx"], filesWithAnswer(content, "mission-3", "fix")["CustomerList.tsx"]);
   assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 2 commits/);
   await finishTicket("mission-3");
   const browser = await openTool(page, "Browser");

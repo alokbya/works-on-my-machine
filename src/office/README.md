@@ -33,6 +33,7 @@ Every other folder. The phone game and the notebook appear by themselves after `
 | Mouse | Look around after a click on the room. Dragging works without a click. |
 | Escape | Gives the mouse back |
 | E, or a click | Uses the thing in front of the player |
+| T, or a click on someone | Talks to the coworker in front of the player |
 | N | Opens the notebook, at the desk |
 | W | Gets up from the desk or the stall |
 | F9 | Looks up from the monitor. It works while the player types in the code editor. A click beside the monitor does the same. |

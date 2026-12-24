@@ -72,15 +72,33 @@ async function walk(page: Page, target: Point, near = 0.35): Promise<void> {
   }
 }
 
-async function lookAt(page: Page, target: Point): Promise<void> {
-  const off = async () => {
+/** Waits until the player has stopped, which can take a moment after the last key. */
+async function standStill(page: Page): Promise<Pose> {
+  let last = await pose(page);
+  await until("the player stands still", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
     const now = await pose(page);
-    return turnBetween(now.yaw, direction(now, target));
-  };
-  const key = (await off()) > 0 ? "ArrowLeft" : "ArrowRight";
-  await page.keyboard.down(key);
-  await until("the view turns", async () => Math.abs(await off()) < 0.35);
-  await page.keyboard.up(key);
+    const still = now.x === last.x && now.z === last.z && now.yaw === last.yaw;
+    last = now;
+    return still;
+  });
+  return last;
+}
+
+/** Turns with short presses. On a busy computer a key can stay down much longer than this check wants. */
+async function lookAt(page: Page, target: Point): Promise<void> {
+  await until(`the view turns to ${JSON.stringify(target)}`, async () => {
+    const now = await standStill(page);
+    const off = turnBetween(now.yaw, direction(now, target));
+    if (Math.abs(off) < 0.4) {
+      return true;
+    }
+    const key = off > 0 ? "ArrowLeft" : "ArrowRight";
+    await page.keyboard.down(key);
+    await new Promise((resolve) => setTimeout(resolve, Math.abs(off) * 300));
+    await page.keyboard.up(key);
+    return false;
+  }, 30_000);
 }
 
 const run: RunFolderCheck = async ({ page, check, site }) => {
@@ -179,12 +197,7 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
   });
 
   await check("A reload returns the player to the same spot and direction", async () => {
-    await until("the player stands still", async () => {
-      const first = await pose(page);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      return distance(first, await pose(page)) === 0;
-    });
-    const before = await pose(page);
+    const before = await standStill(page);
     await page.reload();
     await waitForGame(page);
     await sceneReady(page);

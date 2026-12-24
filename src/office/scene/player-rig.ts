@@ -192,7 +192,6 @@ export class PlayerRig {
 
   #talkTo(person: PersonId): void {
     if (approach(this.#options.game, person)) {
-      this.#controls.releaseMouse(); // For whatever the conversation puts on the screen
       this.#options.coworkers.find(({ id }) => id === person)?.wave();
     }
   }
@@ -371,17 +370,15 @@ export class PlayerRig {
         ? { key: null, label: "The coffee machine is thinking about it" }
         : { key: "E", label: step === "take" ? "Take your coffee" : "Make a coffee", run: () => useCoffeeMachine(game, own) },
     });
-    const person = this.#personAhead(this.pose.yaw, TALKING_DISTANCE, 0.45);
-    if (person) {
-      const { at } = this.#options.coworkers.find(({ id }) => id === person)!;
-      options.push({ target: at, reach: TALKING_DISTANCE, prompt: { key: "E", label: `Talk to ${firstName(person)}`, run: () => this.#talkTo(person) } });
-    }
     // The thing that the player looks at wins, and something close by counts more than something far away.
     const best = options
       .map((option) => ({ ...option, away: distance(option.target, this.pose), off: Math.abs(turnBetween(this.pose.yaw, direction(this.pose, option.target))) }))
       .filter(({ away, off, reach }) => away < reach && (off < 1.1 || away < 0.9))
       .sort((one, other) => one.off + one.away * 0.3 - (other.off + other.away * 0.3))[0];
-    return best ? [best.prompt] : [];
+    // People have their own key, so that someone who stands at the coffee machine does not hide it.
+    const person = this.#personAhead(this.pose.yaw, TALKING_DISTANCE, 0.45);
+    const talk: Prompt[] = person ? [{ key: "T", label: `Talk to ${firstName(person)}`, run: () => this.#talkTo(person) }] : [];
+    return best ? [best.prompt, ...talk] : talk;
   }
 
   /** A small sign that shows the way back to the desk. */

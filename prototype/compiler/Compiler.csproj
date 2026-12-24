@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- Our own small wrapper: Roslyn on the .NET browser runtime. Builds with the plain .NET 10 SDK,
+       without the wasm-tools workload. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WorksOnMyMachine.Compiler</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <!-- build.mjs compresses the files itself, so it can measure Brotli and gzip the same way. -->
+    <CompressionEnabled>false</CompressionEnabled>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>
+    <DebuggerSupport>false</DebuggerSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <!-- Keep the real exception texts ("Nullable object must have a value."). Requirement PC-2. -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <!-- Keep file names and line numbers in the player's stack traces. -->
+    <StackTraceSupport>true</StackTraceSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <ProjectReference Include="..\bank-support\BankSupport.csproj" />
+  </ItemGroup>
+
+  <!-- What player code may call. The trimmer must keep these whole: a correct fix we did not predict
+       must not fail because the method it calls was trimmed away. -->
+  <ItemGroup>
+    <PlayerAssembly Include="System.Runtime;System.Collections;System.Linq;System.Console;System.Text.RegularExpressions;BankSupport" />
+    <TrimmerRootAssembly Include="@(PlayerAssembly)" />
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+  </ItemGroup>
+
+  <!-- Embed the reference versions of those assemblies, which the compiler reads as metadata. -->
+  <Target Name="EmbedPlayerReferences" AfterTargets="FindReferenceAssembliesForReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_PlayerReference Include="@(ReferencePathWithRefAssemblies)" />
+      <_PlayerReferenceName Include="@(_PlayerReference->'%(Filename)')" FullPathToReference="%(FullPath)" />
+      <_PlayerReferenceName Remove="@(PlayerAssembly)" />
+      <_NotPlayerReference Include="@(_PlayerReferenceName->'%(FullPathToReference)')" />
+      <_PlayerReference Remove="@(_NotPlayerReference)" />
+      <EmbeddedResource Include="@(_PlayerReference)" LogicalName="ref/%(Filename).dll" Type="Non-Resx" WithCulture="false" />
+    </ItemGroup>
+    <Message Importance="high" Text="Embedded player references: @(_PlayerReference->'%(Filename)', ', ')" />
+  </Target>
+
+</Project>

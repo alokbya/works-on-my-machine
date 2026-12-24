@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Compiler prototype</title>
+    <!-- Nothing may load from, or send to, any other site. 'wasm-unsafe-eval' allows WebAssembly only. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="icon" href="data:," />
+    <style>
+      body { font: 15px/1.45 system-ui, sans-serif; max-width: 62rem; margin: 1.5rem auto; padding: 0 1rem; }
+      textarea { box-sizing: border-box; width: 100%; font: 13px/1.4 Consolas, monospace; }
+      pre { background: #f3f3f3; padding: 0.6rem; min-height: 1.4em; overflow-x: auto; }
+      fieldset { margin: 1rem 0; }
+      td, th { text-align: left; padding: 0.1rem 1.2rem 0.1rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Compiler prototype</h1>
+    <p>
+      A bare test page, not the game. Everything runs in this browser.
+      Page clock: <output id="clock">0.0</output> s. Longest freeze: <output id="freeze">0</output> ms.
+    </p>
+
+    <fieldset>
+      <legend>1. Load the compiler in a background worker</legend>
+      <p>Status: <strong id="status">loading</strong></p>
+      <table id="startup"></table>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 and 3. Compile C# 6 and run the tests</legend>
+      <p>
+        <label>Code <select id="mission"></select></label>
+        <label>Version <select id="version"></select></label>
+      </p>
+      <p><label>File <select id="file"></select></label></p>
+      <textarea id="code" rows="18" spellcheck="false" aria-label="C# code"></textarea>
+      <p><button id="build" disabled>Build and test</button> <strong id="outcome"></strong></p>
+      <pre id="messages"></pre>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. The SQLite database that the C# reads</legend>
+      <textarea id="sql" rows="2" spellcheck="false" aria-label="SQL">SELECT * FROM accounts</textarea>
+      <p><button id="run-sql" disabled>Run SQL</button> Changes made here reach the C# code on the next build.</p>
+      <pre id="rows"></pre>
+    </fieldset>
+
+    <script type="module" src="./page.js"></script>
+  </body>
+</html>

@@ -60,7 +60,8 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 ## Good to know
 
 - Pictures are drawn all the time only while the player looks around the room. At the monitor, and behind the phone or the notebook, a new one is drawn only when something changes.
-- Without a graphics card, a new picture is drawn only when something moves or changes, at most 12 times per second and with a quarter of the pixels (`IN_SOFTWARE` in `scene/OfficeScene.tsx`). Otherwise the office takes every processor, and the rest of the game and the checks on GitHub stop. `graphics.ts` finds out what draws. Walking, prompts and the saved spot do not depend on the pictures.
+- There are three quality levels (`QUALITIES` in `scene/OfficeScene.tsx`). If the pictures take longer than `SLOW` on average, the scene goes down one level: fewer pixels and simpler shadows. At the lowest level, a new picture is drawn only when something moves or changes, at most 12 times per second (`SPARING`), and never while the monitor fills the view. Without a graphics card, which `graphics.ts` finds out, the scene starts at the lowest level. Otherwise the office takes every processor, and the rest of the game and the checks on GitHub stop. Walking, prompts and the saved spot do not depend on the pictures.
+- The browser checks of the other folders set `window.plainOffice` and get the plain buttons instead of the scene. Only the build for the checks listens to it.
 - The room is one mesh with colors in its corners. Add a thing to `build-floor.ts` and not as a new mesh, so that the number of draw calls stays low (about 20).
 - Shadows are drawn again once per story minute, when the sun moves. Things that move have a painted shadow.
 - No picture is drawn while the browser's own time stands still. The website check moves a fake clock by hours, and would otherwise ask for hundreds of thousands of pictures.

@@ -29,7 +29,10 @@ function Output({ result }: { readonly result: StudioResult | null }) {
   return <pre>{lines.join("\n")}</pre>;
 }
 
-function Problems({ problems, onGoTo }: { readonly problems: readonly Diagnostic[]; readonly onGoTo: GoTo }) {
+function Problems({ problems, checked, onGoTo }: { readonly problems: readonly Diagnostic[]; readonly checked: boolean; readonly onGoTo: GoTo }) {
+  if (!checked) {
+    return <p className={styles.quiet}>The compiler is starting. It reads all of the code once, and then it has an opinion.</p>;
+  }
   if (problems.length === 0) {
     return <p className={styles.quiet}>The compiler has nothing to complain about. That says nothing about whether the code is right.</p>;
   }
@@ -68,19 +71,27 @@ function Test({ test, onGoTo }: { readonly test: TestResult; readonly onGoTo: Go
   );
 }
 
-function Tests({ result, onGoTo }: { readonly result: StudioResult | null; readonly onGoTo: GoTo }) {
+function Tests({ result, outdated, onGoTo }: { readonly result: StudioResult | null; readonly outdated: boolean; readonly onGoTo: GoTo }) {
   if (result?.kind !== "tests" || result.build.tests.length === 0) {
     return <p className={styles.quiet}>No test results. Tests only run when the code compiles.</p>;
   }
+  // What failed comes first, so that a small window shows where the mistake is.
+  const tests = result.build.tests.toSorted((one, other) => Number(other.crash !== null) - Number(one.crash !== null));
   return (
     <>
-      <p className={styles.summary}>{countTests(result.build)}, at {formatTime(result.at)}</p>
-      <ul className={styles.tests}>{result.build.tests.map((test) => <Test key={test.name} test={test} onGoTo={onGoTo} />)}</ul>
+      <p className={styles.summary}>{countTests(result.build)}, at {formatTime(result.at)}{outdated && ", before your last change"}</p>
+      <ul className={styles.tests}>{tests.map((test) => <Test key={test.name} test={test} onGoTo={onGoTo} />)}</ul>
     </>
   );
 }
 
-export function ResultPanel({ problems, onGoTo }: { readonly problems: readonly Diagnostic[]; readonly onGoTo: GoTo }) {
+export function ResultPanel({ problems, checked, outdated, onGoTo }: {
+  readonly problems: readonly Diagnostic[];
+  readonly checked: boolean;
+  /** The code changed after the last result. */
+  readonly outdated: boolean;
+  readonly onGoTo: GoTo;
+}) {
   const [{ studio: { panel, result } }, tools] = useTools();
   const failed = result?.build.tests.filter(({ crash }) => crash).length ?? 0;
   const tabs: readonly { id: StudioState["panel"]; name: string; count: number }[] = [
@@ -99,8 +110,8 @@ export function ResultPanel({ problems, onGoTo }: { readonly problems: readonly 
       </div>
       <div className={styles.resultBody} role="tabpanel">
         {panel === "output" && <Output result={result} />}
-        {panel === "problems" && <Problems problems={problems} onGoTo={onGoTo} />}
-        {panel === "tests" && <Tests result={result} onGoTo={onGoTo} />}
+        {panel === "problems" && <Problems problems={problems} checked={checked} onGoTo={onGoTo} />}
+        {panel === "tests" && <Tests result={result} outdated={outdated} onGoTo={onGoTo} />}
       </div>
     </section>
   );

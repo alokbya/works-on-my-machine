@@ -8,6 +8,11 @@ export type CSharpRequest =
   /** The first message. .NET's own files are in public/, so only the page knows their address. */
   | { readonly type: "start"; readonly runtime: string }
   | { readonly type: "check"; readonly names: string[]; readonly texts: string[] }
+  /** Names at the cursor, or the parameters of the call around it. */
+  | {
+    readonly type: "complete" | "describe call"; readonly names: string[]; readonly texts: string[];
+    readonly file: string; readonly line: number; readonly column: number;
+  }
   | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array }
   | { readonly type: "open page"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array; readonly path: string };
 
@@ -23,6 +28,8 @@ export type CSharpAnswer =
 interface Host {
   Start(): Promise<void>;
   Check(names: string[], texts: string[]): string;
+  Complete(names: string[], texts: string[], file: string, line: number, column: number): string;
+  DescribeCall(names: string[], texts: string[], file: string, line: number, column: number): string;
   Compile(names: string[], texts: string[]): string;
   RunTests(): string;
   OpenPage(path: string): string;
@@ -97,6 +104,11 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
   const { names, texts } = request;
   if (request.type === "check") {
     say({ type: "done", compiled: JSON.parse(host.Check(names, texts)) as Json, ran: null });
+    return;
+  }
+  if ("file" in request) {
+    const ask = request.type === "complete" ? host.Complete : host.DescribeCall;
+    say({ type: "done", compiled: null, ran: JSON.parse(ask(names, texts, request.file, request.line, request.column)) as Json });
     return;
   }
   const compiled = JSON.parse(host.Compile(names, texts)) as { success: boolean };

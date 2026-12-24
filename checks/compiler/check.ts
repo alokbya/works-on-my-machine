@@ -5,34 +5,21 @@
 // Five visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
-import { join } from "node:path";
 import type { Page } from "playwright-core";
-import { build } from "vite";
 import { describeBuild, describeCrash } from "../../src/shared/build-text.ts";
 import type { CSharpBuild, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
 import { type Answer, type Mission, readMission, withHiddenTests } from "../../src/shared/formats/mission.ts";
-import { reactFrame, securityPolicy } from "../../tooling/vite-plugins.ts";
 import { filesWithAnswer, readAnswers } from "../answers.ts";
 import { openSite } from "../browser-page.ts";
-import { projectFolder, readContent } from "../files.ts";
+import { readContent } from "../files.ts";
 import { missionIds } from "../mission-format.ts";
 import { createReport } from "../report.ts";
+import { checkCompletion } from "./completion.ts";
 import type {} from "./main.ts";
-
-const outDir = join(projectFolder, "dist-checks/compiler");
-await build({
-  configFile: false,
-  root: import.meta.dirname,
-  publicDir: join(projectFolder, "public"),
-  base: "./",
-  logLevel: "error",
-  plugins: [securityPolicy(), reactFrame(projectFolder)],
-  worker: { format: "es" },
-  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 20_000 },
-});
+import { buildPage } from "./page.ts";
 
 const { check, finish } = createReport();
-const site = await openSite(outDir);
+const site = await openSite(await buildPage());
 const content = readContent();
 const bank = readMission(content, "mission-1");
 /** The bank's code after mission 1, and after mission 2. */
@@ -222,6 +209,7 @@ await Promise.all([
       assert.equal(response.kind, "stopped", JSON.stringify(response));
       assert.equal((await openPath(page, fixed, "/customers/2")).kind, "page");
     });
+    await checkCompletion(page, check, bank.startingFiles);
   }),
 
   group("Limits", { breaksRuntime: true }, async (page) => {

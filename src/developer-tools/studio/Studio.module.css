@@ -1,4 +1,5 @@
 .studio { display: grid; grid-template: "toolbar toolbar" auto "side center" minmax(0, 1fr) "side results" minmax(120px, 31%) "status status" auto / 236px minmax(0, 1fr); height: 100%; font-size: 13px; color: #2b2838; background: #ece9f2; }
+.studio[data-deciding="true"] { grid-template-rows: auto minmax(0, 1fr) 0 auto; }
 .studio button { font: inherit; color: inherit; cursor: pointer; }
 .studio button:disabled { cursor: default; opacity: 0.5; }
 .studio h3 { margin: 12px 10px 4px; font-size: 12px; font-weight: 600; color: #6a6380; }
@@ -10,6 +11,7 @@
 .state { padding-left: 8px; }
 .good { font-weight: 600; color: #2f6b3e; }
 .bad { font-weight: 600; color: #a1331c; }
+.outdated { color: #6a6380; }
 .toolbar .project { margin-left: auto; padding-right: 4px; color: #6a6380; }
 
 .side { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: #f6f4fa; border-right: 1px solid #c9c2d8; }
@@ -38,8 +40,16 @@
 .git p.gitGood, .git p.gitBad { padding: 8px 10px; line-height: 1.4; border-left: 4px solid; }
 .gitGood { color: #28502f; background: #e2f0e2; border-color: #4d7a55; }
 .gitBad { color: #6d2413; background: #fbe6dd; border-color: #b5492f; }
-.merge { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: #fdf0cf; border-left: 4px solid #e0962e; }
-.merge button { padding: 0; text-align: left; text-decoration: underline; background: none; border: 0; }
+.merge { margin-top: 8px; padding: 8px 10px; background: #fdf0cf; border-left: 4px solid #e0962e; }
+.merge ol { margin: 5px 0 0; padding-left: 19px; color: #6a6380; }
+.merge li { padding: 2px 0; }
+.merge li[data-done="true"]::marker { content: "\2713\00a0\00a0"; color: #2f6b3e; }
+.merge li[aria-current="step"] { font-weight: 600; color: #2b2838; }
+.merge li[aria-current="step"]::marker { color: #a35a12; }
+.merge button { display: flex; gap: 6px; justify-content: space-between; width: 100%; margin-top: 3px; padding: 3px 7px; font-weight: 400; text-align: left; background: #fffaf0; border: 1px solid #e0c078; border-radius: 3px; }
+.merge button span { overflow: hidden; text-overflow: ellipsis; }
+.merge button small { flex: none; }
+.merge button[aria-current="true"] { background: #fff; border-color: #a35a12; }
 .changes { margin: 0 0 8px; padding: 0; list-style: none; }
 .changes li { display: flex; gap: 4px; align-items: center; }
 .changes li > button:first-child { flex: 1; min-width: 0; padding: 4px 6px; overflow-wrap: anywhere; text-align: left; background: none; border: 0; border-radius: 2px; }

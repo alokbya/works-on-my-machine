@@ -1,19 +1,21 @@
-// What can go wrong for the player: wrong answers, code that never ends, a refused push, and a reload at a bad moment.
+// What can go wrong for the player: wrong answers, code that never ends, a refused push, conflicts, and a reload at a bad
+// moment. Also the suggestions while typing.
 // The whole of mission 1 as a person plays it is in src/computer/browser-check.ts.
 //   npm run check -- folders developer-tools
 
 import assert from "node:assert/strict";
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import { filesWithAnswer, readAnswers } from "../../checks/answers.ts";
 import { readFolder } from "../../checks/files.ts";
 import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts";
-import { BUILD_MS, commitAndPush, openTool, replaceFile } from "../../checks/play.ts";
+import { BUILD_MS, commitAndPush, openFile, openTool, replaceFile } from "../../checks/play.ts";
 import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { TEST_SITE } from "../shared/state.ts";
 
 const content = readFolder("content");
 const FILE = "CustomerPage.cs";
+const REPOSITORY = "CustomerRepository.cs";
 const answer = (id: string) => filesWithAnswer(content, "mission-1", id)[FILE]!;
 
 /** Fails if the page stops reacting while the action runs. Returns the longest time between two frames. */
@@ -103,6 +105,111 @@ async function endlessLoops({ page, check }: FolderCheck): Promise<void> {
   });
 }
 
+const workingFiles = (page: Page) => page.evaluate(() => window.game!.services.repository.workingFiles());
+
+/** The list of suggestions, once it holds a name. */
+async function suggestions(page: Page, name: string): Promise<Locator> {
+  const list = page.locator(".suggest-widget.visible");
+  await list.locator(".monaco-list-row").filter({ hasText: name }).first().waitFor();
+  return list;
+}
+
+async function completion({ page, check }: FolderCheck): Promise<void> {
+  const studio = await openTool(page, "Lanternworks Studio");
+  const status = studio.getByRole("status");
+  const type = (text: string) => page.keyboard.type(text, { delay: 40 });
+  /** Takes the marked suggestion, after making sure that it is the wanted one. */
+  const take = async (name: string, key: "Enter" | "Tab") => {
+    const list = await suggestions(page, name);
+    await list.locator(".monaco-list-row.focused").filter({ hasText: name }).waitFor();
+    await page.keyboard.press(key);
+    await list.waitFor({ state: "hidden" });
+  };
+
+  await check("The fix of mission 1 can be written with the suggestions, from the failed test to the push", async () => {
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await status.getByText("Tests failed", { exact: true }).waitFor({ timeout: 30_000 });
+    await studio.getByRole("button", { name: /^CustomerPage\.cs:line/ }).click(); // Puts the cursor into the broken line.
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await type("return acc");
+    await take("account", "Enter");
+    await type(".");
+    await suggestions(page, "ClosedOn");
+    await type("Clo");
+    await page.locator(".suggest-details").getByText("DateTime? Account.ClosedOn").first().waitFor(); // The declaration
+    await take("ClosedOn", "Tab");
+    await type(".Has");
+    await take("HasValue", "Tab");
+    await type(" ? account.ClosedOn.Val");
+    await take("Value", "Enter");
+    await type(".ToStr"); // "ToS" also fits ToShortDateString.
+    await take("ToString", "Enter");
+    await type("(");
+    await page.locator(".parameter-hints-widget.visible").getByText("string format").first().waitFor();
+    await type('"MMM d, yyyy") : "Open";');
+    await status.getByText("Tests failed, before your last change").waitFor();
+    assert.ok((await workingFiles(page))[FILE]!.includes('        return account.ClosedOn.HasValue ? account.ClosedOn.Value.ToString("MMM d, yyyy") : "Open";\n'));
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await status.getByText("All tests passed", { exact: true }).waitFor({ timeout: 30_000 });
+    assert.match(await commitAndPush(page, "Show Open for open accounts"), /^Pushed/);
+    await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
+  });
+  await check("Typing very fast gives exactly what was typed, and the page keeps up", async () => {
+    await openFile(page, REPOSITORY);
+    await page.keyboard.press("Control+Home");
+    const typed = "// x\nusing System.Collections.Generic;using System.Linq;using System.Text;using System;";
+    await watchFrames(page, () => page.keyboard.type(typed));
+    await page.waitForTimeout(500); // A late list must not change the text either.
+    const text = (await workingFiles(page))[REPOSITORY]!;
+    assert.equal(text.slice(0, typed.length), typed);
+  });
+  await check("Suggestions work in a file with a missing brace, and after an endless loop", async () => {
+    await replaceFile(page, FILE, answer("endless-loop"));
+    await studio.getByRole("button", { name: "Run tests" }).click();
+    await studio.getByText("still running after 3 seconds").waitFor({ timeout: 30_000 });
+    await replaceFile(page, REPOSITORY, "using System;\npublic static class CustomerRepository\n{\n    public static int Year()\n    {\n        var today = DateTime.Today;\n        ");
+    await page.keyboard.press("Control+End");
+    await type("today.AddD");
+    await take("AddDays", "Enter");
+    assert.ok((await workingFiles(page))[REPOSITORY]!.endsWith("        today.AddDays"));
+  });
+  await check("Without a mouse, a file opens with the cursor in the code, and Ctrl+M lets the Tab key out again", async () => {
+    await studio.getByRole("tab", { name: "Files" }).click();
+    await studio.getByRole("navigation", { name: "Files" }).getByRole("button", { name: "Statement.cs" }).press("Enter");
+    const code = studio.getByRole("tab", { name: "Statement.cs", selected: true });
+    await code.waitFor();
+    const inCode = () => page.evaluate(() => document.activeElement?.closest(".monaco-editor") !== null);
+    await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") !== null);
+    await page.keyboard.press("Control+m");
+    await studio.getByText("The Tab key leaves the editor").waitFor();
+    await page.keyboard.press("Tab");
+    assert.equal(await inCode(), false);
+    assert.equal((await workingFiles(page))["Statement.cs"], content["codebases/bank/code/Statement.cs"]);
+  });
+}
+
+/** A small file where both sides change the same four places. */
+const hours = (monday: string, friday: string, holidays: readonly string[], phone: string) => `/// <summary>When the branches are open.</summary>
+public static class BranchHours
+{
+    /// <summary>The first day of the week.</summary>
+    public const string Monday = "${monday}";
+
+    /// <summary>The last day of the week.</summary>
+    public const string Friday = "${friday}";
+
+    /// <summary>The days when nobody is there.</summary>
+    public static readonly string[] Holidays =
+    {
+        "January 1",
+${holidays.map((day) => `        "${day}",\n`).join("")}    };
+
+    /// <summary>The number for everything else.</summary>
+    public const string Phone = "${phone}";
+}
+`;
+
 async function coworkers({ page, check }: FolderCheck): Promise<void> {
   const studio = await openTool(page, "Lanternworks Studio");
   const say = (text: string | RegExp) => studio.getByText(text).waitFor();
@@ -142,11 +249,11 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await say(/^Pulled 1 commit by Sam Whitfield, and merged them with yours/);
     await push();
     await say(/^Pushed 2 commits/);
-    const files = await page.evaluate(() => window.game!.services.repository.workingFiles());
+    const files = await workingFiles(page);
     assert.ok(files["Layout.tsx"]!.startsWith("// Reviewed by Sam."));
     assert.equal(files[FILE], answer("fix"));
   });
-  await check("A conflict is explained, survives a reload, and ends with a commit", async () => {
+  await check("A conflict can be solved by hand in the editor, also after a reload", async () => {
     await pushAsSam("the same line", { [FILE]: answer("pasted-na") });
     await replaceFile(page, FILE, answer("fix-with-has-value"));
     assert.match(await commitAndPush(page, "Use HasValue"), /^The server refused your push/);
@@ -160,6 +267,60 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await say(/still has conflict markers/);
     await replaceFile(page, FILE, answer("fix"));
     assert.match(await commitAndPush(page, "Merge Sam's change, and keep Open"), /^Pushed 2 commits/);
+  });
+
+  const conflict = (number: number) => studio.getByRole("region", { name: `Conflict ${number} of 4` });
+  const decide = (number: number, button: string) => conflict(number).getByRole("button", { name: button }).click();
+  const HOURS = "BranchHours.cs";
+  await check("A pull with conflicts opens a screen with both versions side by side, and with who wrote them", async () => {
+    await pushAsSam("the hours", { [HOURS]: hours("9 to 5", "9 to 5", [], "555-0100") });
+    await pull();
+    await say(/^Pulled 1 commit by Sam Whitfield/);
+    await pushAsSam("later hours", { [HOURS]: hours("10 to 5", "9 to 6", ["July 4"], "555-0100, extension 2") });
+    await replaceFile(page, HOURS, hours("8 to 5", "9 to 4", ["December 25"], "555-0199"));
+    assert.match(await commitAndPush(page, "Correct the hours"), /^The server refused your push/);
+    await pull();
+    await studio.getByRole("heading", { name: `You and Sam changed the same part of ${HOURS}` }).waitFor();
+    await conflict(1).getByText("You and Sam both changed this line.").waitFor();
+    await conflict(3).getByText("You and Sam both added something here.").waitFor();
+    const text = await conflict(1).innerText();
+    for (const part of ["Correct the hours", "Work on later hours", "9 to 5", "8 to 5", "10 to 5", "Not decided"]) {
+      assert.ok(text.includes(part), `"${part}" is missing in:\n${text}`);
+    }
+  });
+  await check("Every conflict can be decided in one of four ways, also after a reload in the middle", async () => {
+    await decide(1, "Keep Sam's");
+    await say("1 of 4 decided.");
+    await studio.getByRole("button", { name: "Start this file over" }).click();
+    await studio.getByRole("button", { name: /^Really\?/ }).click();
+    await say("0 of 4 decided.");
+    await decide(1, "Keep Sam's");
+    await decide(1, "Keep yours"); // A decision can be changed.
+    await decide(2, "Keep Sam's");
+    await decide(4, "Edit by hand");
+    await conflict(4).getByLabel("Your own version of conflict 4").fill('    public const string Phone = "555-0199, extension 2";');
+    await say("3 of 4 decided.");
+    await page.reload();
+    await waitForGame(page);
+    await say("3 of 4 decided.");
+    await conflict(1).getByRole("button", { name: "Keep yours", pressed: true }).waitFor();
+    assert.equal(await conflict(4).getByRole("textbox").inputValue(), '    public const string Phone = "555-0199, extension 2";');
+    await studio.getByRole("button", { name: "Go to the next one" }).click();
+    await decide(3, "Keep both");
+    assert.equal((await workingFiles(page))[HOURS], hours("8 to 5", "9 to 6", ["December 25", "July 4"], "555-0199, extension 2"));
+  });
+  await check("After the last decision, Studio leads to the test, the commit and the push", async () => {
+    await say("Every conflict is decided. Now see whether the two halves get along.");
+    assert.equal(await studio.getByText("you both changed the same lines").count(), 0); // That is settled now.
+    await studio.getByRole("button", { name: "Test the result" }).click();
+    await studio.getByRole("button", { name: "Go to the commit" }).click({ timeout: 30_000 });
+    await page.keyboard.type(", with later hours");
+    await studio.getByRole("button", { name: "Commit", exact: true }).click();
+    await say(/^Committed [0-9a-f]{7}/);
+    await push();
+    await say(/^Pushed 2 commits/);
+    const mule = await openTool(page, "Build Mule");
+    await mule.getByRole("navigation", { name: "Builds" }).getByText("Merge branch 'master' of the server, with later hours").waitFor();
   });
 }
 
@@ -227,7 +388,7 @@ const run: RunFolderCheck = async (first) => {
   };
   // Not all at once: every visitor starts a C# compiler of its own.
   await Promise.all([
-    asNewVisitor("Wrong answers", wrongAnswers),
+    asNewVisitor("Wrong answers", wrongAnswers).then(() => asNewVisitor("Suggestions", completion)),
     asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
     asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
   ]);

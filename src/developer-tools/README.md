@@ -33,10 +33,10 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `repository.ts`, `git/` | Commit, push, pull and merge, with real Git objects from isomorphic-git |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
-| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco |
+| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, and `MergeScreen.tsx` is the screen for conflicts |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
-| `browser-check.ts` | Wrong answers, endless loops, refused pushes, conflicts, the database and the pause |
+| `browser-check.ts` | Wrong answers, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
 
 ## Good to know
 
@@ -46,14 +46,21 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - A build passes only if C# and TypeScript both compile. `solves` in `builds.ts` then runs the hidden tests and the page checks.
 - A coworker's commit is pushed when its `when` is due, only while its mission is open. Build Mule builds it too. [docs/mission-format.md](../../docs/mission-format.md) says why a commit that changes an existing file is due at once.
 - Studio saves every change at once. A pull is refused while changes are not committed.
+- Every answer from Git (`GitAnswer` in `repository.ts`) can name the button that goes on from there, and the Git panel highlights that button.
+- The result of a build keeps a `fingerprint` of its code. When the code changes, Studio says that the result is from before the last change.
 - The compiler and the database run in workers, which Node does not have. So `index.tsx` gives tests of the rules the services that are "not built yet".
 
-## Not built yet
+## Merge conflicts
 
-**Code completion (PC-2).** `CSharp.complete` answers with an empty list. [docs/compiler.md](../../docs/compiler.md) says what to add where.
+```
+pull ──► conflicts ──► decide each one ──► test ──► commit ──► push
+                        (screen or editor)
+```
 
-**A screen for merge conflicts.** Now a pull with a conflict puts Git's markers into the file, and Studio lists the files under "Merge in progress". The player edits the file and commits. A commit is refused while markers are left. For a screen:
+- **Git's marks in the player's file decide what is still open.** The screen (`studio/MergeScreen.tsx`) writes each decision into the file at once, so the player can switch between the screen and the editor at any time. Deleting the marks by hand works as before.
+- `merge.decisions` in `state.ts` keeps what was chosen, so that a decision can still be changed after a reload. As soon as the player edits the file outside of the screen, the decisions that no longer fit are forgotten, and the file counts.
+- `git/conflicts.ts` reads the marks and has no other job. `studio/merge-progress.ts` decides which step is next, for the screen and the Git panel.
 
-1. `state.merge.conflicts` in `state.ts` lists the files, and `repository.versionsOf(path)` returns the three versions: `base`, `ours` and `theirs`.
-2. Show it in `studio/Studio.tsx` in place of the editor, as `Comparison` is now. `tools.edit(path, text)` stores the result.
-3. `repository.commit` ends the merge. It needs no change.
+## Left out
+
+**Suggestions for the pages (`.tsx`).** TypeScript runs in the worker of React preview, and the service `react` only offers `check` and `render`. Real suggestions need a third call there and in `src/shared/computer.ts`. For now, the editor suggests words that are already in the same file.

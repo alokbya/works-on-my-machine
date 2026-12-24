@@ -1,18 +1,22 @@
 // Lanternworks Studio: the code editor, with Build, Run tests and Git.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
-import { changedFiles, type StudioResult } from "../state.ts";
+import { changedFiles, fingerprint, type StudioResult } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { FileList } from "./FileList.tsx";
 import { GitPanel } from "./GitPanel.tsx";
-import { type CodeEditor, createCodeEditor, createComparison, showProblems } from "./monaco.ts";
+import { mergeProgress } from "./merge-progress.ts";
+import { MarksNote, MergeScreen } from "./MergeScreen.tsx";
+import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, showProblems } from "./monaco.ts";
 import { ResultPanel } from "./ResultPanel.tsx";
 import styles from "./Studio.module.css";
 import { Welcome } from "./Welcome.tsx";
 
 const PAUSE_BEFORE_CHECK_MS = 350;
+const NOTHING: readonly Diagnostic[] = [];
 
 export interface Place {
   readonly file: string;
@@ -20,11 +24,17 @@ export interface Place {
   readonly column: number;
 }
 
-/** The mistakes in the code as it is now, checked by the real compilers shortly after the player stops typing. */
-function useLiveProblems(files: SourceFiles): readonly Diagnostic[] {
+/** The place to show in the editor. Without a line, the editor stays where it was and only gets the keyboard. */
+type Target = Pick<Place, "file"> & Partial<Place>;
+
+/**
+ * The mistakes in the code as it is now, checked by the real compilers shortly after the player stops typing.
+ * Null until the first check is done, which takes a few seconds while the compilers start.
+ */
+function useLiveProblems(files: SourceFiles): readonly Diagnostic[] | null {
   const game = useGame();
   const [, { csharp, whenReady }] = useTools();
-  const [problems, setProblems] = useState<readonly Diagnostic[]>([]);
+  const [problems, setProblems] = useState<readonly Diagnostic[] | null>(null);
   // The TypeScript compiler is slow. Ask it only when one of its files has changed.
   const react = useRef<{ text: string; result: Promise<readonly Diagnostic[]> } | null>(null);
   useEffect(() => {
@@ -53,27 +63,34 @@ function useLiveProblems(files: SourceFiles): readonly Diagnostic[] {
   return problems;
 }
 
-function Editor({ path, text, target, onCursor }: {
+function Editor({ path, text, target, onArrived, onCursor, onTabKey }: {
   readonly path: string;
   readonly text: string;
-  readonly target: Place | null;
+  readonly target: Target | null;
+  readonly onArrived: () => void;
   readonly onCursor: (line: number, column: number) => void;
+  readonly onTabKey: (leaves: boolean) => void;
 }) {
   const [, tools] = useTools();
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<CodeEditor | null>(null);
   useEffect(() => {
-    editor.current = createCodeEditor(container.current!, { onEdit: tools.edit, onCursor });
+    editor.current = createCodeEditor(container.current!, { onEdit: tools.edit, onCursor, onTabKey });
     return () => editor.current?.dispose();
-  }, [tools, onCursor]);
+  }, [tools, onCursor, onTabKey]);
   useEffect(() => {
     editor.current?.show(path, text);
   }, [path, text]);
   useEffect(() => {
     if (target?.file === path) {
-      editor.current?.goTo(target.line, target.column);
+      if (target.line === undefined) {
+        editor.current?.focus();
+      } else {
+        editor.current?.goTo(target.line, target.column ?? 1);
+      }
+      onArrived(); // Otherwise the editor would go there again whenever the player comes back to this file.
     }
-  }, [path, target]);
+  }, [path, target, onArrived]);
   return <div className={styles.editor} ref={container} />;
 }
 
@@ -90,27 +107,43 @@ export default function Studio() {
   const game = useGame();
   const [state, tools] = useTools();
   const { files, committed, studio, ready } = state;
-  const { tabs, active, side, compared } = studio;
+  const { tabs, active, side, compared, merging } = studio;
   const [running, setRunning] = useState<StudioResult["kind"] | null>(null);
-  const [target, setTarget] = useState<Place | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [tabLeaves, setTabLeaves] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
-  const problems = useLiveProblems(files);
+  const found = useLiveProblems(files);
+  const problems = found ?? NOTHING;
   const changes = useMemo(() => changedFiles({ files, committed }), [files, committed]);
   const inFront = useGameState(({ computer, player }) => computer.openTool === "studio" && player.view === "monitor");
 
-  const shown = compared ?? active;
+  const progress = useMemo(() => mergeProgress(state), [state]);
+  const messageBox = useRef<HTMLTextAreaElement>(null);
+  const besides = merging ?? compared; // Something that covers the editor.
+  const shown = besides ?? active;
   useEffect(() => {
     if (inFront && shown) {
       game.send({ type: "code/file-opened", path: shown });
     }
   }, [game, inFront, shown]);
   useEffect(() => showProblems(problems), [problems, tabs, active]);
+  useEffect(() => offerCodeHelp({
+    complete: (path, line, column) => tools.csharp.complete(tools.workingFiles(), path, line, column),
+    describeCall: (path, line, column) => tools.csharp.describeCall(tools.workingFiles(), path, line, column),
+  }), [tools]);
 
   const open = useCallback((path: string) => {
     const { tabs: before } = tools.studioState();
-    tools.updateStudio({ tabs: before.includes(path) ? before : [...before, path], active: path, compared: null });
+    tools.updateStudio({ tabs: before.includes(path) ? before : [...before, path], active: path, compared: null, merging: null });
   }, [tools]);
-  const goTo = useCallback((place: Place) => {
+  const openConflicts = useCallback((path: string) => tools.updateStudio({ merging: path, compared: null }), [tools]);
+  const goToCommit = () => {
+    flushSync(() => tools.updateStudio({ side: "git" }));
+    const box = messageBox.current!;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  };
+  const goTo = useCallback((place: Target) => {
     if (place.file in tools.workingFiles()) {
       open(place.file);
       setTarget({ ...place }); // A new object, so that a second click on the same place works too.
@@ -120,6 +153,7 @@ export default function Studio() {
     const left = tabs.filter((tab) => tab !== path);
     tools.updateStudio({ tabs: left, active: active === path ? left[Math.max(0, tabs.indexOf(path) - 1)] ?? null : active });
   };
+  const onArrived = useCallback(() => setTarget(null), []);
   const onCursor = useCallback((line: number, column: number) => setCursor({ line, column }), []);
   const run = async (kind: StudioResult["kind"]) => {
     setRunning(kind);
@@ -130,7 +164,7 @@ export default function Studio() {
       tools.updateStudio({
         panel: "output",
         result: {
-          kind, at: game.getState().clock.minutes,
+          kind, at: game.getState().clock.minutes, code: fingerprint(tools.workingFiles()),
           build: { outcome: "stopped", diagnostics: [], tests: [], milliseconds: 0, reason: `The compiler did not answer: ${(error as Error).message} Try again.` },
         },
       });
@@ -139,9 +173,12 @@ export default function Studio() {
     }
   };
 
+  const outdated = useMemo(() => studio.result !== null && studio.result.code !== fingerprint(files), [studio.result, files]);
   const errors = problems.filter(({ severity }) => severity === "error").length;
+  // While there are conflicts to decide, the results have nothing useful to say: Git's marks alone cause dozens of errors.
+  const deciding = progress?.step === "decide";
   return (
-    <div className={styles.studio}>
+    <div className={styles.studio} data-deciding={merging !== null && deciding}>
       <div className={styles.toolbar}>
         <button type="button" disabled={!ready || running !== null} onClick={() => void run("build")}>
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 5h8V2l4 4.500L10 11V8H2z" transform="translate(0 1.500)" fill="#8a5a12" /></svg>
@@ -152,7 +189,7 @@ export default function Studio() {
           Run tests
         </button>
         <p role="status" className={styles.state}>
-          {!ready ? "Opening the project…" : running === "build" ? "Building…" : running === "tests" ? "Building and running tests…" : <Outcome result={studio.result} />}
+          {!ready ? "Opening the project…" : running === "build" ? "Building…" : running === "tests" ? "Building and running tests…" : <Outcome result={studio.result} outdated={outdated} />}
         </p>
         <p className={styles.project}>CustomerLookup</p>
       </div>
@@ -165,15 +202,15 @@ export default function Studio() {
           </button>
         </div>
         {side === "files"
-          ? <FileList files={files} active={compared ? null : active} changes={changes} problems={problems} onOpen={open} />
-          : <GitPanel changes={changes} onOpen={open} />}
+          ? <FileList files={files} active={besides ? null : active} changes={changes} problems={problems} onOpen={(file) => goTo({ file })} />
+          : <GitPanel changes={changes} progress={progress} messageBox={messageBox} onOpenConflicts={openConflicts} onTest={() => void run("tests")} />}
       </div>
 
       <div className={styles.center}>
         <div className={styles.tabs} role="tablist" aria-label="Open files">
           {tabs.map((path) => (
-            <div key={path} className={path === active && !compared ? styles.activeTab : styles.tab}>
-              <button type="button" role="tab" aria-selected={path === active && !compared} title={path} onClick={() => open(path)}>
+            <div key={path} className={path === active && !besides ? styles.activeTab : styles.tab}>
+              <button type="button" role="tab" aria-selected={path === active && !besides} title={path} onClick={() => open(path)}>
                 {path.replace(/^.*\//, "")}{files[path] !== committed[path] && <span title="Changed since the last commit"> •</span>}
               </button>
               <button type="button" aria-label={`Close ${path}`} onClick={() => close(path)}>×</button>
@@ -185,28 +222,43 @@ export default function Studio() {
               <button type="button" aria-label="Close the comparison" onClick={() => tools.updateStudio({ compared: null })}>×</button>
             </div>
           )}
+          {merging && (
+            <div className={styles.activeTab}>
+              <button type="button" role="tab" aria-selected>Conflicts in {merging.replace(/^.*\//, "")}</button>
+              <button type="button" aria-label="Close the conflicts" onClick={() => tools.updateStudio({ merging: null })}>×</button>
+            </div>
+          )}
         </div>
-        {compared
+        {progress && !besides && active && progress.files.some(({ path }) => path === active) && <MarksNote path={active} onOpenConflicts={openConflicts} />}
+        {merging && progress
+          ? (
+            <MergeScreen
+              key={merging} path={merging} progress={progress} testing={running !== null}
+              onOpenEditor={open} onOpenConflicts={openConflicts} onTest={() => void run("tests")} onCommit={goToCommit}
+            />
+          )
+          : compared
           ? <Comparison path={compared} before={committed[compared] ?? ""} after={files[compared] ?? ""} />
           : active !== null && active in files
-            ? <Editor path={active} text={files[active]!} target={target} onCursor={onCursor} />
+            ? <Editor path={active} text={files[active]!} target={target} onArrived={onArrived} onCursor={onCursor} onTabKey={setTabLeaves} />
             : <Welcome />}
       </div>
 
-      <ResultPanel problems={problems} onGoTo={goTo} />
+      {!(merging && deciding) && <ResultPanel problems={problems} checked={found !== null} outdated={outdated} onGoTo={goTo} />}
 
       <footer className={styles.statusBar}>
-        <span>{errors > 0 ? `${errors} error${errors === 1 ? "" : "s"} in the code` : "No errors in the code"}</span>
+        <span>{deciding ? "Git's marks are still in the code" : found === null ? "Checking the code…" : errors > 0 ? `${errors} error${errors === 1 ? "" : "s"} in the code` : "No errors in the code"}</span>
         <span>Every change is saved</span>
-        <span className={styles.right}>{active && !compared && `Line ${cursor.line}, column ${cursor.column}`}</span>
-        <span>{active?.endsWith(".cs") ? "C# 6" : active?.endsWith(".sql") ? "SQL" : active ? "TypeScript" : ""}</span>
+        {tabLeaves && active && !besides && <span>The Tab key leaves the editor (Ctrl+M)</span>}
+        <span className={styles.right}>{active && !besides && `Line ${cursor.line}, column ${cursor.column}`}</span>
+        <span>{shown?.endsWith(".cs") ? "C# 6" : shown?.endsWith(".sql") ? "SQL" : shown ? "TypeScript" : ""}</span>
         <span>Branch: master</span>
       </footer>
     </div>
   );
 }
 
-function Outcome({ result }: { readonly result: StudioResult | null }) {
+function Outcome({ result, outdated }: { readonly result: StudioResult | null; readonly outdated: boolean }) {
   if (!result) {
     return null;
   }
@@ -216,5 +268,7 @@ function Outcome({ result }: { readonly result: StudioResult | null }) {
     "did not compile": "Build failed",
     "stopped": "Stopped",
   };
-  return <span className={result.build.outcome === "passed" ? styles.good : styles.bad}>{texts[result.build.outcome]}</span>;
+  return outdated
+    ? <span className={styles.outdated}>{texts[result.build.outcome]}, before your last change</span>
+    : <span className={result.build.outcome === "passed" ? styles.good : styles.bad}>{texts[result.build.outcome]}</span>;
 }

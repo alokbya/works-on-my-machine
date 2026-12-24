@@ -14,8 +14,8 @@
 
 ## Provides
 
-- `Chat`: the Deskside window.
-- `Visit`: the conversation at the desk. It shows nothing unless `state.people.visitor` has arrived and the player is at the desk.
+- `Chat`: the Deskside window. It fills the box that it gets, from about 560 by 420 pixels.
+- `Visit`: talking in person, at the bottom of the view. It shows a visitor when `state.people.visitor` has arrived and the player is at the desk, and a short talk after `player/approached`. The keys 1 to 3 choose an answer, so it also works while the mouse is captured for walking.
 - `Thought`: the idea after a break.
 - Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
@@ -25,8 +25,31 @@ Computer shows the notification for a new message, so that it also appears while
 
 Every other folder. Office draws the people, and Story runs both standups.
 
+## Files
+
+| File | What it does |
+|---|---|
+| `timing.ts` | Every number: how often, how long, how much opinion. Tune the day here |
+| `words/` | Everything that people say, and what the character thinks |
+| `day.ts` | Once per minute, decides what happens next. At most one message or visit |
+| `messages.ts` | The chat, the player's replies, Marcus's clues |
+| `talks.ts` | Talking in person |
+| `state.ts` | This folder's saved data |
+
+## For the author of a mission
+
+- **`minutes` in `when` is the earliest moment.** Messages keep 5 minutes between them, and nobody writes in the first 7 minutes after standup.
+- **A question from Diane with three replies and `clue: false` is a check-in.** It waits until Diane is due: about 13 minutes after the mission starts, and then about 40 minutes after her last question. A low opinion makes this shorter, a high one longer. Two questions per mission are enough. Diane adds general ones only when the mission has none left.
+- **`clue: true` is never held back by Diane's rhythm**, and arrives after 5 pm too. Other messages that are still waiting at 5 pm, or when the ticket closes, are left out.
+- **Only Diane comes to the desk** when a question has no reply. A question from someone else may stay unanswered.
+- **Clues** go out in order: one for every "I'm stuck", in the chat, at the desk or at Marcus's desk. The modest player gets the first one for free. Write each so that it makes sense alone. Three or more per mission is right, because after the last one Marcus says that he has nothing to add.
+- **Hints** need `problemSeen`, and come one per break. A break ends when the player is back at the desk. Deskside keeps the hints under "Notes to self".
+- **`words/` already has lines about missions 1 to 3**, from section 6 of INTENT.md: `mission:` in `chatter.ts`, `reactions.conflict` for the merge conflict, and `gwenUseful` in `talks.ts`. Do not write the same clue twice.
+
 ## Good to know
 
-- Send `visit/arrived` yourself when the story reaches `arrivesAt`. Do not wait for Office.
-- After `visit/arrived`, the player cannot look at the monitor or open the notebook until you send `visit/ended`. A player who is away from the desk keeps their phone, and finds the visitor waiting (PPL-3).
-- The rules already limit hints: none before the problem is seen, and three per mission. One hint per break is yours to keep.
+- `visit/arrived` comes from here when the story reaches `arrivesAt`. Nobody waits for Office.
+- After `visit/arrived`, the player cannot look at the monitor or open the notebook until `visit/ended`. A player who is away from the desk keeps their phone, and finds Diane waiting (PPL-3). Other visitors leave after 3 minutes.
+- After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.
+- To see a visit at once: `game.send({ type: "visit/started", person: "diane", arrivesAt: 545 })`.
+- Everything is measured in story time, and no timer is used. So a pause stops it and a reload continues it.

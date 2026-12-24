@@ -1,0 +1,100 @@
+/* Deskside has its own look: walnut, paper and a desk lamp. It fills the box that Computer gives it. */
+.deskside {
+  --walnut: #4a3225; --oak: #ebe2d1; --oak-line: #d5c8b0; --paper: #fffdf8; --ink: #2b2622; --soft: #6a5f52; --lamp: #b8660b;
+  container-type: size;
+  display: grid; grid-template: auto minmax(0, 1fr) / minmax(210px, 32%) minmax(0, 1fr);
+  box-sizing: border-box; width: 100%; height: 100%; min-height: 340px;
+  font: 14px/1.45 "Segoe UI", Tahoma, Verdana, sans-serif; color: var(--ink); background: var(--paper);
+}
+.deskside *, .deskside *::before { box-sizing: border-box; }
+.deskside h2, .deskside h3, .deskside p, .deskside ul { margin: 0; padding: 0; }
+.deskside button { margin: 0; font: inherit; color: inherit; cursor: pointer; }
+.deskside :focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.bar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 7px 14px;
+  color: #fbf3e4; background: linear-gradient(#5d4131, var(--walnut)); border-bottom: 3px solid #d98e2b;
+}
+.bar svg { width: 20px; height: 20px; color: #f3b75c; }
+.bar h2 { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+.bar span { margin-left: auto; font-size: 13px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.deskside nav { overflow-y: auto; background: var(--oak); border-right: 1px solid var(--oak-line); }
+.deskside nav ul { list-style: none; }
+.entry {
+  position: relative; display: flex; gap: 10px; width: 100%; padding: 10px 12px; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--oak-line); border-left: 4px solid transparent;
+}
+.entry:hover { background: #f3ecde; }
+.entry[aria-current="true"] { background: var(--paper); border-left-color: #d98e2b; }
+.entryText { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.entryTop { display: flex; justify-content: space-between; gap: 6px; }
+.entryTop strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.entry time { flex: none; font-size: 11.5px; line-height: 20px; color: var(--soft); }
+.preview { overflow: hidden; font-size: 13px; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.entry[data-unread="true"] .preview { padding-right: 26px; font-weight: 600; color: var(--ink); }
+.asks { font-size: 12px; font-weight: 600; color: #96510a; }
+.badge {
+  position: absolute; top: 48px; right: 12px; min-width: 20px; padding: 0 6px; font-size: 12px; font-weight: 700;
+  line-height: 20px; text-align: center; color: #fff; background: var(--lamp); border-radius: 10px;
+}
+
+.presence { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--soft); }
+.light { width: 9px; height: 9px; border: 2px solid #8a7f6d; border-radius: 50%; }
+.light[data-kind="here"] { background: #5a8f3c; border-color: #5a8f3c; }
+.light[data-kind="away"] { background: linear-gradient(90deg, #c98a1b 50%, transparent 50%); border-color: #c98a1b; }
+
+.tile {
+  display: grid; flex: none; place-items: center; width: 34px; height: 34px; font-size: 15px; font-weight: 600; color: #fff;
+  background: var(--tile); border-radius: 5px; box-shadow: inset 0 -3px rgb(0 0 0 / 18%);
+}
+
+.conversation { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.about { padding: 9px 18px; border-bottom: 1px solid #ece4d5; }
+.about h3 { font-size: 15px; font-weight: 600; }
+.about p { font-size: 12.5px; color: var(--soft); }
+
+.log { flex: 1; min-height: 0; padding: 14px 18px 4px; overflow-y: auto; }
+.nothing { padding-top: 12% !important; text-align: center; color: var(--soft); }
+.message { display: flex; gap: 10px; margin-top: 14px; }
+.message:first-child { margin-top: 0; }
+.message[data-continues="true"] { margin-top: 4px; padding-left: 44px; }
+.message > div { min-width: 0; max-width: 62ch; }
+.message header { display: flex; gap: 8px; align-items: baseline; }
+.message header time { font-size: 11.5px; color: var(--soft); }
+.message p { overflow-wrap: anywhere; white-space: pre-line; }
+.message[data-from="player"] p { width: fit-content; padding: 3px 10px; background: #f4ead6; border-left: 3px solid #d98e2b; }
+.note { padding: 6px 0 0 44px !important; font-size: 12.5px; font-style: italic; color: var(--soft); }
+
+.typing { flex: none; height: 22px; padding: 0 18px !important; font-size: 12.5px; font-style: italic; color: var(--soft); }
+.dots i {
+  display: inline-block; width: 4px; height: 4px; margin-left: 3px; background: currentColor; border-radius: 50%;
+  animation: blink 1.2s infinite;
+}
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+/* A paused game makes everything around this window inert. */
+[inert] .dots i { animation-play-state: paused; }
+@keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+
+.tray { flex: none; padding: 9px 18px 13px; background: #f7f1e5; border-top: 1px solid #e4d9c3; }
+.tray p { font-size: 12.5px; color: var(--soft); }
+.replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.replies button {
+  padding: 7px 13px; text-align: left; background: #fff; border: 1px solid #c9b994; border-bottom-width: 3px; border-radius: 4px;
+}
+.replies button:hover:enabled { background: #fff6e2; border-color: #d98e2b; }
+.replies button:active:enabled { padding-top: 9px; border-bottom-width: 1px; }
+.replies button:disabled { color: var(--soft); cursor: default; }
+
+/* A small window shows names without a preview, and the replies below each other. */
+@container (max-width: 620px) {
+  .preview { display: none; }
+  .badge { top: 32px; }
+  .tile { width: 28px; height: 28px; }
+  .replies { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i { animation: none; }
+}

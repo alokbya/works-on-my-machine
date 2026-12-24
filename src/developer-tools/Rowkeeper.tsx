@@ -8,6 +8,9 @@ import { useTools } from "./tools.ts";
 
 const MOST_ROWS = 500;
 
+/** The query that shows a whole table. */
+const everythingIn = (table: string): string => `SELECT * FROM ${table};`;
+
 interface Table {
   readonly name: string;
   readonly rows: number;
@@ -53,10 +56,12 @@ export function Rowkeeper() {
     })));
   }, [service]);
 
-  const run = useCallback(async (statement: string) => {
+  /** Runs a query. `from` is the table on the left whose rows it shows, if any. */
+  const run = useCallback(async (statement: string, from: string | null) => {
     if (!statement.trim()) {
       return;
     }
+    tools.updateRowkeeper({ ...tools.rowkeeperState(), table: from });
     setRunning(true);
     try {
       const result = await service.query(statement);
@@ -73,23 +78,28 @@ export function Rowkeeper() {
     game.send({ type: "database/queried", sql: statement });
     await readTables().catch(() => {});
     setRunning(false);
-  }, [game, readTables, service]);
+  }, [game, readTables, service, tools]);
 
-  // After a reload, the last query is still there. Only a query that reads runs again by itself.
+  // After a reload, the same table or query is still there. Only a query that reads runs again by itself.
   useEffect(() => {
     if (ready) {
       void readTables().catch((error: unknown) => setAnswer({ kind: "error", text: String(error) }));
-      const last = tools.rowkeeperState().sql;
+      const { sql: written, table: shown } = tools.rowkeeperState();
+      const last = shown === null ? written : everythingIn(shown);
       if (/^\s*select\b/i.test(last)) {
         void service.query(last).then((result) => setAnswer({ kind: "rows", result }), () => {});
       }
     }
   }, [ready, readTables, service, tools]);
 
+  const wholeTable = tables.find(({ name }) => everythingIn(name) === sql.trim())?.name ?? null;
+  const runWritten = () => void run(sql, wholeTable);
+  /** Shows a table. Its query is an example to start from, so it never replaces one that the player wrote. */
   const open = (name: string) => {
-    const statement = `SELECT * FROM ${name};`;
-    tools.updateRowkeeper({ sql: statement, table: name });
-    void run(statement);
+    if (!sql.trim() || wholeTable) {
+      tools.updateRowkeeper({ sql: everythingIn(name), table: name });
+    }
+    void run(everythingIn(name), name);
   };
   const restore = async () => {
     setRestoring(false);
@@ -100,7 +110,7 @@ export function Rowkeeper() {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      void run(sql);
+      runWritten();
     }
   };
 
@@ -130,15 +140,15 @@ export function Rowkeeper() {
           spellCheck={false}
           placeholder="SELECT …"
           value={sql}
-          onChange={(event) => tools.updateRowkeeper({ sql: event.target.value, table: null })}
+          onChange={(event) => tools.updateRowkeeper({ sql: event.target.value, table })}
           onKeyDown={onKeyDown}
         />
         <div className={styles.actions}>
-          <button type="button" disabled={!ready || running || !sql.trim()} onClick={() => void run(sql)}>Run query</button>
+          <button type="button" disabled={!ready || running || !sql.trim()} onClick={runWritten}>Run query</button>
           <span>Ctrl+Enter</span>
           <p role="status">
             {running ? "Running…" : answer?.kind === "rows"
-              ? `${answer.result.rows.length} row${answer.result.rows.length === 1 ? "" : "s"}${answer.result.rows.length > MOST_ROWS ? `, showing the first ${MOST_ROWS}` : ""}`
+              ? `${table ?? "Your query"}: ${answer.result.rows.length} row${answer.result.rows.length === 1 ? "" : "s"}${answer.result.rows.length > MOST_ROWS ? `, showing the first ${MOST_ROWS}` : ""}`
               : ""}
           </p>
         </div>

@@ -375,6 +375,32 @@ async function database({ page, check }: FolderCheck): Promise<void> {
     await query("SELECT count(*) AS customers FROM customers");
     await rowkeeper.getByRole("cell", { name: "12" }).waitFor();
   });
+  await check("A query stays while the player looks at other tables, also after a reload", async () => {
+    const box = rowkeeper.getByLabel("SQL");
+    const status = rowkeeper.getByRole("status");
+    // An example query makes room for the next one.
+    await box.fill("");
+    await rowkeeper.getByRole("button", { name: "Table accounts" }).click();
+    await status.getByText(/^accounts: /).waitFor();
+    assert.equal(await box.inputValue(), "SELECT * FROM accounts;");
+    await rowkeeper.getByRole("button", { name: "Table customers" }).click();
+    await status.getByText("customers: 12 rows").waitFor();
+    assert.equal(await box.inputValue(), "SELECT * FROM customers;");
+
+    const own = "SELECT id FROM customers WHERE id < 4";
+    await query(own);
+    await status.getByText("Your query: 3 rows").waitFor();
+    for (const table of ["accounts", "customers"]) {
+      await rowkeeper.getByRole("button", { name: `Table ${table}` }).click();
+      await status.getByText(new RegExp(`^${table}: `)).waitFor();
+      assert.equal(await box.inputValue(), own);
+    }
+    await page.reload();
+    await status.getByText("customers: 12 rows").waitFor({ timeout: 30_000 });
+    assert.equal(await box.inputValue(), own);
+    await box.press("Control+Enter");
+    await status.getByText("Your query: 3 rows").waitFor();
+  });
   await check("Data changed in Rowkeeper does not solve the ticket, and can be restored", async () => {
     await query("UPDATE accounts SET closed_on = '2015-11-01' WHERE closed_on IS NULL");
     await rowkeeper.getByText(/^Done\. \d+ rows changed/).waitFor();

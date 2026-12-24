@@ -147,6 +147,7 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Mission 1 counts as solved only when the C# is fixed. Hiding the crash in the web page is not enough | The crash is in the C# code | `content/missions/mission-1/hidden-tests/` |
 | The code editor saves every change by itself | Losing code to a reload is not fun | `edit` in `src/developer-tools/tools.ts` |
 | Git refuses to pull while changes are not committed | One simple rule that is always the same | `pull` in `src/developer-tools/repository.ts` |
+| Rowkeeper keeps your query while you look at other tables. A table only fills the query box when the box is empty or still has a table's own query | You can look something up while you write a query, and beginners still see an example | `open` in `src/developer-tools/Rowkeeper.tsx` |
 | Rowkeeper can restore the morning's database | A player can delete every row | `restoreDatabase` in `src/developer-tools/tools.ts` |
 | Emails are only background. No ticket needs them | Help comes from the chat, the web and coworkers | `src/computer/mail/messages.ts` |
 | Starting the game from its source needs the .NET 10 SDK, which is already on the owner's computer | The compiler is 19 MB, too large for Git | A ready-made copy could become a separate download |

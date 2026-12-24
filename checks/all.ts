@@ -1,4 +1,4 @@
-// Runs every automated check at the same time and prints each result when it is ready.
+// Runs the automated checks at the same time, the missions after them, and prints each result when it is ready.
 //   npm run check                    everything
 //   npm run check -- types website   only the named checks
 //   npm run check -- folders office  only the browser checks of one folder
@@ -66,22 +66,23 @@ if (wanted.length === 0 || wanted.some((name) => needCompiler.includes(name))) {
 }
 
 const failed: string[] = [];
-await Promise.all(
-  Object.entries(checks)
-    .filter(([name]) => wanted.length === 0 || wanted.includes(name))
-    .map(async ([name, steps]) => {
-      const startedAt = performance.now();
-      const output: string[] = [];
-      let passed = true;
-      for (const step of steps) {
-        passed &&= await runOnce(name === "folders" && step[0]?.endsWith(".ts") ? [...step, ...folders] : step, output);
-      }
-      if (!passed) {
-        failed.push(name);
-      }
-      const seconds = ((performance.now() - startedAt) / 1000).toFixed(0);
-      console.log(`\n== ${name}: ${passed ? "passed" : "FAILED"} in ${seconds} s\n${output.join("").trim()}`);
-    }),
-);
+async function runCheck([name, steps]: [string, readonly Step[]]): Promise<void> {
+  const startedAt = performance.now();
+  const output: string[] = [];
+  let passed = true;
+  for (const step of steps) {
+    passed &&= await runOnce(name === "folders" && step[0]?.endsWith(".ts") ? [...step, ...folders] : step, output);
+  }
+  if (!passed) {
+    failed.push(name);
+  }
+  const seconds = ((performance.now() - startedAt) / 1000).toFixed(0);
+  console.log(`\n== ${name}: ${passed ? "passed" : "FAILED"} in ${seconds} s\n${output.join("").trim()}`);
+}
+
+const chosen = Object.entries(checks).filter(([name]) => wanted.length === 0 || wanted.includes(name));
+await Promise.all(chosen.filter(([name]) => name !== "missions").map(runCheck));
+// Playing the missions keeps the computer busy, and some of the other checks measure time. So the missions come last.
+await Promise.all(chosen.filter(([name]) => name === "missions").map(runCheck));
 console.log(failed.length > 0 ? `\nFAILED: ${failed.join(", ")}` : "\nEvery check passed.");
 process.exitCode = failed.length > 0 ? 1 : 0;

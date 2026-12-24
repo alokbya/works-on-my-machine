@@ -62,5 +62,7 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 - Pictures are drawn all the time only while the player looks around the room. At the monitor, and behind the phone or the notebook, a new one is drawn only when something changes.
 - The room is one mesh with colors in its corners. Add a thing to `build-floor.ts` and not as a new mesh, so that the number of draw calls stays low (about 20).
 - Shadows are drawn again once per story minute, when the sun moves. Things that move have a painted shadow.
+- No picture is drawn while the browser's own time stands still. The website check moves a fake clock by hours, and would otherwise ask for hundreds of thousands of pictures.
+- The conversations of Story and People and time cover the bottom of the view, up to about 290 pixels. The prompts stay above them, the explanation of the keys stays to their left, and talking to someone turns the view so that the face is above the middle.
 - Raise `stateVersion` in `index.tsx` when `OfficeState` changes.
 - In development and in the checks, `document.querySelector("[data-scene] canvas").officePose()` returns where the player stands.

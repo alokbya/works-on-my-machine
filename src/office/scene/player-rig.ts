@@ -23,6 +23,10 @@ const FARTHEST_BLEND = 3;
 const HIGHEST_LOOK = 1.35;
 const TALKING_DISTANCE = 2.4;
 const TALKING_CLICK_DISTANCE = 9;
+/** Radians */
+const FACE_ABOVE_MIDDLE = 0.16;
+/** A hand on the mouse is never quite still. A smaller movement does not stop the view on its way to someone. */
+const STEADY_HAND = 0.01;
 
 const seat = insideCubicle(cubicleOf("player")).seat;
 const angles = new Euler(0, 0, 0, "YXZ");
@@ -191,8 +195,13 @@ export class PlayerRig {
   }
 
   #talkTo(person: PersonId): void {
-    if (approach(this.#options.game, person)) {
-      this.#options.coworkers.find(({ id }) => id === person)?.wave();
+    const coworker = this.#options.coworkers.find(({ id }) => id === person);
+    if (coworker && approach(this.#options.game, person)) {
+      coworker.wave();
+      // The conversation covers the lower part of the view, so the face has to be a little above the middle.
+      const eyes = this.pose.seat ? EYES.sitting : EYES.standing;
+      const up = Math.atan2(coworker.faceHeight - eyes, distance(coworker.at, this.pose));
+      this.#glance = { yaw: direction(this.pose, coworker.at), pitch: up - FACE_ABOVE_MIDDLE };
     }
   }
 
@@ -283,7 +292,7 @@ export class PlayerRig {
   #turn(seconds: number, keys: number): void {
     const { x, y } = this.#controls.takeLook();
     const turn = x + keys * TURNING * Math.min(seconds, 0.1);
-    if (turn !== 0 || y !== 0) {
+    if (Math.abs(turn) + Math.abs(y) > (this.#glance ? STEADY_HAND : 0)) {
       this.#glance = null;
       this.pose = { ...this.pose, yaw: turnBetween(0, this.pose.yaw + turn), pitch: Math.max(-HIGHEST_LOOK, Math.min(HIGHEST_LOOK, this.pose.pitch + y)) };
     } else if (this.#glance) {

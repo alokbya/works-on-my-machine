@@ -190,6 +190,11 @@ export class Coworker {
     return this.root.visible;
   }
 
+  /** How high the face is above the floor, in meters. */
+  get faceHeight(): number {
+    return this.#head.getWorldPosition(a).y + 0.1;
+  }
+
   wave(): void {
     if (this.#motion === "Idle") {
       this.#waving = 1.6;

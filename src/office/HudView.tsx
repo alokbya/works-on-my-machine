@@ -59,10 +59,10 @@ export function HudView({ hud }: { readonly hud: Hud }) {
         <div className={styles.prompts}>{prompts.map((prompt) => <PromptButton key={prompt.label} prompt={prompt} />)}</div>
       )}
       {active && !talking && (mouseCaught ? walked < LEARNED && !seated : true) && (
-        <p className={styles.keys}>
-          {!seated && <><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk <i /> <kbd>Shift</kbd> hurry <i /> </>}
-          {mouseCaught ? <><kbd>Esc</kbd> free the mouse</> : <>Click to look around with the mouse, or use <kbd>←</kbd><kbd>→</kbd></>}
-        </p>
+        <div className={styles.keys}>
+          {!seated && <><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span> <span><kbd>Shift</kbd> hurry</span> </>}
+          {mouseCaught ? <><kbd>Esc</kbd> free the mouse</> : <div>Click to look around with the mouse, <span>or use <kbd>←</kbd><kbd>→</kbd></span></div>}
+        </div>
       )}
     </div>
   );

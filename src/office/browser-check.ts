@@ -10,7 +10,7 @@ import type { RunFolderCheck } from "../../checks/folder-browser.ts";
 import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { PERSON_IDS } from "../shared/people.ts";
-import { direction, distance, KITCHEN, LOOP, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "./layout.ts";
+import { COWORKER_SPOTS, direction, distance, KITCHEN, LOOP, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "./layout.ts";
 import { findPath } from "./paths.ts";
 
 /** Small pictures are quick to draw. */
@@ -251,6 +251,28 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await page.locator("[data-scene] canvas").click({ position: { x: 300, y: 200 } });
     assert.equal(await page.evaluate(() => document.pointerLockElement), null);
     await send(page, { type: "visit/ended", person: "diane" });
+  });
+
+  await check("T talks to a coworker, whose face stays above the conversation", async () => {
+    await page.setViewportSize(SCREENS[0]!);
+    const { minutes } = (await state(page)).clock;
+    await send(page, { type: "person/went-to", person: "gwen", place: "coffee-machine", arrivesAt: minutes }, { type: "player/moved-to", place: "coffee-machine" });
+    const gwen = COWORKER_SPOTS.gwen["coffee-machine"];
+    await until("the player is at the coffee machine", async () => distance(await pose(page), START["coffee-machine"]) < 0.1);
+    await walk(page, { x: gwen.x + 1.3, z: gwen.z + 0.2 });
+    await lookAt(page, gwen);
+    await prompt(page, "Talk to Gwen").waitFor();
+    await page.keyboard.press("KeyT");
+    const panel = (await page.getByRole("region", { name: "Talking to Gwen" }).boundingBox())!;
+    assert.ok((await events()).some((event) => event.type === "player/approached" && event.person === "gwen"));
+    const button = (await prompt(page, "Talk to Gwen").boundingBox())!;
+    assert.ok(button.y + button.height <= panel.y, `The prompt ends at ${button.y + button.height}, and the conversation starts at ${panel.y}`);
+    // She is smaller than the player, so without this turn her face would be behind the conversation.
+    await until("the player looks Gwen in the face", async () => {
+      const now = await pose(page);
+      return now.pitch < -0.1 && Math.abs(turnBetween(now.yaw, direction(now, gwen))) < 0.1;
+    });
+    await page.setViewportSize(SMALL);
   });
 
   await check("In both standups the player stands with all four coworkers and cannot walk (DAY-5)", async () => {

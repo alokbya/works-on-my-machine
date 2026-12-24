@@ -1,0 +1,45 @@
+// What Story remembers for itself, so that a reload returns the player to the same second of the commute, the same
+// letter of the signature and the same line of a conversation.
+
+import type { Pronouns } from "../shared/people.ts";
+import type { Introduction } from "../shared/story.ts";
+import type { StoryMinutes } from "../shared/time.ts";
+
+export type PronounChoice = "she" | "he" | "they" | "custom";
+
+export interface SignatureDraft {
+  readonly name: string;
+  /** Null: left blank, which means they/them (DAY-4). */
+  readonly choice: PronounChoice | null;
+  readonly custom: Pronouns;
+}
+
+/** What really happened on Tuesday, for the recap at the final standup. */
+export interface DayFacts {
+  /** When the player went home. Null while the day is not over. */
+  readonly leftAt: StoryMinutes | null;
+  readonly builds: number;
+  readonly failedBuilds: number;
+  readonly searches: number;
+  readonly breaks: number;
+  readonly visits: number;
+}
+
+export interface StoryState {
+  readonly commuteMs: number;
+  readonly signature: SignatureDraft;
+  /** The introduction that the player has said, while the team still reacts to it. The standup ends after that. */
+  readonly saying: Introduction | null;
+  /** The line on the screen. A different conversation starts at its first line. */
+  readonly spoken: { readonly conversation: string; readonly line: number };
+  readonly facts: DayFacts;
+}
+
+export const newStoryState = (): StoryState => ({
+  commuteMs: 0,
+  signature: { name: "", choice: null, custom: { subject: "", object: "", possessive: "", verbs: "singular" } },
+  saying: null,
+  spoken: { conversation: "", line: 0 },
+  facts: { leftAt: null, builds: 0, failedBuilds: 0, searches: 0, breaks: 0, visits: 0 },
+});
+

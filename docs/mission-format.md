@@ -82,4 +82,4 @@ The pages of the invented web refer to these answers. So the real missions must 
 
 Page checks only compare text. They cannot see that a value stands under the wrong heading.
 
-`npm run check -- missions` plays missions 2 and 3 in Chrome, from the open ticket to the closed one.
+`npm run check -- missions` plays [mission 2](../content/missions/mission-2) and [mission 3](../content/missions/mission-3) in Chrome, from the open ticket to the closed one.

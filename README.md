@@ -2,14 +2,15 @@
 
 A browser game about one day as a junior developer at a small bank in 2015, before AI could write your code. [INTENT.md](INTENT.md) says what the game is and why.
 
-**Now:** an empty game. It loads, runs its clock, can be paused, saves in the browser and comes back after a reload. Every spot for a later part shows "not built yet".
+**Now:** all three tickets can be played from open to closed. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
 
 ## Run it
 
-You need Node 22.18 or newer. `npm run check` also needs Chrome and the .NET 10 SDK.
+You need Node 22.18 or newer and the .NET 10 SDK, which builds the C# compiler for the browser. `npm run check` also needs Chrome.
 
 ```
 npm install
+npm run play     builds the game and opens it in your browser
 npm run dev      starts the game for development
 npm run build    builds the static website into dist/
 npm run check    runs every automated check
@@ -26,7 +27,7 @@ npm run check    runs every automated check
 | `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
 | `missions` | Plays missions 2 and 3 in Chrome like a person, with the expected mistakes and the merge conflict |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
-| `compiler` | The step 1 prototype's own check, then every mission answer in the real C# compiler. Takes about a minute the first time |
+| `compiler` | The C# compiler itself, then every mission answer in the real C# compiler. Takes about a minute the first time |
 
 ## Folders
 
@@ -45,7 +46,7 @@ npm run check    runs every automated check
 | [src/phone-game](src/phone-game/README.md) | *Pigeon Commute* | Step 4, Phone game |
 | [content](docs/mission-format.md) | Missions and the bank's code | Step 3, then step 5 |
 | [checks](checks), build settings, `package.json`, `public` | The automated checks and the build | Step 3, then only in a separate pull request |
-| [prototype](prototype/README.md) | The C# compiler from step 1, until [step 3 moves it](docs/compiler.md) | Step 1 |
+| [prototype](prototype/README.md) | What step 1 found out about the C# compiler, which now lives in [src/developer-tools](docs/compiler.md) | Step 1 |
 
 ## Documents
 

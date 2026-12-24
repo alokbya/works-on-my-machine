@@ -112,8 +112,9 @@ await Promise.all([
     await page.clock.install();
     await page.goto(withWindowGame.url);
     await waitForGame(page);
+    // The bank's code and database are ready. The clock stands still until the workday starts.
+    await page.waitForFunction(() => window.game!.getState().computer.deployed);
     await startWork(page);
-    await page.waitForFunction(() => window.game!.getState().computer.deployed); // The bank's code and database are ready.
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });
       await passMinutes(page, 95.5); // Half a minute more, because the clock moves in small steps.

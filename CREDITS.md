@@ -16,6 +16,18 @@ None. Every drawing in *Pigeon Commute* is made in code, and there is no sound.
 
 None yet.
 
+### React preview
+
+The website contains the type definitions of these packages as text, so that TypeScript can check the bank's React pages in the browser.
+
+| Package | Used for | License |
+|---|---|---|
+| [@types/react](https://github.com/DefinitelyTyped/DefinitelyTyped) | What TypeScript knows about React | MIT |
+| [csstype](https://github.com/frenic/csstype) | What TypeScript knows about styles. @types/react needs it | MIT |
+| [typescript](https://github.com/microsoft/TypeScript) | What TypeScript knows about JavaScript and the browser | Apache-2.0 |
+
+`src/react-preview/crash.ts` quotes four error messages from [react](https://github.com/facebook/react) (MIT).
+
 ### Everything else
 
 None yet.

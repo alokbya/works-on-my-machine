@@ -30,6 +30,7 @@ const starts: number[] = [];
 const firstBuilds: number[] = [];
 const laterBuilds: number[] = [];
 const checks: number[] = [];
+const suggestions: number[] = [];
 for (let visitor = 0; visitor < VISITORS; visitor++) {
   const { page } = await site.visit(); // A new visitor has an empty cache.
   await page.goto(site.url);
@@ -50,12 +51,20 @@ for (let visitor = 0; visitor < VISITORS; visitor++) {
       builds.push(await time(() => compilerPage.build(changed(round))));
       checked.push(await time(() => compilerPage.check(changed(round + 100))));
     }
-    return { start, first, builds, checked };
+    // The player types "return account.C" in ClosingDate, and every letter changes the file.
+    const suggested: number[] = [];
+    const [above, below] = code["CustomerPage.cs"]!.split(/(?<=\n)(?= *return account\.ClosedOn)/) as [string, string];
+    for (const typed of ["r", "re", "return a", "return ac", "return account.", "return account.C", "return account.Cl"]) {
+      const files = { ...code, "CustomerPage.cs": `${above}        ${typed}\n${below}` };
+      suggested.push(await time(() => compilerPage.complete(files, "CustomerPage.cs", above.split("\n").length, 9 + typed.length)));
+    }
+    return { start, first, builds, checked, suggested };
   }, bank.startingFiles);
   starts.push(times.start);
   firstBuilds.push(times.first);
   laterBuilds.push(...times.builds);
   checks.push(...times.checked);
+  suggestions.push(...times.suggested);
   await page.context().close();
 }
 await site.close();
@@ -63,3 +72,4 @@ console.log(`Ready after the page asks for it: ${summary(starts)}`);
 console.log(`First build: ${summary(firstBuilds)}`);
 console.log(`Later builds: ${summary(laterBuilds)}`);
 console.log(`Looking for mistakes while the player types: ${summary(checks)}`);
+console.log(`Suggestions: ${summary(suggestions)}`);

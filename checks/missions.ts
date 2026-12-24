@@ -16,7 +16,7 @@ import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
-const site = await openSite("dist-checks/missions");
+const site = await openSite("dist-checks/game");
 const content = readContent();
 /** Every step needs the one before it, so the first mistake ends a mission. */
 class StoppedHere extends Error {}

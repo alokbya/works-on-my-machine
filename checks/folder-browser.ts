@@ -6,6 +6,7 @@
 // any situation, and the example mission in place of mission 1 as long as mission 1 is not written.
 
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
@@ -34,7 +35,7 @@ const found = PART_IDS
   .filter(({ file }) => existsSync(file));
 
 const { check, finish } = createReport();
-const site = await openSite("dist-checks/folders");
+const site = await openSite("dist-checks/game");
 await check("The build for these checks has window.game and a first mission", async () => {
   const { page } = await site.visit();
   await page.goto(site.url);
@@ -42,13 +43,16 @@ await check("The build for these checks has window.game and a first mission", as
   await page.context().close();
 });
 
-await Promise.all(found.map(async ({ id, file }) => {
+async function checkFolder({ id, file }: (typeof found)[number]): Promise<void> {
   const { page, problems } = await site.visit();
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(20_000);
   try {
     const { default: run } = await import(pathToFileURL(file).href) as { default: RunFolderCheck };
     await page.goto(site.url);
     await waitForGame(page);
+    // Every visitor's game starts a C# compiler of its own. Until all are ready, the computer has no time for clicks.
+    await page.evaluate(() => window.game!.services.csharp.start());
+    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
     if ((await state(page)).missions["mission-1"].status === "waiting") {
@@ -64,6 +68,15 @@ await Promise.all(found.map(async ({ id, file }) => {
     }
   });
   await page.context().close();
+}
+
+/** Some checks measure time, so a small computer such as GitHub's, with four processors, gets two folders at a time. */
+const atOnce = Math.max(2, Math.floor(availableParallelism() / 2));
+const waiting = [...found];
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    await checkFolder(next);
+  }
 }));
 
 await site.close();

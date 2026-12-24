@@ -1,0 +1,285 @@
+{
+  "sourdough": {
+    "code": "1baa9568ac4c5db4",
+    "errors": [],
+    "output": "Sun 6:05 AM\nInvalidOperationException: Nullable object must have a value.\nSun 6:05 AM\nStill rising\n"
+  },
+  "question 60452": {
+    "code": "c89493d65bef9600",
+    "errors": [],
+    "output": "InvalidOperationException: Nullable object must have a value.\n"
+  },
+  "dates as text": {
+    "code": "0534a08cec6f58dd",
+    "errors": [],
+    "output": "Mar 7, 2014\n2014-05-07\n"
+  },
+  "letters of a date": {
+    "code": "e70ecfd67abb2b95",
+    "errors": [],
+    "output": "7\n07\nFri\nFriday\n3\n03\nMar\nMarch\n2014\n2\n02\n14\n14\n5\n05\nPM\n"
+  },
+  "one letter alone": {
+    "code": "40e0d05ceee8c559",
+    "errors": [],
+    "output": "3/7/2014\n"
+  },
+  "nullable values": {
+    "code": "0214c3da04897e66",
+    "errors": [],
+    "output": "March 9\nMarch 9\nStill on loan\nStill on loan\nFalse\nTrue\nInvalidOperationException: Nullable object must have a value.\nJanuary 1, 0001\n"
+  },
+  "a format on a DateTime?": {
+    "code": "efe5e12ce5cb7df3",
+    "errors": [
+      "CS1501: No overload for method 'ToString' takes 1 arguments"
+    ],
+    "output": ""
+  },
+  "?? with a date and text": {
+    "code": "0e8fc3eeed2dac68",
+    "errors": [
+      "CS0019: Operator '??' cannot be applied to operands of type 'DateTime?' and 'string'"
+    ],
+    "output": ""
+  },
+  "DateTime? in a DateTime": {
+    "code": "55295f0c3b8352bc",
+    "errors": [
+      "CS0266: Cannot implicitly convert type 'System.DateTime?' to 'System.DateTime'. An explicit conversion exists (are you missing a cast?)"
+    ],
+    "output": ""
+  },
+  "question 1042": {
+    "code": "6773ddf5cc94d18d",
+    "errors": [],
+    "output": "NullReferenceException: Object reference not set to an instance of an object.\n"
+  },
+  "question 1042, better": {
+    "code": "2f1b103601d3eed3",
+    "errors": [],
+    "output": "(no name given)\n"
+  },
+  "question 31877": {
+    "code": "a179cb5869e8758c",
+    "errors": [],
+    "output": "9/14/2011\nInvalidOperationException: Nullable object must have a value.\n9/14/2011\n1/1/0001\n9/14/2011\nNo visits yet\n"
+  },
+  "Gord's quotes": {
+    "code": "8b3d1cd216dfb1b6",
+    "errors": [
+      "CS1525: Invalid expression term ''",
+      "CS1002: ; expected",
+      "CS1056: Unexpected character '“'",
+      "CS1056: Unexpected character '”'",
+      "CS1056: Unexpected character '“'",
+      "CS1003: Syntax error, ',' expected",
+      "CS1056: Unexpected character '”'",
+      "CS0103: The name 'MMM' does not exist in the current context",
+      "CS0103: The name 'd' does not exist in the current context",
+      "CS0103: The name 'yyyy' does not exist in the current context"
+    ],
+    "output": ""
+  },
+  "Gord with straight quotes": {
+    "code": "c7bc39d933abbb62",
+    "errors": [],
+    "output": "\nFeb 11, 2007\n"
+  },
+  "question 58213": {
+    "code": "2d4f1c23fa6021ae",
+    "errors": [],
+    "output": "InvalidOperationException: Nullable object must have a value.\nMar 7, 2014\nN/A\nMar 7, 2014\nN/A\n"
+  },
+  "question 22790": {
+    "code": "6718439055c710a6",
+    "errors": [],
+    "output": "1 00:00:00\n30 00:00:00\n"
+  },
+  "question 22790, the last minute": {
+    "code": "208ea3f4ae53527b",
+    "errors": [],
+    "output": "1 00:00:00\n30 00:00:00\n30 18:00:00\n"
+  },
+  "question 22790, better": {
+    "code": "4c89995647e52305",
+    "errors": [],
+    "output": "1 00:00:00\n30 00:00:00\n30 18:00:00\n30 23:59:30\n"
+  },
+  "question 47106": {
+    "code": "f780f486f5f18ce6",
+    "errors": [],
+    "output": "1 00:00:00\n30 00:00:00\n30 18:00:00\n30 23:59:30\n"
+  },
+  "question 47106, the money": {
+    "code": "f4b0612f3aa2401a",
+    "errors": [],
+    "output": "6.00\n"
+  },
+  "Northwharf": {
+    "code": "e76d106e967af355",
+    "errors": [],
+    "output": "1 00:00:00\n30 00:00:00\n30 18:00:00\n30 23:59:30\n1 00:00:00\n"
+  },
+  "dates and times": {
+    "code": "0c591176a89f1637",
+    "errors": [],
+    "output": "2/28/2015 12:00:00 AM\n3/1/2015 12:00:00 AM\nFalse\nTrue\nTrue\n"
+  },
+  "filtering lists": {
+    "code": "9a2a993a2834d39c",
+    "errors": [],
+    "output": "10.75\n10.75\nA\n"
+  },
+  "no using System.Linq": {
+    "code": "58f645d2b50b21b0",
+    "errors": [
+      "CS1061: 'List<Program.Loan>' does not contain a definition for 'Where' and no accessible extension method 'Where' accepting a first argument of type 'List<Program.Loan>' could be found (are you missing a using directive or an assembly reference?)"
+    ],
+    "output": ""
+  },
+  "question 8831": {
+    "code": "9184984977000133",
+    "errors": [
+      "CS0103: The name 'rentals' does not exist in the current context"
+    ],
+    "output": ""
+  },
+  "question 8831, better": {
+    "code": "82e4b63a79f85971",
+    "errors": [],
+    "output": "1\n"
+  },
+  "question 39984": {
+    "code": "2b804796d9b31b25",
+    "errors": [],
+    "output": "True\n"
+  },
+  "classes": {
+    "code": "514a979f8bee803e",
+    "errors": [],
+    "output": "Bridges of the Upper Midwest\n1987\nTrue\n"
+  },
+  "a missing comma": {
+    "code": "156bc6021c97a28c",
+    "errors": [
+      "CS1003: Syntax error, ',' expected"
+    ],
+    "output": ""
+  },
+  "a property that nobody wrote": {
+    "code": "fb3bed0b5d64ec04",
+    "errors": [
+      "CS0117: 'Program.Book' does not contain a definition for 'LastBorrowedOn'"
+    ],
+    "output": ""
+  },
+  "a class without the question mark": {
+    "code": "6cfc05bf8a207206",
+    "errors": [
+      "CS0037: Cannot convert null to 'DateTime' because it is a non-nullable value type"
+    ],
+    "output": ""
+  },
+  "CS0103": {
+    "code": "a271235cdbf52773",
+    "errors": [
+      "CS0103: The name 'total' does not exist in the current context"
+    ],
+    "output": ""
+  },
+  "CS0246": {
+    "code": "7ac44e65018b6611",
+    "errors": [
+      "CS0246: The type or namespace name 'Thing' could not be found (are you missing a using directive or an assembly reference?)"
+    ],
+    "output": ""
+  },
+  "CS0029": {
+    "code": "e14ba7d0a65ca963",
+    "errors": [
+      "CS0029: Cannot implicitly convert type 'System.DateTime?' to 'string'"
+    ],
+    "output": ""
+  },
+  "CS0029 with one =": {
+    "code": "2b9b07385b20ea8a",
+    "errors": [
+      "CS0029: Cannot implicitly convert type 'int' to 'bool'"
+    ],
+    "output": ""
+  },
+  "CS0664": {
+    "code": "770aabfb41eb1f31",
+    "errors": [
+      "CS0664: Literal of type double cannot be implicitly converted to type 'decimal'; use an 'M' suffix to create a literal of this type"
+    ],
+    "output": ""
+  },
+  "CS1002": {
+    "code": "41e642511d4d4139",
+    "errors": [
+      "CS1002: ; expected"
+    ],
+    "output": ""
+  },
+  "CS1513": {
+    "code": "08eb672860b9e469",
+    "errors": [
+      "CS1513: } expected"
+    ],
+    "output": ""
+  },
+  "CS1012": {
+    "code": "f65bba356692442d",
+    "errors": [
+      "CS1012: Too many characters in character literal"
+    ],
+    "output": ""
+  },
+  "CS8300": {
+    "code": "7ac4bd1b15672baa",
+    "errors": [
+      "CS8300: Merge conflict marker encountered",
+      "CS8300: Merge conflict marker encountered",
+      "CS8300: Merge conflict marker encountered"
+    ],
+    "output": ""
+  },
+  "CS0165": {
+    "code": "c9d44f4969e96348",
+    "errors": [
+      "CS0165: Use of unassigned local variable 'text'"
+    ],
+    "output": ""
+  },
+  "CS8059": {
+    "code": "a2004c5e6647e9fe",
+    "errors": [
+      "CS8059: Feature 'pattern matching' is not available in C# 6. Please use language version 7.0 or greater.",
+      "CS8059: Feature 'not pattern' is not available in C# 6. Please use language version 9.0 or greater."
+    ],
+    "output": ""
+  },
+  "CS0102": {
+    "code": "cb2fd60495339ca4",
+    "errors": [
+      "CS0102: The type 'Program.Book' already contains a definition for 'Year'"
+    ],
+    "output": ""
+  },
+  "CS0161": {
+    "code": "1d2300108f3b91df",
+    "errors": [
+      "CS0161: 'Program.Show(int?)': not all code paths return a value"
+    ],
+    "output": ""
+  },
+  "DateTime without using System": {
+    "code": "c4c4087af90ee717",
+    "errors": [
+      "CS0246: The type or namespace name 'DateTime' could not be found (are you missing a using directive or an assembly reference?)"
+    ],
+    "output": ""
+  }
+}

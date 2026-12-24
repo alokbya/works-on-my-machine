@@ -119,3 +119,13 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | If the C# compiler is still loading, the elevator stops between floors and says why | It is honest, and the player can still go on | `src/story/commute/Commute.tsx` |
 | The player is only seen from behind or with a helmet and scarf | The player's looks stay open. The hands in the phone game are the exception | `src/story/commute/figures.tsx` |
 | The final verdicts sound like a build server, such as "Build passed, with warnings" | It fits the title | `src/story/panels/ScoreScreen.tsx` |
+
+### Invented web: search, pages and notebook ([pull request 7](https://github.com/alokbya/works-on-my-machine/pull/7))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The search does not know which pages are good, so a wrong page often stands above a right one | WEB-1 wants the player to judge | `src/invented-web/search.ts` |
+| In each mission, one question has an accepted wrong answer with more votes than the right one below it | It teaches the player to read on. The notebook says so on the page "Who to believe" | The `votes` in `src/invented-web/pages/` |
+| Some pages use the bank's own variable names | Pasted code then compiles and fails later, which is a different lesson from code that does not compile | The code blocks in the same folder |
+| The notebook uses a handwriting font that is already on the player's computer | No font file had to be added. It looks different on another system | `src/invented-web/notebook/Notebook.module.css` |
+| The notebook is a flat page over the office, not a book in the 3D scene | The text has to be readable | `src/invented-web/notebook/Notebook.tsx` |

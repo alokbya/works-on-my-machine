@@ -75,12 +75,16 @@ async function checkFolder({ id, file }: (typeof found)[number]): Promise<void> 
 
 /** Some checks measure time, so a small computer such as GitHub's, with four processors, gets two folders at a time. */
 const atOnce = Math.max(2, Math.floor(availableParallelism() / 2));
-const waiting = [...found];
+const waiting = found.filter(({ id }) => id !== "office");
 await Promise.all(Array.from({ length: atOnce }, async () => {
   for (let next = waiting.shift(); next; next = waiting.shift()) {
     await checkFolder(next);
   }
 }));
+// The office walks around in 3D. Without a graphics card that takes most of a small computer, so it comes last and alone.
+for (const office of found.filter(({ id }) => id === "office")) {
+  await checkFolder(office);
+}
 
 await game.close();
 finish();

@@ -1,4 +1,4 @@
-// Runs the automated checks at the same time, the missions after them, and prints each result when it is ready.
+// Runs the automated checks at the same time, the ones that play the missions after them, and prints each result when it is ready.
 //   npm run check                    everything
 //   npm run check -- types website   only the named checks
 //   npm run check -- folders office  only the browser checks of one folder
@@ -23,6 +23,7 @@ const checks: Record<string, readonly Step[]> = {
   website: [build(), buildForChecks, script("browser.ts")],
   folders: [buildForChecks, script("folder-browser.ts")],
   missions: [buildForChecks, script("missions.ts")],
+  "whole-day": [buildForChecks, script("whole-day.ts")],
   libraries: [script("libraries/check.ts")],
   compiler: [script("compiler/check.ts")],
 };
@@ -56,7 +57,7 @@ if (unknown.length > 0) {
 }
 
 /** These need the C# compiler in public/compiler. Building it once, first, keeps them from building it at the same time. */
-const needCompiler = ["website", "folders", "missions", "compiler"];
+const needCompiler = ["website", "folders", "missions", "whole-day", "compiler"];
 if (wanted.length === 0 || wanted.some((name) => needCompiler.includes(name))) {
   const output: string[] = [];
   if (!await run([join(projectFolder, "src/developer-tools/compiler/build.ts")], output)) {
@@ -81,8 +82,9 @@ async function runCheck([name, steps]: [string, readonly Step[]]): Promise<void>
 }
 
 const chosen = Object.entries(checks).filter(([name]) => wanted.length === 0 || wanted.includes(name));
-await Promise.all(chosen.filter(([name]) => name !== "missions").map(runCheck));
+const isLast = ([name]: [string, readonly Step[]]) => name === "missions" || name === "whole-day";
+await Promise.all(chosen.filter((entry) => !isLast(entry)).map(runCheck));
 // Playing the missions keeps the computer busy, and some of the other checks measure time. So the missions come last.
-await Promise.all(chosen.filter(([name]) => name === "missions").map(runCheck));
+await Promise.all(chosen.filter(isLast).map(runCheck));
 console.log(failed.length > 0 ? `\nFAILED: ${failed.join(", ")}` : "\nEvery check passed.");
 process.exitCode = failed.length > 0 ? 1 : 0;

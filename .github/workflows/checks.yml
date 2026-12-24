@@ -24,7 +24,7 @@ jobs:
           - name: C# compiler
             checks: compiler
           - name: Missions
-            checks: missions
+            checks: missions whole-day
     name: ${{ matrix.name }}
     # This image includes Chrome.
     runs-on: ubuntu-24.04

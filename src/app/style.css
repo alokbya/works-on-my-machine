@@ -1,10 +1,18 @@
 /* Only the page's frame. Each folder brings its own styles as CSS modules, so nothing here styles its contents. */
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1f2328; background: #f4f4f1; }
 #root { display: flex; flex-direction: column; height: 100vh; }
-#root > header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 0.5rem 1rem; background: #fff; }
-#root > p { margin: 0; padding: 0.5rem 1rem; }
+#root > header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; align-items: center; padding: 0.3rem 0.875rem; font-size: 0.875rem; color: #f3ead6; background: #1e2a35; }
+#root > header .title { font: 600 0.9375rem Georgia, serif; color: #e8b04a; }
+#root > header time { min-width: 9.5rem; font-variant-numeric: tabular-nums; }
+#root > header p { margin: 0; }
+#root > header button { padding: 0.2rem 0.75rem; font: inherit; color: inherit; background: #34434f; border: 1px solid #5b6b78; border-radius: 4px; cursor: pointer; }
+#root > header button:hover { background: #425464; }
+#root > header button:focus-visible { outline: 2px solid #e8b04a; outline-offset: 2px; }
+#root > header .new-day { margin-left: auto; background: none; }
 
 .layers { position: relative; flex: 1; min-height: 0; }
+.layers { transition: opacity 0.2s; }
+.layers[inert] { opacity: 0.45; }
 .layers > div { position: absolute; inset: 0; isolation: isolate; overflow: hidden; pointer-events: none; }
 .layers > div > * { pointer-events: auto; }
 

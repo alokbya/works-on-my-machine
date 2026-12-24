@@ -28,12 +28,16 @@ function TopBar({ onNewDay, saved }: ShellProps) {
   const paused = useGameState((state) => state.clock.paused);
   return (
     <header>
+      <span className="title">Works on My Machine</span>
       <time data-testid="clock">{day === "tuesday" ? "Tuesday" : "Wednesday"}, {time}</time>
       <button type="button" onClick={() => game.send({ type: paused ? "clock/resumed" : "clock/paused" })}>
         {paused ? "Continue" : "Pause"}
       </button>
+      {/* In the bar and not below it, so that nothing in the game moves when the player pauses. */}
+      {paused && <p role="status">Paused. The clock is not running.</p>}
       <button
         type="button"
+        className="new-day"
         onClick={() => {
           if (confirm(NEW_DAY_QUESTION)) {
             onNewDay();
@@ -85,7 +89,6 @@ export function Shell(props: ShellProps) {
   return (
     <>
       <TopBar {...props} />
-      {paused && <p role="status">Paused. The clock is not running.</p>}
       {/*
         Each layer covers the whole view, and a later one lies on top. Clicks go through its empty areas.
         A paused game stays on the screen, but nothing in it reacts to the mouse or the keyboard.

@@ -1,6 +1,6 @@
 // Draws the Markdown of a page: links that stay inside the game, colored code that can be copied, and simple tables.
 
-import { Fragment, isValidElement, type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { isValidElement, type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useGameState } from "../shared/hooks.ts";
 import { colorCode } from "./highlight.ts";
@@ -44,7 +44,7 @@ function CodeBlock({ code, language }: { readonly code: string; readonly languag
 
 /** Markdown inside one line, such as a table cell or a comment. */
 export function Inline({ children }: { readonly children: string }) {
-  return <ReactMarkdown components={{ ...components, p: Fragment }}>{children}</ReactMarkdown>;
+  return <ReactMarkdown components={inlineComponents}>{children}</ReactMarkdown>;
 }
 
 /** A code block with the language "table": one line per row, and the headings first. "\|" is an ordinary bar. */
@@ -73,6 +73,8 @@ const components: Components = {
     return language === "table" ? <Table text={code} /> : <CodeBlock code={code} language={language} />;
   },
 };
+
+const inlineComponents: Components = { ...components, p: ({ children }) => children };
 
 export function Markdown({ children }: { readonly children: string }) {
   return <ReactMarkdown components={components}>{children}</ReactMarkdown>;

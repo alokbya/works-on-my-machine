@@ -141,6 +141,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     ? { ...state, player: { ...state.player, holding: null } }
     : null,
   "player/approached": (state) => isFree(state) ? state : null,
+  "player/walked-away": changesNothing,
   "break/finished": (state) => isFree(state) ? state : null,
 
   "chat/message-received": (state) => isFree(state)

@@ -16,7 +16,7 @@ During the standups the player stands in the standup area with all four coworker
 ## Provides
 
 - `Office`: the whole 3D view, or plain buttons where the browser has no WebGL 2.
-- Events: `player/moved-to`, `player/looked-at`, `player/picked-up`, `player/approached`, `break/finished`.
+- Events: `player/moved-to`, `player/looked-at`, `player/picked-up`, `player/approached`, `player/walked-away`, `break/finished`.
 
 Another folder may also send `player/moved-to`. The player then stands at the starting spot of that place.
 

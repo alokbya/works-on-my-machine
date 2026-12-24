@@ -92,6 +92,7 @@ The numbers are in `src/people-and-time/timing.ts` unless another file is named.
 | One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |
 | Hints stay readable in Deskside under "Notes to self" | There are only three per mission | `writeNote` in `src/people-and-time/messages.ts` |
 | Walking up to a coworker starts a short talk, and coworkers sometimes get coffee | The office looks alive | `ERRANDS`, and `src/people-and-time/words/talks.ts` |
+| A short talk ends when one of the two walks away, and nobody can talk to a coworker who is leaving. A visitor who has said goodbye goes at once | Otherwise the conversation stays on the screen after the coworker has gone | `WALKED_AWAY` and `#personAhead` in `src/office/scene/player-rig.ts` |
 
 ### React preview: the bank's web pages ([pull request 5](https://github.com/alokbya/works-on-my-machine/pull/5))
 

@@ -575,6 +575,21 @@ describe("walking up to a coworker", () => {
     day.send({ type: "player/looked-at", view: "monitor" });
     expect(day.own.getState().talk).toBeNull();
   });
+
+  it("ends when the two are too far apart, but not for someone else or for a visit", () => {
+    const day = new Day("joking");
+    walkTo(day, "sam");
+    day.send({ type: "player/walked-away", person: "gwen" });
+    expect(day.own.getState().talk?.person).toBe("sam");
+    day.send({ type: "player/walked-away", person: "sam" });
+    expect(day.own.getState().talk).toBeNull();
+
+    day.send({ type: "player/moved-to", place: "desk" }, { type: "visit/started", person: "diane", arrivesAt: day.minutes });
+    day.pass(1);
+    expect(day.own.getState().talk?.kind).toBe("visit");
+    day.send({ type: "player/walked-away", person: "diane" });
+    expect(day.own.getState().talk?.kind).toBe("visit");
+  });
 });
 
 describe("pausing and reloading (DAY-7)", () => {

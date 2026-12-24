@@ -153,6 +153,8 @@ export class Coworker {
   readonly #mixer: AnimationMixer;
   readonly #actions: Readonly<Record<Motion, AnimationAction>>;
   readonly #head: Object3D;
+  /** How the animation holds the head, before it turns to the player. */
+  readonly #headPose: Quaternion;
   #motion: Motion | null = null;
   #whereabouts: Whereabouts | null = null;
   #walk: Walk | null = null;
@@ -172,6 +174,7 @@ export class Coworker {
       }
     });
     this.#head = this.root.getObjectByName("Head")!;
+    this.#headPose = this.#head.quaternion.clone();
     this.#mixer = new AnimationMixer(this.root);
     const clip = (name: string) => this.#mixer.clipAction(model.animations.find((animation) => animation.name === name)!);
     const idle = clip("Idle");
@@ -192,6 +195,11 @@ export class Coworker {
 
   isWalking(minutes: number): boolean {
     return this.#walk !== null && minutes >= this.#walk.start;
+  }
+
+  /** Whether this person walks somewhere, or is about to. */
+  get isOnTheWay(): boolean {
+    return this.#walk !== null;
   }
 
   /** How high the face is above the floor, in meters. */
@@ -252,7 +260,11 @@ export class Coworker {
     this.at.yaw += turnBetween(this.at.yaw, yaw) * (first ? 1 : Math.min(1, seconds * 7));
     this.root.position.set(this.at.x, 0, this.at.z);
     this.root.rotation.y = this.at.yaw + Math.PI;
+    // The mixer leaves a bone alone while the animation's own value stands still. Without this line, the turn of the last
+    // picture would stay, the next one would come on top, and the head would spin.
+    this.#head.quaternion.copy(this.#headPose);
     this.#mixer.update(first ? this.id.length * 1.7 : Math.min(seconds, 0.2));
+    this.#headPose.copy(this.#head.quaternion);
     this.#lookAt(player, near, motion, seconds);
   }
 
@@ -262,7 +274,8 @@ export class Coworker {
     // When a stage starts, the story puts everyone in place at once. After a standup they walk instead, which looks
     // better, and nothing in the story waits for it.
     const jumps = place === from && !(known && STAGES[state.story.stage].free);
-    const start = known ? this.at : spotFor(this.id, from);
+    // A copy, because the path keeps its first point, and `at` moves with every picture.
+    const start = known ? { x: this.at.x, z: this.at.z } : spotFor(this.id, from);
     if (jumps || (!known && minutes >= arrivesAt) || distance(start, target) < 0.05) {
       this.#walk = null;
       return;
@@ -271,7 +284,9 @@ export class Coworker {
     const length = pathLength(path);
     const natural = length / WALKING / SECONDS_PER_MINUTE;
     if (known) {
-      const end = Math.max(arrivesAt, minutes + (place === from ? natural : length / HURRYING / SECONDS_PER_MINUTE));
+      // Someone who has said goodbye at the player's desk goes at once, and does not stand there for a while.
+      const atOnce = place === from || from === "player-desk";
+      const end = atOnce ? minutes + natural : Math.max(arrivesAt, minutes + length / HURRYING / SECONDS_PER_MINUTE);
       this.#walk = { path, length, start: Math.max(minutes, end - natural), end };
     } else {
       this.at.x = start.x;

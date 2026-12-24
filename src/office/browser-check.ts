@@ -275,6 +275,15 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await page.setViewportSize(SMALL);
   });
 
+  await check("The conversation ends when the coworker walks away, and nobody can talk to someone who is leaving", async () => {
+    const { minutes } = (await state(page)).clock;
+    await page.getByRole("region", { name: "Talking to Gwen" }).waitFor();
+    await send(page, { type: "person/went-to", person: "gwen", place: "own-desk", arrivesAt: minutes + 1 });
+    await prompt(page, "Talk to Gwen").waitFor({ state: "detached" });
+    await page.getByRole("region", { name: "Talking to Gwen" }).waitFor({ state: "detached" });
+    assert.ok((await events()).some((event) => event.type === "player/walked-away" && event.person === "gwen"));
+  });
+
   await check("In both standups the player stands with all four coworkers and cannot walk (DAY-5)", async () => {
     const { page: other } = await site.visit({ viewport: SMALL });
     await other.goto(site.url);

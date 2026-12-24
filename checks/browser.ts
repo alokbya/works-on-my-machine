@@ -134,14 +134,18 @@ await Promise.all([
       assert.deepEqual(withoutTicks(after), withoutTicks(before));
     });
     await check("Pause stops the clock, also after a reload", async () => {
+      const minutes = async () => (await state(page)).clock.minutes;
       await click(page, "Pause");
+      const paused = await minutes(); // On a busy computer, the click can come some seconds late.
       await passMinutes(page, 30);
+      assert.equal(await minutes(), paused);
       await reload(page);
       await passMinutes(page, 30);
-      assert.equal(await clock(page), "Tuesday, 10:35 am");
+      assert.equal(await minutes(), paused);
       await click(page, "Continue");
       await passMinutes(page, 5);
-      assert.equal(await clock(page), "Tuesday, 10:40 am");
+      const passed = (await minutes()) - paused;
+      assert.ok(passed > 4.9 && passed < 6, `${passed} minutes passed`);
     });
     await check("The phone stays in the player's hand after a reload", async () => {
       await send(page, { type: "player/moved-to", place: "bathroom-stall" }, { type: "player/picked-up", item: "phone" });

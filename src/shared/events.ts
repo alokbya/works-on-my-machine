@@ -43,6 +43,8 @@ export interface GameEvents {
   "player/put-down": object;
   /** The player walked up to a coworker or clicked on one. */
   "player/approached": { person: PersonId };
+  /** The player and a coworker who talked are too far apart now, whoever of the two walked. */
+  "player/walked-away": { person: PersonId };
   "break/finished": { kind: BreakKind };
 
   // Coworkers and opinion

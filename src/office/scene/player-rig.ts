@@ -23,6 +23,8 @@ const FARTHEST_BLEND = 3;
 const HIGHEST_LOOK = 1.35;
 const TALKING_DISTANCE = 2.4;
 const TALKING_CLICK_DISTANCE = 9;
+/** Meters. A talk ends when the player and the coworker are this much farther apart than at its start. */
+const WALKED_AWAY = 2;
 /** Radians */
 const FACE_ABOVE_MIDDLE = 0.16;
 /** A hand on the mouse is never quite still. A smaller movement does not stop the view on its way to someone. */
@@ -69,6 +71,8 @@ export class PlayerRig {
   #glance: { yaw: number; pitch: number } | null = null;
   #greeted: PersonId | null = null;
   #wasActive = false;
+  /** Whom the player talked to last, and how far away that person may go. */
+  #talk: { readonly with: Coworker; readonly reach: number } | null = null;
 
   constructor(options: Options) {
     this.#options = options;
@@ -199,6 +203,7 @@ export class PlayerRig {
     const coworker = this.#options.coworkers.find(({ id }) => id === person);
     if (coworker && approach(this.#options.game, person)) {
       this.#controls.releaseMouse(); // The answers can be clicked. The next step catches the mouse again.
+      this.#talk = { with: coworker, reach: Math.max(TALKING_DISTANCE, distance(coworker.at, this.pose)) + WALKED_AWAY };
       coworker.wave();
       // The conversation covers the lower part of the view, so the face has to be a little above the middle.
       const eyes = this.pose.seat ? EYES.sitting : EYES.standing;
@@ -209,8 +214,10 @@ export class PlayerRig {
 
   /** The nearest coworker in one direction. `width` is half of what counts as that direction, in meters. */
   #personAhead(yaw: number, reach: number, width: number): PersonId | undefined {
+    // Nobody can talk to someone who walks away. Whoever is on the way to the player stops for a talk.
+    const visitor = this.#options.game.getState().people.visitor?.person;
     return this.#options.coworkers
-      .filter(({ visible, at }) => visible && distance(at, this.pose) < reach)
+      .filter(({ id, visible, isOnTheWay, at }) => visible && (!isOnTheWay || id === visitor) && distance(at, this.pose) < reach)
       .filter(({ at }) => Math.abs(turnBetween(yaw, direction(this.pose, at))) < Math.atan(width / Math.max(0.4, distance(at, this.pose))) + 0.05)
       .sort((one, other) => distance(one.at, this.pose) - distance(other.at, this.pose))[0]?.id;
   }
@@ -237,6 +244,10 @@ export class PlayerRig {
       this.#controls.catchMouse(); // After a standup, a pause, the phone or the notebook, the player can aim at once.
     }
     this.#wasActive = active;
+    if (this.#talk && distance(this.#talk.with.at, this.pose) > this.#talk.reach) {
+      game.send({ type: "player/walked-away", person: this.#talk.with.id });
+      this.#talk = null;
+    }
     if (active) {
       const keys = this.#controls.walking();
       this.#turn(seconds, keys.turn);

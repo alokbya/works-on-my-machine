@@ -78,6 +78,8 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return onVisitEnded(desk, event.person);
     case "player/approached":
       return onApproached(desk, event.person);
+    case "player/walked-away":
+      return endWalkUp(desk, event.person);
     case "player/moved-to":
       onPlayerMoved(desk, event.place);
       if (event.place === "desk") {

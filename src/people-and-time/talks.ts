@@ -249,9 +249,10 @@ function comeBack(desk: Desk, talk: Talk, place: Talk["place"]): void {
   change(desk, { talk: { ...talk, place, away: false, readyAt: talk.away ? Math.max(talk.readyAt, now(desk)) : talk.readyAt } });
 }
 
-/** The player turned away from a coworker who is not a visitor. */
-export function endWalkUp(desk: Desk): void {
-  if (desk.own.getState().talk?.kind === "walk-up") {
+/** The player turned away from a coworker who is not a visitor. With a name, only a talk with that person ends. */
+export function endWalkUp(desk: Desk, person?: PersonId): void {
+  const { talk } = desk.own.getState();
+  if (talk?.kind === "walk-up" && (person === undefined || talk.person === person)) {
     change(desk, { talk: null });
   }
 }

@@ -1,0 +1,364 @@
+# Intent: *Works on My Machine*
+
+A browser game about one day as a junior developer at a bank in 2015, before AI could write your code.
+
+- **Status:** draft for review, 23 December 2026
+- **Home:** <https://github.com/alokbya/works-on-my-machine>
+- **Readers:** the project owner, and every Claude session that builds a part of the game
+
+**How to read the "From" column.** Requirements below are marked **Owner** when the project owner asked for them or chose them, and **Default** when they are a suggestion the owner has seen or can still change. A session may propose changing a Default. Only the owner changes an Owner requirement.
+
+---
+
+## 1. Why this game exists
+
+The player should feel what programming was like without LLMs: reading an error message, searching for it, judging which stranger on the internet to believe, and adapting that person's code until it works.
+
+The game succeeds if a programmer finishes the day thinking "I actually fixed those bugs myself."
+
+**The player:** any programmer. Someone who knows another language but not C# can finish.
+
+**The tone:** dry and realistic. The humor comes from recognition, not caricature. The manager asks for a "quick update" two minutes after the last one. A forum answer says "never mind, fixed it" without saying how.
+
+---
+
+## 2. Firm rules
+
+These rules hold in every session and every pull request.
+
+| # | Rule | From |
+|---|---|---|
+| 1 | **Player code runs only in that player's own browser.** No server ever compiles or runs code that a player wrote. | Owner |
+| 2 | **There is no AI in the game.** No assistant, no AI code completion, no AI answers in search results. Ordinary code completion is allowed, because developers had it in 2015. | Owner |
+| 3 | **The player writes real C#, and it must compile.** The real C# compiler checks it. Any correct fix is accepted: tests check what the code does, never what it looks like. | Owner |
+| 4 | **No real company branding.** Every product, site and company in the story is invented. "C#", "SQL", "React", "TypeScript" and "Git" may be named as technologies. "Git" never appears in the game's title. | Owner for Microsoft; every other brand is a Default |
+| 5 | **All in-game writing is original.** Nothing is copied from real Q&A sites, blogs or documentation. | Default |
+
+---
+
+## 3. The day
+
+The story takes place on Tuesday 17 November 2015 and the morning of Wednesday 18 November 2015. React and TypeScript were both public by then, and November sunsets come before 5 pm, so the windows go dark as the workday ends.
+
+The main character has finished training and already knows the team. Today is their first day writing code.
+
+```
+bike ride → lock bike → elevator → desk: create email signature → standup: introduction
+→ mission 1 → mission 2 → mission 3 → 5 pm: stay late or leave
+→ next morning's standup: update → final score
+```
+
+| ID | Requirement | From |
+|---|---|---|
+| DAY-1 | The bike ride, locking the bike, entering the building and the elevator are short scenes, not playable. They can be skipped once the game has loaded. | Owner |
+| DAY-2 | The C# compiler downloads in the background during those scenes. | Default |
+| DAY-3 | Before the first standup, the player creates an email signature, which asks for their name and pronouns. | Owner |
+| DAY-4 | Pronouns offer common sets plus a custom entry. If left blank, the game uses they/them. Coworkers use the name and pronouns correctly in chat and at standup, including verb agreement ("he is", "they are"). | Default |
+| DAY-5 | After the signature, the player goes straight to standup. No other activity is available until standup ends. | Owner |
+| DAY-6 | The clock runs from 9 am to 5 pm. One game hour lasts about 10 real minutes, so a full day is about 80 minutes. Tune this after playtesting. | Default |
+| DAY-7 | The player can pause at any time. Progress saves in the browser. | Default |
+| DAY-8 | At 5 pm the player can stay late and finish, or leave with tickets open. There is no game over. | Owner |
+| DAY-9 | Staying late changes the office: dark windows, dimmed lights, coworkers gone. | Default |
+| DAY-10 | If all three tickets are closed before 5 pm, the player can leave early. | Default |
+
+---
+
+## 4. The office
+
+First-person 3D, with simple, blocky shapes and stylized people.
+
+| ID | Requirement | From |
+|---|---|---|
+| OFF-1 | At the desk, the single monitor fills most of the view, with the desk, keyboard and mouse visible around its edges. | Owner |
+| OFF-2 | The monitor's contents are a flat web page over the 3D scene, not tilted in 3D. Text stays sharp and the code editor behaves normally. | Default |
+| OFF-3 | The desk has reserved spots for later decorations: a plant, a photo and a rubber duck. The items themselves are not in this version. | Owner |
+| OFF-4 | One floor is walkable: the player's cubicle, coworkers' cubicles, a standup area, a coffee machine, a bathroom, and a loop past the windows. | Owner |
+| OFF-5 | The player can get coffee, walk the loop and look out of the windows. | Owner |
+| OFF-6 | In a bathroom stall, the player can sit and play *Pigeon Commute*, an original one-button flying game, on their phone. It copies no names, art or sounds from existing games. | Owner |
+| OFF-7 | A training notebook on the desk explains each tool in a page or two, written as the character's own notes. It replaces a tutorial. | Owner |
+
+---
+
+## 5. The computer
+
+| Tool | Name in the game | What it really is |
+|---|---|---|
+| Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: completion, live errors, build, run tests |
+| Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
+| Version control | Git, inside Lanternworks Studio | A real Git repository in the browser: see changes, commit, push, pull, resolve conflicts |
+| Build and deployment | Build Mule | Runs the real compile and the real tests after each push, then deploys to the test site |
+| Web browser | Browser window | The search engine, the invented web and the bank's test site |
+| Search engine | Lookabout | Keyword search over the invented web |
+| Q&A site | Heap Underflow | Invented questions and answers |
+| Chat | Deskside | Messages from the manager and coworkers |
+| Email and tickets | Mail, Tickets | The email signature, the three tickets, small background messages |
+
+| ID | Requirement | From |
+|---|---|---|
+| PC-1 | Each mission needs every tool: tickets, test site, database viewer, web search, code editor, Git and Build Mule. | Owner |
+| PC-2 | Compiler and test messages are the real ones, so searching for an error code works. | Owner |
+| PC-3 | The bank's code contains C#, SQL, and React with TypeScript. C# is limited to version 6, the current version in 2015. | Owner; the version limit is a Default |
+| PC-4 | Tool designs are original. They may feel like 2015 desktop software but do not imitate a specific product's layout, icons or colors. | Owner for Microsoft; every other product is a Default |
+
+---
+
+## 6. The three missions
+
+All three tickets concern one internal web app that bank staff use to look up customers. The bank is **Third Prairie Savings Bank**.
+
+```
+read ticket → see the problem in the app → check the database → search the web
+→ edit code → build and test → commit and push → Build Mule deploys to test site → close ticket
+```
+
+Each fix is about five lines or fewer. The C# examples for missions 1 and 2 were compiled and run while writing this document, and they behave as described.
+
+### Mission 1: the customer page crashes
+
+- **Ticket:** the customer page crashes for some customers. Accounts that are still open should show "Open" instead of a closing date.
+- **Cause:** the code assumes every account has a closing date.
+
+```csharp
+return account.ClosedOn.Value.ToString("MMM d, yyyy");
+```
+
+- **Real error:** `InvalidOperationException: Nullable object must have a value.`
+- **Tool that causes trouble:** the database viewer. The player works out that every crashing customer has an account with an empty closing date.
+- **One correct fix:** `return account.ClosedOn?.ToString("MMM d, yyyy") ?? "Open";`
+
+| Page the player may find | What happens if they use it |
+|---|---|
+| Copy-and-paste answer that shows `"N/A"` | It compiles, but the test fails because the ticket asks for "Open" |
+| Highest-voted answer: use `GetValueOrDefault()` | The crash stops, but the page shows "Jan 1, 0001" |
+
+**Break hints, from vague to specific:**
+1. "It only crashes for *some* customers. What do they have in common?"
+2. "Why would someone who never left the bank have a closing date?"
+3. "Wait. What if that date is null?"
+
+### Mission 2: the statement is missing transactions
+
+- **Ticket:** a customer's October statement total is $1,114.50, but the branch calculated $1,052.26.
+- **Cause:** the filter stops at midnight at the *start* of the last day, so that day's transactions are left out.
+
+```csharp
+transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
+```
+
+- **Tool that causes trouble:** Build Mule. An old automated test expects $1,114.50, so the build fails after a correct fix until the player updates that test. The ticket gives the correct total, so the player can be sure the test is wrong.
+- **One correct fix:** `t.PostedAt >= monthStart && t.PostedAt < monthEnd.AddDays(1)`
+
+| Page the player may find | What happens if they use it |
+|---|---|
+| Copy-and-paste answer from an online shop: `orders.Where(o => o.OrderDate >= start && o.OrderDate < end.AddDays(1))` | It does not compile until the names are changed |
+| Highest-voted answer: add 23 hours and 59 minutes | The total is $1,072.25, because one transaction posted at 11:59:42 pm |
+| Outdated blog post: `<= monthEnd.AddDays(1)` | The total is $552.26, because a transaction at midnight on 1 November is counted |
+
+**Break hints:**
+1. "Which transactions are missing? Is there a pattern?"
+2. "They're all from the 31st."
+3. "What time is it, exactly, when a date has no time?"
+
+### Mission 3: add a "last contacted" column
+
+- **Ticket:** branch staff want to see when each customer was last contacted, in the customer list.
+- **Work:** the date is already in the database. The player adds it to the C# code that returns customers, and to the React/TypeScript table.
+- **Tool that causes trouble:** Git. While the player works, Sam adds a "Branch" column to the same file. The player pulls, gets a merge conflict, and keeps both columns.
+- **Copy-and-paste solution:** a blog post adds a table column in plain JavaScript. The TypeScript compiler complains until the player adds the missing type.
+- **Trap:** some customers were never contacted, so the lesson from mission 1 applies again.
+
+**Break hints:**
+1. "Does the bank already store this somewhere?"
+2. "The date has to travel from the database to C# to the page. Where does it stop?"
+3. "Sam and I both added a column. Neither of us is wrong."
+
+---
+
+## 7. The invented web
+
+| ID | Requirement | From |
+|---|---|---|
+| WEB-1 | Search results are a realistic mix: helpful, outdated, subtly wrong, and one perfect question closed as a duplicate. | Owner |
+| WEB-2 | Every mission has at least two pages that lead to a correct fix. | Default |
+| WEB-3 | Every mission has at least one solution the player can copy and paste, but it needs a small edit to work. Each mission needs a different kind of edit. | Owner |
+| WEB-4 | Documentation pages cover all the C# each fix needs, for a programmer who has never used C#. | Default |
+| WEB-5 | Searching for an exact compiler or test error, or its code, finds something relevant. | Default |
+| WEB-6 | The first version has about 45 pages: about 8 per mission, 10 about Git, SQL and the build server, and the rest unrelated pages that make the web feel real. | Default |
+
+---
+
+## 8. People, interruptions and opinion
+
+| Person | Role |
+|---|---|
+| **Diane Kowalski** (she/her) | Manager. Friendly, busy, always wants a quick update. |
+| **Marcus Obi** (he/him) | Senior developer. Gives the clues when the player is stuck. |
+| **Gwen Larkin** (she/her) | Tester. Talkative, and sometimes useful by accident. |
+| **Sam Whitfield** (they/them) | Developer. Their change causes the merge conflict in mission 3. |
+
+### Interruptions
+
+| ID | Requirement | From |
+|---|---|---|
+| PPL-1 | Diane sends chat messages that interrupt the player, about twice per mission. The player picks one of three short replies. | Owner; the frequency and reply format are Defaults |
+| PPL-2 | If the player does not reply within about 15 game minutes, Diane comes to the desk. The player has to look away from the monitor and talk, which takes longer than replying. | Owner |
+| PPL-3 | If the desk is empty when Diane arrives, she is waiting when the player returns. | Default |
+| PPL-4 | A few messages contain a real clue, so ignoring every message is a bad strategy. | Default |
+| PPL-5 | "I'm stuck" is one of the replies. Marcus then sends a clue. | Default |
+
+### Breaks
+
+| ID | Requirement | From |
+|---|---|---|
+| BRK-1 | A break (coffee, the window loop, or the bathroom) can give the character an idea about the current ticket. | Owner |
+| BRK-2 | A break gives at most one hint, in order from vague to specific. There are three per mission. | Default |
+| BRK-3 | No hint appears until the player has seen the problem in the app or the code. | Default |
+
+### The team's opinion
+
+The game keeps one hidden score, from 0 to 100, for the whole team's opinion of the player. It starts at 50. A low score means Diane checks in more often, and a high score means less often.
+
+**The introduction at the first standup sets the starting tone:**
+
+| Introduction | Upside | Downside |
+|---|---|---|
+| Confident ("Give me the hard ones") | Fewer check-ins | Unfinished tickets cost more at the end |
+| Modest ("I'll probably have questions") | One free clue from Marcus | More check-ins |
+| Joking ("I finally have access to break things") | Coworkers chat, sometimes usefully | More interruptions |
+
+**The update at the final standup ends the game:**
+
+| Update | Result |
+|---|---|
+| Straightforward | Full credit for finished work, and a small loss for unfinished work |
+| Roundabout, with a high opinion score | The vagueness gets by |
+| Roundabout, with a low opinion score | Diane asks one follow-up question and the story falls apart |
+| Roundabout, with every ticket done | The player throws away credit they had earned |
+
+| ID | Requirement | From |
+|---|---|---|
+| STU-1 | The game opens with a standup where the player chooses an introduction. The introduction affects what the team thinks of them. | Owner |
+| STU-2 | The game ends at the next morning's standup, where the player gives a straightforward or a roundabout update. | Owner |
+| STU-3 | The final standup produces the final score: closed tickets up to 60 points, team opinion up to 25, the update up to 15. | Owner; the points are Defaults |
+
+---
+
+## 9. How it is built
+
+The game is a plain website: static files, no accounts, no server code. It needs a computer with a keyboard, not a phone.
+
+```mermaid
+flowchart LR
+  Desktop["Computer screen"] --> Repo["Git repository in the browser"]
+  Repo --> CS["C#35; compiler and tests<br/>background worker"]
+  Repo --> TS["TypeScript and React preview<br/>sandboxed frame"]
+  DB[(SQLite)] --> CS
+  CS --> Mule["Build Mule result"]
+  TS --> Mule
+  Mule --> Site["Bank's test site"]
+  Office["3D office"] <--> Story["Clock, people, hints, opinion"]
+  Story <--> Desktop
+```
+
+| Need | Use | License |
+|---|---|---|
+| App, 3D scene | React 19, Three.js, React Three Fiber, drei | MIT |
+| Walking and walls | React Three Rapier | MIT |
+| Furniture | Kenney Furniture Kit | CC0 (public domain) |
+| People | Quaternius Ultimate Modular Men and Women. No sitting animation is reported, so seated people are posed by hand. | CC0 |
+| Code editor | Monaco | MIT |
+| C# compiler | Roslyn on the .NET browser runtime | MIT |
+| TypeScript compiler | TypeScript 6.0. Version 7 ships as native programs instead of JavaScript, so it is not a drop-in choice for the browser. | Apache 2.0 |
+| Database | SQLite's official browser build | Apache 2.0 |
+| Git | isomorphic-git | MIT |
+
+Cubicle walls, the water cooler and the coffee machine are built from simple shapes, because no free pack with all three was found.
+
+### Proposed safeguards for player code
+
+These come from a side chat about security. The owner has not confirmed them as firm rules.
+
+- C# runs in a background worker that is stopped after a few seconds, so an infinite loop cannot freeze the game.
+- React and TypeScript code runs in a sandboxed frame, so it cannot reach the game's own page.
+- If sharing is ever added, one player's code never runs automatically in another player's browser.
+
+### Known risks
+
+| Risk | What is known | How it gets settled |
+|---|---|---|
+| Compiler download size | An existing package (WasmSharp) is about 8.7 MB compressed. The host's compression may make ours larger. | Measured in step 1 |
+| Compiler startup time | Not measured | Measured in step 1 |
+| Which compiler package to use | WasmSharp is ready-made but has a very small user base. The alternative is our own small wrapper around Roslyn, using .NET Lab (MIT) as a reference. | Decided in step 1 |
+| How the player's C# reads SQLite | Not designed | Decided in step 1 |
+| The 80-minute day | A guess | Playtested in step 6 |
+
+---
+
+## 10. How the work is split across sessions
+
+Steps 1 to 3 run one after another, because every later step depends on them. Step 4 is where sessions run at the same time.
+
+```
+1 prototype → 2 foundation → 3 mission 1, start to finish → 4 parallel sessions
+→ 5 missions 2 and 3, both standups → 6 playtest and tune
+```
+
+| Step | Work | Done when |
+|---|---|---|
+| **1. Prototype** | A bare page that compiles C#, runs a test, reads a SQLite table from C#, and stops an infinite loop. | Download size and startup time are written down. The C# package and the SQLite approach are chosen. Target: the compiler is ready before the first standup ends, and later builds take under 3 seconds. |
+| **2. Foundation** | Repository, shared types, clock, events between parts, saving, file formats for missions and web pages, automated checks. | An empty game loads, saves and passes its checks. Every folder in step 4 has an owner and a written interface. |
+| **3. Mission 1, start to finish** | Mission 1 with every tool in its simplest form, in an office made of plain boxes. | A person can take the ticket from open to closed. |
+| **4. Parallel sessions** | See the next table. | Each session's own checks pass, and mission 1 still works. |
+| **5. Complete the day** | Missions 2 and 3, both standups, 5 pm choice, final score. | The whole day is playable. |
+| **6. Playtest and tune** | Pace, hint wording, check-in frequency, difficulty. | Section 11 is met. |
+
+**Step 4 sessions.** Each session owns one folder and changes nothing outside it.
+
+| Session | Owns |
+|---|---|
+| Developer tools | Lanternworks Studio, Rowkeeper, Git, Build Mule |
+| React preview | TypeScript compiling and the sandboxed frame that mission 3 needs |
+| Office | 3D floor, walking, desk view, people, windows and time of day |
+| People and time | Deskside chat, Diane's visits, hints, opinion score |
+| Invented web | Lookabout, Heap Underflow, blogs, documentation, training notebook |
+| Phone game | *Pigeon Commute* |
+
+**Rules for every session:**
+
+1. Read this document first. If a requirement cannot be met, stop and say so instead of working around it.
+2. Each session ends in one pull request that lists the requirement IDs it covers.
+3. Shared types change only in a separate pull request, never inside a feature.
+4. Every mission has automated checks in both directions: each correct fix passes, and each wrong answer listed in section 6 fails.
+5. Every outside asset is listed in `CREDITS.md` with its source and license.
+6. All in-game writing follows the tone in section 1.
+
+---
+
+## 11. The first version is finished when
+
+- A programmer who has never used C# finishes all three missions using only the notebook, the invented web and the hints.
+- A correct fix that this document did not predict is accepted.
+- Every wrong answer in section 6 fails in the way described.
+- An infinite loop in the player's code does not freeze the game.
+- The browser sends no player code over the network.
+- Ignoring Diane brings her to the desk, and leaving at 5 pm with open tickets reaches the final standup.
+- Reloading the page returns the player to where they were.
+- No real brand appears anywhere on screen.
+
+---
+
+## 12. Not in this version
+
+Phones and tablets, accounts, sharing or multiplayer, more than one day, separate opinions for each coworker, desk decorations, promotions or money, and any server.
+
+---
+
+## 13. Still open
+
+None of these block step 1.
+
+1. **Safeguards:** should the three proposed safeguards in section 9 become firm rules?
+2. **Code license:** a public repository without a license lets people read the code but not reuse it.
+3. **Sound:** not discussed yet. Suggested default: quiet office sounds and keyboard clicks, with a mute button.
+4. **Accessibility:** not discussed yet. Suggested default: adjustable text size, reduced camera motion, and no information shown by color alone.
+5. **Names:** a quick web search found no matching products for the invented names. That is not a trademark check.

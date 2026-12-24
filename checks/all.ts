@@ -14,17 +14,27 @@ const script = (name: string): Step => [join(projectFolder, "checks", name)];
 
 const build = (...options: string[]) => tool("vite/bin/vite.js", "build", "--logLevel", "warn", ...options);
 /** The game with `window.game`, and with the example mission as long as mission 1 is not written. */
-const buildForChecks = (folder: string) => build("--mode", "check", "--outDir", `dist-checks/${folder}`, "--emptyOutDir");
+const buildForChecks = build("--mode", "check", "--outDir", "dist-checks/game", "--emptyOutDir");
 
 const checks: Record<string, readonly Step[]> = {
   types: [tool("typescript/bin/tsc", "--noEmit")],
   tests: [tool("vitest/vitest.mjs", "run")],
   content: [script("content.ts")],
-  website: [build(), buildForChecks("website"), script("browser.ts")],
-  folders: [buildForChecks("folders"), script("folder-browser.ts")],
+  website: [build(), buildForChecks, script("browser.ts")],
+  folders: [buildForChecks, script("folder-browser.ts")],
   libraries: [script("libraries/check.ts")],
   compiler: [script("compiler/check.ts")],
 };
+
+const started = new Map<string, Promise<boolean>>();
+
+/** A step that two checks need runs only once. Vite also refuses to build the same project twice at the same time. */
+function runOnce(step: Step, output: string[]): Promise<boolean> {
+  const key = step.join(" ");
+  const running = started.get(key) ?? run(step, output);
+  started.set(key, running);
+  return running;
+}
 
 function run(step: Step, output: string[]): Promise<boolean> {
   return new Promise((resolve) => {
@@ -59,16 +69,16 @@ await Promise.all(
   Object.entries(checks)
     .filter(([name]) => wanted.length === 0 || wanted.includes(name))
     .map(async ([name, steps]) => {
-      const started = performance.now();
+      const startedAt = performance.now();
       const output: string[] = [];
       let passed = true;
       for (const step of steps) {
-        passed &&= await run(name === "folders" && step[0]?.endsWith(".ts") ? [...step, ...folders] : step, output);
+        passed &&= await runOnce(name === "folders" && step[0]?.endsWith(".ts") ? [...step, ...folders] : step, output);
       }
       if (!passed) {
         failed.push(name);
       }
-      const seconds = ((performance.now() - started) / 1000).toFixed(0);
+      const seconds = ((performance.now() - startedAt) / 1000).toFixed(0);
       console.log(`\n== ${name}: ${passed ? "passed" : "FAILED"} in ${seconds} s\n${output.join("").trim()}`);
     }),
 );

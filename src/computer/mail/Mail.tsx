@@ -18,9 +18,9 @@ function Signature({ player: { name, pronouns } }: { readonly player: Named }) {
   return (
     <address className={styles.signature}>
       <strong>{name}</strong> <span>({pronouns.subject}/{pronouns.object})</span><br />
-      Junior Developer<br />
-      Third Prairie Savings Bank, 555-0100, extension 417<br />
-      <small>This message may contain information. If it was not meant for you, please forget it.</small>
+      Junior Developer, Internal Applications<br />
+      Third Prairie Savings Bank<br />
+      <small>This email may be confidential. If it is not for you, please unread it.</small>
     </address>
   );
 }

@@ -1,0 +1,9 @@
+/* The page scrolls by itself, so the Browser window only has to give it a box with a definite height. */
+.page { height: 100%; overflow: auto; container-type: inline-size; color: #222; background: #fff; line-height: 1.5; }
+.page a { cursor: pointer; }
+.page * { box-sizing: border-box; }
+
+.nowhere { max-width: 34rem; margin: 0 auto; padding: 5rem 2rem; color: #444; }
+.nowhere h1 { margin: 0 0 0.6rem; font: 300 30px/1.2 "Segoe UI", "Helvetica Neue", sans-serif; color: #333; }
+.nowhere button { margin-top: 0.6rem; padding: 0.5rem 1rem; font: inherit; color: #fff; background: #4b6a7c; border: 0; border-radius: 2px; cursor: pointer; }
+.nowhere button:hover { background: #3a5564; }

@@ -1,0 +1,145 @@
+/* The Unofficial C# Handbook */
+.handbook {
+  --accent: #5b4bb0; --code-back: #f4f3fb; --code-border: 1px solid #dcd8f0; --code-keyword: #5b4bb0;
+  display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100%; font: 15px/1.6 "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif; color: #2f2f3a;
+
+  > nav { padding: 24px 0; font-size: 14px; background: #2d2a45; color: #b9b4d8; }
+  > nav > a { display: block; padding: 0 22px 18px; font-size: 16px; line-height: 1.3; color: #fff; }
+  > nav b { display: block; font-size: 34px; line-height: 1.1; color: #b5a8ff; }
+  > nav ol { margin: 0; padding: 0; list-style: none; }
+  > nav li a { display: block; padding: 8px 22px; line-height: 1.35; color: #d8d4f0; border-left: 4px solid transparent; }
+  > nav li a:hover { background: #3a3658; }
+  > nav li[aria-current] a { color: #fff; background: #45406b; border-color: #b5a8ff; }
+  > nav p { padding: 14px 22px; font-size: 12px; }
+
+  > main { max-width: 760px; padding: 26px 40px 40px; }
+  a { color: var(--accent); text-decoration: none; }
+  main a:hover { text-decoration: underline; }
+  h1 { margin: 0 0 18px; font-size: 28px; font-weight: 600; line-height: 1.25; }
+  h2 { margin: 1.7em 0 0.5em; font-size: 19px; font-weight: 600; color: var(--accent); }
+  :not(pre) > code { padding: 1px 5px; font: 0.88em Consolas, Menlo, "DejaVu Sans Mono", monospace; background: #f0eefa; border-radius: 3px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: #77738f; font-weight: 600; }
+  th, td { padding: 7px 10px 7px 0; border-bottom: 1px solid #e4e1f2; vertical-align: top; }
+  li { margin: 0.4em 0; }
+  main footer { display: flex; justify-content: space-between; margin-top: 34px; padding-top: 10px; font-size: 13px; color: #77738f; border-top: 3px solid #e4e1f2; }
+}
+
+/* Plain SQL */
+.plain {
+  --code-back: #fff34d; --code-border: 0; --code-radius: 0; --code-text: #000; --code-keyword: #000; --code-string: #000; --code-number: #000; --code-type: #000;
+  min-height: 100%; font: 18px/1.55 "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; color: #000;
+
+  > header { display: flex; gap: 24px; padding: 22px 40px; border-bottom: 8px solid #000; }
+  > header a { color: #000; font-weight: bold; text-decoration: none; }
+  > header a:first-child { margin-right: auto; }
+  a { color: #000; text-decoration: underline; }
+  > main { max-width: 700px; padding: 20px 40px 70px; }
+  h1 { margin: 26px 0 26px; font-size: 54px; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+  h2 { margin: 2em 0 0.3em; font-size: 24px; letter-spacing: -0.02em; }
+  pre { font-size: 16px; }
+  pre [class*="keyword"] { font-weight: bold; }
+  :not(pre) > code { font: 0.9em Consolas, Menlo, "DejaVu Sans Mono", monospace; }
+}
+
+/* Git for People with Deadlines */
+.book {
+  --accent: #b5481d; --code-back: #fff; --code-border: 1px solid #e2d3bd;
+  min-height: 100%; padding: 26px 20px 50px; font: 17px/1.7 Georgia, "Iowan Old Style", "DejaVu Serif", serif; color: #3a3128; background: #e9dcc7;
+
+  > * { max-width: 720px; margin: 0 auto; }
+  > header { display: flex; justify-content: space-between; padding: 0 4px 12px; font-size: 14px; }
+  > header a { font-weight: bold; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  > main { position: relative; padding: 46px 66px 40px; background: #fffaf0; box-shadow: 0 2px 0 #cdbb9e, 5px 7px 18px #0002; }
+  h1 { margin: 0 0 26px; font-size: 33px; font-weight: normal; font-style: italic; line-height: 1.2; }
+  h2 { margin: 1.6em 0 0.4em; font-size: 20px; }
+  :not(pre) > code { font: 0.84em Consolas, Menlo, "DejaVu Sans Mono", monospace; color: var(--accent); }
+  > footer { padding: 26px 66px 0; font-size: 15px; }
+  > footer h2 { margin: 0; font-size: 16px; }
+  > footer li[aria-current] { font-weight: bold; }
+  > footer small { color: #98866a; }
+}
+.chapter { position: absolute; top: 22px; right: 48px; margin: 0; font-size: 90px; line-height: 1; color: #eddcc0; }
+
+/* Build Mule */
+.mule {
+  --accent: #b8541a; --code-back: #2f2620; --code-text: #f1e4d3; --code-border: 0; --code-radius: 6px;
+  min-height: 100%; font: 15px/1.6 Tahoma, "DejaVu Sans", Geneva, sans-serif; color: #40352c; background: #fff;
+
+  > header { display: flex; align-items: center; justify-content: space-between; padding: 12px 34px; background: linear-gradient(#d4691f, #b8541a); }
+  > header a { color: #fff; text-decoration: none; }
+  > header > a { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: bold; }
+  > header svg { width: 56px; }
+  > header nav a { margin-left: 8px; padding: 7px 15px; background: #0002; border-radius: 15px; }
+  > header nav a:hover { background: #0004; }
+  > main { max-width: 780px; margin: 0 auto; padding: 24px 34px; }
+  a { color: var(--accent); }
+  h1 { margin: 0 0 16px; font-size: 30px; line-height: 1.2; color: #8c3f12; }
+  h2 { margin: 28px 0 10px; padding: 8px 14px; font-size: 17px; color: #6d3410; background: #fdeedd; border-left: 6px solid #d4691f; }
+  :not(pre) > code { padding: 1px 5px; font: 0.88em Consolas, Menlo, "DejaVu Sans Mono", monospace; background: #fdeedd; }
+  > footer { padding: 16px; text-align: center; font-size: 13px; color: #8d7c6d; background: #f8f2eb; }
+  > footer span { margin-left: 10px; padding: 3px 12px; background: #fff; border: 1px solid #ddcdbd; border-radius: 12px; }
+}
+.crumbs { margin: 0 0 8px; font-size: 13px; color: #a08d7c; }
+
+/* React Field Guide */
+.wiki {
+  --accent: #14718a; --code-back: #f3f9fa; --code-border: 1px dashed #9cc3cd;
+  display: grid; grid-template-columns: 168px minmax(0, 1fr); min-height: 100%; font: 14px/1.6 Arial, "Liberation Sans", sans-serif; color: #222; background: #e4eff1;
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  > aside { padding: 20px 14px; font-size: 12.5px; }
+  > aside h2 { margin: 18px 0 3px; font-size: 12px; font-weight: normal; color: #64797e; border-bottom: 1px solid #b6cdd3; }
+  > aside ul { margin: 0; padding: 0; list-style: none; }
+  > aside p { margin: 4px 0; }
+  > main { position: relative; margin-top: 42px; padding: 18px 30px 36px; background: #fff; border: 1px solid #a9c5cc; border-right: 0; }
+  h1 { margin: 0 0 12px; font: normal 28px/1.3 Georgia, "DejaVu Serif", serif; border-bottom: 1px solid #a9c5cc; }
+  main h2 { margin: 1.4em 0 0.4em; font: normal 21px/1.3 Georgia, "DejaVu Serif", serif; border-bottom: 1px solid #d3e2e6; }
+  main > h2::after { content: "[edit]"; float: right; margin-top: 7px; font: 12px Arial, sans-serif; color: var(--accent); }
+  :not(pre) > code { padding: 1px 4px; font: 0.95em Consolas, Menlo, "DejaVu Sans Mono", monospace; background: #edf5f7; }
+  section[data-part="comments"] { margin-top: 30px; }
+  section li { margin: 0 0 6px; }
+  section li:nth-child(even) { margin-left: 26px; }
+  section cite { color: var(--accent); }
+  section p { display: inline; margin: 0 0 0 8px; }
+}
+.wikiLogo { display: block; padding: 14px 4px; font: bold 21px/1.1 Georgia, "DejaVu Serif", serif; text-align: center; color: #0f4f61 !important; background: #cfe3e8; border-radius: 50%; }
+.wikiLogo i { display: block; font-size: 15px; font-weight: normal; }
+.tabs { position: absolute; bottom: 100%; left: 20px; font-size: 12.5px; }
+.tabs > * { display: inline-block; margin-right: 4px; padding: 5px 13px 4px; background: #d6e7eb; border: 1px solid #a9c5cc; border-bottom: 0; font-weight: normal; }
+.tabs b { position: relative; top: 1px; background: #fff; }
+.notice { padding: 8px 14px; font-size: 13px; background: #fff7da; border: 1px solid #dfc977; border-left-width: 8px; }
+.small { font-size: 12px; color: #64797e; }
+
+/* Ostler College */
+.college {
+  --code-back: #eee; --code-border: 0; --code-radius: 0; --code-keyword: #000; --code-type: #000; --code-string: #000; --code-number: #000; --code-comment: #a00;
+  min-height: 100%; padding: 16px 30px 40px; font: 17px/1.45 "Times New Roman", Times, "Liberation Serif", serif; color: #000; background: #fff;
+
+  > * { max-width: 760px; }
+  > header { text-align: center; }
+  > header b { font-size: 26px; font-variant: small-caps; }
+  a { color: #00e; text-decoration: underline; }
+  a[data-visited] { color: #551a8b; }
+  hr { margin: 14px 0; border: 0; border-top: 2px groove #ccc; }
+  h1 { margin: 0; font-size: 28px; text-align: center; }
+  h2 { margin: 1.3em 0 0.3em; font-size: 21px; }
+  :not(pre) > code { font: 0.86em "Courier New", Courier, monospace; }
+  table { border-collapse: separate; border-spacing: 2px; border: 2px outset #bbb; }
+  th, td { padding: 4px 8px; border: 1px inset #bbb; vertical-align: top; text-align: left; }
+  th { background: #d9d9ee; }
+  > footer { margin-top: 14px; font-style: italic; }
+}
+.byline { margin: 4px 0 18px; font-style: italic; text-align: center; }
+
+@container (max-width: 1000px) {
+  .handbook { grid-template-columns: 200px minmax(0, 1fr); }
+  .handbook > main { padding: 26px 28px 40px; }
+}
+@container (max-width: 760px) {
+  .handbook, .wiki { grid-template-columns: 1fr; }
+  .book > main { padding: 40px 28px; }
+}

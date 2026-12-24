@@ -48,7 +48,12 @@ const run: RunFolderCheck = async ({ page, check }) => {
   await check("A link in the ticket opens the customer page, and the page crashes", async () => {
     await page.getByRole("region", { name: "Tickets" }).getByRole("link", { name: "Walter Lindqvist" }).click();
     const browser = page.getByRole("region", { name: "Browser" });
-    await browser.getByRole("heading", { name: CRASH }).waitFor({ timeout: 30_000 }); // The compiler may still be starting.
+    // The compiler may still be starting. Every other error on the test site has a heading of this level too.
+    const error = browser.getByRole("alert").getByRole("heading", { level: 2 });
+    const asked = Date.now();
+    await error.waitFor({ timeout: 60_000 });
+    console.log(`      first page of the test site: ${Date.now() - asked} ms`);
+    assert.equal(await error.textContent(), CRASH);
     await browser.getByText("CustomerPage.cs:line 30").first().waitFor();
     assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/2`);
   });

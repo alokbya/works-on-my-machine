@@ -44,11 +44,14 @@ await check("The build for these checks has window.game and a first mission", as
 
 await Promise.all(found.map(async ({ id, file }) => {
   const { page, problems } = await site.visit();
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(20_000);
   try {
     const { default: run } = await import(pathToFileURL(file).href) as { default: RunFolderCheck };
     await page.goto(site.url);
     await waitForGame(page);
+    // Every visitor's game starts a C# compiler of its own. Until all are ready, the computer has no time for clicks.
+    await page.evaluate(() => window.game!.services.csharp.start());
+    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
     if ((await state(page)).missions["mission-1"].status === "waiting") {

@@ -72,3 +72,17 @@ A pigeon collects crumbs on its way to work. Each crumb is worth more than the l
 | The hands holding the phone have one medium brown skin tone and blue sleeves | `INTENT.md` does not describe the player | The colors at the top of `src/phone-game/Hands.tsx` |
 | A flight that Diane or 5 pm interrupts is kept for later | An interruption should not cost the player their score | `save` in `src/phone-game/PhoneGame.tsx` |
 | No sound | Section 13 leaves sound to the owner | Not built |
+
+### People and time: chat, visits, hints and opinion ([pull request 4](https://github.com/alokbya/works-on-my-machine/pull/4))
+
+The numbers are in `src/people-and-time/timing.ts` unless another file is named. They were tuned with simulated days, so the pace still needs a person playing.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Diane asks for an update about every 70 story minutes. A low opinion or a modest introduction makes it more often, a high opinion or a confident one less often | Section 8 gives the direction, not the numbers | `timing.ts` |
+| Nobody writes in the first 7 minutes after standup, unasked messages are at least 5 minutes apart, and three stretches of about 40 minutes are quiet | Annoying, but not unfair | `QUIET_AFTER_STANDUP`, `BETWEEN_INTERRUPTIONS`, `QUIET_TIMES` |
+| Diane remembers "nearly done": if the ticket is still open the next time she asks, the opinion drops by 3 | A comfortable answer should have a price | `OPINION.brokenPromise` |
+| Opinion: closing a ticket gives +6, and making Diane walk to the desk costs 4. The pull request lists the rest | Section 8 gives no numbers | `OPINION` |
+| One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |
+| Hints stay readable in Deskside under "Notes to self" | There are only three per mission | `writeNote` in `src/people-and-time/messages.ts` |
+| Walking up to a coworker starts a short talk, and coworkers sometimes get coffee | The office looks alive | `ERRANDS`, and `src/people-and-time/words/talks.ts` |

@@ -14,6 +14,8 @@ interface Options {
 
 const WALK = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] } as const;
 const TURN = { ArrowLeft: 1, ArrowRight: -1 } as const;
+/** Whoever walks with these has the other hand on the mouse. The arrow keys work without a mouse. */
+const WITH_MOUSE = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 const RADIANS_PER_PIXEL = 0.0021;
 /** Some browsers report one huge movement right after they catch the mouse. */
 const LARGEST_MOVE = 160;
@@ -48,6 +50,9 @@ export class Controls {
         if (!event.repeat) {
           this.#held.add(event.code);
           this.#tapped.add(event.code);
+          if (WITH_MOUSE.has(event.code)) {
+            this.catchMouse();
+          }
         }
         event.preventDefault(); // Arrow keys would also scroll.
       } else if (!event.repeat && onKey(event.code.replace(/^Key/, ""))) {
@@ -99,9 +104,12 @@ export class Controls {
     return document.pointerLockElement === this.#options.surface;
   }
 
-  /** The browser refuses this right after Escape, or without a click or a key. Dragging and the arrow keys still work. */
+  /**
+   * From now on the mouse aims. The browser refuses this right after Escape, or without a recent click or key. The next
+   * click or walking key tries again, and dragging and the arrow keys always work.
+   */
   catchMouse(): void {
-    if (this.mouseCaught) {
+    if (this.mouseCaught || navigator.userActivation?.isActive === false) {
       return;
     }
     try {

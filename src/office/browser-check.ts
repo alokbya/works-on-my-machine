@@ -30,6 +30,7 @@ async function until(what: string, test: () => Promise<boolean>, timeout = 20_00
   }
 }
 
+const caught = (page: Page) => page.evaluate(() => document.pointerLockElement !== null);
 const place = (page: Page) => page.evaluate(() => window.game!.getState().player.place);
 
 /** Keeps a list of what the office reports, because some events leave no trace in the state. */
@@ -156,10 +157,9 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await until("the player looks at the monitor", async () => (await state(page)).player.view === "monitor");
     await page.getByRole("button", { name: "Look around" }).click();
     await until("the player looks around", async () => (await state(page)).player.view === "room");
-    const caught = () => page.evaluate(() => document.pointerLockElement !== null);
-    await until("the button catches the mouse", caught);
+    await until("the button catches the mouse", () => caught(page));
     await page.keyboard.press("Escape");
-    await until("Escape gives the mouse back", async () => !(await caught()));
+    await until("Escape gives the mouse back", async () => !(await caught(page)));
   });
 
   await check("N opens the notebook, and walking keys do nothing meanwhile", async () => {
@@ -295,7 +295,25 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
       assert.deepEqual(await pose(other), before);
     };
     await isStandup();
-    await send(other, { type: "story/introduction-chosen", introduction: "modest" }, { type: "player/moved-to", place: "desk" });
+
+    // From here on the mouse aims and W A S D walk, without a click first and without the arrow keys.
+    assert.equal(await caught(other), false);
+    await other.keyboard.press("Space"); // Browsers only give the mouse to a page that the player has just used.
+    await send(other, { type: "story/introduction-chosen", introduction: "modest" });
+    await until("the mouse aims after the standup", () => caught(other));
+    const start = await standStill(other);
+    await other.mouse.move(300, 300);
+    await other.mouse.move(420, 300);
+    await until("the view follows the mouse", async () => Math.abs(turnBetween(start.yaw, (await pose(other)).yaw)) > 0.1);
+    await other.keyboard.press("Escape");
+    await until("Escape gives the mouse back", async () => !(await caught(other)));
+    await until("a step catches the mouse again", async () => {
+      await other.keyboard.press("KeyS"); // Right after Escape, the browser says no for a moment.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return caught(other);
+    });
+
+    await send(other, { type: "player/moved-to", place: "desk" });
     await until("the player is back at the desk", async () => (await pose(other)).seat === "desk");
     await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(480 * 10_000));
     await send(other, { type: "story/left-office" });

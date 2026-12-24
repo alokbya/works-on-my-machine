@@ -46,9 +46,12 @@ export default function Notebook({ onClose }: NotebookProps) {
     }
     const onKey = (event: KeyboardEvent) => {
       const { notebookPage } = own.getState();
+      if (/^[ad]$/i.test(event.key) && (event.ctrlKey || event.metaKey || event.altKey)) {
+        return; // One of the browser's own shortcuts
+      }
       switch (event.key) {
-        case "ArrowRight": case "PageDown": turnTo(notebookPage + 2); break;
-        case "ArrowLeft": case "PageUp": turnTo(notebookPage - 2); break;
+        case "ArrowRight": case "PageDown": case "d": case "D": turnTo(notebookPage + 2); break;
+        case "ArrowLeft": case "PageUp": case "a": case "A": turnTo(notebookPage - 2); break;
         case "Home": turnTo(0); break;
         case "End": turnTo(LAST_SPREAD); break;
         case "Escape": onClose(); break;

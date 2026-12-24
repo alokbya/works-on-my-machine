@@ -105,6 +105,10 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await book.getByRole("heading", { name: "The test site" }).waitFor();
     await page.keyboard.press("ArrowRight");
     await book.getByRole("heading", { name: "Rowkeeper" }).waitFor();
+    await page.keyboard.press("KeyA");
+    await book.getByRole("heading", { name: "The test site" }).waitFor();
+    await page.keyboard.press("KeyD");
+    await book.getByRole("heading", { name: "Rowkeeper" }).waitFor();
     await book.getByRole("button", { name: "Deskside" }).click();
     await book.getByRole("heading", { name: "Deskside" }).waitFor();
     await page.waitForFunction(() => !document.querySelector("[role=dialog] [aria-hidden=true][data-direction]"));

@@ -169,6 +169,7 @@ After the confident introduction, each unfinished ticket costs 2 more.
 |---|---|---|
 | F9 looks up from the monitor | Letters and Escape belong to the code editor | The key handler in `src/office/Office.tsx` |
 | E uses things, and T talks to people | Coworkers also stand at the coffee machine, where one key for both hid the machine | `#prompts` in `src/office/scene/player-rig.ts` |
+| The mouse aims as soon as you can walk: after a standup, a pause, the phone or the notebook, and with the first press of W, A, S or D. A talk with a coworker frees the mouse, so that you can click an answer | You asked for the mouse to aim and W A S D to move. Before, you had to click in the office first, and the help on the screen named the arrow keys, which still work | `catchMouse` in `src/office/controls.ts` and in `src/office/scene/player-rig.ts` |
 | A visitor turns your view and frees the mouse, but you may still walk away | A visit has to interrupt your work, and the answers need clicks | `#greetVisitor` in the same file |
 | Coffee takes two presses, about five seconds apart | It is a break, so it should take a moment | `BREWING_MINUTES` in `src/office/player.ts` |
 | You can walk through coworkers | Nobody can get stuck behind someone | `#move` in `src/office/scene/player-rig.ts` |

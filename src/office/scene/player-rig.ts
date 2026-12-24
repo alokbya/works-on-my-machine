@@ -68,6 +68,7 @@ export class PlayerRig {
   #blend: { position: Vector3; quaternion: Quaternion; fov: number; part: number } | null = null;
   #glance: { yaw: number; pitch: number } | null = null;
   #greeted: PersonId | null = null;
+  #wasActive = false;
 
   constructor(options: Options) {
     this.#options = options;
@@ -197,6 +198,7 @@ export class PlayerRig {
   #talkTo(person: PersonId): void {
     const coworker = this.#options.coworkers.find(({ id }) => id === person);
     if (coworker && approach(this.#options.game, person)) {
+      this.#controls.releaseMouse(); // The answers can be clicked. The next step catches the mouse again.
       coworker.wave();
       // The conversation covers the lower part of the view, so the face has to be a little above the middle.
       const eyes = this.pose.seat ? EYES.sitting : EYES.standing;
@@ -231,6 +233,10 @@ export class PlayerRig {
     }
     this.#adopt();
     this.#greetVisitor(state);
+    if (active && !this.#wasActive && !this.#greeted) {
+      this.#controls.catchMouse(); // After a standup, a pause, the phone or the notebook, the player can aim at once.
+    }
+    this.#wasActive = active;
     if (active) {
       const keys = this.#controls.walking();
       this.#turn(seconds, keys.turn);

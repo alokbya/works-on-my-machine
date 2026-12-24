@@ -28,9 +28,10 @@ Every other folder. The phone game and the notebook appear by themselves after `
 
 | Key | What it does |
 |---|---|
-| W A S D, or the arrow keys | Walk. The left and right arrows turn. |
+| W A S D | Walk. The first step also catches the mouse, so that the player can aim. |
 | Shift | Hurry |
-| Mouse | Look around after a click on the room. Dragging works without a click. |
+| Mouse | Look around. The game catches the mouse after a standup, a pause, the phone or the notebook, with the first step, and with a click on the room. Where a browser does not allow it, dragging works. |
+| Arrow keys | Walk and turn, for a player without a mouse |
 | Escape | Gives the mouse back |
 | E, or a click | Uses the thing in front of the player |
 | T, or a click on someone | Talks to the coworker in front of the player |

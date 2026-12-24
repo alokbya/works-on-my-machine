@@ -121,7 +121,10 @@ await Promise.all([
       const after = await state(page);
       assert.equal(await clock(page), "Tuesday, 10:35 am");
       assert.equal(after.computer.openTool, "rowkeeper");
-      assert.deepEqual([after.player, after.clock, after.computer], [before.player, before.clock, before.computer]);
+      // The clock keeps running while this check reads the state, so its exact value may differ by a few ticks.
+      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.5, `${before.clock.minutes} became ${after.clock.minutes}`);
+      const withoutTicks = ({ player, clock, computer }: typeof before) => [player, { ...clock, minutes: 0 }, computer];
+      assert.deepEqual(withoutTicks(after), withoutTicks(before));
     });
     await check("Pause stops the clock, also after a reload", async () => {
       await click(page, "Pause");

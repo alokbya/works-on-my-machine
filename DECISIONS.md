@@ -26,10 +26,17 @@ Each decision says what was chosen, why, and how to undo it.
 
 ### 4. Most of step 4 runs at the same time as step 3
 
-- **Chosen:** `INTENT.md` finishes mission 1 (step 3) before the parallel sessions (step 4) start. Instead, seven sessions run together: mission 1 with the developer tools and the computer, story scenes, office, people and time, invented web, phone game, and React preview.
+- **Chosen:** `INTENT.md` finishes mission 1 (step 3) before the parallel sessions (step 4) start. Instead, seven parts are built side by side: mission 1 with the developer tools and the computer, story scenes, office, people and time, invented web, phone game, and React preview.
 - **Why:** step 2 wrote exact interfaces and working placeholders for every folder, so these parts no longer have to wait for mission 1. This saves a large part of the waiting time.
 - **Risk:** the parts first meet when they are merged, so problems between them show up later. Step 6, a full playthrough, is there to find them.
 - **To undo:** nothing to undo. It changes the order of the work, not the game.
+
+### 5. From step 3 on, subagents build the parts instead of separate sessions
+
+- **Chosen:** each part is built by a subagent of the managing session, in its own copy of the repository, with its own branch and pull request.
+- **Why:** the app does not start new sessions while the owner is on Remote Control and has not just sent a message. Waiting for a message would have stopped the build.
+- **What it means for the owner:** these parts do not appear as sessions in the sidebar. Their pull requests hold the full record.
+- **To undo:** nothing to undo. Later work can go back to separate sessions.
 
 ## Left for the owner
 
@@ -54,3 +61,14 @@ Each pull request has a section "Decisions for the owner" with every choice, the
 | Sam's change in mission 3 is pushed the moment the mission starts | Pushed later, it could erase the player's work without a conflict. A player who pulls before editing sees no conflict | `checks/mission-format.ts` |
 | Until the game is released, a change to the save format ends older saves, after asking the player | Converting saves of an unfinished game is wasted work | `canOpen` in `src/core/save.ts` |
 | Four packages that `INTENT.md` does not name: `react-markdown`, `yaml`, `buffer` and `zod` | Page files, Git in the browser, and readable error messages in the checks | `package.json` |
+
+### Phone game: *Pigeon Commute* ([pull request 3](https://github.com/alokbya/works-on-my-machine/pull/3))
+
+A pigeon collects crumbs on its way to work. Each crumb is worth more than the last and makes every flap weaker, and crumbs count only after the pigeon lands on a wire.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Difficulty set by calculation and an automatic pilot, not by a person playing | Nobody was there to play it. **Worth trying yourself** | The numbers at the top of `src/phone-game/flight.ts`, and `src/phone-game/city.ts` |
+| The hands holding the phone have one medium brown skin tone and blue sleeves | `INTENT.md` does not describe the player | The colors at the top of `src/phone-game/Hands.tsx` |
+| A flight that Diane or 5 pm interrupts is kept for later | An interruption should not cost the player their score | `save` in `src/phone-game/PhoneGame.tsx` |
+| No sound | Section 13 leaves sound to the owner | Not built |

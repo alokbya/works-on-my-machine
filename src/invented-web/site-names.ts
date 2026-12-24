@@ -1,0 +1,28 @@
+// The websites of the invented web. sites/index.ts gives each one its own design.
+
+export const SITE_NAMES: Readonly<Record<string, string>> = {
+  "heapunderflow.example": "Heap Underflow",
+  "csharp-handbook.example": "The Unofficial C# Handbook",
+  "plainsql.example": "Plain SQL",
+  "gitfordeadlines.example": "Git for People with Deadlines",
+  "buildmule.example": "Build Mule",
+  "reactfieldguide.example": "React Field Guide",
+  "cs.ostler.example": "Ostler College, CS 214",
+  "gordscodeattic.example": "Gord's Code Attic",
+  "semicolonsandsourdough.example": "Semicolons & Sourdough",
+  "northwharf-consulting.example": "Northwharf Consulting",
+  "rowsandregrets.example": "Rows and Regrets",
+  "frontendweather.example": "Frontend Weather",
+  "nullterminated.example": "null terminated",
+  "tricountypigeons.example": "Tri-County Pigeon Fanciers",
+  "dalessandwiches.example": "Dale's Sandwiches",
+  "clackforum.example": "Clackforum",
+  "hollowcreektrail.example": "Hollow Creek Trail",
+  "vernsweather.example": "Vern's Weather Page",
+  "bracketeer.example": "Bracketeer",
+  "thecozyladle.example": "The Cozy Ladle",
+  "clickorama.example": "Clickorama",
+  "peakchadwick.example": "Peak Chadwick",
+  "elevators.dunmorecounty.example": "Dunmore County, Office of Vertical Transportation",
+  "dunmoreledger.example": "The Dunmore Ledger",
+};

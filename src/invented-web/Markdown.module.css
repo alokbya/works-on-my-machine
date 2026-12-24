@@ -1,0 +1,25 @@
+/* What every website shares. Each design sets the colors with the variables and styles the rest itself. */
+
+.block { position: relative; margin: 1.1em 0; }
+.block pre {
+  margin: 0; padding: 0.8em 1em; overflow-x: auto; font: 13px/1.55 Consolas, Menlo, "DejaVu Sans Mono", monospace;
+  color: var(--code-text, #24292e); background: var(--code-back, #f5f5f2); border: var(--code-border, 1px solid #dcdcd4);
+  border-radius: var(--code-radius, 3px); tab-size: 4;
+}
+.block pre:focus-visible { outline: 2px solid var(--accent, #2a6f97); }
+.block code { font: inherit; background: none; border: 0; padding: 0; color: inherit; }
+
+.comment { color: var(--code-comment, #6a7362); font-style: italic; }
+.string { color: var(--code-string, #98401a); }
+.keyword { color: var(--code-keyword, #23539c); }
+.number { color: var(--code-number, #7a3e9d); }
+.type { color: var(--code-type, #1f6f6b); }
+
+.copy {
+  position: absolute; top: -11px; right: 10px; padding: 0.15em 0.7em; font: 11px/1.7 Verdana, "DejaVu Sans", sans-serif;
+  color: #444; background: #fffffff2; border: 1px solid #b9b9b0; border-radius: 3px; cursor: pointer; opacity: 0.55;
+}
+.block:hover .copy, .copy:focus-visible { opacity: 1; }
+.copy:hover { border-color: #666; }
+
+.scroll { margin: 1.1em 0; overflow-x: auto; }

@@ -1,0 +1,169 @@
+/* Tri-County Pigeon Fanciers */
+.pigeons {
+  min-height: 100%; padding: 22px; font: 15px/1.6 "Century Schoolbook", "Bookman Old Style", "DejaVu Serif", Georgia, serif; color: #34404f; background: #dfe5ec;
+
+  > * { max-width: 860px; margin: 0 auto; background: #fbfcfd; }
+  > header { display: flex; align-items: center; gap: 20px; padding: 18px 30px; border-bottom: 3px double #5a6f8c; }
+  > header svg { width: 90px; }
+  > header a { font-size: 28px; color: #2f435e; text-decoration: none; }
+  > header p { margin: 0; font-style: italic; }
+  > main { padding: 18px 30px 30px; }
+  h1 { margin: 0; font-size: 34px; font-weight: normal; text-align: center; }
+  main > div { columns: 2; column-gap: 34px; column-rule: 1px solid #c3cedb; }
+  h2 { margin: 0 0 6px; font-size: 18px; color: #2f435e; break-after: avoid; }
+  table { width: 100%; font-size: 13.5px; border-collapse: collapse; }
+  div:has(> table) { break-inside: avoid; }
+  th, td { padding: 4px 6px 4px 0; text-align: left; border-bottom: 1px dotted #a5b4c6; }
+  a { color: #2f435e; }
+}
+.pigeonDate { margin: 2px 0 20px; font-style: italic; text-align: center; }
+
+/* Dale's Sandwiches */
+.dales {
+  min-height: 100%; padding: 26px; font: 18px/1.5 "Segoe Print", "Bradley Hand", "Comic Sans MS", "Comic Neue", cursive; color: #f3efe2; background: #6b4a2f repeating-linear-gradient(90deg, #0000 0 90px, #00000022 90px 93px);
+
+  > div { max-width: 720px; margin: 0 auto; padding: 24px 46px 34px; background: #26332c; border: 14px solid #b98a55; border-radius: 4px; box-shadow: 0 8px 20px #0006, inset 0 0 60px #ffffff14; }
+  header { text-align: center; }
+  header a { font-size: 58px; line-height: 1; color: #ffd95e; text-decoration: none; }
+  header p { margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: none; }
+  td { padding: 7px 0; border-bottom: 2px dashed #ffffff30; }
+  td:first-child { width: 7em; color: #a9d6b5; }
+  td:last-child { text-align: right; color: #ffd95e; }
+  strong { color: #a9d6b5; }
+  a { color: #ffd95e; }
+}
+
+/* Clackforum */
+.forum {
+  min-height: 100%; padding: 14px 20px 30px; font: 12px/1.6 Verdana, "DejaVu Sans", Geneva, sans-serif; color: #26303b; background: #c9d2dc;
+
+  > header { padding: 14px 18px; color: #dbe5f0; background: linear-gradient(#41566d, #2b3a4b); border: 1px solid #1d2935; }
+  > header a { font: 900 24px/1 "Arial Black", "DejaVu Sans", sans-serif; color: #fff; text-decoration: none; }
+  > header b { color: #ff9b3d; }
+  > header p { margin: 6px 0 0; }
+  h1 { margin: 12px 0 6px; font-size: 15px; }
+  article { display: grid; grid-template-columns: 140px 1fr; margin-bottom: 6px; background: #f1f4f7; border: 1px solid #8c9bab; }
+  article aside { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; text-align: center; background: #dde4eb; border-right: 1px solid #b6c1cc; }
+  article aside i { width: 54px; height: 54px; font: bold 26px/50px "Arial Black", sans-serif; color: #41566d; background: #fff; border: 2px solid #8c9bab; border-bottom-width: 7px; border-radius: 7px; }
+  article > div { padding: 8px 14px; }
+  article small { display: block; margin-bottom: 6px; padding-bottom: 5px; color: #6a7a8a; border-bottom: 1px solid #ccd5dd; }
+  article p { margin: 0 0 10px; }
+  article footer { margin-top: 14px; padding-top: 5px; font-size: 10.5px; color: #6a7a8a; border-top: 1px dashed #b6c1cc; }
+  main { padding: 10px 18px; background: #f1f4f7; border: 1px solid #8c9bab; }
+  main a { color: #2d5f97; }
+}
+.locked { padding: 7px; font-weight: bold; text-align: center; background: #f6dfb7; border: 1px solid #d3a24f; }
+
+/* Hollow Creek Trail */
+.trail {
+  min-height: 100%; font: 16px/1.6 Optima, Candara, Carlito, "DejaVu Sans", sans-serif; color: #33402a; background: #f5f4e6;
+
+  > header { position: relative; }
+  > header svg { display: block; width: 100%; height: 130px; }
+  > header a { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%) rotate(-1.2deg); padding: 8px 26px; font: bold 27px/1.2 Rockwell, "Roboto Slab", Georgia, serif; white-space: nowrap; color: #fdf3d3; text-decoration: none; background: #7a4e28; border: 3px solid #5a3718; border-radius: 5px; }
+  > main { max-width: 700px; margin: 0 auto; padding: 20px 28px; }
+  h1 { font-size: 26px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 5px; }
+  th { text-align: left; font-size: 13px; color: #7c8a6a; }
+  tbody td { padding: 9px 12px; background: #fff; }
+  tbody td:first-child { font-weight: bold; border-left: 7px solid #7d9c5a; }
+  tbody tr:nth-child(3) td:first-child { border-color: #e0a83a; }
+  tbody tr:last-child td:first-child { border-color: #c4523a; }
+  a { color: #4a6d2c; }
+  > footer { padding: 14px; font-size: 13px; text-align: center; color: #7c8a6a; }
+}
+
+/* Vern's Weather Page */
+.vern {
+  min-height: 100%; padding: 20px; font: 17px/1.45 "Times New Roman", Times, "Liberation Serif", serif; color: #ff0;
+  background: #000066 radial-gradient(circle at 20% 30%, #fff 0 1px, #0000 1.5px) 0 0 / 70px 60px;
+
+  > main { max-width: 640px; margin: 0 auto; padding: 14px 24px; text-align: center; background: #000066; border: 5px ridge #9999cc; }
+  h1 { margin: 6px 0; font: bold 30px/1.2 "Comic Sans MS", "Comic Neue", cursive; color: #0ff; }
+  h2 { margin: 18px 0 4px; font-size: 21px; color: #f9c; text-decoration: underline; }
+  ul { display: inline-block; margin: 0; text-align: left; }
+  a, a[data-visited] { color: #6cf; }
+}
+.rainbow { height: 7px; margin: 12px 0; background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta); }
+.digits { padding: 2px 7px; font: bold 18px "Courier New", monospace; letter-spacing: 3px; color: #f33; background: #000; border: 2px inset #999; }
+
+/* Bracketeer */
+.bracketeer {
+  min-height: 100%; font: 17px/1.6 "Century Gothic", "Avenir Next", "URW Gothic", "DejaVu Sans", sans-serif; color: #1f3a40; background: #fff; text-align: center;
+
+  > header { padding: 24px 24px 44px; background: #17a398; }
+  > header a { display: block; margin-bottom: 30px; font-size: 22px; font-weight: bold; color: #fff; text-decoration: none; }
+  > header svg { width: min(520px, 90%); }
+  > main { max-width: 760px; margin: 0 auto; padding: 10px 30px 50px; }
+  h2 { margin: 1.6em 0 0.5em; font-size: 30px; font-weight: 400; }
+  h2:first-child { font-size: 42px; }
+  blockquote { margin: 14px 0; padding: 4px 26px; font-style: italic; background: #e9f7f5; border-radius: 30px 30px 30px 4px; }
+  table { margin: 0 auto; border-collapse: collapse; }
+  th, td { padding: 12px 28px; border-bottom: 2px solid #e9f7f5; }
+  th { color: #17a398; }
+  a { color: #17a398; }
+  > footer { padding: 18px; font-size: 13px; color: #fff; background: #0b3b46; }
+}
+
+/* Clickorama */
+.clicks {
+  min-height: 100%; font: 17px/1.5 Arial, "Liberation Sans", sans-serif; color: #111; background: #fff;
+
+  > header { display: flex; align-items: center; justify-content: space-between; padding: 8px 26px; background: #ffe100; border-bottom: 6px solid #e2004b; }
+  > header a { font: 900 34px/1.1 "Arial Black", "DejaVu Sans", sans-serif; letter-spacing: -0.05em; color: #111; text-decoration: none; }
+  > header b { color: #e2004b; }
+  > header p { margin: 0; font-weight: bold; }
+  > div { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 30px; max-width: 1000px; margin: 0 auto; padding: 18px 26px 40px; }
+  h1 { margin: 0 0 8px; font: 900 31px/1.12 "Arial Black", "DejaVu Sans", sans-serif; letter-spacing: -0.03em; }
+  main > p { margin: 0 0 16px; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
+  main > p > strong:first-child { display: block; margin-bottom: 4px; font-size: 22px; line-height: 1.25; color: #e2004b; }
+  a { color: #e2004b; }
+  aside { font-size: 13.5px; font-weight: bold; line-height: 1.3; }
+  aside h2 { margin: 0 0 10px; padding: 5px 10px; font-size: 14px; color: #fff; background: #e2004b; }
+  aside i { display: block; height: 76px; margin-bottom: 5px; background: linear-gradient(135deg, #ffd54a, #ff7a59); }
+  aside i[data-color="1"] { background: linear-gradient(200deg, #7bd1ff, #4767d8); }
+  aside i[data-color="2"] { background: radial-gradient(circle at 40% 60%, #fff 0 14%, #6cc777 15%); }
+  aside i[data-color="3"] { background: repeating-linear-gradient(60deg, #c86bd6 0 14px, #ffe100 14px 28px); }
+}
+.shares { padding: 0 !important; border: 0 !important; color: #777; }
+.shares b { color: #111; }
+
+/* Dunmore County, Office of Vertical Transportation */
+.county {
+  min-height: 100%; font: 14px/1.6 Arial, "Liberation Sans", sans-serif; color: #222; background: #ece8dc;
+
+  > header { display: flex; align-items: center; gap: 16px; padding: 12px 26px; color: #d8c27a; background: #1d3557; border-bottom: 4px solid #c8a94a; }
+  > header svg { width: 58px; }
+  > header div { font-size: 12px; letter-spacing: 0.15em; }
+  > header a { display: block; font: 23px/1.2 Georgia, "DejaVu Serif", serif; letter-spacing: 0; color: #fff; text-decoration: none; }
+  > main { max-width: 700px; margin: 18px auto; padding: 44px 60px; font: 15px/1.65 "Courier New", Courier, "Liberation Mono", monospace; background: #fffef8; border: 1px solid #bdb59a; box-shadow: 3px 3px 0 #cfc8b0; }
+  h1 { margin: 0 0 18px; font-size: 18px; text-decoration: underline; }
+  ol { padding-left: 34px; }
+  li { margin-bottom: 14px; }
+  a { color: #1d3557; }
+  > footer { padding: 0 0 26px; font-size: 12px; text-align: center; color: #77704f; }
+}
+.crumb { margin: 0; padding: 6px 26px; font-size: 12px; background: #dcd6c2; }
+
+/* The Dunmore Ledger */
+.ledger {
+  min-height: 100%; padding: 20px 34px 50px; font: 16px/1.55 "Times New Roman", Times, "Liberation Serif", serif; color: #1a1a1a; background: #f7f5ef;
+
+  > * { max-width: 920px; margin: 0 auto; }
+  > header { text-align: center; }
+  > header a { font: 56px/1.1 "Old English Text MT", "UnifrakturCook", "Playfair Display", Georgia, serif; color: #111; text-decoration: none; }
+  > header p { display: flex; justify-content: space-between; margin: 8px 0 0; padding: 4px 0; font-size: 13px; border-top: 1px solid #111; border-bottom: 3px double #111; }
+  h1 { margin: 22px 0 8px; font-size: 40px; line-height: 1.08; text-align: center; }
+  a { color: #7a1f1f; }
+}
+.reporter { margin: 0 0 16px; font-size: 13px; font-style: italic; text-align: center; }
+.print { columns: 3 200px; column-gap: 28px; column-rule: 1px solid #c9c4b4; text-align: justify; hyphens: auto; }
+.print p { margin: 0 0 10px; }
+.print p:first-child::first-letter { float: left; margin: 4px 5px 0 0; font-size: 48px; line-height: 0.8; }
+
+@container (max-width: 760px) {
+  .clicks > div { grid-template-columns: 1fr !important; }
+  .pigeons main > div { columns: 1; }
+}

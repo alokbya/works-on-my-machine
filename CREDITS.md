@@ -14,7 +14,7 @@ None. Every drawing in *Pigeon Commute* is made in code, and there is no sound.
 
 ### Invented web
 
-None yet.
+No outside assets. All pages, names, drawings and notes were written for this game. The text uses fonts that are already on the player's computer.
 
 ### React preview
 

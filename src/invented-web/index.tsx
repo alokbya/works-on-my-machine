@@ -1,14 +1,15 @@
+import { lazy, Suspense } from "react";
 import type { InventedWebPart } from "../shared/parts.ts";
-import { Placeholder } from "../shared/Placeholder.tsx";
+import { newWebState, type WebState } from "./state.ts";
 
-export const inventedWeb: InventedWebPart<null> = {
+// The pages and the Markdown reader load when the player first needs them.
+const WebPage = lazy(() => import("./WebPage.tsx"));
+const Notebook = lazy(() => import("./notebook/Notebook.tsx"));
+
+export const inventedWeb: InventedWebPart<WebState> = {
   id: "invented-web",
-  stateVersion: 1,
-  newState: () => null,
-  WebPage: ({ address }) => <Placeholder name={address} />,
-  Notebook: ({ onClose }) => (
-    <Placeholder name="Training notebook">
-      <button type="button" onClick={onClose}>Close the notebook</button>
-    </Placeholder>
-  ),
+  stateVersion: 2,
+  newState: newWebState,
+  WebPage: (props) => <Suspense fallback={null}><WebPage {...props} /></Suspense>,
+  Notebook: (props) => <Suspense fallback={null}><Notebook {...props} /></Suspense>,
 };

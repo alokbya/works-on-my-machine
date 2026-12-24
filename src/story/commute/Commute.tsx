@@ -56,8 +56,8 @@ const HOLD_AT = STARTS.at(-1)! + BETWEEN_FLOORS;
 
 /** The place in the scenes is saved this often. */
 const SAVE_EVERY_MS = 1000;
-/** A slow frame moves the scene this far at most. */
-const LONGEST_FRAME_MS = 100;
+/** A slow frame moves the scene this far at most, so that nobody misses a scene while the browser is busy. */
+const LONGEST_FRAME_MS = 250;
 
 type Loading = "loading" | "ready" | "failed";
 

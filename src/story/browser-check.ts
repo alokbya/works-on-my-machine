@@ -31,7 +31,10 @@ async function reload(page: Page): Promise<void> {
   await waitForGame(page);
 }
 
-/** Puts the commute at a moment, as if the player had reloaded there. */
+/**
+ * Puts the commute at a moment, as if the player had reloaded there. Choose one shortly before the moment that a check
+ * waits for: without a graphics card, the 3D office behind the scenes leaves only a few pictures per second.
+ */
 async function commuteAt(page: Page, seconds: number): Promise<void> {
   await page.evaluate((commuteMs) => {
     const own = (window.game as unknown as Inside).ownData("story");
@@ -97,7 +100,7 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
     visitor("keyboard", async (page) => {
       await check("The commute goes on by itself, stops during a pause, and comes back after a reload (DAY-1)", async () => {
         assert.equal(await scene(page), "The bike ride");
-        await commuteAt(page, 9);
+        await commuteAt(page, 9.8);
         await page.waitForFunction(() => document.querySelector("[aria-current='step']")?.getAttribute("aria-label") === "The bike rack");
         await button(page, "Pause").click();
         // How far each scene is, in whole percent.
@@ -263,7 +266,7 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         await page.getByText("Loading the C# compiler…").waitFor();
         await page.keyboard.press("Space");
         assert.equal(await stage(page), "commute");
-        await commuteAt(page, 30);
+        await commuteAt(page, 31.2);
         await page.getByText("The game is still loading its C# compiler").waitFor();
         assert.equal(await button(page, /Skip/).count(), 0);
         await reload(page);
@@ -277,7 +280,7 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
       });
       await check("The elevator goes on by itself as soon as the compiler is ready", async () => {
         await answer("finish");
-        await page.waitForFunction(() => window.game!.getState().story.stage === "signature");
+        await page.waitForFunction(() => window.game!.getState().story.stage === "signature", undefined, { timeout: 60_000 });
       });
     }, async (page) => void await page.addInitScript(() => {
       // Puts a compiler in the place of the real one that is ready, or fails, when the check says so.

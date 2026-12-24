@@ -14,7 +14,7 @@ import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
-const [website, withWindowGame] = await Promise.all([openSite("dist"), openSite("dist-checks/website")]);
+const [website, withWindowGame] = await Promise.all([openSite("dist"), openSite("dist-checks/game")]);
 
 const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const clock = (page: Page) => page.getByTestId("clock").textContent();

@@ -34,7 +34,7 @@ const found = PART_IDS
   .filter(({ file }) => existsSync(file));
 
 const { check, finish } = createReport();
-const site = await openSite("dist-checks/folders");
+const site = await openSite("dist-checks/game");
 await check("The build for these checks has window.game and a first mission", async () => {
   const { page } = await site.visit();
   await page.goto(site.url);

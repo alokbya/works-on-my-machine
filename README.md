@@ -2,7 +2,7 @@
 
 A browser game about one day as a junior developer at a small bank in 2015, before AI could write your code. [INTENT.md](INTENT.md) says what the game is and why.
 
-**Now:** all three tickets can be played from open to closed. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
+**Now:** the whole day can be played: the 3D office, all three tickets, and the standups at both ends. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
 
 ## Run it
 

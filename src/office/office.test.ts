@@ -193,6 +193,13 @@ it("gives the monitor's contents enough room in every window size", () => {
     expect(height - box.top - box.height).toBeGreaterThan(80);
     expect(Object.values(box).every(Number.isInteger)).toBe(true);
   }
+  // Small laptops, with the browser's own bars taken off. The desk may disappear there, but not the task bar.
+  for (const [width, height] of [[1366, 611], [1280, 551], [1100, 530]] as const) {
+    const box = monitorBox(width, height);
+    expect(box.height).toBeGreaterThanOrEqual(Math.min(560, height - 48));
+    expect(box.top + box.height).toBeLessThan(height - 30);
+    expect(Object.values(box).every(Number.isInteger)).toBe(true);
+  }
 });
 
 it("brings the sun from the left to the right, and night before 5 pm (DAY-9)", () => {

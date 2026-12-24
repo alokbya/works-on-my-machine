@@ -156,3 +156,20 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Code that fills the memory restarts the C# compiler, even when .NET reports an ordinary error | Otherwise the next, correct build failed too | `#send` in `src/developer-tools/csharp/client.ts` |
 
 **Known limit:** the check for mission 3 compares only text. A player who puts the right dates under a wrong heading can close the ticket.
+
+### The 3D office ([pull request 9](https://github.com/alokbya/works-on-my-machine/pull/9))
+
+| Chosen | Why | To change it |
+|---|---|---|
+| F9 looks up from the monitor | Letters and Escape belong to the code editor | The key handler in `src/office/Office.tsx` |
+| E uses things, and T talks to people | Coworkers also stand at the coffee machine, where one key for both hid the machine | `#prompts` in `src/office/scene/player-rig.ts` |
+| A visitor turns your view and frees the mouse, but you may still walk away | A visit has to interrupt your work, and the answers need clicks | `#greetVisitor` in the same file |
+| Coffee takes two presses, about five seconds apart | It is a break, so it should take a moment | `BREWING_MINUTES` in `src/office/player.ts` |
+| You can walk through coworkers | Nobody can get stuck behind someone | `#move` in `src/office/scene/player-rig.ts` |
+| Sunset at 4:40 pm, dark by about 4:50 | It is November, and the windows should be dark before 5 pm | `src/office/daylight.ts` |
+| Three empty spots on the desk | They are for the plant, the photo and the rubber duck | `RESERVED_ON_DESK` in `src/office/layout.ts` |
+| Plain buttons replace the 3D office on a browser without WebGL 2, or while the office takes more than 6 seconds to load | Every break stays reachable | `src/office/Office.tsx` |
+| The picture quality goes down by itself on a slow computer | The rest of the game has to stay usable | `QUALITIES` in `src/office/scene/OfficeScene.tsx` |
+| In a low window, the monitor covers almost the whole view and the desk gets less room | The owner found a low screen hard to read | `COMFORTABLE_HEIGHT` in `src/office/monitor-box.ts` |
+
+**Models:** the furniture is by Kenney and the people are by Quaternius, both free to use (CC0). Quaternius' own downloads were over their limit, so the files come from a copy on GitHub. The license file in that copy names only the men's pack. For the women's pack, the license rests on [Quaternius' own page](https://quaternius.com/packs/ultimatemodularwomen.html). Check that page before you publish the game on a website.

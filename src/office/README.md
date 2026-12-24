@@ -6,7 +6,7 @@
 
 ## Receives
 
-- `screen`: the monitor's contents. They lie flat over the 3D monitor and are only on the page while the player looks at the monitor (OFF-1, OFF-2). Their box has whole pixels, no transform, and at least 900 by 560 pixels in a window of 1366 by 768.
+- `screen`: the monitor's contents. They lie flat over the 3D monitor and are only on the page while the player looks at the monitor (OFF-1, OFF-2). Their box has whole pixels, no transform, and at least 900 by 560 pixels in a window of 1366 by 768. In a lower window the strips around the monitor get thinner first.
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.

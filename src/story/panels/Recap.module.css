@@ -1,0 +1,21 @@
+.turn { display: grid; grid-template-columns: minmax(280px, 5fr) 8fr; gap: 22px; }
+.answer { display: flex; flex-direction: column; min-width: 0; }
+
+.recap { padding: 10px 14px; background: #f0e6cc; }
+.recap h2 { margin: 0 0 10px; font-size: 16px; }
+.recap p { margin: 10px 0 0; font-size: 14px; color: #46535d; }
+
+.tickets { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.tickets li { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
+.status {
+  flex: none;
+  width: 84px;
+  padding: 1px 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: #46535d;
+  border: 1px solid #7d8890;
+}
+.tickets li[data-status="closed"] .status { color: #fff; background: #37704a; border-color: #37704a; }
+.tickets li[data-status="open"] .status { color: #7a3a12; background: #fbe0c4; border-color: #b0602a; }

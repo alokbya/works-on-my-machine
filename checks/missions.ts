@@ -131,7 +131,7 @@ async function visitor(first: MissionId, before: readonly MissionId[], play: (pa
     }));
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
-    await page.waitForFunction(() => window.game!.getState().computer.deployed);
+    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
     const last = before.at(-1)!;
     const finished = filesWithAnswer(content, last, "fix");
     for (const [path, text] of Object.entries(finished).filter(([name, now]) => content[`codebases/bank/code/${name}`] !== now)) {

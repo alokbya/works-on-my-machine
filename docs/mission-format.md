@@ -1,6 +1,6 @@
 # Mission files
 
-A mission is a folder of ordinary files, so its C# stays readable. The example in [content/missions/example](../content/missions/example) uses every field except `pageChecks`. `npm run check -- content compiler` checks all of them.
+A mission is a folder of ordinary files, so its C# stays readable. The example in [content/missions/example](../content/missions/example) uses every field except `pageChecks`, which mission 3 uses. `npm run check -- content compiler` checks all of them.
 
 ```
 content/
@@ -57,7 +57,7 @@ There is no conflict if the player pulls before editing the file. In mission 3, 
 
 ## When is a mission solved?
 
-**When the build passes and the hidden tests pass.** The visible tests are not enough: in mission 2 the original mistake passes the old test.
+**When the build, the hidden tests and the page checks pass.** The visible tests are not enough: in mission 2 the original mistake passes the old test.
 
 For the hidden tests, the game takes the player's code, removes everything in `tests/`, and adds `hidden-tests/`. It uses a new database, so changing data in Rowkeeper cannot solve a ticket. A mission needs hidden tests, page checks, or both.
 
@@ -73,11 +73,13 @@ code at the start → previous mission's answer (startsFrom) → coworkerCommits
 |---|---|
 | `start` | Be the code as the player finds it. Exactly one, without files |
 | `step` | Be right so far but not finished, such as a correct fix with the old test |
-| `correct` | Pass the build and the hidden tests. At least one |
+| `correct` | Pass the build, the hidden tests and the page checks. At least one |
 | `wrong` | Fail, and say in `shows` which text the player sees |
 
 The pages of the invented web refer to these answers. So the real missions must use the ids in `ANSWER_IDS` in [src/shared/missions.ts](../src/shared/missions.ts), such as `pasted-na`. They may have more answers.
 
-`build` is what the player sees after building. `hiddenTests` is what the hidden tests say, and is left out when the code does not run. Both have an `outcome` (`passed`, `tests failed`, `did not compile` or `stopped`) and an optional list `shows`.
+`build` is what the player sees after building. `hiddenTests` is what the hidden tests and the page checks say, and is left out when the code does not run. A failed page check reads like a failed test, for example `The page /customers does not show "Never"`. Both have an `outcome` (`passed`, `tests failed`, `did not compile` or `stopped`) and an optional list `shows`.
 
-Missions 1 and 2 from the prototype, with every wrong answer in section 6 of INTENT.md, already pass in this format. [checks/prototype-missions.ts](../checks/prototype-missions.ts) converts them for that proof.
+Page checks only compare text. They cannot see that a value stands under the wrong heading.
+
+`npm run check -- missions` plays missions 2 and 3 in Chrome, from the open ticket to the closed one.

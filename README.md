@@ -24,6 +24,7 @@ npm run check    runs every automated check
 | `content` | Every mission file and every page of the invented web |
 | `website` | The built game in Chrome: it loads, runs, pauses, saves and restores |
 | `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
+| `missions` | Plays missions 2 and 3 in Chrome like a person, with the expected mistakes and the merge conflict |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
 | `compiler` | The step 1 prototype's own check, then every mission answer in the real C# compiler. Takes about a minute the first time |
 

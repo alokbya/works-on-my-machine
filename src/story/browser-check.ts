@@ -79,7 +79,7 @@ async function fits(page: Page, label: string): Promise<void> {
 const run: RunFolderCheck = async ({ page: working, site, check }) => {
   async function visitor(name: string, action: (page: Page) => Promise<void>, prepare?: (page: Page) => Promise<void>): Promise<void> {
     const { page, problems } = await site.visit({ viewport: { width: 1366, height: 768 } });
-    page.setDefaultTimeout(15_000);
+    page.setDefaultTimeout(45_000); // The checks of all folders run at once, and one page can then take 20 seconds to start.
     try {
       await prepare?.(page);
       await page.goto(site.url);
@@ -283,6 +283,13 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         await page.waitForFunction(() => window.game!.getState().story.stage === "signature", undefined, { timeout: 60_000 });
       });
     }, async (page) => void await page.addInitScript(() => {
+      // The commute covers the office, so this visitor's browser does not draw the office in 3D. Without a graphics
+      // card that takes seconds per picture while the checks of all folders run, and the elevator would hardly move.
+      const original = HTMLCanvasElement.prototype.getContext as (...all: unknown[]) => unknown;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return kind.startsWith("webgl") ? null : original.call(this, kind, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+
       // Puts a compiler in the place of the real one that is ready, or fails, when the check says so.
       const controls = window as unknown as Record<"finish" | "fail", () => void>;
       let game: typeof window.game;

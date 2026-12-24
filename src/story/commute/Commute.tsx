@@ -94,10 +94,10 @@ export function Commute() {
 
   const save = useEffectEvent(() => own.setState({ ...own.getState(), commuteMs: Math.round(now.current.time * 1000) }));
   /** Moves the scene on. Returns false when the commute is over. */
-  const move = useEffectEvent((seconds: number): boolean => {
+  const move = useEffectEvent((elapsedMs: number): boolean => {
     const before = now.current;
-    const next = Math.min(before.time + seconds, canPass || before.time > HOLD_AT + 0.01 ? TOTAL : HOLD_AT);
-    now.current = { time: next, waited: next === before.time ? before.waited + seconds : 0 };
+    const next = Math.min(before.time + Math.min(elapsedMs, LONGEST_FRAME_MS) / 1000, canPass || before.time > HOLD_AT + 0.01 ? TOTAL : HOLD_AT);
+    now.current = { time: next, waited: next === before.time ? before.waited + elapsedMs / 1000 : 0 };
     setShown(now.current);
     if (Math.floor(next * 1000 / SAVE_EVERY_MS) !== Math.floor(before.time * 1000 / SAVE_EVERY_MS)) {
       save();
@@ -115,7 +115,7 @@ export function Commute() {
     }
     let last = performance.now();
     let frame = requestAnimationFrame(function draw(at) {
-      const goOn = move(Math.min(Math.max(at - last, 0), LONGEST_FRAME_MS) / 1000);
+      const goOn = move(Math.max(at - last, 0));
       last = at;
       if (goOn) {
         frame = requestAnimationFrame(draw);

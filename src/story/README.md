@@ -2,7 +2,7 @@
 
 **Owner:** the Story session, which works at the same time as step 3. Section 10 of INTENT.md gives these scenes to no step 4 session.
 
-**Covers:** DAY-1, DAY-3, DAY-4 (the form), DAY-5, DAY-8, DAY-10, STU-1, STU-2, STU-3, and the order of the missions.
+**Covers:** DAY-1, DAY-2 (waiting for the compiler), DAY-3, DAY-4 (the form), DAY-5, DAY-8, DAY-10, STU-1, STU-2, STU-3, and the order of the missions.
 
 ## Receives
 

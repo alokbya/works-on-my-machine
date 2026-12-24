@@ -113,7 +113,7 @@ await Promise.all([
     await page.goto(withWindowGame.url);
     await waitForGame(page);
     // The bank's code and database are ready. The clock stands still until the workday starts.
-    await page.waitForFunction(() => window.game!.getState().computer.deployed);
+    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
     await startWork(page);
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });

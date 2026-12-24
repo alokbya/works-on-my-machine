@@ -205,7 +205,7 @@ async function database({ page, check }: FolderCheck): Promise<void> {
 }
 
 const run: RunFolderCheck = async (first) => {
-  /** Every group is a visitor of its own, with a new game, so they can run at the same time. */
+  /** Every group is a visitor of its own, with a new game. */
   const asNewVisitor = async (name: string, group: (check: FolderCheck) => Promise<void>) => {
     const { page, problems } = await first.site.visit();
     page.setDefaultTimeout(15_000);
@@ -217,7 +217,7 @@ const run: RunFolderCheck = async (first) => {
       if ((await state(page)).missions["mission-1"].status === "waiting") {
         await send(page, { type: "mission/started", mission: "mission-1" });
       }
-      await page.waitForFunction(() => window.game!.getState().computer.deployed);
+      await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
       await group({ ...first, page });
     } catch (error) {
       await first.check(`${name}: stopped early`, () => { throw error; });
@@ -225,12 +225,11 @@ const run: RunFolderCheck = async (first) => {
     await first.check(`${name}: no errors on the page`, () => assert.deepEqual(problems, []));
     await page.context().close();
   };
+  // Not all at once: every visitor starts a C# compiler of its own.
   await Promise.all([
     asNewVisitor("Wrong answers", wrongAnswers),
-    asNewVisitor("Endless loops", endlessLoops),
-    asNewVisitor("Coworkers", coworkers),
-    asNewVisitor("Database", database),
-    asNewVisitor("Pause", pause),
+    asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
+    asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
   ]);
 };
 

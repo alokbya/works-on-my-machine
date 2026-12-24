@@ -6,6 +6,7 @@
 // any situation, and the example mission in place of mission 1 as long as mission 1 is not written.
 
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
@@ -42,7 +43,7 @@ await check("The build for these checks has window.game and a first mission", as
   await page.context().close();
 });
 
-await Promise.all(found.map(async ({ id, file }) => {
+async function checkFolder({ id, file }: (typeof found)[number]): Promise<void> {
   const { page, problems } = await site.visit();
   page.setDefaultTimeout(20_000);
   try {
@@ -67,6 +68,15 @@ await Promise.all(found.map(async ({ id, file }) => {
     }
   });
   await page.context().close();
+}
+
+/** Some checks measure time, so a small computer such as GitHub's, with four processors, gets two folders at a time. */
+const atOnce = Math.max(2, Math.floor(availableParallelism() / 2));
+const waiting = [...found];
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    await checkFolder(next);
+  }
 }));
 
 await site.close();

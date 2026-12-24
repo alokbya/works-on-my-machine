@@ -40,12 +40,17 @@ class SceneGuard extends Component<{ readonly onError: () => void; readonly chil
 }
 
 function useSize() {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number; shift: { x: number; y: number } } | null>(null);
   const observe = useCallback((element: HTMLElement | null) => {
     if (!element) {
       return;
     }
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    const measure = () => {
+      // What lies above the office may end in the middle of a pixel. Text on the monitor would then be blurred.
+      const { left, top } = element.getBoundingClientRect();
+      const shift = { x: Math.round(left) - left, y: Math.round(top) - top };
+      setSize({ width: element.clientWidth, height: element.clientHeight, shift });
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -135,7 +140,7 @@ export function Office({ screen }: OfficeProps) {
       )}
       {scene === "ready" && <HudView hud={hud} />}
       {monitor && box && (
-        <div className={scene === "ready" ? `${styles.monitor} ${styles.appear}` : `${styles.monitor} ${styles.framed}`} style={box} data-testid="monitor">
+        <div className={scene === "ready" ? `${styles.monitor} ${styles.appear}` : `${styles.monitor} ${styles.framed}`} style={{ ...box, left: box.left + size.shift.x, top: box.top + size.shift.y }} data-testid="monitor">
           {screen}
         </div>
       )}

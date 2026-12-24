@@ -8,13 +8,16 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
-import { openSite } from "./browser-page.ts";
+import { openSite, withPlainOffice } from "./browser-page.ts";
 import { findBrands } from "./content-text.ts";
 import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
 const [website, withWindowGame] = await Promise.all([openSite("dist"), openSite("dist-checks/game")]);
+/** For what does not depend on the 3D office. The real website and "Real time" show it, and src/office checks it. */
+const withoutScene = withPlainOffice(withWindowGame);
+const sceneIsThere = (page: Page) => page.locator('[data-scene="ready"] canvas').waitFor({ timeout: 60_000 });
 
 const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const clock = (page: Page) => page.getByTestId("clock").textContent();
@@ -43,6 +46,7 @@ await Promise.all([
     await check("It opens on Tuesday at 9:00 am", async () => {
       assert.equal(await clock(page), "Tuesday, 9:00 am");
     });
+    await check("The 3D office loads", () => sceneIsThere(page));
     await check("No real brand is on the screen", async () => {
       assert.deepEqual(findBrands(await page.locator("body").innerText()), []);
     });
@@ -101,6 +105,7 @@ await Promise.all([
   group("Real time", withWindowGame, async (page) => {
     await page.goto(withWindowGame.url);
     await waitForGame(page);
+    await sceneIsThere(page); // So that this is about slow pictures, and not about loading.
     await startWork(page);
     await check("The clock shows 9:01 after ten real seconds", async () => {
       assert.equal(await clock(page), "Tuesday, 9:00 am");
@@ -108,7 +113,7 @@ await Promise.all([
     });
   }),
 
-  group("A whole day", withWindowGame, async (page) => {
+  group("A whole day", withoutScene, async (page) => {
     await page.clock.install();
     await page.goto(withWindowGame.url);
     await waitForGame(page);
@@ -156,7 +161,7 @@ await Promise.all([
     });
   }),
 
-  group("Saving", withWindowGame, async (page) => {
+  group("Saving", withoutScene, async (page) => {
     await page.goto(withWindowGame.url);
     await waitForGame(page);
     await startWork(page);

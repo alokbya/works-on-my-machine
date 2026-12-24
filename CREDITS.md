@@ -6,7 +6,15 @@ Each folder lists its outside assets under its own heading, with the source and 
 
 ### Office
 
-None yet.
+All of these are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `src/office/models/make-models.mjs` made them smaller, changed their colors and put parts together.
+
+| Files in `src/office/models` | Source | License |
+|---|---|---|
+| `furniture.glb` | [Furniture Kit](https://opengameart.org/content/furniture-kit) by Kenney, uploaded by Kenney to OpenGameArt | CC0 1.0, in the pack's `License.txt` |
+| `marcus.glb`, and the body and legs of `sam.glb` | [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) by Quaternius, from [a mirror](https://github.com/LuanDucate/Ducz.CharacterCreator/tree/fcd215b58eec5c9ed97d0ba5f696d0e7dc085e08) | CC0 1.0, in the mirror's `LICENSE-Quaternius.txt` |
+| `diane.glb`, `gwen.glb`, and the head of `sam.glb` | [Ultimate Modular Women](https://quaternius.com/packs/ultimatemodularwomen.html) by Quaternius, from the same mirror | CC0 1.0, on the pack's own page. The mirror's license file names only the men's pack. |
+
+Everything else in the office is made in code.
 
 ### Phone game
 

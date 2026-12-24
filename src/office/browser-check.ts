@@ -281,14 +281,26 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await waitForGame(other);
     await send(other, { type: "story/commute-finished" }, { type: "story/signature-created", name: "Alex", pronouns: { subject: "they", object: "them", possessive: "their", verbs: "plural" } });
     await sceneReady(other);
-    const { player, people } = await state(other);
-    assert.equal(player.place, "standup-area");
-    assert.deepEqual(PERSON_IDS.map((id) => people.whereabouts[id].place), PERSON_IDS.map(() => "standup-area"));
-    const before = await pose(other);
-    await other.keyboard.down("KeyW");
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    await other.keyboard.up("KeyW");
-    assert.deepEqual(await pose(other), before);
+    const isStandup = async () => {
+      await until("the player is in the standup area", async () => distance(await pose(other), START["standup-area"]) < 0.01);
+      const { player, people } = await state(other);
+      assert.equal(player.place, "standup-area");
+      assert.deepEqual(PERSON_IDS.map((id) => people.whereabouts[id].place), PERSON_IDS.map(() => "standup-area"));
+      const before = await pose(other);
+      const toTheSide = PERSON_IDS.map((id) => Math.abs(turnBetween(before.yaw, direction(before, COWORKER_SPOTS[id]["standup-area"]))));
+      assert.ok(Math.max(...toTheSide) < 0.7, `Someone stands outside the view: ${toTheSide}`); // Radians. The view ends at 0.78.
+      await other.keyboard.down("KeyW");
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await other.keyboard.up("KeyW");
+      assert.deepEqual(await pose(other), before);
+    };
+    await isStandup();
+    await send(other, { type: "story/introduction-chosen", introduction: "modest" }, { type: "player/moved-to", place: "desk" });
+    await until("the player is back at the desk", async () => (await pose(other)).seat === "desk");
+    await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(480 * 10_000));
+    await send(other, { type: "story/left-office" });
+    assert.equal((await state(other)).story.stage, "final-standup");
+    await isStandup();
     await other.context().close();
   });
 

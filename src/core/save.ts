@@ -1,0 +1,97 @@
+// What a saved game holds, and how it stays up to date (DAY-7). The save never leaves the player's browser.
+
+import { PART_IDS, type PartId, type Parts } from "../shared/parts.ts";
+import type { GameState } from "../shared/state.ts";
+
+/** Raise this when the shape of GameState or Save changes. Saves from before the change no longer open. */
+export const SAVE_FORMAT = 1;
+
+export interface PartSave {
+  readonly version: number;
+  readonly state: unknown;
+  readonly files: Readonly<Record<string, Uint8Array>>;
+}
+
+export interface Save {
+  readonly format: number;
+  readonly state: GameState;
+  readonly parts: Readonly<Record<PartId, PartSave>>;
+}
+
+export interface SaveStorage {
+  /** Whatever was stored last, or undefined. */
+  load(): Promise<unknown>;
+  store(save: Save): Promise<void>;
+  clear(): Promise<void>;
+}
+
+/** Whether this version of the game can open the save. */
+export function canOpen(stored: unknown, parts: Parts): stored is Save {
+  const save = stored as Partial<Save> | null;
+  if (save?.format !== SAVE_FORMAT || !save.state || !save.parts) {
+    return false;
+  }
+  const versions = new Map(Object.values(parts).map((part) => [part.id, part.stateVersion]));
+  return PART_IDS.every((id) => save.parts?.[id]?.version === versions.get(id));
+}
+
+interface Changing {
+  toSave(): Save;
+  onChangeToSave(listener: () => void): void;
+}
+
+/**
+ * Stores the game after every change. While one save is being written, further changes wait and are written together.
+ * `onResult` hears when saving stops working and when it works again, so the player can be told.
+ */
+export function keepSaved(game: Changing, storage: SaveStorage, onResult: (worked: boolean) => void) {
+  let needed = false;
+  let current: Promise<void> | undefined;
+  let stopped = false;
+  let worked = true;
+
+  function report(result: boolean): void {
+    if (result !== worked) {
+      worked = result;
+      onResult(result);
+    }
+  }
+
+  async function write(): Promise<void> {
+    try {
+      await storage.store(game.toSave());
+      report(true);
+    } catch (error) {
+      console.warn("The game could not be saved.", error);
+      report(false);
+    }
+  }
+
+  async function writeUntilUpToDate(): Promise<void> {
+    while (needed && !stopped) {
+      needed = false;
+      await write();
+    }
+    current = undefined;
+  }
+
+  function save(): void {
+    needed = true;
+    current ??= writeUntilUpToDate();
+  }
+
+  game.onChangeToSave(save);
+  return {
+    /** Saves at once, without waiting for a save that is being written. For a page that is about to close. */
+    saveNow(): void {
+      if (!stopped) {
+        void write();
+      }
+    },
+    /** Ends saving, after the save that is being written now. */
+    async stop(): Promise<void> {
+      stopped = true;
+      await current;
+    },
+  };
+}

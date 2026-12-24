@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "title": "Example: the greeting has no comma",
+  "codebase": "example",
+  "ticket": {
+    "number": "EX-1",
+    "from": "gwen",
+    "subject": "Greeting needs a comma",
+    "body": "The page says \"Hello Ruth Adeyemi\". It should say \"Hello, Ruth Adeyemi\"."
+  },
+  "problemSeenWhen": [
+    { "event": "site/page-opened", "path": "/customers/1" },
+    { "event": "code/file-opened", "path": "Greeting.cs" }
+  ],
+  "hints": [
+    "Something is missing from that greeting.",
+    "It's punctuation.",
+    "It's the comma."
+  ],
+  "clues": [
+    "The text comes from Greeting.cs. Start there."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": { "after": "mission/started", "minutes": 15 },
+      "text": "Hi {name}! Quick update on the comma?",
+      "clue": false,
+      "replies": [
+        { "text": "Nearly done.", "opinion": 1 },
+        { "text": "Still reading the code.", "opinion": 0 },
+        { "text": "I'm stuck.", "opinion": -1, "stuck": true }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": { "after": "code/pushed", "minutes": 2 },
+      "text": "The old test still expects the greeting without a comma, by the way.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [
+    {
+      "folder": "farewell",
+      "author": "sam",
+      "message": "Say goodbye too",
+      "when": { "after": "mission/problem-seen", "minutes": 10 }
+    }
+  ],
+  "pageChecks": []
+}

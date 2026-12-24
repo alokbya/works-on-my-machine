@@ -1,0 +1,84 @@
+// Everything that can happen in the game. Folders never call each other: they send these events and listen for them.
+//
+// An event is a fact in the past tense. The rules in src/core/rules.ts update the shared state first, and then every
+// folder hears the event. An event that is not possible right now, such as walking away during the first standup
+// (DAY-5), is dropped: nothing changes and nobody hears it.
+
+import type { BuildOutcome, CommitId, ToolId } from "./computer.ts";
+import type { MissionId } from "./missions.ts";
+import type { BreakKind, HandheldItem, PersonPlace, Place, View } from "./office.ts";
+import type { PersonId, Pronouns } from "./people.ts";
+import type { Introduction, Score, Stage, Update } from "./story.ts";
+import type { StoryMinutes } from "./time.ts";
+
+export interface GameEvents {
+  // Clock. Only src/core sends the last two.
+  "clock/paused": object;
+  "clock/resumed": object;
+  "clock/minute-passed": { minutes: StoryMinutes };
+  "clock/five-pm-reached": object;
+
+  // Story. Only src/core sends "stage-entered", after any event that changes the stage.
+  "story/stage-entered": { stage: Stage };
+  "story/commute-finished": object;
+  "story/signature-created": { name: string; pronouns: Pronouns };
+  "story/introduction-chosen": { introduction: Introduction };
+  "story/stayed-late": object;
+  /** Possible at 5 pm, while staying late, and before 5 pm when every ticket is closed (DAY-10). */
+  "story/left-office": object;
+  "story/update-given": { update: Update };
+  "story/score-given": { score: Score };
+
+  // Missions
+  "mission/started": { mission: MissionId };
+  "mission/problem-seen": { mission: MissionId };
+  "mission/hint-given": { mission: MissionId };
+  /** Possible only when the code on the test site solves the mission. */
+  "mission/ticket-closed": { mission: MissionId };
+
+  // The player in the office
+  "player/moved-to": { place: Place };
+  "player/looked-at": { view: View };
+  "player/picked-up": { item: HandheldItem };
+  "player/put-down": object;
+  /** The player walked up to a coworker or clicked on one. */
+  "player/approached": { person: PersonId };
+  "break/finished": { kind: BreakKind };
+
+  // Coworkers and opinion
+  "chat/message-received": { id: string; from: PersonId; text: string };
+  "chat/replied": { id: string; reply: string };
+  /** The player looked at the chat window. */
+  "chat/read": object;
+  /** A coworker starts walking to the player's desk (PPL-2). */
+  "visit/started": { person: PersonId; arrivesAt: StoryMinutes };
+  /** The player has to look away from the monitor until the visit ends. */
+  "visit/arrived": { person: PersonId };
+  "visit/ended": { person: PersonId };
+  "person/went-to": { person: PersonId; place: PersonPlace; arrivesAt: StoryMinutes };
+  "opinion/changed": { by: number; reason: string };
+
+  // The computer
+  "computer/tool-opened": { tool: ToolId };
+  "computer/tool-closed": object;
+  "browser/navigated": { address: string };
+  "web/searched": { query: string };
+  "site/page-opened": { path: string; crashed: boolean };
+  "database/queried": { sql: string };
+  "code/file-opened": { path: string };
+  "code/built": { outcome: BuildOutcome };
+  "code/committed": { commit: CommitId };
+  "code/pushed": { commit: CommitId };
+  "code/pulled": { conflicts: boolean };
+  "build-mule/started": { commit: CommitId };
+  "build-mule/finished": { commit: CommitId; outcome: BuildOutcome };
+  /** The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit. */
+  "site/deployed": { commit: CommitId; solved: readonly MissionId[] };
+
+  // Phone game
+  "phone/game-finished": { score: number };
+}
+
+export type GameEventType = keyof GameEvents;
+export type GameEventOf<Type extends GameEventType> = { readonly type: Type } & Readonly<GameEvents[Type]>;
+export type GameEvent = { [Type in GameEventType]: GameEventOf<Type> }[GameEventType];

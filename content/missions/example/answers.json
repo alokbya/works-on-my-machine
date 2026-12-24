@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "startsFrom": null,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it. The old test passes, so only the hidden test sees the mistake.",
+      "kind": "start",
+      "build": { "outcome": "passed" },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": ["Expected: \"Hello, Walter Lindqvist\"  But was: \"Hello Walter Lindqvist\""]
+      }
+    },
+    {
+      "id": "old-test",
+      "label": "Correct code, but the old test is not updated yet",
+      "kind": "step",
+      "build": {
+        "outcome": "tests failed",
+        "shows": ["Expected: \"Hello Ruth Adeyemi\"  But was: \"Hello, Ruth Adeyemi\""]
+      },
+      "hiddenTests": { "outcome": "passed" }
+    },
+    {
+      "id": "fix",
+      "label": "Correct code and an updated test",
+      "kind": "correct",
+      "build": { "outcome": "passed" },
+      "hiddenTests": { "outcome": "passed" }
+    },
+    {
+      "id": "no-comma-space",
+      "label": "Wrong: a comma without a space",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": ["Expected: \"Hello, Ruth Adeyemi\"  But was: \"Hello,Ruth Adeyemi\""]
+      },
+      "hiddenTests": { "outcome": "tests failed" }
+    },
+    {
+      "id": "wrong-name",
+      "label": "Wrong: copied code that uses another variable name",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": ["Greeting.cs(9,28): error CS0103: The name 'client' does not exist in the current context"]
+      }
+    }
+  ]
+}

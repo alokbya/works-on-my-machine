@@ -1,0 +1,42 @@
+# Runs `npm run check` for every pull request and for main, in two jobs at the same time.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Game
+            checks: types tests content website libraries
+          - name: C# compiler
+            checks: compiler
+            dotnet: true
+    name: ${{ matrix.name }}
+    # This image includes Chrome.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        if: matrix.dotnet
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - run: npm run check -- ${{ matrix.checks }}

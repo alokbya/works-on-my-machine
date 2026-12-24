@@ -16,16 +16,25 @@ const webOnly = process.argv.includes("--web-only");
 
 if (!webOnly) {
   // The .NET build fails when a path passes 260 characters on Windows, and Claude's worktree folders are
-  // long enough for that. So the intermediate files go to a short folder that is unique to this checkout.
+  // long enough for that. So the build runs in a short folder that is unique to this checkout: it gets a copy
+  // of the C# sources and all intermediate files.
   const checkout = createHash("sha256").update(here).digest("hex").slice(0, 8);
-  const artifacts = process.env.PROTOTYPE_ARTIFACTS ?? join(tmpdir(), `womm-${checkout}`);
+  const work = process.env.PROTOTYPE_ARTIFACTS ?? join(tmpdir(), `womm-${checkout}`);
+  const artifacts = join(work, "build");
 
   // .NET leaves files from earlier builds in its output folder, and they would become part of the website.
   rmSync(join(artifacts, "publish"), { recursive: true, force: true });
 
+  // Next to the output folder, not inside it: .NET ignores source files in its own output folder.
+  const sources = join(work, "sources");
+  rmSync(sources, { recursive: true, force: true });
+  for (const project of ["compiler", "bank-support"]) {
+    cpSync(join(here, project), join(sources, project), { recursive: true });
+  }
+
   execFileSync(
     "dotnet",
-    ["publish", join(here, "compiler", "Compiler.csproj"), "-c", "Release", "-v", "minimal", "--nologo",
+    ["publish", join(sources, "compiler", "Compiler.csproj"), "-c", "Release", "-v", "minimal", "--nologo",
       "--artifacts-path", artifacts, ...process.argv.slice(2)],
     { stdio: "inherit" },
   );

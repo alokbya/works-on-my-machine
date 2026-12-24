@@ -1,0 +1,226 @@
+// How each event changes the shared state. A rule returns null when its event is not possible right now.
+
+import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
+import { HINTS_PER_MISSION, type MissionId, type MissionProgress, MISSION_IDS } from "../shared/missions.ts";
+import type { PersonPlace, Whereabouts } from "../shared/office.ts";
+import { PERSON_IDS, type PersonId } from "../shared/people.ts";
+import type { GameState } from "../shared/state.ts";
+import { type Stage, STAGES } from "../shared/story.ts";
+import { WORKDAY_START } from "../shared/time.ts";
+
+type Rule<Type extends GameEventType> = (state: GameState, event: GameEventOf<Type>) => GameState | null;
+
+/** For events that only matter to the folders that listen. */
+const changesNothing = (state: GameState): GameState => state;
+
+const isFree = (state: GameState): boolean => STAGES[state.story.stage].free;
+
+function enterStage(state: GameState, stage: Stage): GameState {
+  const { player, coworkers } = STAGES[stage];
+  const { minutes } = state.clock;
+  const whereabouts = coworkers
+    ? Object.fromEntries(PERSON_IDS.map((id) => [id, { place: coworkers, from: coworkers, arrivesAt: minutes }]))
+    : state.people.whereabouts;
+  const place = player ?? state.player.place;
+  return {
+    ...state,
+    story: { ...state.story, stage },
+    player: { ...state.player, place, view: place === "desk" ? "monitor" : "room", holding: null },
+    people: { ...state.people, visitor: null, whereabouts: whereabouts as Record<PersonId, Whereabouts> },
+  };
+}
+
+function updateMission(state: GameState, id: MissionId, change: Partial<MissionProgress>): GameState {
+  return { ...state, missions: { ...state.missions, [id]: { ...state.missions[id], ...change } } };
+}
+
+function sendPerson(state: GameState, person: PersonId, place: PersonPlace, arrivesAt: number): GameState {
+  const from = state.people.whereabouts[person].place;
+  return {
+    ...state,
+    people: {
+      ...state.people,
+      whereabouts: { ...state.people.whereabouts, [person]: { place, from, arrivesAt } },
+    },
+  };
+}
+
+function canLeaveOffice(state: GameState): boolean {
+  switch (state.story.stage) {
+    case "five-pm":
+    case "late":
+      return true;
+    case "work":
+      return MISSION_IDS.every((id) => state.missions[id].status === "closed"); // DAY-10
+    default:
+      return false;
+  }
+}
+
+const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
+  "clock/paused": (state) => state.clock.paused ? null : { ...state, clock: { ...state.clock, paused: true } },
+  "clock/resumed": (state) => state.clock.paused ? { ...state, clock: { ...state.clock, paused: false } } : null,
+  "clock/minute-passed": changesNothing,
+  "clock/five-pm-reached": (state) => state.story.stage === "work" ? enterStage(state, "five-pm") : null,
+
+  "story/stage-entered": changesNothing,
+  "story/commute-finished": (state) => {
+    if (state.story.stage !== "commute") {
+      return null;
+    }
+    const next = enterStage(state, "signature");
+    return { ...next, computer: { ...next.computer, openTool: "mail" } };
+  },
+  "story/signature-created": (state, { name, pronouns }) => {
+    if (state.story.stage !== "signature") {
+      return null;
+    }
+    const next = enterStage(state, "first-standup");
+    return {
+      ...next,
+      player: { ...next.player, name: name.trim(), pronouns },
+      computer: { ...next.computer, openTool: null },
+    };
+  },
+  "story/introduction-chosen": (state, { introduction }) => {
+    if (state.story.stage !== "first-standup") {
+      return null;
+    }
+    const next = enterStage(state, "work");
+    return { ...next, story: { ...next.story, introduction } };
+  },
+  "story/stayed-late": (state) => {
+    if (state.story.stage !== "five-pm") {
+      return null;
+    }
+    const next = enterStage(state, "late");
+    return { ...next, story: { ...next.story, stayedLate: true } };
+  },
+  "story/left-office": (state) => canLeaveOffice(state)
+    ? enterStage({ ...state, clock: { ...state.clock, day: "wednesday", minutes: WORKDAY_START } }, "final-standup")
+    : null,
+  "story/update-given": (state, { update }) => state.story.stage === "final-standup" && !state.story.update
+    ? { ...state, story: { ...state.story, update } }
+    : null,
+  "story/score-given": (state, { score }) => {
+    if (state.story.stage !== "final-standup" || !state.story.update) {
+      return null;
+    }
+    const next = enterStage(state, "score");
+    return { ...next, story: { ...next.story, score } };
+  },
+
+  "mission/started": (state, { mission }) => isFree(state) && state.missions[mission].status === "waiting"
+    ? updateMission(state, mission, { status: "open" })
+    : null,
+  "mission/problem-seen": (state, { mission }) => {
+    const { status, problemSeen } = state.missions[mission];
+    return status === "open" && !problemSeen ? updateMission(state, mission, { problemSeen: true }) : null;
+  },
+  "mission/hint-given": (state, { mission }) => {
+    const { status, problemSeen, hintsGiven } = state.missions[mission];
+    return status === "open" && problemSeen && hintsGiven < HINTS_PER_MISSION
+      ? updateMission(state, mission, { hintsGiven: hintsGiven + 1 })
+      : null;
+  },
+  "mission/ticket-closed": (state, { mission }) => {
+    const { status, solved } = state.missions[mission];
+    return status === "open" && solved ? updateMission(state, mission, { status: "closed" }) : null;
+  },
+
+  "player/moved-to": (state, { place }) => {
+    if (!isFree(state) || place === "outside") {
+      return null;
+    }
+    // Someone who waits at the desk has the player's attention first (PPL-3).
+    const view = place === "desk" && !state.people.visitor?.arrived ? "monitor" : "room";
+    return { ...state, player: { ...state.player, place, view, holding: null } };
+  },
+  "player/looked-at": (state, { view }) => {
+    const mustTalk = view === "monitor" && state.people.visitor?.arrived; // PPL-2
+    return isFree(state) && state.player.place === "desk" && !mustTalk
+      ? { ...state, player: { ...state.player, view } }
+      : null;
+  },
+  "player/picked-up": (state, { item }) => {
+    const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7
+    return isFree(state) && state.player.place === where && !state.player.holding
+      ? { ...state, player: { ...state.player, holding: item } }
+      : null;
+  },
+  "player/put-down": (state) => state.player.holding
+    ? { ...state, player: { ...state.player, holding: null } }
+    : null,
+  "player/approached": (state) => isFree(state) ? state : null,
+  "break/finished": (state) => isFree(state) ? state : null,
+
+  "chat/message-received": (state) => isFree(state)
+    ? { ...state, people: { ...state.people, unreadMessages: state.people.unreadMessages + 1 } }
+    : null,
+  "chat/replied": changesNothing,
+  "chat/read": (state) => ({ ...state, people: { ...state.people, unreadMessages: 0 } }),
+  "visit/started": (state, { person, arrivesAt }) => {
+    if (!isFree(state) || state.people.visitor || state.people.whereabouts[person].place === "gone-home") {
+      return null;
+    }
+    const next = sendPerson(state, person, "player-desk", arrivesAt);
+    return { ...next, people: { ...next.people, visitor: { person, arrived: false } } };
+  },
+  "visit/arrived": (state, { person }) => {
+    const { visitor } = state.people;
+    if (visitor?.person !== person || visitor.arrived) {
+      return null;
+    }
+    return {
+      ...state,
+      player: { ...state.player, view: "room" },
+      people: { ...state.people, visitor: { person, arrived: true } },
+    };
+  },
+  "visit/ended": (state, { person }) => {
+    if (state.people.visitor?.person !== person) {
+      return null;
+    }
+    const next = sendPerson(state, person, "own-desk", state.clock.minutes + 1);
+    return { ...next, people: { ...next.people, visitor: null } };
+  },
+  "person/went-to": (state, { person, place, arrivesAt }) =>
+    isFree(state) && state.people.visitor?.person !== person ? sendPerson(state, person, place, arrivesAt) : null,
+  "opinion/changed": (state, { by }) => ({
+    ...state,
+    people: { ...state.people, opinion: Math.min(100, Math.max(0, state.people.opinion + by)) },
+  }),
+
+  "computer/tool-opened": (state, { tool }) => isFree(state) && state.player.view === "monitor"
+    ? { ...state, computer: { ...state.computer, openTool: tool } }
+    : null,
+  "computer/tool-closed": (state) => isFree(state) && state.computer.openTool
+    ? { ...state, computer: { ...state.computer, openTool: null } }
+    : null,
+  "browser/navigated": (state, { address }) => ({ ...state, computer: { ...state.computer, browserAddress: address } }),
+  "web/searched": changesNothing,
+  "site/page-opened": changesNothing,
+  "database/queried": changesNothing,
+  "code/file-opened": changesNothing,
+  "code/built": changesNothing,
+  "code/committed": changesNothing,
+  "code/pushed": changesNothing,
+  "code/pulled": changesNothing,
+  "build-mule/started": changesNothing,
+  "build-mule/finished": changesNothing,
+  "site/deployed": (state, { commit, solved }) => MISSION_IDS.reduce<GameState>(
+    (next, id) => updateMission(next, id, { solved: solved.includes(id) }),
+    { ...state, computer: { ...state.computer, deployed: commit } },
+  ),
+
+  "phone/game-finished": (state, { score }) => ({
+    ...state,
+    phone: { bestScore: Math.max(state.phone.bestScore, score) },
+  }),
+};
+
+/** The state after the event, or null if the event is not possible right now. */
+export function applyEvent(state: GameState, event: GameEvent): GameState | null {
+  const rule = rules[event.type] as Rule<GameEventType>;
+  return rule(state, event);
+}

@@ -1,0 +1,76 @@
+// The state that every folder may read. Only events change it. It is saved with the game, so it holds plain data only.
+
+import type { CommitId, ToolId } from "./computer.ts";
+import { MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
+import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
+import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
+import type { Introduction, Score, Stage, Update } from "./story.ts";
+import { type Day, type StoryMinutes, WORKDAY_START } from "./time.ts";
+
+export interface GameState {
+  readonly clock: {
+    readonly day: Day;
+    readonly minutes: StoryMinutes;
+    readonly paused: boolean;
+  };
+  readonly story: {
+    readonly stage: Stage;
+    readonly introduction: Introduction | null;
+    readonly stayedLate: boolean;
+    readonly update: Update | null;
+    readonly score: Score | null;
+  };
+  readonly player: {
+    /** Empty until the player creates the email signature (DAY-3). */
+    readonly name: string;
+    readonly pronouns: Pronouns;
+    readonly place: Place;
+    readonly view: View;
+    readonly holding: HandheldItem | null;
+  };
+  readonly missions: Readonly<Record<MissionId, MissionProgress>>;
+  readonly people: {
+    /** The team's hidden opinion of the player, from 0 to 100. */
+    readonly opinion: number;
+    readonly unreadMessages: number;
+    readonly whereabouts: Readonly<Record<PersonId, Whereabouts>>;
+    /** Someone who is walking to the player's desk or waiting there. */
+    readonly visitor: { readonly person: PersonId; readonly arrived: boolean } | null;
+  };
+  readonly computer: {
+    readonly openTool: ToolId | null;
+    readonly browserAddress: string;
+    /** The commit that the test site runs. */
+    readonly deployed: CommitId | null;
+  };
+  readonly phone: {
+    readonly bestScore: number;
+  };
+}
+
+/** The invented search engine's start page. */
+export const BROWSER_HOME = "lookabout.example";
+
+/** The bank's test site. The Browser window shows the bank's app for this address, and the invented web for all others. */
+export const TEST_SITE = "test.thirdprairie.example";
+
+function forEach<Key extends string, Value>(keys: readonly Key[], value: Value): Record<Key, Value> {
+  return Object.fromEntries(keys.map((key) => [key, value])) as Record<Key, Value>;
+}
+
+export function newGameState(): GameState {
+  return {
+    clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
+    story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
+    player: { name: "", pronouns: THEY, place: "outside", view: "room", holding: null },
+    missions: forEach(MISSION_IDS, { status: "waiting", problemSeen: false, hintsGiven: 0, solved: false }),
+    people: {
+      opinion: 50,
+      unreadMessages: 0,
+      whereabouts: forEach(PERSON_IDS, { place: "own-desk", from: "own-desk", arrivesAt: WORKDAY_START }),
+      visitor: null,
+    },
+    computer: { openTool: null, browserAddress: BROWSER_HOME, deployed: null },
+    phone: { bestScore: 0 },
+  };
+}

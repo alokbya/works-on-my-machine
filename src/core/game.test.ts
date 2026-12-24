@@ -1,0 +1,195 @@
+import { describe, expect, it, vi } from "vitest";
+import { parts } from "../app/parts.ts";
+import type { GameEvent } from "../shared/events.ts";
+import { MISSION_IDS } from "../shared/missions.ts";
+import type { Parts } from "../shared/parts.ts";
+import { THEY } from "../shared/people.ts";
+import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
+import { createGame, type RunningGame } from "./game.ts";
+
+const minutes = (count: number) => count * REAL_MS_PER_STORY_MINUTE;
+
+const untilWork: readonly GameEvent[] = [
+  { type: "story/commute-finished" },
+  { type: "story/signature-created", name: " Alex ", pronouns: THEY },
+  { type: "story/introduction-chosen", introduction: "modest" },
+];
+
+function startWork(changed: Partial<Parts> = {}): RunningGame {
+  const game = createGame({ parts: { ...parts, ...changed } });
+  for (const event of untilWork) {
+    expect(game.send(event)).toBe(true);
+  }
+  return game;
+}
+
+/** Sends an event that the game should drop. The game says so in the console, which would clutter the test output. */
+function refuses(game: RunningGame, event: GameEvent): boolean {
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const before = game.getState();
+  const accepted = game.send(event);
+  expect(warning).toHaveBeenCalledOnce();
+  warning.mockRestore();
+  return !accepted && game.getState() === before;
+}
+
+describe("the clock (DAY-6, DAY-7)", () => {
+  it("runs one game hour in ten real minutes", () => {
+    const game = startWork();
+    game.advance(10 * 60_000);
+    expect(game.getState().clock.minutes).toBe(10 * 60);
+  });
+
+  it("stands still during the commute and while paused", () => {
+    const game = createGame({ parts });
+    game.advance(minutes(5));
+    expect(game.getState().clock.minutes).toBe(9 * 60);
+
+    const working = startWork();
+    working.send({ type: "clock/paused" });
+    working.advance(minutes(5));
+    expect(working.getState().clock.minutes).toBe(9 * 60);
+  });
+
+  it("announces every minute once, also when the clock moves in small steps", () => {
+    const game = startWork();
+    const heard: number[] = [];
+    game.listen((event) => {
+      if (event.type === "clock/minute-passed") {
+        heard.push(event.minutes);
+      }
+    });
+    for (let step = 0; step < 120; step++) {
+      game.advance(250);
+    }
+    game.advance(minutes(2));
+    expect(heard).toEqual([541, 542, 543, 544, 545]);
+  });
+
+  it("stops at 5 pm for the choice to stay or leave (DAY-8)", () => {
+    const game = startWork();
+    game.advance(minutes(1000));
+    expect(game.getState().story.stage).toBe("five-pm");
+    game.advance(minutes(10));
+    expect(game.getState().clock.minutes).toBe(17 * 60);
+  });
+});
+
+describe("the day", () => {
+  it("allows nothing else until the first standup ends (DAY-5)", () => {
+    const game = createGame({ parts });
+    game.send(untilWork[0]!);
+    expect(refuses(game, { type: "player/moved-to", place: "coffee-machine" })).toBe(true);
+    game.send(untilWork[1]!);
+    expect(refuses(game, { type: "computer/tool-opened", tool: "studio" })).toBe(true);
+    expect(game.getState().player).toMatchObject({ name: "Alex", place: "standup-area" });
+  });
+
+  it("goes on after 5 pm in an empty office, and then to the next morning (DAY-9)", () => {
+    const game = startWork();
+    game.advance(minutes(480));
+    game.send({ type: "story/stayed-late" });
+    game.advance(minutes(30));
+    expect(game.getState().clock.minutes).toBe(17.5 * 60);
+    expect(game.getState().people.whereabouts.diane.place).toBe("gone-home");
+    game.send({ type: "story/left-office" });
+    expect(game.getState().clock).toMatchObject({ day: "wednesday", minutes: 9 * 60 });
+    expect(game.getState().story).toMatchObject({ stage: "final-standup", stayedLate: true });
+  });
+
+  it("lets the player leave early only when all three tickets are closed (DAY-10)", () => {
+    const game = startWork();
+    game.send({ type: "site/deployed", commit: "abc", solved: MISSION_IDS });
+    for (const mission of MISSION_IDS) {
+      expect(refuses(game, { type: "story/left-office" })).toBe(true);
+      game.send({ type: "mission/started", mission });
+      game.send({ type: "mission/ticket-closed", mission });
+    }
+    expect(game.send({ type: "story/left-office" })).toBe(true);
+  });
+
+  it("closes a ticket only when the test site runs code that solves it", () => {
+    const game = startWork();
+    game.send({ type: "mission/started", mission: "mission-1" });
+    game.send({ type: "site/deployed", commit: "abc", solved: [] });
+    expect(refuses(game, { type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
+  });
+});
+
+describe("hints (BRK-2, BRK-3)", () => {
+  it("gives three hints at most, and none before the player has seen the problem", () => {
+    const game = startWork();
+    const hint: GameEvent = { type: "mission/hint-given", mission: "mission-1" };
+    game.send({ type: "mission/started", mission: "mission-1" });
+    expect(refuses(game, hint)).toBe(true);
+    game.send({ type: "mission/problem-seen", mission: "mission-1" });
+    expect([game.send(hint), game.send(hint), game.send(hint)]).toEqual([true, true, true]);
+    expect(refuses(game, hint)).toBe(true);
+  });
+});
+
+describe("visits (PPL-2, PPL-3)", () => {
+  it("makes the player look away from the monitor until the visit ends", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "desk" });
+    game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
+    expect(game.getState().player.view).toBe("monitor");
+    game.send({ type: "visit/arrived", person: "diane" });
+    expect(game.getState().player.view).toBe("room");
+    expect(refuses(game, { type: "player/looked-at", view: "monitor" })).toBe(true);
+    game.send({ type: "visit/ended", person: "diane" });
+    expect(game.send({ type: "player/looked-at", view: "monitor" })).toBe(true);
+  });
+
+  it("keeps the visitor waiting when the desk is empty", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "coffee-machine" });
+    game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
+    game.send({ type: "visit/arrived", person: "diane" });
+    game.send({ type: "player/moved-to", place: "desk" });
+    expect(game.getState().people.visitor).toEqual({ person: "diane", arrived: true });
+    expect(game.getState().player.view).toBe("room");
+  });
+});
+
+describe("events between parts", () => {
+  it("lets every part hear one event before the next, in order, even if a listener sends more", () => {
+    const game = createGame({ parts });
+    const heard: string[] = [];
+    game.listen((event) => {
+      if (event.type === "story/commute-finished") {
+        game.send({ type: "opinion/changed", by: 5, reason: "on time" });
+      }
+    });
+    game.listen((event) => heard.push(event.type));
+    game.send(untilWork[0]!);
+    expect(heard).toEqual(["story/commute-finished", "story/stage-entered", "opinion/changed"]);
+    expect(game.getState().people.opinion).toBe(55);
+  });
+
+  it("goes on when one part fails", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const game = createGame({ parts });
+    const heard: string[] = [];
+    game.listen(() => {
+      throw new Error("broken part");
+    });
+    game.listen((event) => heard.push(event.type));
+    game.send(untilWork[0]!);
+    expect(heard).toContain("story/commute-finished");
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("keeps the opinion between 0 and 100", () => {
+    const game = startWork();
+    game.send({ type: "opinion/changed", by: -80, reason: "test" });
+    expect(game.getState().people.opinion).toBe(0);
+    game.send({ type: "opinion/changed", by: 300, reason: "test" });
+    expect(game.getState().people.opinion).toBe(100);
+  });
+
+  it("names the missing service when a part uses one that is not built yet", () => {
+    expect(() => createGame({ parts }).services.database.copy()).toThrow('"database" is not built yet');
+  });
+});

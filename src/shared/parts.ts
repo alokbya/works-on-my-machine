@@ -1,0 +1,156 @@
+// The contract between the folders. Each folder exports one part from its index.ts, and src/app puts them together.
+// The README in each folder says the same in words, with the requirements that the folder covers.
+
+import type { ComponentType, ReactNode } from "react";
+import type { Json, Services, SourceFiles } from "./computer.ts";
+import type { GameEvent } from "./events.ts";
+import type { Mission } from "./formats/mission.ts";
+import type { MissionId } from "./missions.ts";
+import type { GameState } from "./state.ts";
+
+export const PART_IDS = [
+  "story",
+  "computer",
+  "developer-tools",
+  "react-preview",
+  "office",
+  "people-and-time",
+  "invented-web",
+  "phone-game",
+] as const;
+export type PartId = (typeof PART_IDS)[number];
+
+/** What every part receives. */
+export interface Game {
+  getState(): GameState;
+  /** Calls back after every change of the state, several times per second while the clock runs. Returns "stop". */
+  subscribe(onChange: () => void): () => void;
+  /** Sends an event. Returns false if the event is not possible right now. */
+  send(event: GameEvent): boolean;
+  /** Hears every event, after the state has changed. Returns "stop". */
+  listen(onEvent: (event: GameEvent) => void): () => void;
+  readonly services: Services;
+  /** The content of docs/mission-format.md, for each mission that has been written. */
+  readonly missions: Readonly<Partial<Record<MissionId, Mission>>>;
+}
+
+/** Binary files that a part saves with the game, such as a Git repository or a database. Reading is instant. */
+export interface OwnFiles {
+  names(): string[];
+  read(name: string): Uint8Array | undefined;
+  write(name: string, bytes: Uint8Array): void;
+  remove(name: string): void;
+}
+
+/** A part's private data. It is saved together with the shared state, so the two always fit together. */
+export interface OwnData<State> {
+  getState(): State;
+  setState(next: State): void;
+  subscribe(onChange: () => void): () => void;
+  readonly files: OwnFiles;
+}
+
+export interface Part<State = unknown> {
+  readonly id: PartId;
+  /** Raise this when the shape of the private state or files changes. Saves from before the change no longer open. */
+  readonly stateVersion: number;
+  /** The private state of a new game: plain data only. */
+  newState(): State;
+  /** Runs once, after a new or saved game has loaded and before anything is on screen. */
+  start?(game: Game, own: OwnData<State>): void;
+}
+
+/** Owner: steps 3 and 5. Commute, signature, both standups, the 5 pm choice, the score, and the order of the missions. */
+export interface StoryPart<State = unknown> extends Part<State> {
+  /** Covers the office with the scene for the current stage. Shows nothing while the player is free to move. */
+  readonly Scene: ComponentType;
+}
+
+/** Owner: steps 3 and 5. The monitor's contents: windows, Mail, Tickets, the Browser window and the bank's test site. */
+export interface ComputerPart<State = unknown> extends Part<State> {
+  readonly Screen: ComponentType;
+}
+
+/** Owner: Developer tools (step 4). */
+export interface DeveloperToolsPart<State = unknown> extends Part<State> {
+  createServices(game: Game, own: OwnData<State>): Pick<Services, "csharp" | "database" | "repository">;
+  readonly Studio: ComponentType;
+  readonly Rowkeeper: ComponentType;
+  readonly BuildMule: ComponentType;
+}
+
+export interface PreviewProps {
+  readonly files: SourceFiles;
+  /** The TSX file that draws the page, as in SiteResponse. */
+  readonly view: string;
+  readonly data: Json;
+  /** The player's React code threw, or ran for too long. */
+  readonly onError: (message: string) => void;
+}
+
+/** Owner: React preview (step 4). */
+export interface ReactPreviewPart<State = unknown> extends Part<State> {
+  createServices(game: Game, own: OwnData<State>): Pick<Services, "react">;
+  /** One page of the bank's app in a sandboxed frame. The test site shows it. */
+  readonly Preview: ComponentType<PreviewProps>;
+}
+
+export interface OfficeProps {
+  /** The monitor's contents, a flat web page that Office places over the 3D monitor (OFF-1, OFF-2). */
+  readonly screen: ReactNode;
+}
+
+/** Owner: Office (step 4). */
+export interface OfficePart<State = unknown> extends Part<State> {
+  readonly Office: ComponentType<OfficeProps>;
+}
+
+/** Owner: People and time (step 4). */
+export interface PeopleAndTimePart<State = unknown> extends Part<State> {
+  /** The Deskside window on the monitor. */
+  readonly Chat: ComponentType;
+  /** The conversation at the desk. Shows nothing while no visitor is there (PPL-2). */
+  readonly Visit: ComponentType;
+  /** The idea that a break gives the character. Shows nothing most of the time (BRK-1). */
+  readonly Thought: ComponentType;
+}
+
+export interface WebPageProps {
+  readonly address: string;
+  readonly onNavigate: (address: string) => void;
+}
+
+export interface NotebookProps {
+  readonly onClose: () => void;
+}
+
+/** Owner: Invented web (step 4). */
+export interface InventedWebPart<State = unknown> extends Part<State> {
+  /** Everything inside the Browser window except the test site: search, pages, and "this page does not exist". */
+  readonly WebPage: ComponentType<WebPageProps>;
+  /** The training notebook (OFF-7). */
+  readonly Notebook: ComponentType<NotebookProps>;
+}
+
+export interface PhoneGameProps {
+  readonly paused: boolean;
+  readonly bestScore: number;
+  readonly onFinished: (score: number) => void;
+  readonly onClose: () => void;
+}
+
+/** Owner: Phone game (step 4). */
+export interface PhoneGamePart<State = unknown> extends Part<State> {
+  readonly PhoneGame: ComponentType<PhoneGameProps>;
+}
+
+export interface Parts {
+  readonly story: StoryPart;
+  readonly computer: ComputerPart;
+  readonly developerTools: DeveloperToolsPart;
+  readonly reactPreview: ReactPreviewPart;
+  readonly office: OfficePart;
+  readonly peopleAndTime: PeopleAndTimePart;
+  readonly inventedWeb: InventedWebPart;
+  readonly phoneGame: PhoneGamePart;
+}

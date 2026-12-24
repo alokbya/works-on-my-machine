@@ -1,0 +1,93 @@
+// The exact shape of mission.json and answers.json. docs/mission-format.md explains each field.
+// Only the content checks run this file. The game uses the types and trusts files that passed the checks.
+
+import * as z from "zod";
+import { BUILD_OUTCOMES } from "../computer.ts";
+import { HINTS_PER_MISSION } from "../missions.ts";
+import { PERSON_IDS } from "../people.ts";
+
+const text = z.string().trim().min(1);
+const person = z.enum(PERSON_IDS);
+
+/** Some story minutes after something happens for the first time in this mission. */
+const when = z.strictObject({
+  after: z.enum(["mission/started", "mission/problem-seen", "code/committed", "code/pushed"]),
+  minutes: z.int().min(0).max(240),
+});
+
+const reply = z.strictObject({
+  text,
+  /** How the reply changes the team's opinion. */
+  opinion: z.int().min(-10).max(10),
+  /** PPL-5: Marcus sends a clue. */
+  stuck: z.literal(true).optional(),
+});
+
+const message = z.strictObject({
+  from: person,
+  when,
+  text,
+  /** PPL-4: the message really helps. */
+  clue: z.boolean(),
+  /** PPL-1: three replies, or none if the message needs no answer. */
+  replies: z.union([z.tuple([]), z.tuple([reply, reply, reply])]),
+});
+
+const coworkerCommit = z.strictObject({
+  /** The folder in commits/ that holds the changed files. */
+  folder: text,
+  author: person,
+  message: text,
+  when,
+});
+
+const pageCheck = z.strictObject({
+  /** A page of the bank's app, such as "/customers/2". */
+  path: z.string().regex(/^\//, "must start with /"),
+  shows: z.array(text).min(1),
+  hides: z.array(text).optional(),
+});
+
+export const missionFileSchema = z.strictObject({
+  format: z.literal(1),
+  title: text,
+  /** A folder in content/codebases/. All three real missions share one. */
+  codebase: text,
+  ticket: z.strictObject({ number: text, from: person, subject: text, body: text }),
+  /** BRK-3: any one of these means that the player has seen the problem. */
+  problemSeenWhen: z.array(z.discriminatedUnion("event", [
+    z.strictObject({ event: z.literal("site/page-opened"), path: text }),
+    z.strictObject({ event: z.literal("code/file-opened"), path: text }),
+  ])).min(1),
+  /** BRK-2: from vague to specific. */
+  hints: z.array(text).length(HINTS_PER_MISSION),
+  /** Marcus's clues for "I'm stuck", in order. */
+  clues: z.array(text).min(1),
+  messages: z.array(message),
+  coworkerCommits: z.array(coworkerCommit),
+  /** Pages that must look right before the mission counts as solved. Hidden tests go in the hidden-tests/ folder. */
+  pageChecks: z.array(pageCheck),
+});
+
+const expectedResult = z.strictObject({
+  outcome: z.enum(BUILD_OUTCOMES),
+  /** Text that the result must contain. */
+  shows: z.array(text).optional(),
+});
+
+export const answersFileSchema = z.strictObject({
+  format: z.literal(1),
+  /** The code before this mission is the previous mission's code with this answer. Null for a first mission. */
+  startsFrom: z.strictObject({ mission: text, answer: text }).nullable(),
+  answers: z.array(z.strictObject({
+    /** Also the name of the folder in answers/ that holds the changed files. */
+    id: z.string().regex(/^[a-z0-9-]+$/, "must use small letters, digits and hyphens"),
+    label: text,
+    /** start: the code as the player finds it. step: right so far, but not finished. */
+    kind: z.enum(["start", "step", "correct", "wrong"]),
+    /** What the player sees after building. */
+    build: expectedResult,
+    /** What the hidden tests say. Left out when the code does not compile or was stopped. */
+    hiddenTests: expectedResult.optional(),
+  })).min(1),
+});

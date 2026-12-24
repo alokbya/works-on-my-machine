@@ -1,0 +1,8 @@
+/* A plain look for the empty game. Each folder brings its own styles later. */
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1f2328; background: #f4f4f1; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 0.75rem 1rem; background: #fff; }
+main { padding: 1rem; }
+button { font: inherit; margin: 0 0.5rem 0.5rem 0; }
+button[aria-pressed="true"] { font-weight: bold; }
+.placeholder { border: 1px dashed #767676; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.placeholder > p { margin: 0 0 0.5rem; }

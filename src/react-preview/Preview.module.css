@@ -1,0 +1,12 @@
+.preview { position: relative; width: 100%; height: 100%; min-height: 200px; background: #fff; }
+.preview iframe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* The line that browsers of 2015 showed in the lower left corner while a page was on its way. */
+.waiting {
+  position: absolute; z-index: 1; bottom: 0; left: 0; margin: 0; padding: 2px 10px;
+  border: solid #c4c4c4; border-width: 1px 1px 0 0; border-radius: 0 4px 0 0;
+  background: #f1f1f1; color: #555; font: 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* A page that arrives quickly never shows it. */
+  animation: appear 0s 0.4s backwards;
+}
+@keyframes appear { from { visibility: hidden; } }

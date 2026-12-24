@@ -20,12 +20,17 @@ import "monaco-editor/features/linesOperations/register";
 import "monaco-editor/features/multicursor/register";
 import "monaco-editor/features/parameterHints/register";
 import "monaco-editor/features/smartSelect/register";
-import "monaco-editor/features/suggest/register";
+// The list of suggestions. "features/suggest/register" sounds right, but holds only a part that nobody uses here.
+import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/features/wordHighlighter/register";
 import "monaco-editor/features/wordOperations/register";
+// @ts-expect-error Monaco has no types for its inner parts.
+import { StandaloneServices } from "monaco-editor/editor/standalone/browser/standaloneServices";
 import "monaco-editor/languages/definitions/csharp/register";
 import "monaco-editor/languages/definitions/sql/register";
 import "monaco-editor/languages/definitions/typescript/register";
+// @ts-expect-error As above.
+import { IStorageService } from "monaco-editor/platform/storage/common/storage";
 import type { Completion, Diagnostic } from "../../shared/computer.ts";
 import type { CallDescription } from "../csharp/client.ts";
 
@@ -50,8 +55,18 @@ monaco.editor.defineTheme(THEME, {
     "editorLineNumber.activeForeground": "#4b3f72",
     "editor.selectionBackground": "#d9d0f0",
     "editorCursor.foreground": "#4b3f72",
+    "editorSuggestWidget.background": "#fbfaf6",
+    "editorSuggestWidget.border": "#8f82b3",
+    "editorSuggestWidget.selectedBackground": "#5d4f8c",
+    "editorSuggestWidget.highlightForeground": "#a3502b",
+    "editorSuggestWidget.focusHighlightForeground": "#ffd97a",
+    "editorHoverWidget.background": "#fbfaf6",
+    "editorHoverWidget.border": "#8f82b3",
   },
 });
+// The declaration next to the list, such as "DateTime DateTime.AddDays(double value)". Monaco hides it until somebody
+// finds the key for it, and remembers that here.
+StandaloneServices.get(IStorageService).store("expandSuggestionDocs", true, 0, 0);
 
 const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions = {
   theme: THEME,

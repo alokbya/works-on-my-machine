@@ -4,6 +4,8 @@ import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared
 import type { MissionFile } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { StoryMinutes } from "../shared/time.ts";
+import type { Decisions } from "./git/conflicts.ts";
+import type { GitAnswer } from "./repository.ts";
 
 /** A build of one push in Build Mule. */
 export interface MuleBuild {
@@ -26,6 +28,8 @@ export interface StudioResult {
   readonly kind: "build" | "tests";
   readonly at: StoryMinutes;
   readonly build: CSharpBuild;
+  /** `fingerprint` of the code that was built, to see whether the result is still about the code on the screen. */
+  readonly code: string;
 }
 
 export interface StudioState {
@@ -35,11 +39,13 @@ export interface StudioState {
   readonly side: "files" | "git";
   /** The changed file whose old and new text are shown next to each other, instead of the editor. */
   readonly compared: string | null;
+  /** The file whose conflicts are shown next to each other, instead of the editor. */
+  readonly merging: string | null;
   readonly panel: "output" | "problems" | "tests";
   /** The commit message that the player is writing. */
   readonly message: string;
   /** What Git said last, in plain words. */
-  readonly gitSaid: { readonly text: string; readonly good: boolean } | null;
+  readonly gitSaid: GitAnswer | null;
   readonly result: StudioResult | null;
 }
 
@@ -61,10 +67,15 @@ export interface DeveloperState {
     readonly server: CommitId;
   };
   /**
-   * A pull that left conflicts. `theirs` is the server's commit, and the player's files hold conflict markers. The next
-   * commit ends the merge. A screen for conflicts can read all three versions of a file with `versionsOf` in repository.ts.
+   * A pull that left conflicts. `theirs` is the server's commit, and the player's files hold Git's marks until every
+   * conflict is decided. The next commit ends the merge. `decisions` is what the player chose on the screen for
+   * conflicts (studio/MergeScreen.tsx), by file.
    */
-  readonly merge: { readonly theirs: CommitId; readonly conflicts: readonly string[] } | null;
+  readonly merge: {
+    readonly theirs: CommitId;
+    readonly conflicts: readonly string[];
+    readonly decisions: Readonly<Record<string, Decisions>>;
+  } | null;
   readonly builds: readonly MuleBuild[];
   /** When things first happened in each mission, for the coworkers' commits. */
   readonly heard: Readonly<Partial<Record<MissionId, Readonly<Partial<Record<Trigger, StoryMinutes>>>>>>;
@@ -83,9 +94,20 @@ export const newDeveloperState = (): DeveloperState => ({
   builds: [],
   heard: {},
   coworkerPushes: [],
-  studio: { tabs: [], active: null, side: "files", compared: null, panel: "output", message: "", gitSaid: null, result: null },
+  studio: { tabs: [], active: null, side: "files", compared: null, merging: null, panel: "output", message: "", gitSaid: null, result: null },
   rowkeeper: { sql: "", table: null },
 });
+
+/** A short text that changes when the code changes. */
+export function fingerprint(files: SourceFiles): string {
+  let hash = 0;
+  for (const text of Object.entries(files).sort().flat()) {
+    for (let index = 0; index < text.length; index++) {
+      hash = (Math.imul(hash, 31) + text.charCodeAt(index)) | 0;
+    }
+  }
+  return hash.toString(36);
+}
 
 /** The files that differ from the last commit, in alphabetical order. */
 export function changedFiles({ files, committed }: Pick<DeveloperState, "files" | "committed">): { path: string; change: "changed" | "new" | "deleted" }[] {

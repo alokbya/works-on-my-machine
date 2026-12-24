@@ -1,11 +1,12 @@
 // Git inside Studio: what changed, commit, push and pull.
 
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import type { CommitInfo } from "../git/objects.ts";
 import type { GitAnswer } from "../repository.ts";
 import { type changedFiles, type DeveloperState } from "../state.ts";
 import { describeSeconds } from "../story-date.ts";
 import { useTools } from "../tools.ts";
+import type { MergeProgress } from "./merge-progress.ts";
 import styles from "./Studio.module.css";
 
 /** The commits on the player's computer, newest first, and how many of them the server does not have yet. */
@@ -23,16 +24,56 @@ function useHistory({ branches: { master, origin } }: DeveloperState): { commits
   return history;
 }
 
-export function GitPanel({ changes, onOpen }: {
+/** A merge from the conflicts to the push, and where the player is. */
+function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts, onTest }: {
+  readonly progress: MergeProgress;
+  /** The file whose conflicts are on the screen. */
+  readonly shown: string | null;
+  readonly onOpenConflicts: (path: string) => void;
+  readonly onTest: () => void;
+}) {
+  const mark = (name: MergeProgress["step"]) => ({ "aria-current": step === name && "step" as const });
+  return (
+    <div className={styles.merge}>
+      <strong>Merge in progress</strong>
+      <ol>
+        <li {...mark("decide")} data-done={step !== "decide"}>
+          Decide each conflict
+          {files.map(({ path, left, finished }) => (
+            <button key={path} type="button" aria-current={path === shown} onClick={() => onOpenConflicts(path)}>
+              <span>{path}</span> <small>{finished ? "finished" : `${left} left`}</small>
+            </button>
+          ))}
+        </li>
+        <li {...mark("test")} data-done={step === "commit"}>
+          Test the result
+          {step === "test" && <button type="button" onClick={onTest}><span>{failed ? "Test it again" : "Test it now"}</span></button>}
+        </li>
+        <li {...mark("commit")}>Commit</li>
+        <li>Push</li>
+      </ol>
+    </div>
+  );
+}
+
+export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTest }: {
   readonly changes: ReturnType<typeof changedFiles>;
-  readonly onOpen: (path: string) => void;
+  /** Null when no merge is going on. */
+  readonly progress: MergeProgress | null;
+  readonly messageBox: RefObject<HTMLTextAreaElement | null>;
+  readonly onOpenConflicts: (path: string) => void;
+  readonly onTest: () => void;
 }) {
   const [state, tools] = useTools();
-  const { studio: { message, gitSaid, compared }, merge, ready } = state;
+  const { studio: { message, gitSaid, compared, merging }, ready } = state;
   const { repository } = tools;
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState<string | null>(null);
   const { commits, toPush } = useHistory(state);
+
+  // What Git said last knows best what comes next. Without it, a commit that waits for its push is the best guess.
+  const next = progress ? (progress.step === "commit" ? "commit" : null) : gitSaid?.next ?? (toPush > 0 ? "push" : null);
+  const wanted = (button: typeof next) => button === next ? styles.wanted : "";
 
   const run = async (command: () => Promise<GitAnswer>): Promise<GitAnswer> => {
     setBusy(true);
@@ -49,28 +90,24 @@ export function GitPanel({ changes, onOpen }: {
   return (
     <div className={styles.git}>
       <div className={styles.remote}>
-        <button type="button" disabled={!ready || busy} onClick={() => void run(repository.pull)}>Pull</button>
-        <button type="button" disabled={!ready || busy} className={toPush > 0 ? styles.wanted : ""} onClick={() => void run(repository.push)}>
+        <button type="button" disabled={!ready || busy} className={wanted("pull")} onClick={() => void run(repository.pull)}>Pull</button>
+        <button type="button" disabled={!ready || busy} className={wanted("push")} onClick={() => void run(repository.push)}>
           {toPush > 0 ? `Push (${toPush})` : "Push"}
         </button>
       </div>
       {gitSaid && <p role="status" className={gitSaid.good ? styles.gitGood : styles.gitBad}>{gitSaid.text}</p>}
-      {merge && (
-        <div className={styles.merge}>
-          <strong>Merge in progress</strong>
-          {merge.conflicts.map((path) => <button key={path} type="button" onClick={() => onOpen(path)}>Edit {path}</button>)}
-        </div>
-      )}
+      {progress && <MergeSteps progress={progress} shown={merging} onOpenConflicts={onOpenConflicts} onTest={onTest} />}
 
       <h3>Changes</h3>
       {changes.length === 0 && <p className={styles.quiet}>Nothing changed since the last commit.</p>}
       <ul className={styles.changes}>
         {changes.map(({ path, change }) => (
           <li key={path}>
-            <button type="button" aria-label={`Show the changes in ${path}`} aria-current={compared === path} onClick={() => tools.updateStudio({ compared: path })}>
+            <button type="button" aria-label={`Show the changes in ${path}`} aria-current={compared === path} onClick={() => tools.updateStudio({ compared: path, merging: null })}>
               {path} <small>{change}</small>
             </button>
-            {discarding === path ? (
+            {/* During a merge, this would also undo what the coworker did. */}
+            {progress ? null : discarding === path ? (
               <button type="button" className={styles.danger} onBlur={() => setDiscarding(null)} onClick={() => { repository.discard(path); setDiscarding(null); }}>Really?</button>
             ) : (
               <button type="button" className={styles.discard} aria-label={`Undo all changes in ${path}`} onClick={() => setDiscarding(path)}>Undo</button>
@@ -79,13 +116,14 @@ export function GitPanel({ changes, onOpen }: {
         ))}
       </ul>
       <textarea
+        ref={messageBox}
         aria-label="Commit message"
         placeholder="What did you change, and why?"
         rows={3}
         value={message}
         onChange={(event) => tools.updateStudio({ message: event.target.value })}
       />
-      <button type="button" className={styles.commit} disabled={!ready || busy || (changes.length === 0 && !merge)} onClick={() => void commit()}>Commit</button>
+      <button type="button" className={`${styles.commit} ${wanted("commit")}`} disabled={!ready || busy || (changes.length === 0 && !progress)} onClick={() => void commit()}>Commit</button>
 
       <h3>History</h3>
       <ol className={styles.history}>

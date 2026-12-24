@@ -15,7 +15,7 @@ const LazyStudio = lazy(() => import("./studio/Studio.tsx"));
 
 export const developerTools: DeveloperToolsPart<DeveloperState> = {
   id: "developer-tools",
-  stateVersion: 2,
+  stateVersion: 3,
   newState: newDeveloperState,
   createServices(game, own) {
     if (!hasWorkers) {

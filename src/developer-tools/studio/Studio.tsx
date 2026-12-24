@@ -7,7 +7,7 @@ import { changedFiles, type StudioResult } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { FileList } from "./FileList.tsx";
 import { GitPanel } from "./GitPanel.tsx";
-import { type CodeEditor, createCodeEditor, createComparison, showProblems } from "./monaco.ts";
+import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, showProblems } from "./monaco.ts";
 import { ResultPanel } from "./ResultPanel.tsx";
 import styles from "./Studio.module.css";
 import { Welcome } from "./Welcome.tsx";
@@ -105,6 +105,10 @@ export default function Studio() {
     }
   }, [game, inFront, shown]);
   useEffect(() => showProblems(problems), [problems, tabs, active]);
+  useEffect(() => offerCodeHelp({
+    complete: (path, line, column) => tools.csharp.complete(tools.workingFiles(), path, line, column),
+    describeCall: (path, line, column) => tools.csharp.describeCall(tools.workingFiles(), path, line, column),
+  }), [tools]);
 
   const open = useCallback((path: string) => {
     const { tabs: before } = tools.studioState();

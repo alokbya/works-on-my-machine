@@ -18,6 +18,7 @@ import "monaco-editor/features/indentation/register";
 import "monaco-editor/features/lineSelection/register";
 import "monaco-editor/features/linesOperations/register";
 import "monaco-editor/features/multicursor/register";
+import "monaco-editor/features/parameterHints/register";
 import "monaco-editor/features/smartSelect/register";
 import "monaco-editor/features/suggest/register";
 import "monaco-editor/features/wordHighlighter/register";
@@ -25,7 +26,8 @@ import "monaco-editor/features/wordOperations/register";
 import "monaco-editor/languages/definitions/csharp/register";
 import "monaco-editor/languages/definitions/sql/register";
 import "monaco-editor/languages/definitions/typescript/register";
-import type { Diagnostic } from "../../shared/computer.ts";
+import type { Completion, Diagnostic } from "../../shared/computer.ts";
+import type { CallDescription } from "../csharp/client.ts";
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -63,6 +65,10 @@ const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions
   fixedOverflowWidgets: true, // Otherwise a small window cuts off the messages that appear over the code.
   renderLineHighlight: "all",
   padding: { top: 6 },
+  // Only Enter and Tab take a suggestion. Otherwise a player who ignores the list and types on would get names by accident.
+  acceptSuggestionOnCommitCharacter: false,
+  acceptSuggestionOnEnter: "smart",
+  suggest: { showIcons: false },
 };
 
 function languageOf(path: string): string {
@@ -70,6 +76,7 @@ function languageOf(path: string): string {
 }
 
 const addressOf = (path: string) => monaco.Uri.from({ scheme: "bank", path: `/${path}` });
+const pathOf = (model: monaco.editor.ITextModel) => model.uri.path.slice(1);
 const views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
 
 /** The text of a file inside Monaco, with its own history for undo. It lives as long as the page. */
@@ -123,6 +130,8 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor }: E
       if (path !== current) {
         keepView();
         editor.setModel(model);
+        // C# has the compiler's suggestions. The other languages get the words that are already in the file.
+        editor.updateOptions({ wordBasedSuggestions: path.endsWith(".cs") ? "off" : "currentDocument" });
         editor.restoreViewState(views.get(path) ?? null);
         current = path;
       }
@@ -175,6 +184,62 @@ export function createComparison(container: HTMLElement, path: string, before: s
         dispose(); // Otherwise Monaco reports an error, because it is still comparing.
       }
     },
+  };
+}
+
+/** Answers from the C# compiler, about a place in one of the bank's files. */
+export interface CodeHelp {
+  complete(path: string, line: number, column: number): Promise<readonly Completion[]>;
+  describeCall(path: string, line: number, column: number): Promise<CallDescription | null>;
+}
+
+const KINDS: Record<Completion["kind"], monaco.languages.CompletionItemKind> = {
+  type: monaco.languages.CompletionItemKind.Class,
+  method: monaco.languages.CompletionItemKind.Method,
+  property: monaco.languages.CompletionItemKind.Property,
+  variable: monaco.languages.CompletionItemKind.Variable,
+  keyword: monaco.languages.CompletionItemKind.Keyword,
+};
+
+/** Suggests names while the player types C#, and shows the parameters of a call. Returns how to stop. */
+export function offerCodeHelp({ complete, describeCall }: CodeHelp): () => void {
+  const completion = monaco.languages.registerCompletionItemProvider("csharp", {
+    triggerCharacters: ["."],
+    async provideCompletionItems(model, position) {
+      const found = await complete(pathOf(model), position.lineNumber, position.column);
+      const word = model.getWordAtPosition(position);
+      const insert = new monaco.Range(position.lineNumber, model.getWordUntilPosition(position).startColumn, position.lineNumber, position.column);
+      const range = { insert, replace: insert.setEndPosition(position.lineNumber, Math.max(position.column, word?.endColumn ?? 0)) };
+      return {
+        suggestions: found.map(({ name, kind, signature }, index) => ({
+          label: { label: name, description: kind },
+          kind: KINDS[kind],
+          insertText: name,
+          sortText: String(index).padStart(5, "0"), // The compiler's order: variables first, and what every value has last.
+          ...(kind !== "keyword" && { detail: signature }),
+          range,
+        })),
+      };
+    },
+  });
+  const call = monaco.languages.registerSignatureHelpProvider("csharp", {
+    signatureHelpTriggerCharacters: ["(", ","],
+    signatureHelpRetriggerCharacters: [")"],
+    async provideSignatureHelp(model, position) {
+      const found = await describeCall(pathOf(model), position.lineNumber, position.column);
+      return found && {
+        value: {
+          signatures: found.signatures.map(({ label, parameters }) => ({ label, parameters: parameters.map((parameter) => ({ label: parameter })) })),
+          activeSignature: found.active,
+          activeParameter: found.parameter,
+        },
+        dispose() {},
+      };
+    },
+  });
+  return () => {
+    completion.dispose();
+    call.dispose();
   };
 }
 

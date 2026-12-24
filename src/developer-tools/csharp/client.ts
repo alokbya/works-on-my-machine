@@ -17,6 +17,15 @@ const RUNTIME_BROKE = "The code broke the .NET runtime, so it was stopped. "
 type Done = Extract<CSharpAnswer, { type: "done" }>;
 interface Stopped { readonly type: "stopped"; readonly reason: string }
 
+/** The versions of a method, for the player who is writing a call. */
+export interface CallDescription {
+  readonly signatures: readonly { readonly label: string; readonly parameters: readonly string[] }[];
+  /** The version that fits best so far. */
+  readonly active: number;
+  /** The parameter at the cursor. Counts from 0. */
+  readonly parameter: number;
+}
+
 /** Only the C# files, in two lists, because that is what .NET can receive. */
 function sources(files: SourceFiles): { names: string[]; texts: string[] } {
   const code = Object.entries(files).filter(([name]) => name.endsWith(".cs"));
@@ -30,6 +39,8 @@ export class CSharp implements CSharpCompiler {
   #worker: Worker | undefined;
   #ready: Promise<void> | undefined;
   #queue: Promise<unknown> = Promise.resolve();
+  /** The newest question of each type about the place of the cursor. */
+  readonly #atCursor: { "complete"?: object; "describe call"?: object } = {};
 
   start(): Promise<void> {
     this.#ready ??= this.#startWorker().catch((error: unknown) => {
@@ -70,14 +81,34 @@ export class CSharp implements CSharpCompiler {
     return answer.type === "stopped" ? [] : diagnosticsOf(answer);
   }
 
-  complete(): Promise<readonly Completion[]> {
-    // Not built yet: docs/compiler.md lists the options. An empty list means that the editor suggests nothing.
-    return Promise.resolve([]);
+  /** Names at the cursor, from the compiler. A newer question replaces one that still waits, so fast typing never piles up. */
+  async complete(files: SourceFiles, file: string, line: number, column: number): Promise<readonly Completion[]> {
+    const { completions } = await this.#askAtCursor<{ completions: readonly Completion[] }>("complete", files, file, line, column) ?? {};
+    return completions ?? [];
+  }
+
+  /** The parameters of the call around the cursor. Null outside of a call. */
+  async describeCall(files: SourceFiles, file: string, line: number, column: number): Promise<CallDescription | null> {
+    const call = await this.#askAtCursor<CallDescription>("describe call", files, file, line, column);
+    return call && call.signatures.length > 0 ? call : null;
+  }
+
+  /** Null when the question was replaced by a newer one of the same type, or when the compiler had to be stopped. */
+  async #askAtCursor<Answer>(
+    type: "complete" | "describe call", files: SourceFiles, file: string, line: number, column: number,
+  ): Promise<Answer | null> {
+    const question = {};
+    this.#atCursor[type] = question;
+    const answer = await this.#ask({ type, ...sources(files), file, line, column }, () => this.#atCursor[type] !== question);
+    return answer.type === "done" ? answer.ran as Answer : null;
   }
 
   /** Asks the worker one question, after all earlier ones are answered. */
-  #ask(request: CSharpRequest): Promise<Done | Stopped> {
-    const answer = this.#queue.then(async () => {
+  #ask(request: CSharpRequest, isOutdated = () => false): Promise<Done | Stopped> {
+    const answer = this.#queue.then(async (): Promise<Done | Stopped> => {
+      if (isOutdated()) {
+        return { type: "stopped", reason: "Nobody needs the answer anymore." };
+      }
       await this.start();
       return this.#send(request, COMPILE_LIMIT_MS);
     });
@@ -127,6 +158,9 @@ export class CSharp implements CSharpCompiler {
             resolve(data);
             break;
           case "broken":
+            if ("file" in request) {
+              console.error(`The C# compiler broke on ${request.file}, line ${request.line}, column ${request.column}: ${data.message}`);
+            }
             stop(request.type === "start" ? data.message : RUNTIME_BROKE);
             break;
         }

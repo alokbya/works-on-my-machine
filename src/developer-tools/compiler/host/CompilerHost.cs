@@ -59,6 +59,57 @@ public static partial class CompilerHost
         return WriteJson(json => WriteDiagnostics(json, diagnostics));
     }
 
+    /// <summary>Names that fit at a position in one file. Lines and columns start at 1.</summary>
+    [JSExport]
+    internal static string Complete(string[] names, string[] texts, string file, int line, int column)
+    {
+        var (model, position) = FindPosition(names, texts, file, line, column);
+        var suggestions = CodeCompletion.At(model, position);
+        return WriteJson(json =>
+        {
+            json.WriteStartArray("completions");
+            foreach (var (name, kind, signature) in suggestions)
+            {
+                json.WriteStartObject();
+                json.WriteString("name", name);
+                json.WriteString("kind", kind);
+                json.WriteString("signature", signature);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        });
+    }
+
+    /// <summary>The parameters of the call around a position. "signatures" is empty outside of a call.</summary>
+    [JSExport]
+    internal static string DescribeCall(string[] names, string[] texts, string file, int line, int column)
+    {
+        var (model, position) = FindPosition(names, texts, file, line, column);
+        var call = CodeCompletion.CallAt(model, position);
+        return WriteJson(json =>
+        {
+            json.WriteNumber("active", call?.Active ?? 0);
+            json.WriteNumber("parameter", call?.Parameter ?? 0);
+            json.WriteStartArray("signatures");
+            foreach (var method in call?.Methods ?? [])
+            {
+                json.WriteStartObject();
+                json.WriteString("label", CodeCompletion.Describe(method));
+                json.WriteStartArray("parameters");
+                foreach (var parameter in method.Parameters)
+                {
+                    json.WriteStringValue(CodeCompletion.Describe(parameter));
+                }
+
+                json.WriteEndArray();
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        });
+    }
+
     /// <summary>
     /// Compiles the given files as one project. On success the result is ready for <see cref="RunTests"/> and
     /// <see cref="OpenPage"/>.
@@ -152,20 +203,38 @@ public static partial class CompilerHost
         });
     }
 
-    /// <summary>Reuses the previous compilation, so that only files whose text changed are parsed again.</summary>
+    private static (SemanticModel Model, int Position) FindPosition(string[] names, string[] texts, string file, int line, int column)
+    {
+        _compilation = UpdateFiles(_compilation!, names, texts);
+        var tree = _compilation.SyntaxTrees.Single(candidate => candidate.FilePath == file);
+        var found = tree.GetText().Lines[line - 1];
+        return (_compilation.GetSemanticModel(tree), Math.Min(found.Start + column - 1, found.End));
+    }
+
+    /// <summary>
+    /// Reuses the previous compilation, so that only files whose text changed are parsed again. When nothing changed, the
+    /// compiler also remembers what it found out about the code. Studio asks about the same text more than once.
+    /// </summary>
     private static CSharpCompilation UpdateFiles(CSharpCompilation compilation, string[] names, string[] texts)
     {
         var previous = compilation.SyntaxTrees.ToDictionary(tree => tree.FilePath);
         var current = new List<SyntaxTree>(names.Length);
+        var changed = previous.Count != names.Length;
         for (var i = 0; i < names.Length; i++)
         {
             var text = SourceText.From(texts[i], Encoding.UTF8);
-            current.Add(previous.TryGetValue(names[i], out var tree) && tree.GetText().ContentEquals(text)
-                ? tree
-                : CSharpSyntaxTree.ParseText(text, ParseOptions, names[i]));
+            if (previous.TryGetValue(names[i], out var tree) && tree.GetText().ContentEquals(text))
+            {
+                current.Add(tree);
+            }
+            else
+            {
+                current.Add(CSharpSyntaxTree.ParseText(text, ParseOptions, names[i]));
+                changed = true;
+            }
         }
 
-        return compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(current);
+        return changed ? compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(current) : compilation;
     }
 
     private static List<MetadataReference> LoadReferences()

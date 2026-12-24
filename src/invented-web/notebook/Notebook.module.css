@@ -1,0 +1,71 @@
+/* The book keeps its shape, and every size inside it follows its width. So the text wraps in the same way everywhere. */
+.scene { position: absolute; inset: 0; display: grid; place-items: center; background: #1c1712a6; container-type: size; }
+.book {
+  position: relative; width: min(86cqw, 129cqh); translate: -2.5cqw -2cqh; aspect-ratio: 1.5; padding: 0; background: #3b2a20; border-radius: 1.2cqh;
+  box-shadow: 0 0 0 1cqh #3b2a20, 0 3cqh 7cqh #000a; container-type: inline-size; perspective: 2400px; outline: 0;
+}
+
+/* Everything written on a page takes a whole number of lines, so that the writing stays on the ruled lines. */
+.left, .right {
+  --line: 2.36cqw;
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box; width: 50%; padding: 4.02cqw 2.6cqw 0 5cqw; overflow: hidden;
+  font: 1.6cqw/var(--line) "Segoe Print", "Bradley Hand", Noteworthy, "Chalkboard SE", "Comic Neue", cursive; color: #27375c;
+  background: linear-gradient(90deg, #0000 4.2cqw, #e9a4a4 4.2cqw 4.32cqw, #0000 4.32cqw), repeating-linear-gradient(#0000 0 calc(var(--line) - 0.09cqw), #b9cde0 calc(var(--line) - 0.09cqw) var(--line)) 0 1.2cqw, #fbf8ee;
+}
+.left { left: 0; padding-right: 3.2cqw; border-radius: 0.6cqw 0 0 0.6cqw; box-shadow: inset -2.4cqw 0 2.4cqw -2cqw #0004; }
+.right { right: 0; padding-left: 5.6cqw; background-position: 0.6cqw 0, 0 1.2cqw, 0 0; border-radius: 0 0.6cqw 0.6cqw 0; box-shadow: inset 2.4cqw 0 2.4cqw -2cqw #0004; }
+
+.left h2, .right h2 { width: fit-content; margin: 0 0 var(--line); font: inherit; font-size: 2.5cqw; font-weight: bold; color: #1d2b4d; box-shadow: 0 0.2cqw #d2603f; border-radius: 0 0 40% 10%; }
+.date { position: absolute; top: 1.3cqw; right: 2.6cqw; margin: 0; font-size: 1.25cqw; line-height: var(--line); color: #7c86a0; }
+.left .date { right: 3.4cqw; }
+.number { position: absolute; right: 2.4cqw; bottom: 0.7cqw; font-size: 1.25cqw; color: #7c86a0; }
+.left .number { right: auto; left: 1.4cqw; }
+
+.body p, .body ul, .body ol { margin: 0 0 var(--line); }
+.body p:has(+ ul), .body p:has(+ ol) { margin-bottom: 0; }
+.body ol { padding-left: 2.2cqw; }
+.body ul { padding-left: 1.5cqw; list-style: "– "; }
+.body b { color: #1d2b4d; }
+.body u { text-decoration-thickness: 0.14cqw; text-underline-offset: 0.2cqw; text-decoration-color: #d2603f; }
+.body s { color: #7c86a0; }
+.body .marker { padding: 0.1cqw 0.3cqw; margin: 0 -0.3cqw; color: inherit; background: linear-gradient(100deg, #ffe45c00 1%, #ffe45cd0 4%, #ffe45c90 60%, #ffe45cd0 97%, #ffe45c00); border-radius: 0.6cqw; }
+.body .code { font-family: "Courier New", Courier, "Liberation Mono", monospace; font-size: 1.45cqw; font-weight: bold; }
+.body p.code { width: fit-content; margin-bottom: 0; padding: 0 0.9cqw; background: #fbf8ee; box-shadow: 0 0 0 0.12cqw #8a97b5; border-radius: 0.8cqw 0.3cqw 1cqw 0.4cqw; }
+.body .aside { padding-left: 1.4cqw; color: #b04a2d; transform: rotate(-0.8deg); }
+.flow { display: flex; align-items: center; gap: 0.5cqw; }
+.arrow { flex: none; width: 2.4cqw; color: #d2603f; }
+.body .doodle { position: absolute; bottom: 2.6cqw; right: 5cqw; width: 14cqw; color: #1d2b4d; }
+
+.body .steps { margin-top: calc(var(--line) / 2); padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; margin-bottom: calc(var(--line) / 2); padding-left: 3.2cqw; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; width: 2cqw; height: 2cqw; line-height: 2.1cqw; text-align: center; font-weight: bold; color: #d2603f; border: 0.15cqw solid #d2603f; border-radius: 48% 52% 55% 45%; }
+.body .boxes { padding: 0; list-style: none; }
+.boxes li::before { content: ""; display: inline-block; width: 1.1cqw; height: 1.1cqw; margin-right: 0.9cqw; border: 0.15cqw solid #27375c; border-radius: 12% 20% 8% 16%; }
+
+.sticky { width: 23cqw; margin: 0 auto calc(var(--line) * 2); padding: 1.6cqw 1.8cqw 2.4cqw; color: #4b4319; background: #ffef8a; box-shadow: 0.3cqw 0.6cqw 1cqw #0003; transform: rotate(2.2deg); }
+
+.rings { position: absolute; top: 3%; bottom: 3%; left: calc(50% - 1.3cqw); width: 2.6cqw; background: radial-gradient(1.2cqw 0.42cqw at center, #eceef0 0 25%, #8b9199 85%, #5d636b 98%, #0000 100%) 0 0 / 100% 4.2cqw; pointer-events: none; }
+
+.tabs { position: absolute; top: 3cqw; left: 99.6%; display: flex; flex-direction: column; gap: 0.6cqw; }
+.tabs button { padding: 0.45cqw 0.7cqw 0.45cqw 0.6cqw; font: 1.2cqw/1.8cqw "Segoe Print", "Bradley Hand", Noteworthy, "Chalkboard SE", "Comic Neue", cursive; text-align: left; white-space: nowrap; color: #2c2418; background: var(--tab, #f0c36d); border: 0; border-radius: 0 0.6cqw 0.6cqw 0; box-shadow: inset 0.5cqw 0 0.5cqw -0.4cqw #0005; cursor: pointer; }
+.tabs button:nth-child(4n + 2) { --tab: #a9d1c2; }
+.tabs button:nth-child(4n + 3) { --tab: #e8a898; }
+.tabs button:nth-child(4n) { --tab: #a9c3e6; }
+.tabs button[aria-current], .tabs button:hover { padding-left: 1.1cqw; font-weight: bold; }
+
+.previous, .next { position: absolute; bottom: 0.9cqw; width: 3.6cqw; height: 3.6cqw; padding: 0; font: 3.2cqw/2.8cqw Georgia, serif; color: #6d5a45; background: #fbf8eecc; border: 0.12cqw solid #cbbfa8; border-radius: 50%; cursor: pointer; }
+.previous { left: 5cqw; }
+.next { right: 5cqw; }
+.previous:hover, .next:hover { color: #fff; background: #d2603f; border-color: #d2603f; }
+.previous:disabled, .next:disabled { visibility: hidden; }
+.close { position: absolute; top: calc(100% + 1.7cqh); right: 0; padding: 0.3cqw 1.2cqw; font: 1.25cqw/1.9cqw "Segoe Print", "Bradley Hand", Noteworthy, "Chalkboard SE", "Comic Neue", cursive; color: #fbf8ee; background: #3b2a20; border: 0.1cqw solid #8a745f; border-radius: 0.5cqw; cursor: pointer; }
+.close:hover { background: #57402f; }
+.book button:focus-visible { outline: 0.25cqw solid #5b8fd6; outline-offset: 0.15cqw; }
+
+/* The page that is turning. Its right side is the front, and its left side the back. */
+.leaf { position: absolute; inset: 0; transform-style: preserve-3d; animation: turn 0.55s ease-in-out both; pointer-events: none; }
+.leaf[data-direction="back"] { animation-direction: reverse; }
+.leaf[data-paused] { animation-play-state: paused; }
+.leaf > * { backface-visibility: hidden; }
+.leaf > .left { left: 50%; transform: rotateY(180deg); transform-origin: center; }
+@keyframes turn { to { transform: rotateY(-180deg); } }

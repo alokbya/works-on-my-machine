@@ -55,7 +55,7 @@ export const notes: readonly Note[] = [
           <li><b>Rowkeeper</b>: what is special about the data that breaks?</li>
           <li><b>Lookabout</b>: somebody had this before me</li>
           <li><b>Studio</b>: change the code. A <u>small</u> change!</li>
-          <li><b>Build</b>, then <b>run the tests</b>. Back to 5 until green</li>
+          <li><b>Build</b>, <b>run the tests</b>, look at it. Back to 5 until good</li>
           <li><b>Commit</b>, then <b>push</b></li>
           <li><b>Build Mule</b>: wait until it is done and happy</li>
           <li><b>Test site</b> again: is it <u>really</u> fixed?</li>
@@ -99,7 +99,7 @@ export const notes: readonly Note[] = [
         </ul>
         <p>Change the number, get another customer. Try a few! One that breaks and one that does not.</p>
         <p>When it crashes, it shows the error. <Marked>Copy it.</Marked> It is the best clue I get for free.</p>
-        <Aside>!! It shows the last version that Build Mule let through, NOT what I have in the editor.</Aside>
+        <Aside>!! It shows the last version that Build Mule let through. For what I have in the editor: <span className={css.code}>localhost:5000</span>, on my own machine.</Aside>
       </>
     ),
   },

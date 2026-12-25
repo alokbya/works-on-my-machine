@@ -87,7 +87,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio | A real Git repository in the browser: see changes, commit, push, pull, resolve conflicts |
 | Build and deployment | Build Mule | Runs the real compile and the real tests after each push, then deploys to the test site |
-| Web browser | Browser window | The search engine, the invented web and the bank's test site |
+| Web browser | Browser window | The search engine, the invented web, the bank's test site, and the bank's app on the player's own machine, which runs the code in the editor |
 | Search engine | Lookabout | Keyword search over the invented web |
 | Q&A site | Heap Underflow | Invented questions and answers |
 | Chat | Deskside | Messages from the manager and coworkers |

@@ -1,15 +1,18 @@
-// The Browser window: an address bar over the invented web and the bank's test site.
+// The Browser window: an address bar over the invented web and the bank's app.
 
 import { type FormEvent, useEffect, useState } from "react";
 import { useGame, useGameState, useOwnData, useParts } from "../../shared/hooks.ts";
-import { BROWSER_HOME, TEST_SITE } from "../../shared/state.ts";
+import { BROWSER_HOME, LOCAL_SITE, TEST_SITE } from "../../shared/state.ts";
 import type { ComputerState } from "../state.ts";
+import { BankSite, type Site } from "./BankSite.tsx";
 import styles from "./Browser.module.css";
-import { TestSite } from "./TestSite.tsx";
+
+const BANK_SITES: readonly Site[] = [TEST_SITE, LOCAL_SITE];
 
 const BOOKMARKS = [
   { name: "Lookabout", address: BROWSER_HOME },
   { name: "Customer lookup (test site)", address: `${TEST_SITE}/customers` },
+  { name: "Customer lookup (your machine)", address: `${LOCAL_SITE}/customers` },
 ];
 
 /** "http://Test.ThirdPrairie.example/customers/" → "test.thirdprairie.example/customers" */
@@ -43,7 +46,7 @@ export function BrowserWindow() {
     }
   };
 
-  const onTestSite = address === TEST_SITE || address.startsWith(`${TEST_SITE}/`);
+  const site = BANK_SITES.find((name) => address === name || address.startsWith(`${name}/`));
   return (
     <div className={styles.browser}>
       <form className={styles.bar} onSubmit={submit}>
@@ -65,8 +68,8 @@ export function BrowserWindow() {
         ))}
       </nav>
       <div className={styles.page}>
-        {onTestSite
-          ? <TestSite visit={visit} path={address.slice(TEST_SITE.length) || "/"} onNavigate={(path) => go(cleanAddress(TEST_SITE + path) || TEST_SITE)} />
+        {site
+          ? <BankSite key={site} site={site} visit={visit} path={address.slice(site.length) || "/"} onNavigate={(path) => go(cleanAddress(site + path))} />
           : <inventedWeb.WebPage key={`${visit} ${address}`} address={address} onNavigate={go} />}
       </div>
     </div>

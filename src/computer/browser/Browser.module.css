@@ -16,6 +16,9 @@
 .progress::after { content: ""; display: block; width: 35%; height: 100%; background: #5f86a8; animation: search 1s ease-in-out infinite alternate; }
 @keyframes search { to { transform: translateX(186%); } }
 @media (prefers-reduced-motion: reduce) { .progress::after { width: 100%; animation: none; } }
+.site { display: flex; flex-direction: column; height: 100%; }
+.content { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.local { margin: 0; padding: 5px 14px; font-size: 13px; color: #4d4326; background: #fbf3d6; border-bottom: 1px solid #e5d8a4; }
 .loading { margin: 0; padding: 40px; text-align: center; color: #66635a; }
 
 .bankPage { display: flex; flex-direction: column; height: 100%; }

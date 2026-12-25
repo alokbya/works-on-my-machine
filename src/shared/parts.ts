@@ -98,7 +98,7 @@ export interface PreviewProps {
 /** Owner: React preview (step 4). */
 export interface ReactPreviewPart<State = unknown> extends Part<State> {
   createServices(game: Game, own: OwnData<State>): Pick<Services, "react">;
-  /** One page of the bank's app in a sandboxed frame. The test site shows it. */
+  /** One page of the bank's app in a sandboxed frame. The Browser window shows it. */
   readonly Preview: ComponentType<PreviewProps>;
 }
 

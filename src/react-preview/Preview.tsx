@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { PreviewProps } from "../shared/parts.ts";
-import { TEST_SITE } from "../shared/state.ts";
 import { type BankFrame, openBankFrame } from "./bank-frame.ts";
 import css from "./Preview.module.css";
 
@@ -45,7 +44,7 @@ export function Preview({ files, view, data, onNavigate, onError }: PreviewProps
 
   return (
     <div className={css.preview} ref={box}>
-      {waiting && <p className={css.waiting} role="status">Waiting for {TEST_SITE}…</p>}
+      {waiting && <p className={css.waiting} role="status">Waiting for the page…</p>}
     </div>
   );
 }

@@ -1,10 +1,14 @@
-// The bank's test site: runs the deployed commit for one address, and shows the page or the server's error.
+// The bank's app in the Browser window: runs the code for one address, and shows the page or the server's error. The test
+// site runs the deployed commit. The player's own machine runs whatever is in the editor.
 
 import { type ReactNode, useEffect, useState } from "react";
 import { describeCrash, describeDiagnostic } from "../../shared/build-text.ts";
-import type { SiteResponse, SourceFiles } from "../../shared/computer.ts";
+import type { Services, SiteResponse, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState, useParts } from "../../shared/hooks.ts";
+import { LOCAL_SITE, type TEST_SITE } from "../../shared/state.ts";
 import styles from "./Browser.module.css";
+
+export type Site = typeof TEST_SITE | typeof LOCAL_SITE;
 
 interface Answer {
   readonly files: SourceFiles;
@@ -13,25 +17,46 @@ interface Answer {
 }
 
 interface Props {
+  readonly site: Site;
   readonly path: string;
   /** Another number opens the same page again. */
   readonly visit: number;
   readonly onNavigate: (path: string) => void;
 }
 
-function ServerError({ title, text, children }: { readonly title: string; readonly text: string; readonly children?: ReactNode }) {
+/** Build Mule lets no mistake in the TypeScript through to the test site. On the player's machine nobody has looked yet. */
+async function openLocalPage({ csharp, react, database }: Services, files: SourceFiles, path: string): Promise<SiteResponse> {
+  const [response, found] = await Promise.all([csharp.openPage(files, await database.copy(), path), react.check(files)]);
+  const errors = found.filter(({ severity }) => severity === "error");
+  return errors.length === 0
+    ? response
+    : { kind: "did not compile", diagnostics: [...response.kind === "did not compile" ? response.diagnostics : [], ...errors] };
+}
+
+interface ErrorProps {
+  readonly site: Site;
+  readonly title: string;
+  readonly text: string;
+  readonly children?: ReactNode;
+}
+
+function ServerError({ site, title, text, children }: ErrorProps) {
   return (
     <div className={styles.serverError} role="alert">
       <h1>Server error in “Customer lookup”</h1>
       <h2>{title}</h2>
       <p>{text}</p>
       {children}
-      <footer>Third Prairie intranet server 4.2, test environment. Customers never see this page. Staff see it constantly.</footer>
+      <footer>
+        Third Prairie intranet server 4.2, {site === LOCAL_SITE
+          ? "your machine. Nobody else can see this page. Enjoy it while it lasts."
+          : "test environment. Customers never see this page. Staff see it constantly."}
+      </footer>
     </div>
   );
 }
 
-function BankPage({ answer: { files, response, path }, onNavigate }: { readonly answer: Answer } & Pick<Props, "onNavigate">) {
+function BankPage({ site, answer: { files, response, path }, onNavigate }: { readonly answer: Answer } & Pick<Props, "site" | "onNavigate">) {
   const { reactPreview } = useParts();
   const [pageError, setPageError] = useState<{ readonly text: string; readonly on: Answer["response"] } | null>(null);
   switch (response.kind) {
@@ -52,18 +77,18 @@ function BankPage({ answer: { files, response, path }, onNavigate }: { readonly 
       );
     case "crashed":
       return (
-        <ServerError title={`${response.crash.exception}: ${response.crash.message}`} text="An exception was thrown while the server was making this page, and nobody caught it.">
+        <ServerError site={site} title={`${response.crash.exception}: ${response.crash.message}`} text="An exception was thrown while the server was making this page, and nobody caught it.">
           <h3>Stack trace</h3>
           <pre>{describeCrash(response.crash)}</pre>
         </ServerError>
       );
     case "stopped":
-      return <ServerError title="The page took too long" text={response.reason} />;
+      return <ServerError site={site} title="The page took too long" text={response.reason} />;
     case "server down":
-      return <ServerError title="The server did not start" text={`${response.reason} Reload the page to try again.`} />;
+      return <ServerError site={site} title="The server did not start" text={`${response.reason} Reload the page to try again.`} />;
     case "did not compile":
       return (
-        <ServerError title="The code does not compile" text="The server could not start the app.">
+        <ServerError site={site} title="The code does not compile" text="The server could not start the app.">
           <pre>{response.diagnostics.map(describeDiagnostic).join("\n")}</pre>
         </ServerError>
       );
@@ -78,7 +103,7 @@ function BankPage({ answer: { files, response, path }, onNavigate }: { readonly 
   }
 }
 
-export function TestSite({ path, visit, onNavigate }: Props) {
+export function BankSite({ site, path, visit, onNavigate }: Props) {
   const game = useGame();
   const starting = useGameState((state) => state.computer.deployed === null);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -91,31 +116,38 @@ export function TestSite({ path, visit, onNavigate }: Props) {
     let left = false;
     async function open(): Promise<Answer> {
       const { repository, database, csharp } = game.services;
+      if (site === LOCAL_SITE) {
+        const files = await repository.workingFiles();
+        return { path, files, response: await openLocalPage(game.services, files, path) };
+      }
       // The commit from right now. A page that is already open stays as it is after a new deployment, until a reload.
       const files = await repository.filesAt(game.getState().computer.deployed!);
       return { path, files, response: await csharp.openPage(files, await database.copy(), path) };
     }
     setLoading(true);
     open().catch((error: unknown): Answer => {
-      console.warn("The test site did not answer.", error);
+      console.warn(`${site} did not answer.`, error);
       return { path, files: {}, response: { kind: "server down", reason: error instanceof Error ? error.message : String(error) } };
     }).then((next) => {
       if (!left) {
         setAnswer(next);
         setLoading(false);
-        if (next.response.kind !== "server down") {
+        if (next.response.kind !== "server down" && next.response.kind !== "did not compile") {
           game.send({ type: "site/page-opened", path, crashed: next.response.kind === "crashed" });
         }
       }
     });
     return () => { left = true; };
-  }, [game, path, visit, starting]);
+  }, [game, site, path, visit, starting]);
 
   // The old page stays until the new one is there, as in a real browser. The preview then keeps its frame.
   return (
-    <>
-      {loading && <div className={styles.progress} role="progressbar" aria-label="Loading the page" />}
-      {answer ? <BankPage answer={answer} onNavigate={onNavigate} /> : <p className={styles.loading}>Waiting for the test server…</p>}
-    </>
+    <div className={styles.site}>
+      {site === LOCAL_SITE && <p className={styles.local}>Your machine: the code in Lanternworks Studio, pushed or not. Reload the page after a change.</p>}
+      <div className={styles.content}>
+        {loading && <div className={styles.progress} role="progressbar" aria-label="Loading the page" />}
+        {answer ? <BankPage site={site} answer={answer} onNavigate={onNavigate} /> : <p className={styles.loading}>Waiting for {site === LOCAL_SITE ? "your machine" : "the test server"}…</p>}
+      </div>
+    </div>
   );
 }

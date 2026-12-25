@@ -3,9 +3,9 @@
 
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, openTool } from "../../checks/play.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, openTool, replaceFile } from "../../checks/play.ts";
 import { send, state, waitForGame } from "../../checks/window-game.ts";
-import { TEST_SITE } from "../shared/state.ts";
+import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
 
 const CRASH = "InvalidOperationException: Nullable object must have a value.";
 
@@ -153,6 +153,30 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await studio.getByRole("button", { name: "Show the changes in CustomerPage.cs" }).click();
     await studio.locator(".monaco-diff-editor .modified .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
     await studio.locator(".monaco-diff-editor .original .view-line").filter({ hasText: "ClosedOn.Value" }).waitFor();
+  });
+  await check("The player's own machine runs the code in the editor, before anybody else has it", async () => {
+    const browser = await goTo(`${LOCAL_SITE}/customers/2`);
+    await bankPage.getByRole("cell", { name: "Open", exact: true }).waitFor();
+    await goTo(`${TEST_SITE}/customers/2`);
+    await browser.getByRole("heading", { name: CRASH }).waitFor();
+
+    const files = await page.evaluate(() => window.game!.services.repository.workingFiles());
+    const list = files["CustomerList.tsx"]!;
+    assert.ok(list.includes('title="Customers"'));
+    await replaceFile(page, "CustomerList.tsx", list.replace('title="Customers"', 'title="Everybody"'));
+    await openTool(page, "Browser");
+    await browser.getByRole("button", { name: "Customer lookup (your machine)" }).click();
+    await bankPage.getByRole("heading", { name: "Everybody" }).waitFor();
+    await bankPage.getByRole("link", { name: "Harold Nyberg" }).click();
+    await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
+    assert.equal(await browser.getByLabel("Address").inputValue(), `${LOCAL_SITE}/customers/4`);
+
+    await replaceFile(page, "CustomerList.tsx", list.replace('title="Customers"', "title={nobody}"));
+    await openTool(page, "Browser");
+    await browser.getByRole("button", { name: "Reload" }).click();
+    await browser.getByRole("heading", { name: "The code does not compile" }).waitFor();
+    await browser.getByText("Cannot find name 'nobody'.").waitFor();
+    await replaceFile(page, "CustomerList.tsx", list);
   });
   await check("Commit and push start a build in Build Mule", async () => {
     assert.match(await commitAndPush(page, "TP-1042: Show \"Open\" for accounts without a closing date"), /^Pushed 1 commit/);

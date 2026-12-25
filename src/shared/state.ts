@@ -53,8 +53,11 @@ export interface GameState {
 /** The invented search engine's start page. */
 export const BROWSER_HOME = "lookabout.example";
 
-/** The bank's test site. The Browser window shows the bank's app for this address, and the invented web for all others. */
+/** The bank's test site. The Browser window shows the bank's app here and on LOCAL_SITE, and the invented web elsewhere. */
 export const TEST_SITE = "test.thirdprairie.example";
+
+/** The bank's app on the player's own computer in the story: the code in the editor, before anybody else has it. */
+export const LOCAL_SITE = "localhost:5000";
 
 function forEach<Key extends string, Value>(keys: readonly Key[], value: Value): Record<Key, Value> {
   return Object.fromEntries(keys.map((key) => [key, value])) as Record<Key, Value>;

@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
-import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
+import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { openSite, withPlainOffice } from "./browser-page.ts";
 import { findBrands } from "./content-text.ts";
 import { createReport } from "./report.ts";
@@ -122,14 +122,20 @@ await Promise.all([
     await startWork(page);
     await check("After a reload, the player is at the same place, time and tool", async () => {
       await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "rowkeeper" });
-      await passMinutes(page, 95.2); // A little more, because the clock moves in small steps, and not half a minute, because a reload can take seconds.
+      await passMinutes(page, 95.2); // A little more, because the clock moves in small steps.
+      const started = Date.now();
       const before = await state(page);
+      assert.ok(before.clock.minutes >= 10 * 60 + 35, `Only ${before.clock.minutes}`);
       await reload(page);
+      const shown = await clock(page) ?? "";
       const after = await state(page);
-      assert.equal(await clock(page), "Tuesday, 10:35 am");
+      // The clock keeps running during the reload, which can take many seconds on a busy computer.
+      const passed = (Date.now() - started) / REAL_MS_PER_STORY_MINUTE;
+      const moved = after.clock.minutes - before.clock.minutes;
+      assert.ok(moved > -0.8 && moved < passed + 0.1, `${before.clock.minutes} became ${after.clock.minutes} in ${passed} story minutes`);
+      const possible = [after.clock.minutes, after.clock.minutes - 1].map((minutes) => `Tuesday, ${formatTime(minutes)}`);
+      assert.ok(possible.includes(shown), `The clock shows ${shown} at ${after.clock.minutes}`);
       assert.equal(after.computer.openTool, "rowkeeper");
-      // The clock keeps running while this check reads the state, so its exact value may differ by some seconds on a busy computer.
-      assert.ok(Math.abs(after.clock.minutes - before.clock.minutes) < 0.8, `${before.clock.minutes} became ${after.clock.minutes}`);
       const withoutTicks = ({ player, clock, computer }: typeof before) => [player, { ...clock, minutes: 0 }, computer];
       assert.deepEqual(withoutTicks(after), withoutTicks(before));
     });

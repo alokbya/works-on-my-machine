@@ -153,6 +153,7 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Rowkeeper can restore the morning's database | A player can delete every row | `restoreDatabase` in `src/developer-tools/tools.ts` |
 | Emails are only background. No ticket needs them | Help comes from the chat, the web and coworkers | `src/computer/mail/messages.ts` |
 | Starting the game from its source needs the .NET 10 SDK, which is already on the owner's computer | The compiler is 19 MB, too large for Git | A ready-made copy could become a separate download |
+| The in-game browser also runs the code in the editor, at `localhost:5000`. It refuses code with a mistake in the TypeScript. A ticket still closes only for what is on the test site | The owner asked how to look at a TypeScript change before pushing it. No test in the bank's code covers the pages | `src/computer/browser/BankSite.tsx`, `LOCAL_SITE` in `src/shared/state.ts` |
 
 ### Missions 2 and 3 ([pull request 10](https://github.com/alokbya/works-on-my-machine/pull/10))
 

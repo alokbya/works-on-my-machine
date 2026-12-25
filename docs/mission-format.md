@@ -33,7 +33,7 @@ The three real missions are called `mission-1`, `mission-2` and `mission-3`, and
 | `coworkerCommits` | Changes that a coworker pushes. `folder` names the folder in `commits/` |
 | `pageChecks` | Pages of the bank's app and the text they must show. For missions whose result is only visible on the page, such as mission 3 |
 
-Text can use the player's name and pronouns: `{name}`, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
+Text can use the player's name and pronouns: `{name}` for what coworkers say, `{fullName}` for what a form or a machine writes, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
 
 ## The bank's React pages
 

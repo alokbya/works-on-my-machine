@@ -21,7 +21,10 @@ export interface GameEvents {
   // Story. Only src/core sends "stage-entered", after any event that changes the stage.
   "story/stage-entered": { stage: Stage };
   "story/commute-finished": object;
-  "story/signature-created": { name: string; pronouns: Pronouns };
+  /** `name` is what coworkers say. Without a full name, the player has only this one. */
+  "story/signature-created": { name: string; fullName?: string; pronouns: Pronouns };
+  /** The player chose other names later, in Mail. */
+  "story/names-changed": { name: string; fullName: string };
   "story/introduction-chosen": { introduction: Introduction };
   "story/stayed-late": object;
   /** Possible at 5 pm, while staying late, and before 5 pm when every ticket is closed (DAY-10). */

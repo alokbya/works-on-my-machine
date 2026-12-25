@@ -35,6 +35,12 @@ export function canOpen(stored: unknown, parts: Parts): stored is Save {
   return PART_IDS.every((id) => save.parts?.[id]?.version === versions.get(id));
 }
 
+/** Fills in what a day from an earlier version does not have yet, so that the player can go on with it. */
+export function upToDate(state: GameState): GameState {
+  const { player } = state;
+  return { ...state, player: { ...player, fullName: player.fullName ?? player.name } };
+}
+
 interface Changing {
   toSave(): Save;
   onChangeToSave(listener: () => void): void;

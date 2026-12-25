@@ -12,9 +12,15 @@ export interface Pronouns {
 }
 
 export interface Named {
+  /** For the player: what coworkers say. */
   readonly name: string;
+  /** For the player: the name on the signature, commits and tickets. Left out when there is only one name. */
+  readonly fullName?: string;
   readonly pronouns: Pronouns;
 }
+
+/** What coworkers call someone who left the preferred name blank: the first of their names. */
+export const shortName = (fullName: string): string => fullName.trim().split(/\s+/)[0]!;
 
 export const THEY: Pronouns = { subject: "they", object: "them", possessive: "their", verbs: "plural" };
 export const SHE: Pronouns = { subject: "she", object: "her", possessive: "her", verbs: "singular" };

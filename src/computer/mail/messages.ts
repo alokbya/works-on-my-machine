@@ -1,7 +1,7 @@
 // The mail of the day. All of it is background: nothing here is needed to finish, and some of it might even help.
 
 import { useGameState, useOwnData } from "../../shared/hooks.ts";
-import { type Named, PEOPLE } from "../../shared/people.ts";
+import { PEOPLE } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
 import type { StoryMinutes } from "../../shared/time.ts";
 import type { ComputerState } from "../state.ts";
@@ -41,7 +41,7 @@ export const INBOX: readonly MailMessage[] = [
   },
   {
     id: "password", from: "IT Service Desk", subject: "Your password expires in 0 days", at: time(10, 25),
-    body: "Hello {name},\n\nYour password was created yesterday and is therefore almost expired. A good password:\n\n- has at least 11 characters\n- has no more than 12 characters\n- does not look like any of your last 24 passwords\n- does not look like a password\n\nThis message was sent automatically. So was the last one.",
+    body: "Hello {fullName},\n\nYour password was created yesterday and is therefore almost expired. A good password:\n\n- has at least 11 characters\n- has no more than 12 characters\n- does not look like any of your last 24 passwords\n- does not look like a password\n\nThis message was sent automatically. So was the last one.",
   },
   {
     id: "first-error", from: PEOPLE.marcus.name, subject: "One thing I wish someone had told me", at: time(10, 55),
@@ -57,7 +57,7 @@ export const INBOX: readonly MailMessage[] = [
   },
   {
     id: "survey", from: "Human Resources", subject: "Reminder: anonymous survey", at: time(14, 5),
-    body: "Dear {name},\n\nOur records show that you have not filled in the anonymous survey yet.\n\nYour honest answers matter. They cannot be traced back to you, {name}.",
+    body: "Dear {fullName},\n\nOur records show that you have not filled in the anonymous survey yet.\n\nYour honest answers matter. They cannot be traced back to you, {fullName}.",
   },
   {
     id: "lights", from: "Facilities", subject: "Parking lot lights", at: time(16, 10),
@@ -84,7 +84,7 @@ function minutesOf({ clock }: GameState): StoryMinutes {
 }
 
 /** The messages that have arrived, newest first. */
-export function useMail(): { inbox: readonly MailMessage[]; sent: readonly MailMessage[]; player: Named } {
+export function useMail(): { inbox: readonly MailMessage[]; sent: readonly MailMessage[]; player: GameState["player"] } {
   const [{ signedAt }] = useOwnData<ComputerState>("computer");
   const minutes = useGameState(minutesOf);
   const player = useGameState((state) => state.player);

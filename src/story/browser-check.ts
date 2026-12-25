@@ -123,10 +123,16 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         await reload(page);
         await page.keyboard.press("End");
         await page.keyboard.type("era");
-        assert.equal(await page.getByLabel("Name").inputValue(), "Alex Rivera");
-        await page.getByText("“Alex Rivera is new. They are at their desk, so go and say hi to them.”").waitFor();
+        assert.equal(await page.getByLabel("Full name").inputValue(), "Alex Rivera");
+        await page.getByText("“Alex is new. They are at their desk, so go and say hi to them.”").waitFor();
+        await page.keyboard.press("Tab");
+        await page.keyboard.type("Lex");
+        await reload(page);
+        await page.getByText("“Lex is new. They are at their desk, so go and say hi to them.”").waitFor();
+        await page.getByLabel("Preview").getByText("Alex Rivera", { exact: true }).waitFor();
         await page.keyboard.press("Enter");
-        assert.deepEqual((await state(page)).player.pronouns, { subject: "they", object: "them", possessive: "their", verbs: "plural" });
+        const { name, fullName, pronouns } = (await state(page)).player;
+        assert.deepEqual([name, fullName, pronouns], ["Lex", "Alex Rivera", { subject: "they", object: "them", possessive: "their", verbs: "plural" }]);
       });
       await check("The first standup: the same line after a reload, and the introduction counts after the reactions (STU-1)", async () => {
         const read = () => line(page, "First standup");
@@ -135,7 +141,7 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         assert.match(await read(), /Gwen Larkin/);
         await sameAfterReload(page, read);
         const heard = await listen(page, "First standup", () => page.keyboard.press("Enter"), () => page.getByRole("group", { name: "Your introduction" }).isVisible());
-        assert.match(heard, /And Alex Rivera starts writing code today\. You all know them from training\. They have the customer lookup app/);
+        assert.match(heard, /And Lex starts writing code today\. You all know them from training\. They have the customer lookup app/);
         await page.keyboard.press("Enter"); // Chooses nothing.
         assert.ok(await page.getByRole("group", { name: "Your introduction" }).isVisible());
         await reload(page);
@@ -190,7 +196,7 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         await page.keyboard.press("Space");
         await sameAfterReload(page, read);
         const myTurn = () => page.getByRole("group", { name: "Your update" }).isVisible();
-        assert.match(await listen(page, "Final standup", () => page.keyboard.press("Enter"), myTurn), /asked me who Alex Rivera is\. I said they are new/);
+        assert.match(await listen(page, "Final standup", () => page.keyboard.press("Enter"), myTurn), /asked me who Lex is\. I said they are new/);
         const recap = () => storyPanel(page, "What really happened").innerText();
         await sameAfterReload(page, recap);
         assert.match(await recap(), /You stayed until 6:05 pm\./);
@@ -221,7 +227,8 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
     visitor("mouse", async (page) => {
       await check("The whole day works with the mouse, custom pronouns and a long name (DAY-4)", async () => {
         await button(page, /Skip to your desk/).click({ timeout: 60_000 });
-        await page.getByLabel("Name").fill(LONG_NAME);
+        await page.getByLabel("Full name").fill(LONG_NAME);
+        await page.getByLabel("Preferred name").fill(LONG_NAME);
         await page.getByLabel("Custom").click();
         await page.getByLabel("… is here").fill("ze");
         await button(page, "Save signature").click();

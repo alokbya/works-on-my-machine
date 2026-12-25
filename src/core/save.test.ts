@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { parts } from "../app/parts.ts";
 import type { OwnData, Parts } from "../shared/parts.ts";
+import { THEY } from "../shared/people.ts";
 import { createGame } from "./game.ts";
 import { canOpen, keepSaved, type Save, type SaveStorage } from "./save.ts";
 
@@ -52,6 +53,17 @@ describe("saving (DAY-7)", () => {
     expect(own.getState()).toEqual({ level: 7 });
     expect(own.files.names()).toEqual(["map.bin"]);
     expect(own.files.read("map.bin")).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("opens a day from before the player had two names", () => {
+    const first = createGame({ parts });
+    first.send({ type: "story/commute-finished" });
+    first.send({ type: "story/signature-created", name: "Alex Rivera", pronouns: THEY });
+    const save = first.toSave();
+    const { fullName: _, ...player } = save.state.player;
+    const older = { ...save, state: { ...save.state, player } };
+    expect(canOpen(older, parts)).toBe(true);
+    expect(createGame({ parts, save: older as Save }).getState()).toEqual(first.getState());
   });
 
   it("never holds the moment between an event and the events that follow from it", async () => {

@@ -50,7 +50,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
   /** isomorphic-git is large, so it loads after the first screen. */
   const git = () => objects ??= import("./git/objects.ts").then(({ createGitObjects }) => createGitObjects(own.files));
   const update = (change: Partial<DeveloperState>) => own.setState({ ...own.getState(), ...change });
-  const player = (): Author => authorOf(game.getState().player, secondsNow(game.getState()));
+  const player = (): Author => authorOf({ name: game.getState().player.fullName }, secondsNow(game.getState()));
 
   // One thing at a time. Otherwise a coworker's push could land in the middle of the player's.
   let queue: Promise<unknown> = Promise.resolve();

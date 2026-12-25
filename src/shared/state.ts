@@ -21,8 +21,10 @@ export interface GameState {
     readonly score: Score | null;
   };
   readonly player: {
-    /** Empty until the player creates the email signature (DAY-3). */
+    /** What coworkers call the player. Empty until the player creates the email signature (DAY-3). */
     readonly name: string;
+    /** For the signature, commits and tickets. Empty for as long as `name` is. */
+    readonly fullName: string;
     readonly pronouns: Pronouns;
     readonly place: Place;
     readonly view: View;
@@ -62,7 +64,7 @@ export function newGameState(): GameState {
   return {
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
-    player: { name: "", pronouns: THEY, place: "outside", view: "room", holding: null },
+    player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null },
     missions: forEach(MISSION_IDS, { status: "waiting", problemSeen: false, hintsGiven: 0, solved: false }),
     people: {
       opinion: 50,

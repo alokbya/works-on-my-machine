@@ -58,7 +58,7 @@ export function Conversation({ id, label, lines, last, onEnd }: ConversationProp
     return true;
   });
 
-  const name = line.speaker && (line.speaker === "player" ? player.name : PEOPLE[line.speaker].name);
+  const name = line.speaker && (line.speaker === "player" ? player.fullName : PEOPLE[line.speaker].name);
   const role = line.speaker && (line.speaker === "player" ? "You" : PEOPLE[line.speaker].role);
   return (
     <Panel label={label}>

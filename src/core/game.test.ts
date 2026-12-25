@@ -33,6 +33,22 @@ function refuses(game: RunningGame, event: GameEvent): boolean {
   return !accepted && game.getState() === before;
 }
 
+describe("the player's names (DAY-3)", () => {
+  const names = ({ name, fullName }: { name: string; fullName: string }) => [name, fullName];
+
+  it("are the same without a full name, and can change after the signature", () => {
+    const game = createGame({ parts });
+    expect(refuses(game, { type: "story/names-changed", name: "Al", fullName: "Alex Rivera" })).toBe(true);
+    game.send({ type: "story/commute-finished" });
+    game.send({ type: "story/signature-created", name: " Alex ", fullName: " Alex Rivera ", pronouns: THEY });
+    expect(names(game.getState().player)).toEqual(["Alex", "Alex Rivera"]);
+    expect(names(startWork().getState().player)).toEqual(["Alex", "Alex"]);
+    expect(game.send({ type: "story/names-changed", name: "Al ", fullName: "Alexandra Rivera" })).toBe(true);
+    expect(names(game.getState().player)).toEqual(["Al", "Alexandra Rivera"]);
+    expect(refuses(game, { type: "story/names-changed", name: " ", fullName: "Alex Rivera" })).toBe(true);
+  });
+});
+
 describe("the clock (DAY-6, DAY-7)", () => {
   it("runs one game hour in ten real minutes", () => {
     const game = startWork();

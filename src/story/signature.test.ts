@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { HE, SHE, THEY } from "../shared/people.ts";
-import { nameFrom, pronounsFrom, signatureFrom } from "./signature.ts";
+import { nameFrom, preferredFrom, pronounsFrom, signatureFrom } from "./signature.ts";
 import { newStoryState, type SignatureDraft } from "./state.ts";
 
 const blank = newStoryState().signature;
@@ -19,6 +19,14 @@ it("knows the common sets", () => {
 it("takes a custom set only when it is complete", () => {
   expect(pronounsFrom(custom(" ze ", "zir", "zir"))).toEqual({ subject: "ze", object: "zir", possessive: "zir", verbs: "singular" });
   expect(pronounsFrom(custom("ze", "", "zir"))).toBeNull();
+});
+
+it("signs with the full name, and coworkers use the preferred one", () => {
+  const draft = { ...blank, name: " Alexandra  Rivera " };
+  expect([nameFrom(draft), preferredFrom(draft)]).toEqual(["Alexandra Rivera", "Alexandra"]);
+  expect(preferredFrom({ ...draft, preferred: "  Alex  R. " })).toBe("Alex R.");
+  expect(signatureFrom({ ...draft, preferred: "Alex" })[0]).toBe("Alexandra Rivera");
+  expect(preferredFrom(blank)).toBe("");
 });
 
 it("shows only what the player filled in", () => {

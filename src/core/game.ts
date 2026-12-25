@@ -10,7 +10,7 @@ import { type GameState, newGameState } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import { LATEST, REAL_MS_PER_STORY_MINUTE, WORKDAY_END } from "../shared/time.ts";
 import { applyEvent } from "./rules.ts";
-import { type PartSave, type Save, SAVE_FORMAT } from "./save.ts";
+import { type PartSave, type Save, SAVE_FORMAT, upToDate } from "./save.ts";
 
 export interface RunningGame extends Game {
   /** Moves the clock forward by some real time. Does nothing while the game is paused. */
@@ -50,7 +50,7 @@ interface Options {
 
 export function createGame({ parts, missions = {}, save }: Options): RunningGame {
   const partList: readonly Part[] = Object.values(parts);
-  let state: GameState = save?.state ?? newGameState();
+  let state: GameState = save ? upToDate(save.state) : newGameState();
   const stateChanges = createCallbacks<void>();
   const events = createCallbacks<GameEvent>();
   const changesToSave = createCallbacks<void>();

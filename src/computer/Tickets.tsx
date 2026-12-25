@@ -37,7 +37,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
         <dl>
           <div><dt>Status</dt><dd><span className={status === "closed" ? styles.closed : styles.open}>{status === "closed" ? "Closed" : "Open"}</span></dd></div>
           <div><dt>Reported by</dt><dd>{PEOPLE[ticket.from].name}</dd></div>
-          <div><dt>Assigned to</dt><dd>{player.name}</dd></div>
+          <div><dt>Assigned to</dt><dd>{player.fullName}</dd></div>
         </dl>
       </header>
       <div className={styles.text}>

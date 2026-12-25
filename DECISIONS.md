@@ -124,6 +124,8 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | The next ticket arrives as soon as the last one is closed | No empty time. The player decides when to rest | `startNextMission` in `src/story/day.ts` |
 | Diane's first sentence on Wednesday is the only hint of the hidden opinion before the update | The choice should not be a blind guess | `src/story/conversations.ts` |
 | If the C# compiler is still loading, the elevator stops between floors and says why | It is honest, and the player can still go on | `src/story/commute/Commute.tsx` |
+| The signature, commits, tickets, the player's own lines at standup and automatic emails show the full name. Coworkers use the preferred name, or the first name when that is blank | The owner asked for both names. Machines and forms are the ones that would use the full name | `{fullName}` and `{name}` in `src/shared/player-text.ts` |
+| Both names can still change later, in Mail under Signature | A day that has already started has no preferred name yet | `Names` in `src/computer/mail/Mail.tsx` |
 | The player is only seen from behind or with a helmet and scarf | The player's looks stay open. The hands in the phone game are the exception | `src/story/commute/figures.tsx` |
 | The final verdicts sound like a build server, such as "Build passed, with warnings" | It fits the title | `src/story/panels/ScoreScreen.tsx` |
 

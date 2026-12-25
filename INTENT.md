@@ -52,8 +52,8 @@ bike ride → lock bike → elevator → desk: create email signature → standu
 |---|---|---|
 | DAY-1 | The bike ride, locking the bike, entering the building and the elevator are short scenes, not playable. They can be skipped once the game has loaded. | Owner |
 | DAY-2 | The C# compiler downloads in the background during those scenes. | Default |
-| DAY-3 | Before the first standup, the player creates an email signature, which asks for their name and pronouns. | Owner |
-| DAY-4 | Pronouns offer common sets plus a custom entry. If left blank, the game uses they/them. Coworkers use the name and pronouns correctly in chat and at standup, including verb agreement ("he is", "they are"). | Default |
+| DAY-3 | Before the first standup, the player creates an email signature, which asks for their full name, a preferred name, and pronouns. The signature shows the full name. Coworkers use the preferred name, or the first name when it is left blank. | Owner |
+| DAY-4 | Pronouns offer common sets plus a custom entry. If left blank, the game uses they/them. Coworkers use the preferred name and pronouns correctly in chat and at standup, including verb agreement ("he is", "they are"). | Default |
 | DAY-5 | After the signature, the player goes straight to standup. No other activity is available until standup ends. | Owner |
 | DAY-6 | The clock runs from 9 am to 5 pm. One game hour lasts about 10 real minutes, so a full day is about 80 minutes. Tune this after playtesting. | Default |
 | DAY-7 | The player can pause at any time. Progress saves in the browser. | Default |

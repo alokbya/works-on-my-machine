@@ -8,7 +8,10 @@ import type { StoryMinutes } from "../shared/time.ts";
 export type PronounChoice = "she" | "he" | "they" | "custom";
 
 export interface SignatureDraft {
+  /** The full name. */
   readonly name: string;
+  /** What coworkers should say. Blank, or missing in a day from an earlier version: the first of the player's names. */
+  readonly preferred?: string;
   /** Null: left blank, which means they/them (DAY-4). */
   readonly choice: PronounChoice | null;
   readonly custom: Pronouns;

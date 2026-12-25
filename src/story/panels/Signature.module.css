@@ -37,6 +37,7 @@
   outline-offset: 1px;
 }
 .fields input[aria-invalid="true"] { border-color: #b3261e; background: #fdeeec; }
+.names { display: grid; grid-template-columns: 3fr 2fr; gap: 0 12px; }
 .name span { display: block; margin-bottom: 4px; font-weight: 600; }
 .help, .error { margin: 5px 0 0; font-size: 13px; color: #66635a; }
 .error { font-weight: 600; color: #a3211a; }

@@ -87,7 +87,7 @@ await step("The commute can be skipped as soon as the compiler is ready, and the
   await picture("commute");
   await page.getByRole("button", { name: /Skip to your desk/ }).waitFor({ timeout: 60_000 });
   await page.keyboard.press("Space");
-  await page.getByLabel("Name").waitFor();
+  await page.getByLabel("Full name").waitFor();
   await picture("signature");
   await page.keyboard.type("Alex Rivera");
   await page.keyboard.press("Enter");

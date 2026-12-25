@@ -59,17 +59,20 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     const next = enterStage(state, "signature");
     return { ...next, computer: { ...next.computer, openTool: "mail" } };
   },
-  "story/signature-created": (state, { name, pronouns }) => {
+  "story/signature-created": (state, { name, fullName = name, pronouns }) => {
     if (state.story.stage !== "signature") {
       return null;
     }
     const next = enterStage(state, "first-standup");
     return {
       ...next,
-      player: { ...next.player, name: name.trim(), pronouns },
+      player: { ...next.player, name: name.trim(), fullName: fullName.trim(), pronouns },
       computer: { ...next.computer, openTool: null },
     };
   },
+  "story/names-changed": (state, { name, fullName }) => state.player.name && name.trim() && fullName.trim()
+    ? { ...state, player: { ...state.player, name: name.trim(), fullName: fullName.trim() } }
+    : null,
   "story/introduction-chosen": (state, { introduction }) => {
     if (state.story.stage !== "first-standup") {
       return null;

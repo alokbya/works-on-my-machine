@@ -2,10 +2,10 @@
 
 import { type FormEvent, useRef, useState } from "react";
 import { useGame, useOwnData } from "../../shared/hooks.ts";
-import type { Pronouns } from "../../shared/people.ts";
+import { type Pronouns, shortName } from "../../shared/people.ts";
 import { writeAbout } from "../../shared/player-text.ts";
 import { useFocus } from "../keys.ts";
-import { LONGEST_NAME, LONGEST_PRONOUN, nameFrom, pronounsFrom, signatureFrom } from "../signature.ts";
+import { LONGEST_NAME, LONGEST_PRONOUN, nameFrom, preferredFrom, pronounsFrom, signatureFrom } from "../signature.ts";
 import type { PronounChoice, SignatureDraft, StoryState } from "../state.ts";
 import styles from "./Signature.module.css";
 
@@ -28,7 +28,8 @@ export function Signature() {
   const [error, setError] = useState<"name" | "pronouns" | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const firstCustomField = useRef<HTMLInputElement>(null);
-  const name = nameFrom(draft);
+  const fullName = nameFrom(draft);
+  const name = preferredFrom(draft);
   const pronouns = pronounsFrom(draft);
 
   useFocus(nameField);
@@ -41,14 +42,14 @@ export function Signature() {
 
   function save(event: FormEvent): void {
     event.preventDefault();
-    if (!name) {
+    if (!fullName) {
       setError("name");
       nameField.current?.focus();
     } else if (!pronouns) {
       setError("pronouns");
       firstCustomField.current?.focus();
     } else {
-      game.send({ type: "story/signature-created", name, pronouns });
+      game.send({ type: "story/signature-created", name, fullName, pronouns });
     }
   }
 
@@ -61,21 +62,35 @@ export function Signature() {
         </p>
         <div className={styles.body}>
           <div className={styles.fields}>
-            <label className={styles.name}>
-              <span>Name</span>
-              <input
-                ref={nameField}
-                value={draft.name}
-                maxLength={LONGEST_NAME}
-                aria-invalid={error === "name"}
-                aria-describedby="signature-name-help"
-                spellCheck={false}
-                onChange={({ target }) => change({ name: target.value })}
-              />
-            </label>
-            <p id="signature-name-help" className={error === "name" ? styles.error : styles.help}>
-              {error === "name" ? "Enter a name. The mail program insists." : "Your coworkers will call you this."}
-            </p>
+            <div className={styles.names}>
+              <label className={styles.name}>
+                <span>Full name</span>
+                <input
+                  ref={nameField}
+                  value={draft.name}
+                  maxLength={LONGEST_NAME}
+                  aria-invalid={error === "name"}
+                  aria-describedby="signature-name-help"
+                  spellCheck={false}
+                  onChange={({ target }) => change({ name: target.value })}
+                />
+              </label>
+              <label className={styles.name}>
+                <span>Preferred name</span>
+                <input
+                  value={draft.preferred ?? ""}
+                  placeholder={shortName(draft.name)}
+                  maxLength={LONGEST_NAME}
+                  aria-describedby="signature-preferred-help"
+                  spellCheck={false}
+                  onChange={({ target }) => change({ preferred: target.value })}
+                />
+              </label>
+              <p id="signature-name-help" className={error === "name" ? styles.error : styles.help}>
+                {error === "name" ? "Enter a name. The mail program insists." : "For your signature."}
+              </p>
+              <p id="signature-preferred-help" className={styles.help}>What coworkers call you.</p>
+            </div>
 
             <fieldset className={styles.pronouns}>
               <legend>Pronouns</legend>

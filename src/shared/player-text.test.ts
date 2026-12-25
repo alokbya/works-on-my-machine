@@ -17,6 +17,13 @@ it("accepts custom pronouns", () => {
   expect(about(custom)).toBe("Alex is here. Ze is new, and zir chair squeaks. Help zir.");
 });
 
+it("knows what coworkers say and what a form writes", () => {
+  const text = "Dear {fullName}, hi {name}";
+  expect(writeAbout({ name: "Alex", fullName: "Alexandra Rivera", pronouns: THEY }, text)).toBe("Dear Alexandra Rivera, hi Alex");
+  expect(writeAbout({ name: "Alex", pronouns: THEY }, text)).toBe("Dear Alex, hi Alex");
+  expect(unknownPlaceholders("{Name} {FullName}")).toEqual(["{Name}", "{FullName}"]);
+});
+
 it("finds placeholders that do not exist", () => {
   expect(unknownPlaceholders("{They} {is|are} {nice} {}")).toEqual(["{nice}", "{}"]);
   expect(() => writeAbout({ name: "Alex", pronouns: THEY }, "{nmae}")).toThrow("{nmae}");

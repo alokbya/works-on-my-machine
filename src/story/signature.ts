@@ -1,6 +1,6 @@
 // What the signature form makes of the player's answers (DAY-3, DAY-4).
 
-import { HE, type Pronouns, SHE, THEY } from "../shared/people.ts";
+import { HE, type Pronouns, SHE, shortName, THEY } from "../shared/people.ts";
 import type { PronounChoice, SignatureDraft } from "./state.ts";
 
 export const LONGEST_NAME = 60;
@@ -24,6 +24,9 @@ export function pronounsFrom({ choice, custom }: SignatureDraft): Pronouns | nul
 }
 
 export const nameFrom = ({ name }: SignatureDraft): string => clean(name);
+
+/** What coworkers will call the player. */
+export const preferredFrom = ({ name, preferred = "" }: SignatureDraft): string => clean(preferred) || shortName(name);
 
 /** The lines of the signature. Pronouns that the player left blank are left out. */
 export function signatureFrom(draft: SignatureDraft): readonly string[] {

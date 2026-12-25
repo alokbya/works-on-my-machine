@@ -2,20 +2,22 @@
 //
 //   "{They} {is|are} new, so be nice to {them}."   → "She is new, so be nice to her."
 //
-// Placeholders: {name} {they} {them} {their}, the same words with a capital letter to start a sentence,
-// and {singular|plural} for a verb that has to agree with the pronoun.
+// Placeholders: {name} for what coworkers say, {fullName} for what a form or a machine writes, {they} {them} {their},
+// the same three words with a capital letter to start a sentence, and {singular|plural} for a verb that has to agree
+// with the pronoun.
 
 import type { Named } from "./people.ts";
 
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 
-function valueOf(placeholder: string, { name, pronouns }: Named): string | undefined {
+function valueOf(placeholder: string, { name, fullName = name, pronouns }: Named): string | undefined {
   const verb = /^([^|]+)\|([^|]+)$/.exec(placeholder);
   if (verb) {
     return pronouns.verbs === "singular" ? verb[1] : verb[2];
   }
   const words: Record<string, string> = {
     name,
+    fullName,
     they: pronouns.subject,
     them: pronouns.object,
     their: pronouns.possessive,
@@ -25,7 +27,7 @@ function valueOf(placeholder: string, { name, pronouns }: Named): string | undef
     return word;
   }
   const lower = words[placeholder.charAt(0).toLowerCase() + placeholder.slice(1)];
-  return lower === undefined || placeholder === "Name" ? undefined : lower.charAt(0).toUpperCase() + lower.slice(1);
+  return lower === undefined || /name$/i.test(placeholder) ? undefined : lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
 /** Fills in every placeholder. Text with a placeholder that does not exist is a mistake in the content, so it throws. */

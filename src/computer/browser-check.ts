@@ -37,6 +37,22 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await mail.getByRole("button", { name: /Signature test/ }).click();
     assert.match(await mail.getByRole("article").innerText(), /Alex \(they\/them\)\s+Junior Developer/);
   });
+  await check("In Mail the player can still choose a full name for the signature, and another one for coworkers", async () => {
+    const mail = page.getByRole("region", { name: "Mail", exact: true });
+    await mail.getByRole("button", { name: "Signature", exact: true }).click();
+    await mail.getByRole("button", { name: "Change names" }).click();
+    await mail.getByLabel("Full name").fill("Alexandra Rivera");
+    await mail.getByLabel("Preferred name").fill("");
+    await mail.getByLabel("Preferred name").press("Enter"); // Blank: the first name.
+    await mail.getByText("Coworkers call you Alexandra.").waitFor();
+    await mail.getByRole("button", { name: "Change names" }).click();
+    await mail.getByLabel("Preferred name").fill("Alex");
+    await mail.getByRole("button", { name: "Save" }).click();
+    await mail.getByText("Coworkers call you Alex.").waitFor();
+    assert.match(await mail.getByRole("article").innerText(), /Alexandra Rivera \(they\/them\)\s+Junior Developer/);
+    const { name, fullName } = (await state(page)).player;
+    assert.deepEqual([name, fullName], ["Alex", "Alexandra Rivera"]);
+  });
 
   await check("The ticket cannot be closed yet, and says why", async () => {
     const tickets = await openTool(page, "Tickets");

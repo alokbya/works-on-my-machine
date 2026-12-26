@@ -1,0 +1,12 @@
+# What the build makes
+bin/
+obj/
+packages/
+node_modules/
+
+# What belongs to one person
+*.user
+*.suo
+
+# Copies of the customer database. Never commit customers.
+*.db

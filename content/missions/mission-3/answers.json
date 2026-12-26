@@ -111,7 +111,7 @@
       }
     },
     {
-      "id": "fix-in-the-list-page",
+      "id": "fix-in-the-list-model",
       "label": "Another correct fix: the list gets data of its own, with another name",
       "kind": "correct",
       "build": {
@@ -143,7 +143,7 @@
         "outcome": "tests failed",
         "shows": [
           "TypeError: Cannot read properties of null (reading 'slice')",
-          "at formatDay (CustomerList.tsx:14:15)"
+          "at formatDay (src/CustomerLookup.Pages/pages/CustomerList.tsx:14:15)"
         ]
       }
     },

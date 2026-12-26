@@ -189,20 +189,16 @@ export const notes: readonly Note[] = [
     date: "Mon Nov 9",
     body: (
       <>
-        <p>Where the code lives. All the bank's files are in one list:</p>
+        <p>Where the code lives. It is a lot of folders. In <span className={css.code}>src/CustomerLookup.</span> there is</p>
         <ul>
-          <li><span className={css.code}>.cs</span> C#: gets the data, does the thinking</li>
-          <li><span className={css.code}>.tsx</span> React: draws the page</li>
-          <li><span className={css.code}>tests/</span> code that checks the other code</li>
+          <li><span className={css.code}>Server</span> starts in <span className={css.code}>Program.cs</span>, says what goes on the page</li>
+          <li><span className={css.code}>Data</span> asks the database</li>
+          <li><span className={css.code}>Core</span> does the thinking</li>
+          <li><span className={css.code}>Pages</span> React (<span className={css.code}>.tsx</span>): draws the page</li>
         </ul>
+        <p>and <span className={css.code}>tests/</span> checks all of it. <Marked>I do not read it from top to bottom. Nobody does.</Marked> I <b>search</b> for a word that I saw on the page. <b>F12</b> on a name goes to where it comes from.</p>
         <p>Red line under a word = the compiler does not understand it. Read the message. It is usually right, and it knows the line.</p>
-        <p>C# things that got me:</p>
-        <ul>
-          <li>every line ends in <b>;</b></li>
-          <li>Capital letters matter. <s>total</s> Total</li>
-          <li>"double quotes" for text</li>
-          <li>a <b>?</b> after a type = may be empty</li>
-        </ul>
+        <p>C#: every line ends in <b>;</b> &nbsp;<s>total</s> is not Total. "Double quotes" for text. A <b>?</b> after a type = may be empty.</p>
         <Aside>An error message is an address with a complaint. Go to the address.</Aside>
       </>
     ),

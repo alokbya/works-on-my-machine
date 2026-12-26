@@ -6,7 +6,7 @@ import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
 const files = Object.fromEntries(
   Object.entries(import.meta.glob<string>(
     ["/content/**/*", "!**/example/**", "!**/answers.json", "!**/answers/**"],
-    { query: "?raw", import: "default", eager: true },
+    { query: "?raw", import: "default", eager: true, exhaustive: true }, // Also .gitignore, which has no name before its dot.
   )).map(([path, text]) => [path.replace("/content/", ""), text]),
 );
 

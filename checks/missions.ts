@@ -11,6 +11,7 @@ import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
+import { BANK } from "./bank-files.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "./play.ts";
 import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
@@ -191,7 +192,7 @@ async function playMission2(page: Page): Promise<void> {
   });
 
   await step("Mission 2: the line from the online shop does not compile until its names are changed", async () => {
-    await openFile(page, "Statement.cs");
+    await openFile(page, BANK.statement);
     await find(page, "transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)");
     await paste(page, "orders.Where(o => o.OrderDate >= start && o.OrderDate < end.AddDays(1))");
     await studio.getByRole("tab", { name: /^Problems/ }).click();
@@ -202,7 +203,7 @@ async function playMission2(page: Page): Promise<void> {
     await typeOver(page, "= start", "= monthStart");
     await typeOver(page, "end.AddDays", "monthEnd.AddDays");
     await studio.getByText("No errors in the code").waitFor();
-    assert.equal(await file(page, "Statement.cs"), answer("mission-2", "fix-renamed-from-the-shop", "Statement.cs"));
+    assert.equal(await file(page, BANK.statement), answer("mission-2", "fix-renamed-from-the-shop", BANK.statement));
   });
   const OLD_TEST = "Expected: 1114.50  But was: 1052.26";
   await step("Mission 2: now the old test fails, in Studio and in Build Mule, and the test site stays as it was", async () => {
@@ -216,7 +217,7 @@ async function playMission2(page: Page): Promise<void> {
     await ticketStaysOpen(page, "mission-2");
   });
   await step("Mission 2: with the ticket's total in the old test, Build Mule passes and deploys", async () => {
-    await openFile(page, "tests/StatementTests.cs");
+    await openFile(page, BANK.statementTests);
     await typeOver(page, "1114.50m", "1052.26m");
     await runTests(page, "All tests passed");
     assert.match(await commitAndPush(page, "TP-1047: Expect what the branch calculated"), /^Pushed 1 commit/);
@@ -230,8 +231,7 @@ async function playMission2(page: Page): Promise<void> {
   });
 }
 
-const LIST = "CustomerList.tsx";
-const REPOSITORY = "CustomerRepository.cs";
+const { customer: CUSTOMER, customerList: LIST, customerRepository: REPOSITORY } = BANK;
 const MARKERS = ["<<<<<<<", "=======", ">>>>>>>"];
 
 async function playMission3(page: Page): Promise<void> {
@@ -258,16 +258,19 @@ async function playMission3(page: Page): Promise<void> {
   });
 
   await step("Mission 3: C# sends the date", async () => {
-    await openFile(page, REPOSITORY);
-    await typeOver(page, "customer_since FROM", "customer_since, last_contacted_on FROM");
-    await pasteBelow(page, "public int CustomerSince", "    public DateTime? LastContacted { get; set; }");
-    await find(page, "GetDateTime(\"customer_since\").Year");
-    await page.keyboard.press("End");
-    await paste(page, ",\n            LastContacted = row.GetNullableDateTime(\"last_contacted_on\")");
+    await openFile(page, CUSTOMER);
+    await pasteBelow(page, "public int CustomerSince", "        public DateTime? LastContacted { get; set; }");
     await problems.click();
     await studio.getByText("The type or namespace name 'DateTime' could not be found").first().waitFor();
     await goToStart(page);
-    await paste(page, "using System;\n");
+    await paste(page, "using System;\n\n");
+    await studio.getByText("No errors in the code").waitFor();
+    assert.equal(await file(page, CUSTOMER), answer("mission-3", "fix", CUSTOMER));
+    await openFile(page, REPOSITORY);
+    await typeOver(page, "customer_since FROM", "customer_since, last_contacted_on FROM");
+    await find(page, "GetDateTime(\"customer_since\").Year");
+    await page.keyboard.press("End");
+    await paste(page, ",\n                LastContacted = row.GetNullableDateTime(\"last_contacted_on\")");
     await studio.getByText("No errors in the code").waitFor();
     assert.equal(await file(page, REPOSITORY), answer("mission-3", "fix", REPOSITORY));
   });

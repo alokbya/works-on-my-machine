@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import type { SourceFiles } from "../../src/shared/computer.ts";
+import { BANK } from "../bank-files.ts";
 import type {} from "./main.ts";
 
 interface Case {
@@ -22,9 +23,10 @@ const closing = `return account.ClosedOn.Value.ToString("MMM d, yyyy");`;
 const filter = "t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd";
 const year = `row.GetDateTime("customer_since").Year`;
 const property = "public int CustomerSince { get; set; }";
-const inPage = (name: string, by: string, expected: Partial<Case>): Case => ({ name, file: "CustomerPage.cs", piece: closing, by, ...expected });
-const inFilter = (name: string, by: string, expected: Partial<Case>): Case => ({ name, file: "Statement.cs", piece: filter, by, ...expected });
-const inCustomers = (name: string, piece: string, by: string, expected: Partial<Case>): Case => ({ name, file: "CustomerRepository.cs", piece, by, ...expected });
+const inPage = (name: string, by: string, expected: Partial<Case>): Case => ({ name, file: BANK.accountRow, piece: closing, by, ...expected });
+const inFilter = (name: string, by: string, expected: Partial<Case>): Case => ({ name, file: BANK.statement, piece: filter, by, ...expected });
+const inCustomers = (name: string, piece: string, by: string, expected: Partial<Case>): Case => ({ name, file: BANK.customerRepository, piece, by, ...expected });
+const inCustomer = (name: string, by: string, expected: Partial<Case>): Case => ({ name, file: BANK.customer, piece: property, by, ...expected });
 
 const cases: readonly Case[] = [
   // Mission 1
@@ -34,12 +36,12 @@ const cases: readonly Case[] = [
   inPage("in the middle of a word after a dot", "return account.ClosedOn?.ToS|", { has: ["ToString"] }),
   inPage("a line without an end, before the next one", "var day = account.ClosedOn?.|\n        day = null;\n        return day.ToString();", { has: ["AddDays"] }),
   inPage("a variable, before a line that starts with a name", "account.|\n        account = null;\n        return null;", { has: ["ClosedOn"] }),
-  inPage("a variable is the first suggestion", "return a|", { first: ["account"], has: ["AccountRepository", "ClosingDate", "null", "new"], hasNot: ["while"] }),
+  inPage("a variable is the first suggestion", "return a|", { first: ["account"], has: ["AccountRow", "ClosingDate", "null", "new"], hasNot: ["while"] }),
   inPage("a statement can start with a keyword", "i|", { has: ["if", "return", "var", "account"], hasNot: ["public", "namespace"] }),
   inPage("a variable that comes later is not there yet", "la| var later = 1; return null;", { hasNot: ["later"] }),
   inPage("members of a class that is only a name", "return string.|", { has: ["IsNullOrEmpty", "Format", "Empty"], hasNot: ["Length"] }),
   // Mission 2
-  inFilter("Where and Sum, which are extension methods", filter, { file: "Statement.cs", piece: "transactions.Where(", by: "transactions.|(", has: ["Where", "Sum", "Select", "OrderBy", "ToList"], hasNot: ["AsSpan"] }),
+  inFilter("Where and Sum, which are extension methods", filter, { file: BANK.statement, piece: "transactions.Where(", by: "transactions.|(", has: ["Where", "Sum", "Select", "OrderBy", "ToList"], hasNot: ["AsSpan"] }),
   inFilter("what t is, inside Where", "t => t.|", { first: ["Amount", "Description", "PostedAt"] }),
   inFilter("what t is, after half of the condition", "t => t.PostedAt >= monthStart && t.|", { first: ["Amount", "Description", "PostedAt"] }),
   inFilter("members of a DateTime", "t => t.PostedAt >= monthStart && t.PostedAt < monthEnd.|", { has: ["AddDays", "AddHours", "Date", "Day"], hasNot: ["TryFormat"] }),
@@ -47,16 +49,17 @@ const cases: readonly Case[] = [
   // Mission 3
   inCustomers("the bank's database", year, "row.|", { has: ["GetNullableDateTime", "GetDateTime", "GetString"] }),
   inCustomers("a property that is still missing, where a new customer is filled in", `Phone = row.GetString("phone"),`, "|", { first: ["Phone"], hasNot: ["CustomerSince", "row"] }),
-  inCustomers("only what is still missing at the end of that list", `Phone = row.GetString("phone"),\n            CustomerSince = ${year}`, `CustomerSince = ${year},\n            |`, { first: ["Phone"], hasNot: ["Name", "row"] }),
-  inCustomers("the types for a new property", property, `${property}\n    public Da|`, { has: ["string", "static", "Customer", "List"], hasNot: ["City", "return"] }),
-  inCustomers("a type that needs its namespace first", property, `${property}\n    public System.Da|`, { has: ["DateTime", "Decimal"] }),
+  inCustomers("only what is still missing at the end of that list", `Phone = row.GetString("phone"),\n                CustomerSince = ${year}`, `CustomerSince = ${year},\n                |`, { first: ["Phone"], hasNot: ["Name", "row"] }),
+  inCustomer("the types for a new property", `${property}\n    public Da|`, { has: ["string", "static", "Customer"], hasNot: ["City", "return"] }),
+  inCustomer("a type that needs its namespace first", `${property}\n    public System.Da|`, { has: ["DateTime", "Decimal"] }),
   inCustomers("namespaces", "using System.Linq;", "using System.|", { has: ["Linq", "Globalization", "Collections"], hasNot: ["DateTime"] }),
-  { name: "attributes have their short name", file: "tests/CustomerPageTests.cs", piece: "[Test]", by: "[Te|", has: ["Test"], hasNot: ["TestAttribute", "Account"] },
+  inCustomers("the bank's own projects", "using System.Linq;", "using |", { has: ["CustomerLookup", "System", "ThirdPrairie"], hasNot: ["Microsoft"] }),
+  { name: "attributes have their short name", file: BANK.customerPageTests, piece: "[Test]", by: "[Te|", has: ["Test"], hasNot: ["TestAttribute", "Account"] },
   // The compiler restarts after player code that ends with this exception. Its name in a list must not do that.
   inPage("exceptions, such as OutOfMemoryException", "throw new System.|", { has: ["OutOfMemoryException", "DateTime"] }),
   // Nothing to suggest
   inPage("a new name", "var clo| = account.ClosedOn;", { first: [] }),
-  inCustomers("the name of a new property", property, `${property}\n    public string Na|`, { first: [] }),
+  inCustomer("the name of a new property", `${property}\n    public string Na|`, { first: [] }),
   inPage("in a comment", "// The acc|\n        return null;", { first: [] }),
   inPage("in a text", `return "acc|";`, { first: [] }),
   inPage("in a text that does not end", `return "acc|`, { first: [] }),
@@ -90,36 +93,36 @@ export async function checkCompletion(page: Page, check: (name: string, action: 
   await check("Completion shows declarations as C# 6 writes them", async () => {
     const signatures = async (by: string, piece: string, file: string) =>
       Object.fromEntries((await complete(prepare(files, { file, piece, by }))).map(({ name, signature }) => [name, signature]));
-    const date = await signatures("return account.ClosedOn?.|", closing, "CustomerPage.cs");
+    const date = await signatures("return account.ClosedOn?.|", closing, BANK.accountRow);
     assert.equal(date["AddDays"], "DateTime DateTime.AddDays(double value)");
     assert.equal(date["ToString"], "string DateTime.ToString() (+ 3 more)");
-    const list = await signatures("transactions.|(", "transactions.Where(", "Statement.cs");
+    const list = await signatures("transactions.|(", "transactions.Where(", BANK.statement);
     assert.equal(list["Where"], "IEnumerable<Transaction> Where(Func<Transaction, bool> predicate) (+ 1 more)");
   });
   await check("A call shows its parameters, and which one comes next", async () => {
     const describe = (file: string, piece: string, by: string) =>
       page.evaluate((question) => window.compilerPage.describeCall(...question), prepare(files, { file, piece, by }));
-    const format = await describe("CustomerPage.cs", closing, `return account.ClosedOn?.ToString("MMM", |`);
+    const format = await describe(BANK.accountRow, closing, `return account.ClosedOn?.ToString("MMM", |`);
     assert.deepEqual([format?.signatures[format.active]?.label, format?.parameter], ["string DateTime.ToString(string format, IFormatProvider provider)", 1]);
-    const empty = await describe("CustomerPage.cs", closing, "return account.ClosedOn.Value.ToString(|)");
+    const empty = await describe(BANK.accountRow, closing, "return account.ClosedOn.Value.ToString(|)");
     assert.equal(empty?.signatures[empty.active]?.label, "string DateTime.ToString(string format)");
-    const where = await describe("Statement.cs", `Where(${filter})`, "Where(|");
+    const where = await describe(BANK.statement, `Where(${filter})`, "Where(|");
     assert.equal(where?.signatures[0]?.label, "IEnumerable<Transaction> Where(Func<Transaction, bool> predicate)");
-    assert.equal(await describe("CustomerPage.cs", closing, "|"), null);
+    assert.equal(await describe(BANK.accountRow, closing, "|"), null);
   });
   await check("Completion of code with an endless loop runs nothing", async () => {
-    const place = prepare(files, { file: "CustomerPage.cs", piece: closing, by: "while (true) { } return account.|" });
+    const place = prepare(files, { file: BANK.accountRow, piece: closing, by: "while (true) { } return account.|" });
     assert.ok((await complete(place)).length > 0);
   });
   await check("Completion survives files that are not C# at all", async () => {
     for (const by of ["|", "}}}}|", "((((|", "<<<<<<< master\n        account.|\n=======", "?.|", "[|", "new |", "new { |", "\"\\|", "$\"{account.|}\"", "@|", "#if |"]) {
-      await complete(prepare(files, { file: "CustomerPage.cs", piece: closing, by }));
-      await complete(prepare(files, { file: "CustomerPage.cs", piece: files["CustomerPage.cs"]!, by }));
+      await complete(prepare(files, { file: BANK.accountRow, piece: closing, by }));
+      await complete(prepare(files, { file: BANK.accountRow, piece: files[BANK.accountRow]!, by }));
     }
-    assert.ok((await complete(prepare(files, { file: "CustomerPage.cs", piece: closing, by: "return account.|" }))).length > 0);
+    assert.ok((await complete(prepare(files, { file: BANK.accountRow, piece: closing, by: "return account.|" }))).length > 0);
   });
   await check("Very fast typing: only the newest question is answered, and quickly", async () => {
-    const place = prepare(files, { file: "CustomerPage.cs", piece: closing, by: "return account.|" });
+    const place = prepare(files, { file: BANK.accountRow, piece: closing, by: "return account.|" });
     const { answered, last, milliseconds } = await page.evaluate(async (question) => {
       const started = performance.now();
       const answers = await Promise.all(Array.from({ length: 40 }, () => window.compilerPage.complete(...question)));

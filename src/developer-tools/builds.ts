@@ -18,10 +18,8 @@ function add(build: CSharpBuild, more: readonly Diagnostic[]): CSharpBuild {
 export function createBuilds(game: WithReact, csharp: CSharp, freshDatabase: (seedSql: string) => Promise<Uint8Array>) {
   /** Compiles everything and runs nothing. */
   async function compile(files: SourceFiles): Promise<CSharpBuild> {
-    const started = performance.now();
-    const [diagnostics, react] = await Promise.all([csharp.check(files), game.services.react.check(files)]);
-    const outcome = diagnostics.some(({ severity }) => severity === "error") ? "did not compile" : "passed";
-    return add({ outcome, diagnostics, tests: [], reason: null, milliseconds: performance.now() - started }, react);
+    const [build, react] = await Promise.all([csharp.compile(files), game.services.react.check(files)]);
+    return add(build, react);
   }
 
   /** Compiles everything and runs the tests that the player can see. */
@@ -59,6 +57,9 @@ export function createBuilds(game: WithReact, csharp: CSharp, freshDatabase: (se
 }
 
 export type Builds = ReturnType<typeof createBuilds>;
+
+/** "CustomerLookup.Data -> CustomerLookup.Data.dll" */
+export const describeProject = (output: string): string => `${output.replace(/\.\w+$/, "")} -> ${output}`;
 
 /** "2 errors, 1 warning" */
 export function countProblems(diagnostics: readonly Diagnostic[]): string {

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { describeCrash, describeDiagnostic } from "../../shared/build-text.ts";
 import type { Diagnostic, TestResult } from "../../shared/computer.ts";
 import { formatTime } from "../../shared/time.ts";
-import { countProblems, countTests, printedBy } from "../builds.ts";
+import { countProblems, countTests, describeProject, printedBy } from "../builds.ts";
+import { fileName } from "../paths.ts";
 import type { StudioResult, StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
 import type { Place } from "./Studio.tsx";
@@ -16,9 +17,10 @@ function Output({ result }: { readonly result: StudioResult | null }) {
   if (!result) {
     return <p className={styles.quiet}>Nothing was built yet. Build compiles the code. Run tests compiles it and then runs every test.</p>;
   }
-  const { kind, at, build: { outcome, diagnostics, tests, reason, milliseconds } } = result;
+  const { kind, at, build: { outcome, projects = [], diagnostics, tests, reason, milliseconds } } = result;
   const lines = [
     `${kind === "build" ? "Build" : "Build and test"} started at ${formatTime(at)}`,
+    ...projects.map(describeProject),
     ...diagnostics.map(describeDiagnostic),
     ...outcome === "stopped" ? [] : [`Compiled with ${countProblems(diagnostics)}.`],
     ...tests.flatMap((test) => {
@@ -47,7 +49,7 @@ function Problems({ problems, checked, onGoTo }: { readonly problems: readonly D
             <span className={problem.severity === "error" ? styles.error : styles.warning}>{problem.severity}</span>
             <code>{problem.code}</code>
             <span>{problem.message}</span>
-            <small>{problem.file}, line {problem.line}</small>
+            <small title={problem.file}>{fileName(problem.file)}, line {problem.line}</small>
           </button>
         </li>
       ))}
@@ -55,12 +57,12 @@ function Problems({ problems, checked, onGoTo }: { readonly problems: readonly D
   );
 }
 
-/** Turns "in CustomerPage.cs:line 30" into something to click. */
+/** Turns "in src/CustomerLookup.Server/Models/AccountRow.cs:line 23" into something to click, without the folders. */
 function withLinks(text: string, onGoTo: GoTo): ReactNode[] {
   return text.split(/(\S+:line \d+)/).map((part, index) => {
     const place = /^(\S+):line (\d+)$/.exec(part);
     return place
-      ? <button key={index} type="button" onClick={() => onGoTo({ file: place[1]!, line: Number(place[2]), column: 1 })}>{part}</button>
+      ? <button key={index} type="button" title={place[1]} onClick={() => onGoTo({ file: place[1]!, line: Number(place[2]), column: 1 })}>{fileName(part)}</button>
       : part;
   });
 }

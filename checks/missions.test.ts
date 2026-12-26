@@ -14,6 +14,7 @@ import type { OwnData, Parts } from "../src/shared/parts.ts";
 import { type PersonId, THEY } from "../src/shared/people.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesWithAnswer, readAnswers } from "./answers.ts";
+import { BANK } from "./bank-files.ts";
 import { readContent } from "./files.ts";
 
 const content = readContent();
@@ -21,7 +22,7 @@ const missions = Object.fromEntries(MISSION_IDS.map((id) => [id, readMission(con
 
 // The merge conflict of mission 3
 
-const LIST = "CustomerList.tsx";
+const LIST = BANK.customerList;
 const author = { name: "Alex", email: "alex@thirdprairie.example", timestamp: 1447776000, timezoneOffset: 360 };
 const sams = missions["mission-3"].coworkerCommits[0]!.files;
 const before = filesWithAnswer(content, "mission-2", "fix");

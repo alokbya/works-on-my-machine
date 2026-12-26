@@ -56,6 +56,17 @@ function ServerError({ site, title, text, children }: ErrorProps) {
   );
 }
 
+/** The window of the program that serves the pages. There, Program.cs and everything after it can print. */
+function ServerWindow({ output }: { readonly output: string }) {
+  const lines = output.trimEnd().split("\n");
+  return (
+    <details className={styles.server}>
+      <summary><strong>CustomerLookup.Server.exe</strong> <code>{lines.at(-1)}</code></summary>
+      <pre aria-label="What the server printed">{lines.join("\n")}</pre>
+    </details>
+  );
+}
+
 function BankPage({ site, answer: { files, response, path }, onNavigate }: { readonly answer: Answer } & Pick<Props, "site" | "onNavigate">) {
   const { reactPreview } = useParts();
   const [pageError, setPageError] = useState<{ readonly text: string; readonly on: Answer["response"] } | null>(null);
@@ -148,6 +159,7 @@ export function BankSite({ site, path, visit, onNavigate }: Props) {
         {loading && <div className={styles.progress} role="progressbar" aria-label="Loading the page" />}
         {answer ? <BankPage site={site} answer={answer} onNavigate={onNavigate} /> : <p className={styles.loading}>Waiting for {site === LOCAL_SITE ? "your machine" : "the test server"}…</p>}
       </div>
+      {site === LOCAL_SITE && answer && "output" in answer.response && answer.response.output && <ServerWindow output={answer.response.output} />}
     </div>
   );
 }

@@ -24,7 +24,8 @@ internal static class TestRunner
         return results;
     }
 
-    private static TestResult Run(Type type, MethodInfo method)
+    /// <summary>Runs the bank's code. Returns what it threw, and what it printed.</summary>
+    public static (Exception? Failure, string Output) Listen(Action code)
     {
         var realOutput = Console.Out;
         using var output = new StringWriter();
@@ -32,17 +33,27 @@ internal static class TestRunner
         Exception? failure = null;
         try
         {
-            method.Invoke(method.IsStatic ? null : Activator.CreateInstance(type), null);
+            code();
         }
         catch (TargetInvocationException wrapper) when (wrapper.InnerException is not null)
         {
             failure = wrapper.InnerException;
+        }
+        catch (Exception exception)
+        {
+            failure = exception;
         }
         finally
         {
             Console.SetOut(realOutput);
         }
 
-        return new TestResult($"{type.Name}.{method.Name}", failure, output.ToString());
+        return (failure, output.ToString());
+    }
+
+    private static TestResult Run(Type type, MethodInfo method)
+    {
+        var (failure, output) = Listen(() => method.Invoke(method.IsStatic ? null : Activator.CreateInstance(type), null));
+        return new TestResult($"{type.Name}.{method.Name}", failure, output);
     }
 }

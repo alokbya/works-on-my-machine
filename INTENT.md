@@ -83,7 +83,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 
 | Tool | Name in the game | What it really is |
 |---|---|---|
-| Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: completion, live errors, build, run tests |
+| Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, completion, go to definition, live errors, build, run tests |
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio | A real Git repository in the browser: see changes, commit, push, pull, resolve conflicts |
 | Build and deployment | Build Mule | Runs the real compile and the real tests after each push, then deploys to the test site |
@@ -97,7 +97,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 |---|---|---|
 | PC-1 | Each mission needs every tool: tickets, test site, database viewer, web search, code editor, Git and Build Mule. | Owner |
 | PC-2 | Compiler and test messages are the real ones, so searching for an error code works. | Owner |
-| PC-3 | The bank's code contains C#, SQL, and React with TypeScript. C# is limited to version 6, the current version in 2015. | Owner; the version limit is a Default |
+| PC-3 | The bank's code contains C#, SQL, and React with TypeScript. C# is limited to version 6, the current version in 2015. It is laid out like a real solution: projects in folders, a `Program.cs` that starts the server, tests, configuration and a history. | Owner; the version limit is a Default |
 | PC-4 | Tool designs are original. They may feel like 2015 desktop software but do not imitate a specific product's layout, icons or colors. | Owner for Microsoft; every other product is a Default |
 
 ---

@@ -7,10 +7,12 @@ import { type Database, loadSqlite, type Sqlite } from "../database/sqlite.ts";
 export type CSharpRequest =
   /** The first message. .NET's own files are in public/, so only the page knows their address. */
   | { readonly type: "start"; readonly runtime: string }
+  /** "check" only looks for mistakes. "compile" does what a build does, and then runs nothing. */
   | { readonly type: "check"; readonly names: string[]; readonly texts: string[] }
-  /** Names at the cursor, or the parameters of the call around it. */
+  | { readonly type: "compile"; readonly names: string[]; readonly texts: string[] }
+  /** Names at the cursor, the parameters of the call around it, or where the name at the cursor comes from. */
   | {
-    readonly type: "complete" | "describe call"; readonly names: string[]; readonly texts: string[];
+    readonly type: "complete" | "describe call" | "find definition"; readonly names: string[]; readonly texts: string[];
     readonly file: string; readonly line: number; readonly column: number;
   }
   | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array }
@@ -30,33 +32,64 @@ interface Host {
   Check(names: string[], texts: string[]): string;
   Complete(names: string[], texts: string[], file: string, line: number, column: number): string;
   DescribeCall(names: string[], texts: string[], file: string, line: number, column: number): string;
+  FindDefinition(names: string[], texts: string[], file: string, line: number, column: number): string;
   Compile(names: string[], texts: string[]): string;
   RunTests(): string;
   OpenPage(path: string): string;
 }
 
-const warmUp = `using System;
+/** Two small projects that do a little of everything that the bank's code does. */
+const warmUp = {
+  "Pages/Pages.csproj": "<Project />",
+  "Pages/HomeController.cs": `using System;
 using System.Linq;
 using ThirdPrairie.Data;
+using ThirdPrairie.Web;
+
+public class HomeController : Controller
+{
+    public Page Index(string id)
+    {
+        var day = new Database("bank").Query("SELECT '2015-11-17' AS day").Select(row => row.GetNullableDateTime("day")).Single();
+        return View("Home", new { Id = id, Day = day?.ToString("MMM d, yyyy") ?? "none" });
+    }
+}
+`,
+  "Server/Server.csproj": `<Project><OutputType>Exe</OutputType><ProjectReference Include="..\\Pages\\Pages.csproj" /></Project>`,
+  "Server/Program.cs": `using System;
 using ThirdPrairie.Testing;
 using ThirdPrairie.Web;
 
-public class WarmUp
+public class Program : IStartup, IControllerFactory
 {
+    public static void Main()
+    {
+        using (var server = WebServer.Start<Program>("http://localhost:5000/"))
+        {
+            Console.WriteLine("Listening");
+            server.WaitForShutdown();
+        }
+    }
+
+    public void Configuration(WebApplication app)
+    {
+        app.Routes.Map("home/{id}", "Home", "Index");
+        app.UseControllers(this);
+    }
+
+    public Controller Create(string controllerName)
+    {
+        return new HomeController();
+    }
+
     [Test]
     public void Runs()
     {
-        var day = BankDatabase.Query("SELECT '2015-11-17' AS day").Select(row => row.GetNullableDateTime("day")).Single();
-        Assert.AreEqual("Nov 17, 2015", day?.ToString("MMM d, yyyy") ?? "none");
-    }
-
-    [Route("/")]
-    public static Page Home()
-    {
-        return Page.Show("Home.tsx", new { Ready = true });
+        Assert.AreEqual(@"{""id"":""a"",""day"":""Nov 17, 2015""}", Site.Open("/home/a").ToJson());
     }
 }
-`;
+`,
+};
 
 let sqlite: Sqlite;
 let database: Database | undefined;
@@ -92,12 +125,12 @@ async function start(runtimeAddress: string): Promise<void> {
 
   // The first build is slow, because .NET has to prepare the compiler's own code. Do it before the player needs it.
   database = sqlite.create("");
-  const compiled = JSON.parse(host.Compile(["WarmUp.cs"], [warmUp])) as { success: boolean };
+  const compiled = JSON.parse(host.Compile(Object.keys(warmUp), Object.values(warmUp))) as { success: boolean };
   const tested = compiled.success && JSON.parse(host.RunTests()) as { success: boolean };
   if (!tested || !tested.success) {
     throw new Error(`The warm-up build failed: ${JSON.stringify(tested || compiled)}`);
   }
-  host.OpenPage("/");
+  host.OpenPage("/home/a");
 }
 
 function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
@@ -107,12 +140,12 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
     return;
   }
   if ("file" in request) {
-    const ask = request.type === "complete" ? host.Complete : host.DescribeCall;
+    const ask = { "complete": host.Complete, "describe call": host.DescribeCall, "find definition": host.FindDefinition }[request.type];
     say({ type: "done", compiled: null, ran: JSON.parse(ask(names, texts, request.file, request.line, request.column)) as Json });
     return;
   }
   const compiled = JSON.parse(host.Compile(names, texts)) as { success: boolean };
-  if (!compiled.success) {
+  if (!compiled.success || request.type === "compile") {
     say({ type: "done", compiled: compiled as unknown as Json, ran: null });
     return;
   }

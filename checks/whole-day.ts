@@ -10,6 +10,7 @@ import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
+import { BANK } from "./bank-files.ts";
 import { BUILD_MS, commitAndPush, openTool, replaceFile } from "./play.ts";
 import { createReport } from "./report.ts";
 import { state, waitForGame } from "./window-game.ts";
@@ -153,7 +154,7 @@ await step("Ticket 3: from the missing column over a merge conflict to the close
   await picture("mission-3-merge-tested");
   // Both columns are there now, exactly as in the correct answer.
   const merged = await page.evaluate(() => window.game!.services.repository.workingFiles());
-  assert.equal(merged["CustomerList.tsx"], filesWithAnswer(content, "mission-3", "fix")["CustomerList.tsx"]);
+  assert.equal(merged[BANK.customerList], filesWithAnswer(content, "mission-3", "fix")[BANK.customerList]);
   assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 2 commits/);
   await finishTicket("mission-3");
   const browser = await openTool(page, "Browser");

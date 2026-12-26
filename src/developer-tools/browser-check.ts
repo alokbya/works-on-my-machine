@@ -8,14 +8,15 @@ import type { Locator, Page } from "playwright-core";
 import { filesWithAnswer, readAnswers } from "../../checks/answers.ts";
 import { readFolder } from "../../checks/files.ts";
 import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts";
-import { BUILD_MS, commitAndPush, openFile, openTool, replaceFile } from "../../checks/play.ts";
+import { BANK } from "../../checks/bank-files.ts";
+import { BUILD_MS, commitAndPush, openFile, openTool, replaceFile, seeFile } from "../../checks/play.ts";
 import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { TEST_SITE } from "../shared/state.ts";
 
 const content = readFolder("content");
-const FILE = "CustomerPage.cs";
-const REPOSITORY = "CustomerRepository.cs";
+const FILE = BANK.accountRow;
+const REPOSITORY = BANK.customerRepository;
 const answer = (id: string) => filesWithAnswer(content, "mission-1", id)[FILE]!;
 
 /** Fails if the page stops reacting while the action runs. Returns the longest time between two frames. */
@@ -87,10 +88,10 @@ async function endlessLoops({ page, check }: FolderCheck): Promise<void> {
     await studio.getByRole("status").getByText("All tests passed").waitFor({ timeout: 30_000 });
   });
   await check("An endless loop that no test finds does not freeze the test site", async () => {
-    const list = content["codebases/bank/code/CustomerListPage.cs"]!;
-    const loop = list.replace("        return", "        while (true) { }\n        return");
+    const list = content[`codebases/bank/code/${BANK.customersController}`]!;
+    const loop = list.replace("            return View(\"CustomerList\"", "            while (true) { }\n            return View(\"CustomerList\"");
     assert.notEqual(loop, list);
-    await replaceFile(page, "CustomerListPage.cs", loop);
+    await replaceFile(page, BANK.customersController, loop);
     assert.match(await commitAndPush(page, "Add a loop"), /^Pushed/);
     await page.waitForFunction((old) => window.game!.getState().computer.deployed !== old, (await state(page)).computer.deployed, { timeout: BUILD_MS });
     const browser = await openTool(page, "Browser");
@@ -129,7 +130,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
   await check("The fix of mission 1 can be written with the suggestions, from the failed test to the push", async () => {
     await studio.getByRole("button", { name: "Run tests" }).click();
     await status.getByText("Tests failed", { exact: true }).waitFor({ timeout: 30_000 });
-    await studio.getByRole("button", { name: /^CustomerPage\.cs:line/ }).click(); // Puts the cursor into the broken line.
+    await studio.getByRole("button", { name: /AccountRow\.cs:line 23$/ }).click(); // Puts the cursor into the broken line.
     await page.keyboard.press("Home");
     await page.keyboard.press("Shift+End");
     await type("return acc");
@@ -149,7 +150,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await page.locator(".parameter-hints-widget.visible").getByText("string format").first().waitFor();
     await type('"MMM d, yyyy") : "Open";');
     await status.getByText("Tests failed, before your last change").waitFor();
-    assert.ok((await workingFiles(page))[FILE]!.includes('        return account.ClosedOn.HasValue ? account.ClosedOn.Value.ToString("MMM d, yyyy") : "Open";\n'));
+    assert.ok((await workingFiles(page))[FILE]!.includes('            return account.ClosedOn.HasValue ? account.ClosedOn.Value.ToString("MMM d, yyyy") : "Open";\n'));
     await studio.getByRole("button", { name: "Run tests" }).click();
     await status.getByText("All tests passed", { exact: true }).waitFor({ timeout: 30_000 });
     assert.match(await commitAndPush(page, "Show Open for open accounts"), /^Pushed/);
@@ -157,7 +158,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
   });
   await check("What the code prints is under the test that printed it", async () => {
     const quiet = (await workingFiles(page))[FILE]!;
-    const printing = quiet.replace("        return account.", '        System.Console.WriteLine("Account " + account.Id);\n        System.Console.WriteLine(account.ClosedOn);\n        return account.');
+    const printing = quiet.replace("            return account.", '            System.Console.WriteLine("Account " + account.Id);\n            System.Console.WriteLine(account.ClosedOn);\n            return account.');
     assert.notEqual(printing, quiet);
     await replaceFile(page, FILE, printing);
     await studio.getByRole("button", { name: "Run tests" }).click();
@@ -200,7 +201,8 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
   });
   await check("Without a mouse, a file opens with the cursor in the code, and Ctrl+M lets the Tab key out again", async () => {
     await studio.getByRole("tab", { name: "Files" }).click();
-    await studio.getByRole("navigation", { name: "Files" }).getByRole("button", { name: "Statement.cs" }).press("Enter");
+    await seeFile(studio, BANK.statement);
+    await studio.getByRole("navigation", { name: "Files" }).getByTitle(BANK.statement, { exact: true }).press("Enter");
     const code = studio.getByRole("tab", { name: "Statement.cs", selected: true });
     await code.waitFor();
     const inCode = () => page.evaluate(() => document.activeElement?.closest(".monaco-editor") !== null);
@@ -209,7 +211,72 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await studio.getByText("The Tab key leaves the editor").waitFor();
     await page.keyboard.press("Tab");
     assert.equal(await inCode(), false);
-    assert.equal((await workingFiles(page))["Statement.cs"], content["codebases/bank/code/Statement.cs"]);
+    assert.equal((await workingFiles(page))[BANK.statement], content[`codebases/bank/code/${BANK.statement}`]);
+  });
+}
+
+async function solution({ page, check }: FolderCheck): Promise<void> {
+  const studio = await openTool(page, "Lanternworks Studio");
+  const files = studio.getByRole("navigation", { name: "Files" });
+  const see = (path: string) => files.getByTitle(path, { exact: true });
+  const openTab = (name: string) => studio.getByRole("tab", { name, selected: true }).waitFor();
+  const seeLine = (line: number) => studio.getByText(new RegExp(`^Line ${line}, column \\d+$`)).waitFor();
+
+  await check("The bank's code is in folders, which open, close, and stay that way after a reload", async () => {
+    await see("CustomerLookup.sln").waitFor();
+    assert.equal(await see(BANK.program).count(), 0);
+    await see("src/CustomerLookup.Server").click();
+    await see(BANK.program).click();
+    await openTab("Program.cs");
+    await see("tests").click();
+    assert.equal(await see("tests/CustomerLookup.Tests").count(), 0);
+    await page.reload();
+    await waitForGame(page);
+    await see(BANK.program).and(files.locator("[aria-current=true]")).waitFor();
+    assert.equal(await see("tests/CustomerLookup.Tests").count(), 0);
+  });
+  await check("F12 and Ctrl with a click go to where a name is defined, in another file too", async () => {
+    const goToText = async (text: string, path: string) => {
+      await page.keyboard.press("Control+Shift+F");
+      await page.keyboard.type(text);
+      await studio.getByRole("region", { name: `Lines in ${path}` }).getByRole("button").click(); // The cursor goes to the word.
+    };
+    await goToText("Startup>(", BANK.program);
+    await openTab("Program.cs");
+    await page.keyboard.press("F12");
+    await openTab("Startup.cs");
+    const { [BANK.startup]: startup = "" } = await workingFiles(page);
+    await seeLine(startup.split("\n").findIndex((line) => line.includes("class Startup")) + 1);
+    await goToText("ControllerFactory(database)", BANK.startup);
+    await studio.locator(".view-line span").filter({ hasText: /^\s?ControllerFactory$/ }).last().click({ modifiers: ["ControlOrMeta"] });
+    await openTab("ControllerFactory.cs");
+    await studio.getByRole("tab", { name: "Files" }).click();
+    await see(BANK.controllerFactory).waitFor(); // Its folder opened by itself.
+  });
+  await check("Search finds a word in all files, and leads to the line", async () => {
+    await page.keyboard.press("Control+Shift+F");
+    const box = studio.getByRole("searchbox", { name: "Search in all files" });
+    await page.keyboard.type("closingdate(account");
+    assert.equal(await box.inputValue(), "closingdate(account");
+    await studio.getByText("2 lines in 1 file").waitFor();
+    await studio.getByRole("region", { name: `Lines in ${BANK.accountRow}` }).getByRole("button").last().click();
+    await openTab("AccountRow.cs");
+    await seeLine(21);
+    await studio.getByRole("tab", { name: "Search" }).click();
+    await page.keyboard.type("schema");
+    await studio.getByRole("region", { name: "Files with this name" }).getByRole("button", { name: "schema.sql" }).click();
+    await openTab("schema.sql");
+    await studio.getByRole("tab", { name: "Search" }).click();
+    await page.keyboard.type("blockchain");
+    await studio.getByText(/^Nothing found/).waitFor();
+  });
+  await check("The build names every project, and a file outside of C# has its own language", async () => {
+    await studio.getByRole("button", { name: "Build", exact: true }).click();
+    await studio.getByText("CustomerLookup.Server -> CustomerLookup.Server.exe").waitFor({ timeout: 30_000 });
+    for (const [path, language] of [[BANK.serverProject, "XML"], ["README.md", "Markdown"], ["src/CustomerLookup.Pages/package.json", "JSON"], ["CustomerLookup.sln", "Plain text"]] as const) {
+      await openFile(page, path);
+      await studio.getByText(language, { exact: true }).waitFor();
+    }
   });
 }
 
@@ -265,7 +332,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await say(/Write a commit message first/);
   });
   await check("The server refuses a push when a coworker was faster, and Studio says so in plain words", async () => {
-    await pushAsSam("a comment", { "Layout.tsx": `// Reviewed by Sam.\n${content["codebases/bank/code/Layout.tsx"]}` });
+    await pushAsSam("a comment", { [BANK.layout]: `// Reviewed by Sam.\n${content[`codebases/bank/code/${BANK.layout}`]}` });
     assert.match(await commitAndPush(page, "Show Open"), /^The server refused your push, because it has 1 commit by Sam Whitfield/);
   });
   await check("After a pull, the push goes through with both changes", async () => {
@@ -274,7 +341,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await push();
     await say(/^Pushed 2 commits/);
     const files = await workingFiles(page);
-    assert.ok(files["Layout.tsx"]!.startsWith("// Reviewed by Sam."));
+    assert.ok(files[BANK.layout]!.startsWith("// Reviewed by Sam."));
     assert.equal(files[FILE], answer("fix"));
   });
   await check("A conflict can be solved by hand in the editor, also after a reload", async () => {
@@ -282,7 +349,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await replaceFile(page, FILE, answer("fix-with-has-value"));
     assert.match(await commitAndPush(page, "Use HasValue"), /^The server refused your push/);
     await pull();
-    await say(/you both changed the same lines in CustomerPage\.cs/);
+    await say(/you both changed the same lines in AccountRow\.cs/);
     await page.reload();
     await waitForGame(page);
     await say("Merge in progress");
@@ -295,7 +362,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
 
   const conflict = (number: number) => studio.getByRole("region", { name: `Conflict ${number} of 4` });
   const decide = (number: number, button: string) => conflict(number).getByRole("button", { name: button }).click();
-  const HOURS = "BranchHours.cs";
+  const HOURS = "src/CustomerLookup.Core/Branches/BranchHours.cs";
   await check("A pull with conflicts opens a screen with both versions side by side, and with who wrote them", async () => {
     await pushAsSam("the hours", { [HOURS]: hours("9 to 5", "9 to 5", [], "555-0100") });
     await pull();
@@ -304,7 +371,7 @@ async function coworkers({ page, check }: FolderCheck): Promise<void> {
     await replaceFile(page, HOURS, hours("8 to 5", "9 to 4", ["December 25"], "555-0199"));
     assert.match(await commitAndPush(page, "Correct the hours"), /^The server refused your push/);
     await pull();
-    await studio.getByRole("heading", { name: `You and Sam changed the same part of ${HOURS}` }).waitFor();
+    await studio.getByRole("heading", { name: `You and Sam changed the same part of BranchHours.cs` }).waitFor();
     await conflict(1).getByText("You and Sam both changed this line.").waitFor();
     await conflict(3).getByText("You and Sam both added something here.").waitFor();
     const text = await conflict(1).innerText();
@@ -439,6 +506,7 @@ const run: RunFolderCheck = async (first) => {
   // Not all at once: every visitor starts a C# compiler of its own.
   await Promise.all([
     asNewVisitor("Wrong answers", wrongAnswers).then(() => asNewVisitor("Suggestions", completion)),
+    asNewVisitor("Solution", solution),
     asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
     asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
   ]);

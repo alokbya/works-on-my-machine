@@ -2,7 +2,7 @@
 
 import type { Crash, CSharpBuild, Diagnostic } from "./computer.ts";
 
-/** "Statement.cs(9,23): error CS0103: The name 'orders' does not exist in the current context" */
+/** "src/CustomerLookup.Core/Statements/Statement.cs(19,27): error CS0103: The name 'orders' does not exist in the current context" */
 export function describeDiagnostic({ file, line, column, severity, code, message }: Diagnostic): string {
   return `${file}(${line},${column}): ${severity} ${code}: ${message}`;
 }

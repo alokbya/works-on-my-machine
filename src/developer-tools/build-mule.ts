@@ -6,7 +6,7 @@ import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { TEST_SITE } from "../shared/state.ts";
 import { LATEST } from "../shared/time.ts";
-import { type Builds, countProblems, countTests, printedBy } from "./builds.ts";
+import { type Builds, countProblems, countTests, describeProject, printedBy } from "./builds.ts";
 import type { CommitInfo } from "./git/objects.ts";
 import type { DeveloperState, MuleBuild } from "./state.ts";
 import { describeSeconds } from "./story-date.ts";
@@ -25,7 +25,7 @@ const indent = (text: string) => text.replace(/^/gm, "    ");
 
 /** The whole log of one build. */
 function writeLog({ number, commit, author, message }: MuleBuild, files: SourceFiles, build: CSharpBuild): string {
-  const { outcome, diagnostics, tests, reason } = build;
+  const { outcome, projects = [], diagnostics, tests, reason } = build;
   const lines = [
     `Build #${number}: ${commit.slice(0, 7)} by ${author}`,
     `"${message.split("\n")[0]}"`,
@@ -35,6 +35,7 @@ function writeLog({ number, commit, author, message }: MuleBuild, files: SourceF
     indent("Database: a new copy of last night's backup. What you change in Rowkeeper stays on your machine."),
     "",
     "[2/4] Compile",
+    ...projects.map((project) => indent(describeProject(project))),
     ...diagnostics.map((diagnostic) => indent(describeDiagnostic(diagnostic))),
     indent(countProblems(diagnostics)),
   ];

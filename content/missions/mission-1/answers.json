@@ -10,7 +10,7 @@
         "outcome": "tests failed",
         "shows": [
           "InvalidOperationException: Nullable object must have a value.",
-          "in CustomerPage.cs:line 30"
+          "in src/CustomerLookup.Server/Models/AccountRow.cs:line 23"
         ]
       },
       "hiddenTests": {
@@ -45,6 +45,17 @@
     {
       "id": "fix-with-formatting",
       "label": "Another correct fix: string.Format with a culture",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-constructor",
+      "label": "Another correct fix, in another place: the constructor asks first",
       "kind": "correct",
       "build": {
         "outcome": "passed"

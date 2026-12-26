@@ -6,6 +6,7 @@ import type { Game, OwnData } from "../shared/parts.ts";
 import type { PersonId } from "../shared/people.ts";
 import { hasMarks } from "./git/conflicts.ts";
 import type { Author, CommitInfo, GitObjects } from "./git/objects.ts";
+import { fileName } from "./paths.ts";
 import { changedFiles, type DeveloperState } from "./state.ts";
 import { authorOf, coworker, secondsNow } from "./story-date.ts";
 
@@ -45,6 +46,19 @@ interface Options {
   onPushed(commit: CommitInfo): void;
 }
 
+/**
+ * Days from before the bank had projects keep all of its pages in one folder. A coworker's new page has to replace the old
+ * one there. Otherwise the player could not finish that day.
+ */
+export function fitToLayout(files: SourceFiles, changes: SourceFiles): SourceFiles {
+  if (Object.keys(files).some((path) => path.endsWith(".csproj"))) {
+    return changes;
+  }
+  const pages = /^src\/CustomerLookup\.Pages\/(pages|components)\//;
+  return Object.fromEntries(Object.entries(changes).map(([path, text]) =>
+    pages.test(path) ? [path.replace(pages, ""), text.replaceAll('"../components/', '"./')] : [path, text]));
+}
+
 export function createRepository({ game, own, whenReady, onPushed }: Options) {
   let objects: Promise<GitObjects> | undefined;
   /** isomorphic-git is large, so it loads after the first screen. */
@@ -82,7 +96,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     }
     const unfinished = merge?.conflicts.filter((path) => hasMarks(files[path] ?? "")) ?? [];
     if (unfinished.length > 0) {
-      return bad(`${unfinished.join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`, "decide");
+      return bad(`${unfinished.map(fileName).join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`, "decide");
     }
     const parents = merge ? [branches.master, merge.theirs] : [branches.master];
     const id = await (await git()).commit(files, parents, message, player());
@@ -150,7 +164,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
       branches: { master, origin: server, server },
     });
     game.send({ type: "code/pulled", conflicts: true });
-    return bad(`${arrived}, but you both changed the same lines in ${result.conflicts.join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`, "decide");
+    return bad(`${arrived}, but you both changed the same lines in ${result.conflicts.map(fileName).join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`, "decide");
   });
 
   return {
@@ -173,7 +187,8 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
         return;
       }
       const { filesAt, commit: write, log } = await git();
-      const files = { ...await filesAt(branches.server), ...changes };
+      const before = await filesAt(branches.server);
+      const files = { ...before, ...fitToLayout(before, changes) };
       const commitId = await write(files, [branches.server], message, coworker(person, secondsNow(game.getState())));
       const [latest] = await log(commitId, 1);
       const now = own.getState();

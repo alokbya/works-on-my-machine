@@ -11,7 +11,7 @@ Studio, Build Mule, test site ──► csharp/client.ts ──► csharp/worker
 | Folder in `src/developer-tools` | What it holds |
 |---|---|
 | `compiler/host` | Our wrapper around Roslyn: compile, run tests, open a page, line numbers in crashes, suggestions |
-| `compiler/bank-support` | What the bank's code compiles against: `[Test]`, `Assert`, `BankDatabase`, `Row`, `[Route]`, `Page` |
+| `compiler/bank-support` | What the bank's code compiles against: a small web framework (`WebServer`, `Controller`, `Page`), `Database`, `ConfigurationManager`, `[Test]` and `Assert` |
 | `compiler/build.ts` | Builds both into `public/compiler/`, which is not in Git |
 | `csharp/` | The background worker, and the page's side of it |
 
@@ -38,10 +38,30 @@ The build copies the C# files to a short temporary folder first, because long fo
 | `check(files)` | Compiles without running anything. Only Developer tools uses it, for errors while the player types |
 | `complete(files, file, line, column)` | Names that are valid at the cursor, with their declarations |
 | `describeCall(files, file, line, column)` | The parameters of the call around the cursor. Only Studio uses it |
+| `findDefinition(files, file, line, column)` | Where the name at the cursor is written down. Only Studio uses it |
+| `compile(files)` | A build without tests, for the Build button |
 
 - Every call takes all files and a copy of the database. The test site runs an older commit than the code editor, so no call depends on an earlier one.
 - Calls wait for each other, because there is one worker. When code runs for more than 3 seconds, the result is `stopped`, and a new worker replaces the old one.
 - .NET takes a worker that already has `onmessage` for one of its own threads and then never starts. `worker.ts` sets `dotnetSidecar` to prevent that.
+
+## The solution and its server
+
+```
+.csproj files ──► Solution.cs: one Roslyn compilation per project, in the order of their references
+                       │ build
+                       ▼
+                  RunningCode.cs: loads all projects together, fresh for every run
+                       │
+        Site.Open("/customers/2") ──► Main in Program.cs ──► WebServer.Start<Startup> ──► WaitForShutdown
+                       ▲                                                                        │
+                       └──────────────── the page, and what the server printed ◄────────────────┘
+```
+
+- **The connection is simulated, and everything behind it is real.** A browser cannot listen on a port. So `WaitForShutdown` in `bank-support/Server.cs` answers the one request that the game is waiting for and returns, and `Main` ends. Each page therefore starts the program again, and static fields never keep anything from the page before.
+- A project whose files did not change keeps its result, so a build after a small change compiles only what it touches. `Solution.cs` remembers the last four solutions, because Studio, the test site and Build Mule ask about different commits.
+- A project with a mistake stops the projects that use it, as in a real build. Their mistakes appear once the first one is gone.
+- **Days that began before the bank had projects** keep their code: a list of files with `[Route]` on static methods. `bank-support/OldRoutes.cs` runs it, and suggestions do not mention it.
 
 ## Suggestions while typing
 
@@ -62,17 +82,17 @@ To add a case, write it into `checks/compiler/completion.ts`. The bar `|` marks 
 
 ## Size and speed
 
-Measured with `node checks/compiler/measure.ts` on December 24, 2026, before and after suggestions were added. Five visitors with an empty cache, one after the other, on the owner's computer while other programs were running.
+Measured with `node checks/compiler/measure.ts` on December 25, 2026, with the bank's code as one list of files and as a solution of four C# projects. Three visitors with an empty cache (five for the first column), one after the other, on the owner's computer while other programs were running.
 
-| | Before | After |
+| | One list of files | Solution |
 |---|---|---|
-| Download of the compiler and .NET | 18.69 MB | 18.77 MB |
-| The same with gzip | 6.81 MB | 6.84 MB |
-| The same with Brotli | 5.38 MB | 5.39 MB |
-| Ready after the page asks for it | 1.43 s, slowest 1.65 s | 1.44 s, slowest 1.54 s |
-| First build | 0.73 s, slowest 0.89 s | 0.75 s, slowest 0.90 s |
-| Later builds | 0.18 s, slowest 0.27 s | 0.18 s, slowest 0.27 s |
-| Looking for mistakes while the player types | 0.09 s, slowest 0.15 s | 0.09 s, slowest 0.14 s |
-| Suggestions | none | 0.01 s, slowest 0.09 s |
+| Download of the compiler and .NET | 18.77 MB | 18.81 MB |
+| The same with gzip | 6.84 MB | 6.86 MB |
+| The same with Brotli | 5.39 MB | 5.41 MB |
+| Ready after the page asks for it | 1.44 s, slowest 1.54 s | 2.19 s, slowest 2.21 s |
+| First build | 0.75 s, slowest 0.90 s | 0.73 s, slowest 0.77 s |
+| Later builds | 0.18 s, slowest 0.27 s | 0.33 s, slowest 0.49 s |
+| Looking for mistakes while the player types | 0.09 s, slowest 0.14 s | 0.18 s, slowest 0.25 s |
+| Suggestions | 0.01 s, slowest 0.09 s | 0.01 s, slowest 0.06 s |
 
 The times are medians from this computer's own disk, so they do not contain a download over the internet.

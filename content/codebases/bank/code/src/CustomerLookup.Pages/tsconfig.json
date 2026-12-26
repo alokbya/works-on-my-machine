@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "jsx": "react",
+    "module": "commonjs",
+    "target": "es5",
+    "noImplicitAny": true,
+    "noEmit": true
+  },
+  "exclude": [
+    "node_modules"
+  ]
+}

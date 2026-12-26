@@ -18,12 +18,26 @@ export async function clickIntoCode(studio: Locator): Promise<void> {
   await studio.locator(".monaco-editor").first().click({ position: { x: 300, y: 40 } });
 }
 
+const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/** Opens the folders above a file in Studio's list. */
+export async function seeFile(studio: Locator, path: string): Promise<void> {
+  const names = path.split("/");
+  for (let depth = 1; depth < names.length; depth++) {
+    const folder = studio.getByRole("navigation", { name: "Files" }).getByTitle(names.slice(0, depth).join("/"), { exact: true });
+    if (await folder.getAttribute("aria-expanded") === "false") {
+      await folder.click();
+    }
+  }
+}
+
 /** Opens a file in Lanternworks Studio, and puts the cursor into its text. */
 export async function openFile(page: Page, path: string): Promise<Locator> {
   const studio = await openTool(page, "Lanternworks Studio");
   await studio.getByRole("tab", { name: "Files" }).click();
-  await studio.getByRole("navigation", { name: "Files" }).getByRole("button", { name: path.replace("tests/", "") }).click();
-  await studio.getByRole("tab", { name: path.replace("tests/", ""), selected: true }).waitFor();
+  await seeFile(studio, path);
+  await studio.getByRole("navigation", { name: "Files" }).getByTitle(path, { exact: true }).click();
+  await studio.getByRole("tab", { name: fileName(path), selected: true }).waitFor();
   await clickIntoCode(studio);
   return studio;
 }

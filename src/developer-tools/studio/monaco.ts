@@ -13,6 +13,7 @@ import "monaco-editor/features/diffEditor/register";
 import "monaco-editor/features/find/register";
 import "monaco-editor/features/folding/register";
 import "monaco-editor/features/gotoError/register";
+import "monaco-editor/features/gotoSymbol/register";
 import "monaco-editor/features/hover/register";
 import "monaco-editor/features/indentation/register";
 import "monaco-editor/features/lineSelection/register";
@@ -28,12 +29,14 @@ import "monaco-editor/features/wordOperations/register";
 // @ts-expect-error Monaco has no types for its inner parts.
 import { StandaloneServices } from "monaco-editor/editor/standalone/browser/standaloneServices";
 import "monaco-editor/languages/definitions/csharp/register";
+import "monaco-editor/languages/definitions/markdown/register";
 import "monaco-editor/languages/definitions/sql/register";
 import "monaco-editor/languages/definitions/typescript/register";
+import "monaco-editor/languages/definitions/xml/register";
 // @ts-expect-error As above.
 import { IStorageService } from "monaco-editor/platform/storage/common/storage";
 import type { Completion, Diagnostic } from "../../shared/computer.ts";
-import type { CallDescription } from "../csharp/client.ts";
+import type { CallDescription, CodePlace } from "../csharp/client.ts";
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -98,7 +101,10 @@ const OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions
 };
 
 function languageOf(path: string): string {
-  return path.endsWith(".cs") ? "csharp" : path.endsWith(".sql") ? "sql" : "typescript";
+  const [, ending = ""] = /\.(\w+)$/.exec(path) ?? [];
+  return {
+    cs: "csharp", sql: "sql", ts: "typescript", tsx: "typescript", json: "typescript", md: "markdown", csproj: "xml", config: "xml",
+  }[ending] ?? "plaintext";
 }
 
 const addressOf = (path: string) => monaco.Uri.from({ scheme: "bank", path: `/${path}` });
@@ -229,6 +235,10 @@ export function createComparison(container: HTMLElement, path: string, before: s
 export interface CodeHelp {
   complete(path: string, line: number, column: number): Promise<readonly Completion[]>;
   describeCall(path: string, line: number, column: number): Promise<CallDescription | null>;
+  /** Where a name comes from, with the text of that file. */
+  findDefinition(path: string, line: number, column: number): Promise<(CodePlace & { readonly text: string }) | null>;
+  /** Opens another file at a place in it. */
+  open(path: string, line: number, column: number): void;
 }
 
 const KINDS: Record<Completion["kind"], monaco.languages.CompletionItemKind> = {
@@ -239,8 +249,8 @@ const KINDS: Record<Completion["kind"], monaco.languages.CompletionItemKind> = {
   keyword: monaco.languages.CompletionItemKind.Keyword,
 };
 
-/** Suggests names while the player types C#, and shows the parameters of a call. Returns how to stop. */
-export function offerCodeHelp({ complete, describeCall }: CodeHelp): () => void {
+/** Suggests names while the player types C#, shows the parameters of a call, and goes to definitions. Returns how to stop. */
+export function offerCodeHelp({ complete, describeCall, findDefinition, open }: CodeHelp): () => void {
   const completion = monaco.languages.registerCompletionItemProvider("csharp", {
     triggerCharacters: ["."],
     async provideCompletionItems(model, position) {
@@ -275,9 +285,27 @@ export function offerCodeHelp({ complete, describeCall }: CodeHelp): () => void 
       };
     },
   });
+  const definition = monaco.languages.registerDefinitionProvider("csharp", {
+    async provideDefinition(model, position) {
+      const place = await findDefinition(pathOf(model), position.lineNumber, position.column);
+      // Monaco shows a few lines of the other file before the player goes there, so it needs that file's text.
+      return place && { uri: modelOf(place.file, place.text).uri, range: new monaco.Range(place.line, place.column, place.line, place.endColumn) };
+    },
+  });
+  const opener = monaco.editor.registerEditorOpener({
+    openCodeEditor(_from, { scheme, path }, selection) {
+      if (scheme !== "bank") {
+        return false;
+      }
+      const at = selection && ("lineNumber" in selection ? selection : { lineNumber: selection.startLineNumber, column: selection.startColumn });
+      open(path.slice(1), at?.lineNumber ?? 1, at?.column ?? 1);
+      return true;
+    },
+  });
   return () => {
-    completion.dispose();
-    call.dispose();
+    for (const offered of [completion, call, definition, opener]) {
+      offered.dispose();
+    }
   };
 }
 

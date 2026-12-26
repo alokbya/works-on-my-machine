@@ -6,12 +6,14 @@ import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { changedFiles, fingerprint, type StudioResult } from "../state.ts";
 import { useTools } from "../tools.ts";
-import { FileList } from "./FileList.tsx";
+import { fileName, foldersAbove } from "../paths.ts";
+import { FileTree, FIRST_OPEN_FOLDERS } from "./FileTree.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { mergeProgress } from "./merge-progress.ts";
 import { MarksNote, MergeScreen } from "./MergeScreen.tsx";
 import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, showProblems } from "./monaco.ts";
 import { ResultPanel } from "./ResultPanel.tsx";
+import { SearchPanel } from "./SearchPanel.tsx";
 import styles from "./Studio.module.css";
 import { Welcome } from "./Welcome.tsx";
 
@@ -22,6 +24,14 @@ export interface Place {
   readonly file: string;
   readonly line: number;
   readonly column: number;
+}
+
+/** What the status bar calls the language of a file. */
+function languageName(path: string): string {
+  const ending = /\.\w+$/.exec(path)?.[0] ?? "";
+  return {
+    ".cs": "C# 6", ".sql": "SQL", ".ts": "TypeScript", ".tsx": "TypeScript", ".json": "JSON", ".md": "Markdown", ".csproj": "XML", ".config": "XML",
+  }[ending] ?? "Plain text";
 }
 
 /** The place to show in the editor. Without a line, the editor stays where it was and only gets the keyboard. */
@@ -107,7 +117,7 @@ export default function Studio() {
   const game = useGame();
   const [state, tools] = useTools();
   const { files, committed, studio, ready } = state;
-  const { tabs, active, side, compared, merging } = studio;
+  const { tabs, active, side, compared, merging, folders: openFolders = FIRST_OPEN_FOLDERS } = studio;
   const [running, setRunning] = useState<StudioResult["kind"] | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [tabLeaves, setTabLeaves] = useState(false);
@@ -119,6 +129,7 @@ export default function Studio() {
 
   const progress = useMemo(() => mergeProgress(state), [state]);
   const messageBox = useRef<HTMLTextAreaElement>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
   const besides = merging ?? compared; // Something that covers the editor.
   const shown = besides ?? active;
   useEffect(() => {
@@ -127,15 +138,30 @@ export default function Studio() {
     }
   }, [game, inFront, shown]);
   useEffect(() => showProblems(problems), [problems, tabs, active]);
+  const open = useCallback((path: string) => {
+    const { tabs: before, folders = FIRST_OPEN_FOLDERS } = tools.studioState();
+    const above = foldersAbove(path).filter((folder) => !folders.includes(folder));
+    tools.updateStudio({
+      tabs: before.includes(path) ? before : [...before, path], active: path, compared: null, merging: null,
+      ...above.length > 0 && { folders: [...folders, ...above] },
+    });
+  }, [tools]);
+  const goTo = useCallback((place: Target) => {
+    if (place.file in tools.workingFiles()) {
+      open(place.file);
+      setTarget({ ...place }); // A new object, so that a second click on the same place works too.
+    }
+  }, [open, tools]);
   useEffect(() => offerCodeHelp({
     complete: (path, line, column) => tools.csharp.complete(tools.workingFiles(), path, line, column),
     describeCall: (path, line, column) => tools.csharp.describeCall(tools.workingFiles(), path, line, column),
-  }), [tools]);
+    findDefinition: async (path, line, column) => {
+      const place = await tools.csharp.findDefinition(tools.workingFiles(), path, line, column);
+      return place && { ...place, text: tools.workingFiles()[place.file] ?? "" };
+    },
+    open: (file, line, column) => goTo({ file, line, column }),
+  }), [tools, goTo]);
 
-  const open = useCallback((path: string) => {
-    const { tabs: before } = tools.studioState();
-    tools.updateStudio({ tabs: before.includes(path) ? before : [...before, path], active: path, compared: null, merging: null });
-  }, [tools]);
   const openConflicts = useCallback((path: string) => tools.updateStudio({ merging: path, compared: null }), [tools]);
   const goToCommit = () => {
     flushSync(() => tools.updateStudio({ side: "git" }));
@@ -143,12 +169,24 @@ export default function Studio() {
     box.focus();
     box.setSelectionRange(box.value.length, box.value.length);
   };
-  const goTo = useCallback((place: Target) => {
-    if (place.file in tools.workingFiles()) {
-      open(place.file);
-      setTarget({ ...place }); // A new object, so that a second click on the same place works too.
+  const goToSearch = useCallback(() => {
+    flushSync(() => tools.updateStudio({ side: "search" }));
+    searchBox.current?.select();
+  }, [tools]);
+  useEffect(() => {
+    if (!inFront) {
+      return;
     }
-  }, [open, tools]);
+    // On the whole page, because after a click next to the code nothing in Studio has the keyboard.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "KeyF") {
+        event.preventDefault();
+        goToSearch();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [inFront, goToSearch]);
   const close = (path: string) => {
     const left = tabs.filter((tab) => tab !== path);
     tools.updateStudio({ tabs: left, active: active === path ? left[Math.max(0, tabs.indexOf(path) - 1)] ?? null : active });
@@ -197,12 +235,21 @@ export default function Studio() {
       <div className={styles.side}>
         <div className={styles.sideTabs} role="tablist">
           <button type="button" role="tab" aria-selected={side === "files"} onClick={() => tools.updateStudio({ side: "files" })}>Files</button>
+          <button type="button" role="tab" aria-selected={side === "search"} title="Ctrl+Shift+F" onClick={goToSearch}>Search</button>
           <button type="button" role="tab" aria-selected={side === "git"} onClick={() => tools.updateStudio({ side: "git" })}>
             Git{changes.length > 0 && <span className={styles.badge}>{changes.length}</span>}
           </button>
         </div>
         {side === "files"
-          ? <FileList files={files} active={besides ? null : active} changes={changes} problems={problems} onOpen={(file) => goTo({ file })} />
+          ? (
+            <FileTree
+              files={files} active={besides ? null : active} openFolders={openFolders} changes={changes} problems={problems}
+              onOpen={(file) => goTo({ file })}
+              onToggle={(folder) => tools.updateStudio({ folders: openFolders.includes(folder) ? openFolders.filter((path) => path !== folder) : [...openFolders, folder] })}
+            />
+          )
+          : side === "search"
+          ? <SearchPanel files={files} text={studio.search ?? ""} box={searchBox} onText={(search) => tools.updateStudio({ search })} onOpen={goTo} />
           : <GitPanel changes={changes} progress={progress} messageBox={messageBox} onOpenConflicts={openConflicts} onTest={() => void run("tests")} />}
       </div>
 
@@ -211,20 +258,20 @@ export default function Studio() {
           {tabs.map((path) => (
             <div key={path} className={path === active && !besides ? styles.activeTab : styles.tab}>
               <button type="button" role="tab" aria-selected={path === active && !besides} title={path} onClick={() => open(path)}>
-                {path.replace(/^.*\//, "")}{files[path] !== committed[path] && <span title="Changed since the last commit"> •</span>}
+                {fileName(path)}{files[path] !== committed[path] && <span title="Changed since the last commit"> •</span>}
               </button>
               <button type="button" aria-label={`Close ${path}`} onClick={() => close(path)}>×</button>
             </div>
           ))}
           {compared && (
             <div className={styles.activeTab}>
-              <button type="button" role="tab" aria-selected>Changes in {compared.replace(/^.*\//, "")}</button>
+              <button type="button" role="tab" aria-selected>Changes in {fileName(compared)}</button>
               <button type="button" aria-label="Close the comparison" onClick={() => tools.updateStudio({ compared: null })}>×</button>
             </div>
           )}
           {merging && (
             <div className={styles.activeTab}>
-              <button type="button" role="tab" aria-selected>Conflicts in {merging.replace(/^.*\//, "")}</button>
+              <button type="button" role="tab" aria-selected>Conflicts in {fileName(merging)}</button>
               <button type="button" aria-label="Close the conflicts" onClick={() => tools.updateStudio({ merging: null })}>×</button>
             </div>
           )}
@@ -251,7 +298,7 @@ export default function Studio() {
         <span>Every change is saved</span>
         {tabLeaves && active && !besides && <span>The Tab key leaves the editor (Ctrl+M)</span>}
         <span className={styles.right}>{active && !besides && `Line ${cursor.line}, column ${cursor.column}`}</span>
-        <span>{shown?.endsWith(".cs") ? "C# 6" : shown?.endsWith(".sql") ? "SQL" : shown ? "TypeScript" : ""}</span>
+        <span>{shown && languageName(shown)}</span>
         <span>Branch: master</span>
       </footer>
     </div>

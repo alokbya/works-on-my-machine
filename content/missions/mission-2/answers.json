@@ -91,8 +91,8 @@
       }
     },
     {
-      "id": "fix-in-the-page",
-      "label": "Another correct fix, in another file: the page passes the last moment of the month. The old test does not notice",
+      "id": "fix-in-the-service",
+      "label": "Another correct fix, in another file: the service passes the last moment of the month",
       "kind": "correct",
       "build": {
         "outcome": "passed"
@@ -119,7 +119,7 @@
       "build": {
         "outcome": "did not compile",
         "shows": [
-          "Statement.cs(9,23): error CS0103: The name 'orders' does not exist in the current context"
+          "Statement.cs(19,27): error CS0103: The name 'orders' does not exist in the current context"
         ]
       }
     },

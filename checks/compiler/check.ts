@@ -2,7 +2,7 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Five visitors run at the same time, each with its own compiler.
+// Six visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
@@ -10,6 +10,7 @@ import { describeBuild, describeCrash } from "../../src/shared/build-text.ts";
 import type { CSharpBuild, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
 import { type Answer, type Mission, readMission, withHiddenTests } from "../../src/shared/formats/mission.ts";
 import { filesWithAnswer, readAnswers } from "../answers.ts";
+import { BANK } from "../bank-files.ts";
 import { openSite } from "../browser-page.ts";
 import { readContent } from "../files.ts";
 import { missionIds } from "../mission-format.ts";
@@ -17,6 +18,7 @@ import { createReport } from "../report.ts";
 import { checkCompletion } from "./completion.ts";
 import type {} from "./main.ts";
 import { buildPage } from "./page.ts";
+import { checkProjects } from "./projects.ts";
 
 const { check, finish } = createReport();
 const site = await openSite(await buildPage());
@@ -139,7 +141,7 @@ await Promise.all([
     });
     await check("The bank's React pages have no type errors, and one that a page check cannot see still stops the build", async () => {
       expectResult("The build", await page.evaluate((all) => window.compilerPage.test(all), fixed), { outcome: "passed" });
-      const untyped = { ...fixed, "CustomerPage.tsx": `${fixed["CustomerPage.tsx"]}\nfunction formatDay(text) {\n  return text;\n}\n` };
+      const untyped = { ...fixed, [BANK.customerPage]: `${fixed[BANK.customerPage]}\nfunction formatDay(text) {\n  return text;\n}\n` };
       expectResult("The build", await page.evaluate((all) => window.compilerPage.test(all), untyped),
         { outcome: "did not compile", shows: ["TS7006: Parameter 'text' implicitly has an 'any' type"] });
       assert.equal(await solves(page, untyped, withoutHiddenTests), false);
@@ -156,16 +158,16 @@ await Promise.all([
       await page.evaluate((sql) => window.compilerPage.reset(sql), bank.seedSql);
     });
     await check("A wrong column name in the SQL shows SQLite's own message", async () => {
-      const files = replace(fixed, "TransactionRepository.cs", "posted_at FROM", "posted_on FROM");
+      const files = replace(fixed, BANK.transactionRepository, "posted_at FROM", "posted_on FROM");
       expectResult("The build", await buildFiles(page, files), { outcome: "tests failed", shows: ["no such column: posted_on"] });
     });
     await check("C# can change only its own copy of the database", async () => {
-      const files = replace(fixed, "AccountRepository.cs", "return BankDatabase", `BankDatabase.Query("DELETE FROM transactions WHERE customer_id = 2"); return BankDatabase`);
+      const files = replace(fixed, BANK.accountRepository, "return _database", `_database.Query("DELETE FROM transactions WHERE customer_id = 2"); return _database`);
       expectResult("The build", await buildFiles(page, files), { outcome: "passed" });
       assert.deepEqual((await page.evaluate(() => window.compilerPage.query("SELECT count(*) AS n FROM transactions WHERE customer_id = 2"))).rows, [[3]]);
     });
     await check("Every error of a broken file is listed with its line", async () => {
-      const files = { ...fixed, "Statement.cs": "public static class Statement\n{\n    int x = \"text\"\n}\n" };
+      const files = { ...fixed, [BANK.statement]: "public static class Statement\n{\n    int x = \"text\"\n}\n" };
       expectResult("The build", await buildFiles(page, files), { outcome: "did not compile", shows: ["Statement.cs(3,19): error CS1002: ; expected"] });
     });
     await check("A query that never ends is stopped, and changes nothing", async () => {
@@ -179,13 +181,13 @@ await Promise.all([
     await check("The bank's customer list opens", async () => {
       const response = await openPath(page, bank.startingFiles, "/customers");
       assert.ok(response.kind === "page", JSON.stringify(response));
-      assert.equal(response.view, "CustomerList.tsx");
+      assert.equal(response.view, BANK.customerList);
       assert.deepEqual((response.data["customers"] as object[]).at(-1), { id: 11, name: "Yolanda Reyes", city: "Cedar Notch", branch: "Grain Exchange", phone: "555-0121", customerSince: 2008 });
     });
     await check("A customer with an open account crashes the page, and the trace names the player's file and line", async () => {
       const response = await openPath(page, bank.startingFiles, "/customers/2");
       assert.ok(response.kind === "crashed", JSON.stringify(response));
-      assert.match(describeCrash(response.crash), /^InvalidOperationException: Nullable object must have a value\.\n[^]*ClosingDate\(Account account\) in CustomerPage\.cs:line 30/);
+      assert.match(describeCrash(response.crash), /^InvalidOperationException: Nullable object must have a value\.\n[^]*at CustomerLookup\.Server\.Models\.AccountRow\.ClosingDate\(Account account\) in src\/CustomerLookup\.Server\/Models\/AccountRow\.cs:line 23\n   at CustomerLookup\.Server\.Models\.AccountRow\.\.ctor\(Account account\) in /);
     });
     await check("The fix makes that page say \"Open\"", async () => {
       const response = await openPath(page, fixed, "/customers/2");
@@ -196,26 +198,28 @@ await Promise.all([
       assert.ok(response.kind === "page" && response.data["total"] === "$1,114.50", JSON.stringify(response));
     });
     await check("Pages that do not exist are not found", async () => {
-      for (const path of ["/nothing", "/customers/99", "/customers/two", "/customers/3/statements/october"]) {
-        assert.deepEqual(await openPath(page, fixed, path), { kind: "not found" }, path);
+      for (const path of ["/nothing", "/customers/99", "/customers/two", "/customers/3/statements/october", "/customers/99/statements/2015-10"]) {
+        assert.equal((await openPath(page, fixed, path)).kind, "not found", path);
       }
     });
     await check("A page of code that does not compile shows the compiler's messages", async () => {
-      const response = await openPath(page, replace(fixed, "Statement.cs", "return inMonth", "return inYear"), "/customers");
+      const response = await openPath(page, replace(fixed, BANK.statement, "return inMonth", "return inYear"), "/customers");
       assert.ok(response.kind === "did not compile" && response.diagnostics.some(({ code }) => code === "CS0103"), JSON.stringify(response));
     });
     await check("A page with an endless loop is stopped, and the next page opens", async () => {
-      const response = await openPath(page, replace(bank.startingFiles, "CustomerPage.cs", closingDate, `while (true) { }`), "/customers/2");
+      const response = await openPath(page, replace(bank.startingFiles, BANK.accountRow, closingDate, `while (true) { }`), "/customers/2");
       assert.equal(response.kind, "stopped", JSON.stringify(response));
       assert.equal((await openPath(page, fixed, "/customers/2")).kind, "page");
     });
     await checkCompletion(page, check, bank.startingFiles);
   }),
 
+  group("Projects", {}, (page) => checkProjects(page, check, fixed)),
+
   group("Limits", { breaksRuntime: true }, async (page) => {
     for (const [label, code, expected] of limits) {
       await check(`Limits, ${label} -> ${expected.outcome}, and the next build works`, async () => {
-        expectResult("The build", await buildFiles(page, replace(bank.startingFiles, "CustomerPage.cs", closingDate, code)), expected);
+        expectResult("The build", await buildFiles(page, replace(bank.startingFiles, BANK.accountRow, closingDate, code)), expected);
         expectResult("The next build", await buildFiles(page, fixed), { outcome: "passed" });
       });
     }

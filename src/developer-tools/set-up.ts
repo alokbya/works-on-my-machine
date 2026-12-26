@@ -20,15 +20,51 @@ const FIRST_BUILD = 1186;
 const history: readonly OldCommit[] = [
   {
     by: "marcus",
-    message: "Import the customer lookup from the old server",
-    when: storySeconds(8, 14 * 60 + 20, 9),
-    adds: (path) => !path.startsWith("tests/"),
+    message: "Start the customer lookup again, this time as a solution",
+    when: storySeconds(9, 10 * 60 + 12, 2),
+    adds: (path) => !path.includes("/") || /(\.csproj|\/AssemblyInfo\.cs|\/packages\.config)$/.test(path),
+  },
+  {
+    by: "marcus",
+    message: "TP-0846: Read customers from the database",
+    when: storySeconds(11, 15 * 60 + 40, 2),
+    adds: (path) => /\/schema\.sql$|Core\/Customers\/|\/CustomerRepository(Tests)?\.cs$|TestDatabase|Tests\/App\.config$/.test(path),
+  },
+  {
+    by: "marcus",
+    message: "TP-0846: A server that starts, listens and says so",
+    when: storySeconds(18, 11 * 60 + 5, 2),
+    adds: (path) => /Server\/([^/]+$|Infrastructure\/|Controllers\/Customers|Models\/CustomerList)|AddressTests/.test(path),
+  },
+  {
+    by: "sam",
+    message: "TP-0852: Show all customers",
+    when: storySeconds(24, 16 * 60 + 31, 2),
+    adds: (path) => /Pages\/([^/]+$|components\/|pages\/CustomerList)/.test(path),
+  },
+  {
+    by: "sam",
+    message: "TP-0871: Show one customer, with the accounts from the archive",
+    when: storySeconds(17, 14 * 60 + 2, 3),
+    adds: (path) => /\/Accounts\/|AccountRepository|\/AccountRow|\/CustomerDetails|\/CustomerPage\.tsx$/.test(path),
+  },
+  {
+    by: "marcus",
+    message: "TP-0913: Monthly statements",
+    when: storySeconds(2, 13 * 60 + 25, 6),
+    adds: (path) => /\/Statements\/|TransactionRepository|\/Statement[^/]*\.tsx?$|Server\/.*\/Statement|-transactions\.sql$/.test(path),
+  },
+  {
+    by: "marcus",
+    message: "TP-1022: The letters team writes down when we last talked to a customer",
+    when: storySeconds(5, 9 * 60 + 50, 10),
+    adds: (path) => path.endsWith("-last-contacted.sql"),
   },
   {
     by: "sam",
     message: "Test the October statement",
     when: storySeconds(3, 16 * 60 + 55),
-    adds: (path) => path.startsWith("tests/Statement"),
+    adds: (path) => path.endsWith("/StatementTests.cs"),
   },
   {
     by: "gwen",

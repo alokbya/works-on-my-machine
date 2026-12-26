@@ -237,6 +237,7 @@ internal static class CodeCompletion
     /// <summary>Leaves out spans. C# 6 can hardly use them, and they would fill the list of every text and array.</summary>
     private static bool ExistedIn2015(ISymbol symbol) => symbol switch
     {
+        INamespaceSymbol { Name: "Microsoft" } => false, // Nothing in it is of use here, and the game names no company.
         INamedTypeSymbol type => !type.IsRefLikeType,
         IMethodSymbol method => method.ContainingType?.Name != "MemoryExtensions" && !method.ReturnType.IsRefLikeType
             && !method.Parameters.Any(parameter => parameter.Type.IsRefLikeType),

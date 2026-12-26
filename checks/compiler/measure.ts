@@ -8,11 +8,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { readMission } from "../../src/shared/formats/mission.ts";
+import { BANK } from "../bank-files.ts";
 import { openSite } from "../browser-page.ts";
 import { projectFolder, readContent } from "../files.ts";
 import { buildPage } from "./page.ts";
 
-const VISITORS = 5;
+const VISITORS = 3;
 const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 const median = (numbers: readonly number[]) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)]!;
 const summary = (numbers: readonly number[]) => `median ${Math.round(median(numbers))} ms, slowest ${Math.round(Math.max(...numbers))} ms`;
@@ -35,14 +36,14 @@ for (let visitor = 0; visitor < VISITORS; visitor++) {
   const { page } = await site.visit(); // A new visitor has an empty cache.
   await page.goto(site.url);
   await page.evaluate((sql) => window.compilerPage.reset(sql), bank.seedSql);
-  const times = await page.evaluate(async (code) => {
+  const times = await page.evaluate(async ([code, statement, accountRow]) => {
     const time = async (action: () => Promise<unknown>) => {
       const started = performance.now();
       await action();
       return performance.now() - started;
     };
     const { compilerPage } = window;
-    const changed = (round: number) => ({ ...code, "Statement.cs": `${code["Statement.cs"]}// ${round}\n` });
+    const changed = (round: number) => ({ ...code, [statement]: `${code[statement]}// ${round}\n` });
     const start = await time(() => compilerPage.start());
     const first = await time(() => compilerPage.build(code));
     const builds: number[] = [];
@@ -53,13 +54,13 @@ for (let visitor = 0; visitor < VISITORS; visitor++) {
     }
     // The player types "return account.C" in ClosingDate, and every letter changes the file.
     const suggested: number[] = [];
-    const [above, below] = code["CustomerPage.cs"]!.split(/(?<=\n)(?= *return account\.ClosedOn)/) as [string, string];
+    const [above, below] = code[accountRow]!.split(/(?<=\n)(?= *return account\.ClosedOn)/) as [string, string];
     for (const typed of ["r", "re", "return a", "return ac", "return account.", "return account.C", "return account.Cl"]) {
-      const files = { ...code, "CustomerPage.cs": `${above}        ${typed}\n${below}` };
-      suggested.push(await time(() => compilerPage.complete(files, "CustomerPage.cs", above.split("\n").length, 9 + typed.length)));
+      const files = { ...code, [accountRow]: `${above}            ${typed}\n${below}` };
+      suggested.push(await time(() => compilerPage.complete(files, accountRow, above.split("\n").length, 13 + typed.length)));
     }
     return { start, first, builds, checked, suggested };
-  }, bank.startingFiles);
+  }, [bank.startingFiles, BANK.statement, BANK.accountRow] as const);
   starts.push(times.start);
   firstBuilds.push(times.first);
   laterBuilds.push(...times.builds);

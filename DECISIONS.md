@@ -197,3 +197,19 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Real suggestions exist for C# only. In the `.tsx` files, the editor suggests words from the same file | TypeScript runs in a different part of the game, which does not offer suggestions yet | `src/react-preview` |
 | The results below the code take a quarter of the height instead of a third, and code is larger on a large screen | The owner found code hard to read | `src/developer-tools/studio/Studio.module.css`, and `LARGE_TEXT` in `monaco.ts` in the same folder |
 | A day saved in an older version does not open. The game asks before it deletes that day | The saved data has a new shape | `stateVersion` in `src/developer-tools/index.tsx` |
+
+### The bank's code as a real solution
+
+The owner asked for this after playing: a `Program.cs`, a server that works, and code as realistic as possible.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The bank's code is a solution with four C# projects, a project for the pages, SQL scripts, configuration and a README. About 50 files, most of them short | Enough to have to look for things, and small enough for a day with three tickets | `content/codebases/bank/code` |
+| `Program.cs` starts a real server object, `Startup.cs` lists the addresses, and controllers answer them. Only the network connection is simulated: the game runs the program once for each page | A browser cannot listen on a port, and player code must run in the player's own browser (firm rule 1) | `WebServer` in `src/developer-tools/compiler/bank-support/Server.cs` |
+| The bank's web framework is invented, and looks like the ones of 2015 | Microsoft's own framework of that time does not run in a browser, and firm rule 4 avoids product names | The same folder |
+| `localhost:5000` shows below the page what the server printed | `Console.WriteLine` in the server had no place to go before | `ServerWindow` in `src/computer/browser/BankSite.tsx` |
+| Studio has folders, a search in all files, and F12 or Ctrl with a click to go to a definition | With this many files, nobody can find anything without them | `src/developer-tools/studio/FileTree.tsx` and `SearchPanel.tsx` |
+| Studio starts with the four projects visible and closed. Opening a file from an error message or the search opens its folders | The whole solution fits on the screen | `FIRST_OPEN_FOLDERS` in `FileTree.tsx` |
+| The Git history begins in February 2015 and has nine commits by Marcus, Sam and Gwen | A real repository has a past | `src/developer-tools/set-up.ts` |
+| The three mistakes and their fixes are the same as before. Only the files around them are new | The tickets, hints and web pages are already tested | `content/missions` |
+| A day that began before this change keeps its old files, and can still be finished | Swapping the code under a player's changes would break them | `bank-support/OldRoutes.cs`, and `fitToLayout` in `src/developer-tools/repository.ts` |

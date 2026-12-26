@@ -31,12 +31,13 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `state.ts` | What this folder saves, next to Git's objects and the database in `own.files` |
 | `set-up.ts` | The bank's history before today, and the first two builds |
 | `repository.ts`, `git/` | Commit, push, pull and merge, with real Git objects from isomorphic-git |
+| `paths.ts` | Folders, file names, and the search in all files |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
-| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, and `MergeScreen.tsx` is the screen for conflicts |
+| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, and `FileTree.tsx` and `SearchPanel.tsx` find files |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
-| `browser-check.ts` | Wrong answers, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
+| `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
 
 ## Good to know
 

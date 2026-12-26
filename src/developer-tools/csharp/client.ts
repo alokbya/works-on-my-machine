@@ -26,21 +26,32 @@ export interface CallDescription {
   readonly parameter: number;
 }
 
-/** Only the C# files, in two lists, because that is what .NET can receive. */
+/** A place in the bank's code. Lines and columns start at 1. */
+export interface CodePlace {
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+  readonly endColumn: number;
+}
+
+/** Only the C# files and what belongs to their projects, in two lists, because that is what .NET can receive. */
 function sources(files: SourceFiles): { names: string[]; texts: string[] } {
-  const code = Object.entries(files).filter(([name]) => name.endsWith(".cs"));
+  const code = Object.entries(files).filter(([name]) => /(\.cs|\.csproj|(^|\/)App\.config)$/.test(name));
   return { names: code.map(([name]) => name), texts: code.map(([, text]) => text) };
 }
 
-const diagnosticsOf = ({ compiled }: Done): readonly Diagnostic[] =>
-  (compiled as unknown as { diagnostics: readonly Diagnostic[] }).diagnostics;
+/** `projects` has the files that the finished projects became, such as "CustomerLookup.Data.dll". */
+const compiledOf = ({ compiled }: Done) =>
+  compiled as unknown as { readonly diagnostics: readonly Diagnostic[]; readonly projects: readonly string[] };
+
+type AtCursor = "complete" | "describe call" | "find definition";
 
 export class CSharp implements CSharpCompiler {
   #worker: Worker | undefined;
   #ready: Promise<void> | undefined;
   #queue: Promise<unknown> = Promise.resolve();
   /** The newest question of each type about the place of the cursor. */
-  readonly #atCursor: { "complete"?: object; "describe call"?: object } = {};
+  readonly #atCursor: { [Type in AtCursor]?: object } = {};
 
   start(): Promise<void> {
     this.#ready ??= this.#startWorker().catch((error: unknown) => {
@@ -50,19 +61,29 @@ export class CSharp implements CSharpCompiler {
     return this.#ready;
   }
 
-  async build(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild> {
+  /** Compiles the files, and runs nothing. */
+  compile(files: SourceFiles): Promise<CSharpBuild> {
+    return this.#build({ type: "compile", ...sources(files) });
+  }
+
+  build(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild> {
+    return this.#build({ type: "build", ...sources(files), database });
+  }
+
+  async #build(request: CSharpRequest & { readonly type: "compile" | "build" }): Promise<CSharpBuild> {
     const started = performance.now();
-    const answer = await this.#ask({ type: "build", ...sources(files), database });
+    const answer = await this.#ask(request);
     const milliseconds = performance.now() - started;
     if (answer.type === "stopped") {
       return { outcome: "stopped", diagnostics: [], tests: [], reason: answer.reason, milliseconds };
     }
-    const diagnostics = diagnosticsOf(answer);
+    const { diagnostics, projects } = compiledOf(answer);
     if (!answer.ran) {
-      return { outcome: "did not compile", diagnostics, tests: [], reason: null, milliseconds };
+      const outcome = request.type === "compile" && !diagnostics.some(({ severity }) => severity === "error") ? "passed" : "did not compile";
+      return { outcome, projects, diagnostics, tests: [], reason: null, milliseconds };
     }
     const { success, tests } = answer.ran as unknown as { success: boolean; tests: readonly TestResult[] };
-    return { outcome: success ? "passed" : "tests failed", diagnostics, tests, reason: null, milliseconds };
+    return { outcome: success ? "passed" : "tests failed", projects, diagnostics, tests, reason: null, milliseconds };
   }
 
   async openPage(files: SourceFiles, database: Uint8Array, path: string): Promise<SiteResponse> {
@@ -72,13 +93,13 @@ export class CSharp implements CSharpCompiler {
     }
     return answer.ran
       ? answer.ran as unknown as SiteResponse
-      : { kind: "did not compile", diagnostics: diagnosticsOf(answer) };
+      : { kind: "did not compile", diagnostics: compiledOf(answer).diagnostics };
   }
 
   /** The mistakes in the code, without running anything. The code editor asks this while the player types. */
   async check(files: SourceFiles): Promise<readonly Diagnostic[]> {
     const answer = await this.#ask({ type: "check", ...sources(files) });
-    return answer.type === "stopped" ? [] : diagnosticsOf(answer);
+    return answer.type === "stopped" ? [] : compiledOf(answer).diagnostics;
   }
 
   /** Names at the cursor, from the compiler. A newer question replaces one that still waits, so fast typing never piles up. */
@@ -93,9 +114,15 @@ export class CSharp implements CSharpCompiler {
     return call && call.signatures.length > 0 ? call : null;
   }
 
+  /** Where the bank's code writes down the name at the cursor. Null for a name that is not from the bank's own code. */
+  async findDefinition(files: SourceFiles, file: string, line: number, column: number): Promise<CodePlace | null> {
+    const place = await this.#askAtCursor<CodePlace | { readonly file: null }>("find definition", files, file, line, column);
+    return place?.file ? place : null;
+  }
+
   /** Null when the question was replaced by a newer one of the same type, or when the compiler had to be stopped. */
   async #askAtCursor<Answer>(
-    type: "complete" | "describe call", files: SourceFiles, file: string, line: number, column: number,
+    type: AtCursor, files: SourceFiles, file: string, line: number, column: number,
   ): Promise<Answer | null> {
     const question = {};
     this.#atCursor[type] = question;

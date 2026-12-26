@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
+import { BANK } from "../../checks/bank-files.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, openTool, replaceFile } from "../../checks/play.ts";
 import { send, state, waitForGame } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
@@ -70,7 +71,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await error.waitFor({ timeout: 60_000 });
     console.log(`      first page of the test site: ${Date.now() - asked} ms`);
     assert.equal(await error.textContent(), CRASH);
-    await browser.getByText("CustomerPage.cs:line 30").first().waitFor();
+    await browser.getByText("AccountRow.cs:line 23").first().waitFor();
     assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/2`);
   });
   await check("Another customer's page works, and Back returns to the crash", async () => {
@@ -116,8 +117,8 @@ const run: RunFolderCheck = async ({ page, check }) => {
   await check("Run tests shows the failing test, and its stack trace leads to the line", async () => {
     await studio.getByRole("button", { name: "Run tests" }).click();
     await studio.getByRole("status").getByText("Tests failed").waitFor({ timeout: 20_000 });
-    await studio.getByRole("button", { name: "CustomerPage.cs:line 30" }).first().click();
-    await studio.getByText("Line 30, column 1").waitFor();
+    await studio.getByRole("button", { name: "AccountRow.cs:line 23" }).first().click();
+    await studio.getByText("Line 23, column 1").waitFor();
   });
   await check("A mistake in the code is reported while the player types", async () => {
     await page.keyboard.press("End");
@@ -150,7 +151,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
   });
   await check("Git shows the changed lines", async () => {
     await studio.getByRole("tab", { name: "Git" }).click();
-    await studio.getByRole("button", { name: "Show the changes in CustomerPage.cs" }).click();
+    await studio.getByRole("button", { name: `Show the changes in ${BANK.accountRow}` }).click();
     await studio.locator(".monaco-diff-editor .modified .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
     await studio.locator(".monaco-diff-editor .original .view-line").filter({ hasText: "ClosedOn.Value" }).waitFor();
   });
@@ -161,9 +162,9 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await browser.getByRole("heading", { name: CRASH }).waitFor();
 
     const files = await page.evaluate(() => window.game!.services.repository.workingFiles());
-    const list = files["CustomerList.tsx"]!;
+    const list = files[BANK.customerList]!;
     assert.ok(list.includes('title="Customers"'));
-    await replaceFile(page, "CustomerList.tsx", list.replace('title="Customers"', 'title="Everybody"'));
+    await replaceFile(page, BANK.customerList, list.replace('title="Customers"', 'title="Everybody"'));
     await openTool(page, "Browser");
     await browser.getByRole("button", { name: "Customer lookup (your machine)" }).click();
     await bankPage.getByRole("heading", { name: "Everybody" }).waitFor();
@@ -171,12 +172,21 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
     assert.equal(await browser.getByLabel("Address").inputValue(), `${LOCAL_SITE}/customers/4`);
 
-    await replaceFile(page, "CustomerList.tsx", list.replace('title="Customers"', "title={nobody}"));
+    // The program that made the page says so in its own window.
+    await browser.getByText("CustomerLookup.Server.exe").click();
+    assert.equal(await browser.getByLabel("What the server printed").innerText(), "Customer lookup is listening on http://localhost:5000/\nGET /customers/4 200");
+    await goTo(`${TEST_SITE}/customers`);
+    await bankPage.getByRole("heading", { name: "Customers" }).waitFor();
+    assert.equal(await browser.getByText("CustomerLookup.Server.exe").count(), 0);
+    await browser.getByRole("button", { name: "Customer lookup (your machine)" }).click();
+    await bankPage.getByRole("heading", { name: "Everybody" }).waitFor();
+
+    await replaceFile(page, BANK.customerList, list.replace('title="Customers"', "title={nobody}"));
     await openTool(page, "Browser");
     await browser.getByRole("button", { name: "Reload" }).click();
     await browser.getByRole("heading", { name: "The code does not compile" }).waitFor();
     await browser.getByText("Cannot find name 'nobody'.").waitFor();
-    await replaceFile(page, "CustomerList.tsx", list);
+    await replaceFile(page, BANK.customerList, list);
   });
   await check("Commit and push start a build in Build Mule", async () => {
     assert.match(await commitAndPush(page, "TP-1042: Show \"Open\" for accounts without a closing date"), /^Pushed 1 commit/);

@@ -10,7 +10,7 @@ tags: [c#, compiler-errors]
 usefulness: helpful
 foundBy:
   - CS0103
-  - "Statement.cs(9,23): error CS0103: The name 'orders' does not exist in the current context"
+  - "src/CustomerLookup.Core/Statements/Statement.cs(19,27): error CS0103: The name 'orders' does not exist in the current context"
   - the name does not exist in the current context
 comments:
   - author: old_mainframe

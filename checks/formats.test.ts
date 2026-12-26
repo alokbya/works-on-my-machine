@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type AnswersFile, type ContentFiles, type MissionFile, readMission, withHiddenTests } from "../src/shared/formats/mission.ts";
 import { linksIn, readWebPage } from "../src/shared/formats/web-page.ts";
 import { filesWithAnswer } from "./answers.ts";
+import { BANK } from "./bank-files.ts";
 import { findBrands } from "./content-text.ts";
 import { readContent, readWebPages } from "./files.ts";
 import { missionIds, missionProblems } from "./mission-format.ts";
@@ -33,7 +34,7 @@ function nextMission(file: string, minutes: number): ContentFiles {
       answers: answers.answers.filter(({ id }) => id === "original" || id === "fix"),
     }),
     "missions/next/hidden-tests/HiddenTests.cs": "",
-    "missions/next/answers/fix/Statement.cs": "",
+    [`missions/next/answers/fix/${BANK.statement}`]: "",
     [`missions/next/commits/sam/${file}`]: "",
   };
 }
@@ -46,8 +47,8 @@ describe("the mission format", () => {
 
   it("starts a mission from the player's fix of the mission before", () => {
     const files = filesWithAnswer(nextMission("New.cs", 5), "next", "original");
-    expect(files["CustomerPage.cs"]).toContain('?? "Open"');
-    expect(files["Statement.cs"]).toContain("<= monthEnd)");
+    expect(files[BANK.accountRow]).toContain('?? "Open"');
+    expect(files[BANK.statement]).toContain("<= monthEnd)");
   });
 
   it("puts the hidden tests in place of all tests that the player can edit", () => {
@@ -64,20 +65,20 @@ describe("the mission format", () => {
 
   it("starts the bank's database from the tables in the bank's own code", () => {
     const { startingFiles, seedSql } = readMission(content, "mission-1");
-    expect(seedSql.startsWith(startingFiles["schema.sql"]!)).toBe(true);
+    expect(seedSql.startsWith(startingFiles[BANK.schema]!)).toBe(true);
   });
 
   describe("a coworker's commit that changes an existing file", () => {
     const problems = (file: string, minutes: number) => missionProblems(nextMission(file, minutes), "next").join("\n");
 
     it("is pushed when the mission starts, so that Git shows a conflict and nothing is lost", () => {
-      expect(problems("Statement.cs", 0)).toBe("");
-      expect(problems("Statement.cs", 5)).toContain("0 minutes after mission/started");
+      expect(problems(BANK.statement, 0)).toBe("");
+      expect(problems(BANK.statement, 5)).toContain("0 minutes after mission/started");
       expect(problems("New.cs", 5)).toBe("");
     });
 
     it("cannot replace a file that the player fixed in an earlier mission", () => {
-      expect(problems("CustomerPage.cs", 0)).toContain("undo the player's work");
+      expect(problems(BANK.accountRow, 0)).toContain("undo the player's work");
     });
   });
 

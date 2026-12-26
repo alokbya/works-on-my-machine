@@ -8,24 +8,11 @@ using System.Text.Json;
 
 namespace ThirdPrairie.Web;
 
-/// <summary>
-/// Says which address a method answers, such as "/customers/{id}". The method is public and static, returns a
-/// <see cref="Page"/>, and has one parameter for each name in braces.
-/// </summary>
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
-public sealed class RouteAttribute : Attribute
-{
-    public RouteAttribute(string path)
-    {
-        Path = path;
-    }
-
-    public string Path { get; }
-}
-
 /// <summary>What the bank's app answers: a TSX file, and the data that becomes its props.</summary>
 public sealed class Page
 {
+    private string? _json;
+
     private Page(string? view, object? data)
     {
         View = view;
@@ -42,85 +29,10 @@ public sealed class Page
     public static Page NotFound() => new(null, null);
 
     /// <summary>The data as the page receives it.</summary>
-    public string ToJson() => PageJson.Write(Data);
-}
+    public string ToJson() => _json ?? PageJson.Write(Data);
 
-/// <summary>The bank's app. Opens a page as the web server would.</summary>
-public static class Site
-{
-    /// <summary>The bank's compiled code. Set by the compiler host before it runs anything.</summary>
-    internal static Assembly? App { get; set; }
-
-    public static Page Open(string path)
-    {
-        var app = App ?? throw new InvalidOperationException("The bank's app is not running.");
-        var parts = Split(path);
-        foreach (var method in app.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static)))
-        {
-            foreach (var route in method.GetCustomAttributes<RouteAttribute>())
-            {
-                if (Match(Split(route.Path), parts, method.GetParameters()) is { } arguments)
-                {
-                    return Call(method, arguments);
-                }
-            }
-        }
-
-        return Page.NotFound();
-    }
-
-    private static string[] Split(string path) => path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-    private static object[]? Match(string[] route, string[] path, ParameterInfo[] parameters)
-    {
-        if (route.Length != path.Length)
-        {
-            return null;
-        }
-
-        var arguments = new object[parameters.Length];
-        for (var i = 0; i < route.Length; i++)
-        {
-            if (route[i].StartsWith('{') && route[i].EndsWith('}'))
-            {
-                var name = route[i][1..^1];
-                var parameter = Array.Find(parameters, p => p.Name == name)
-                    ?? throw new InvalidOperationException($"The route needs a parameter named '{name}'.");
-                if (parameter.ParameterType != typeof(int))
-                {
-                    arguments[parameter.Position] = path[i];
-                }
-                else if (int.TryParse(path[i], NumberStyles.None, CultureInfo.InvariantCulture, out var number))
-                {
-                    arguments[parameter.Position] = number;
-                }
-                else
-                {
-                    return null;
-                }
-            }
-            else if (!string.Equals(route[i], path[i], StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-        }
-
-        return arguments;
-    }
-
-    private static Page Call(MethodInfo method, object[] arguments)
-    {
-        try
-        {
-            return method.Invoke(null, arguments) as Page ?? Page.NotFound();
-        }
-        catch (TargetInvocationException wrapper) when (wrapper.InnerException is not null)
-        {
-            // Throws the bank's own exception with its own stack trace.
-            ExceptionDispatchInfo.Throw(wrapper.InnerException);
-            throw;
-        }
-    }
+    /// <summary>The same page as the server sends it: the file with its folder, and the data already written.</summary>
+    internal Page Send(string view) => new(view, Data) { _json = PageJson.Write(Data) };
 }
 
 /// <summary>Writes the data of a page. Property names start with a small letter, as JavaScript expects.</summary>

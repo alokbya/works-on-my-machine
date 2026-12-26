@@ -50,6 +50,8 @@ export type BuildOutcome = (typeof BUILD_OUTCOMES)[number];
 
 export interface CSharpBuild {
   readonly outcome: BuildOutcome;
+  /** What each project became, such as "CustomerLookup.Data.dll". Days from before the bank's code had projects have none. */
+  readonly projects?: readonly string[];
   readonly diagnostics: readonly Diagnostic[];
   /** Empty unless the code compiled and its tests ran to the end. */
   readonly tests: readonly TestResult[];
@@ -61,17 +63,19 @@ export interface CSharpBuild {
 /** The data of one page of the bank's app. Each field becomes a prop of the component that draws the page. */
 export type PageData = { readonly [prop: string]: Json };
 
-/** What the bank's app answers when someone opens one of its pages. */
-export type SiteResponse =
+/** What the bank's app answers when someone opens one of its pages. `output` is what the server printed, if it ran. */
+export type SiteResponse = { readonly output?: string } & (
   /**
-   * `view` is the TSX file that draws the page, such as "CustomerList.tsx". Its default export is a React component.
+   * `view` is the TSX file that draws the page, such as "src/CustomerLookup.Pages/pages/CustomerList.tsx". Its default
+   * export is a React component.
    * docs/mission-format.md says what that file may import.
    */
   | { readonly kind: "page"; readonly view: string; readonly data: PageData }
   | { readonly kind: "not found" }
   | { readonly kind: "crashed"; readonly crash: Crash }
   | { readonly kind: "did not compile"; readonly diagnostics: readonly Diagnostic[] }
-  | { readonly kind: "stopped"; readonly reason: string };
+  | { readonly kind: "stopped"; readonly reason: string }
+);
 
 export interface Completion {
   readonly name: string;

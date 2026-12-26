@@ -1,0 +1,16 @@
+{
+  "name": "customer-lookup-pages",
+  "version": "1.4.0",
+  "private": true,
+  "description": "The pages of the customer lookup",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "0.14.2",
+    "react-dom": "0.14.2"
+  },
+  "devDependencies": {
+    "typescript": "1.6.2"
+  }
+}

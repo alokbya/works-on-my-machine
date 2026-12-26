@@ -36,7 +36,11 @@ export interface StudioState {
   /** Open files, from left to right. */
   readonly tabs: readonly string[];
   readonly active: string | null;
-  readonly side: "files" | "git";
+  readonly side: "files" | "search" | "git";
+  /** The folders that are open in the list of files. Missing until the player opens or closes one. */
+  readonly folders?: readonly string[];
+  /** What the player searched for last, in all files. */
+  readonly search?: string;
   /** The changed file whose old and new text are shown next to each other, instead of the editor. */
   readonly compared: string | null;
   /** The file whose conflicts are shown next to each other, instead of the editor. */

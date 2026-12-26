@@ -19,6 +19,12 @@
 .site { display: flex; flex-direction: column; height: 100%; }
 .content { flex: 1; min-height: 0; overflow: auto; position: relative; }
 .local { margin: 0; padding: 5px 14px; font-size: 13px; color: #4d4326; background: #fbf3d6; border-bottom: 1px solid #e5d8a4; }
+.server { flex: none; font-size: 13px; color: #d8d8d0; background: #1d1f21; border-top: 1px solid #000; }
+.server summary { padding: 5px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; background: #33373a; }
+.server summary code { margin-left: 8px; color: #b9c6b4; }
+.server[open] summary code { visibility: hidden; }
+.server :is(pre, code) { font: 13px/1.5 Consolas, Menlo, monospace; }
+.server pre { max-height: 190px; margin: 0; padding: 8px 12px; overflow: auto; white-space: pre-wrap; user-select: text; }
 .loading { margin: 0; padding: 40px; text-align: center; color: #66635a; }
 
 .bankPage { display: flex; flex-direction: column; height: 100%; }

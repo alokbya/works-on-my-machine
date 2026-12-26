@@ -42,6 +42,21 @@ public static class BankDatabase
     };
 }
 
+/// <summary>The database of one application, opened with the connection string from its App.config.</summary>
+public sealed class Database
+{
+    public Database(string connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new ArgumentException("The connection string is empty.", nameof(connectionString));
+        }
+    }
+
+    /// <summary>Runs one SQL statement. Each <c>?</c> in the SQL takes the next argument.</summary>
+    public IReadOnlyList<Row> Query(string sql, params object?[] arguments) => BankDatabase.Query(sql, arguments);
+}
+
 /// <summary>One row of a query result. SQLite has no date or decimal type, so the conversions live here.</summary>
 public sealed class Row
 {

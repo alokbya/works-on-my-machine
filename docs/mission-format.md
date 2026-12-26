@@ -6,8 +6,8 @@ A mission is a folder of ordinary files, so its C# stays readable. The example i
 content/
   codebases/<name>/
     seed.sql              creates the bank's database
-    code/                 the bank's code at the start of the day, with all its mistakes
-    code/tests/           the tests that the player sees and may edit
+    code/                 the bank's solution at the start of the day, with all its mistakes
+    code/tests/           the test projects that the player sees and may edit
   missions/<mission>/
     mission.json          ticket, hints, messages
     hidden-tests/*.cs     tests that the player never sees
@@ -35,9 +35,21 @@ The three real missions are called `mission-1`, `mission-2` and `mission-3`, and
 
 Text can use the player's name and pronouns: `{name}` for what coworkers say, `{fullName}` for what a form or a machine writes, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
 
+## The bank's solution
+
+[content/codebases/bank/code](../content/codebases/bank/code) looks like the repository of a small company in 2015, and its own [README.md](../content/codebases/bank/code/README.md) explains it to the player. The game reads it like this:
+
+- **A folder with a `.csproj` file is a project.** All `.cs` files below it belong to it, so a new file needs no change in the `.csproj` file. The game reads the project's name, its references to other projects, and whether it is a program.
+- **`Main` in the program starts the server.** There is no network in the browser, so the game runs `Main` once for each page and hands the request to the server that `Main` starts. [docs/compiler.md](compiler.md) says how.
+- **`App.config`** is what `ConfigurationManager` reads. The game's database is always the same one, whatever the connection string says.
+- **`.cs` files outside of every project** form a project of their own that knows all others. The hidden tests get there, and so does all code of a codebase without `.csproj` files, such as the example.
+- `.sln`, `packages.config`, `database/` and `README.md` are only there to be read.
+
+The checks find the bank's files through `BANK` in [checks/bank-files.ts](../checks/bank-files.ts).
+
 ## The bank's React pages
 
-A page of the bank's app is one TSX file in the bank's code, such as `CustomerList.tsx`. The bank's C# code decides which file draws an address and with which data.
+A page of the bank's app is one TSX file. `View("CustomerList", model)` in a controller draws `CustomerList.tsx` in the folder that `UsePages` names in `Startup.cs`, with the model as its data.
 
 - Its default export is the component. Each field of the data is one prop: `<CustomerList {...data} />`.
 - It may import `react`, and other files of the bank with a relative path.

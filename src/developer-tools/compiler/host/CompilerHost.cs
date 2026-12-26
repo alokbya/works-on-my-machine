@@ -1,14 +1,11 @@
+using System.Collections.Immutable;
+using System.Configuration;
 using System.Globalization;
-using System.Reflection;
-using System.Reflection.Metadata;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Emit;
-using Microsoft.CodeAnalysis.Text;
 using ThirdPrairie.Data;
 using ThirdPrairie.Web;
 
@@ -18,18 +15,8 @@ namespace WorksOnMyMachine.Compiler;
 [SupportedOSPlatform("browser")]
 public static partial class CompilerHost
 {
-    private static readonly CSharpParseOptions ParseOptions =
-        new(LanguageVersion.CSharp6, DocumentationMode.None);
-
-    private static readonly CSharpCompilationOptions CompilationOptions =
-        new(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug, concurrentBuild: false);
-
-    private static readonly EmitOptions EmitOptions = new(debugInformationFormat: DebugInformationFormat.PortablePdb);
-
-    private static CSharpCompilation? _compilation;
-    private static Assembly? _playerAssembly;
-    private static MetadataReaderProvider? _playerSymbols;
-    private static int _buildNumber;
+    private static Solution _solution = new([]);
+    private static IReadOnlyList<Project> _built = [];
 
     /// <summary>Runs one SQL statement in the SQLite database that the worker holds.</summary>
     [JSImport("query", "bank-database")]
@@ -47,16 +34,15 @@ public static partial class CompilerHost
         await Task.Run(static () => { });
 
         BankDatabase.Executor = QueryDatabase;
-        _compilation = CSharpCompilation.Create("Player", references: LoadReferences(), options: CompilationOptions);
+        _solution = new Solution(LoadReferences());
     }
 
     /// <summary>Only looks for mistakes, for the code editor. This is faster than a build and runs nothing.</summary>
     [JSExport]
     internal static string Check(string[] names, string[] texts)
     {
-        _compilation = UpdateFiles(_compilation!, names, texts);
-        var diagnostics = _compilation.GetDiagnostics();
-        return WriteJson(json => WriteDiagnostics(json, diagnostics));
+        var projects = _solution.Open(names, texts);
+        return WriteJson(json => WriteDiagnostics(json, projects.Select(project => (project, project.Mistakes))));
     }
 
     /// <summary>Names that fit at a position in one file. Lines and columns start at 1.</summary>
@@ -110,33 +96,49 @@ public static partial class CompilerHost
         });
     }
 
+    /// <summary>Where the name at a position is written down. "file" is null for a name from .NET or from the bank's framework.</summary>
+    [JSExport]
+    internal static string FindDefinition(string[] names, string[] texts, string file, int line, int column)
+    {
+        var (model, position) = FindPosition(names, texts, file, line, column);
+        var place = CodeNavigation.DefinitionAt(model, position)?.GetLineSpan();
+        return WriteJson(json =>
+        {
+            json.WriteString("file", place?.Path);
+            json.WriteNumber("line", (place?.StartLinePosition.Line ?? 0) + 1);
+            json.WriteNumber("column", (place?.StartLinePosition.Character ?? 0) + 1);
+            json.WriteNumber("endColumn", (place?.EndLinePosition.Character ?? 0) + 1);
+        });
+    }
+
     /// <summary>
-    /// Compiles the given files as one project. On success the result is ready for <see cref="RunTests"/> and
-    /// <see cref="OpenPage"/>.
+    /// Compiles every project. As usual, a project whose code has errors also stops the projects that use it. On success the
+    /// result is ready for <see cref="RunTests"/> and <see cref="OpenPage"/>.
     /// </summary>
     [JSExport]
     internal static string Compile(string[] names, string[] texts)
     {
-        _playerAssembly = null;
-        Site.App = null;
-        _compilation = UpdateFiles(_compilation!, names, texts)
-            .WithAssemblyName($"Player{++_buildNumber}");
-
-        using var assemblyBytes = new MemoryStream();
-        using var symbolBytes = new MemoryStream();
-        var result = _compilation.Emit(assemblyBytes, symbolBytes, options: EmitOptions);
-        if (result.Success)
+        var projects = _solution.Open(names, texts);
+        var finished = new Dictionary<Project, bool>();
+        foreach (var project in projects)
         {
-            _playerAssembly = Assembly.Load(assemblyBytes.ToArray());
-            _playerSymbols?.Dispose();
-            _playerSymbols = MetadataReaderProvider.FromPortablePdbImage([.. symbolBytes.ToArray()]);
-            Site.App = _playerAssembly;
+            finished[project] = project.References.All(reference => finished[reference]) && project.Build().Assembly is not null;
         }
 
+        var success = finished.Values.All(built => built);
+        _built = success ? projects : [];
         return WriteJson(json =>
         {
-            json.WriteBoolean("success", result.Success);
-            WriteDiagnostics(json, result.Diagnostics);
+            json.WriteBoolean("success", success);
+            json.WriteStartArray("projects");
+            foreach (var project in projects.Where(project => finished[project] && project.File.Path != ProjectFile.Loose))
+            {
+                json.WriteStringValue($"{project.File.Name}{(project.File.IsProgram ? ".exe" : ".dll")}");
+            }
+
+            json.WriteEndArray();
+            WriteDiagnostics(json, projects.Where(project => project.References.All(reference => finished[reference]))
+                .Select(project => (project, project.Build().Diagnostics)));
         });
     }
 
@@ -144,9 +146,14 @@ public static partial class CompilerHost
     [JSExport]
     internal static string RunTests()
     {
-        var assembly = _playerAssembly ?? throw new InvalidOperationException("Nothing has been compiled yet.");
-        var symbols = _playerSymbols!.GetMetadataReader();
-        var results = TestRunner.RunAll(assembly);
+        var code = Load();
+        var results = new List<TestResult>();
+        foreach (var (project, assembly) in _built.Zip(code.Assemblies))
+        {
+            ConfigurationManager.Read(project.File.Config); // Tests have the App.config of their own project.
+            results.AddRange(TestRunner.RunAll(assembly));
+        }
+
         return WriteJson(json =>
         {
             json.WriteBoolean("success", results.Count > 0 && results.All(r => r.Failure is null));
@@ -155,7 +162,7 @@ public static partial class CompilerHost
             {
                 json.WriteStartObject();
                 json.WriteString("name", test.Name);
-                WriteCrash(json, test.Failure, assembly, symbols);
+                WriteCrash(json, test.Failure, code);
                 json.WriteString("output", test.Output);
                 json.WriteEndObject();
             }
@@ -168,26 +175,22 @@ public static partial class CompilerHost
     [JSExport]
     internal static string OpenPage(string path)
     {
-        var assembly = _playerAssembly ?? throw new InvalidOperationException("Nothing has been compiled yet.");
+        var code = Load();
         Page? page = null;
         var data = "";
-        Exception? failure = null;
-        try
+        var (failure, output) = TestRunner.Listen(() =>
         {
             page = Site.Open(path);
             data = page.ToJson(); // Reads the page's data, so the bank's code can still throw here.
-        }
-        catch (Exception exception)
-        {
-            failure = exception;
-        }
+        });
 
         return WriteJson(json =>
         {
+            json.WriteString("output", output);
             if (failure is not null)
             {
                 json.WriteString("kind", "crashed");
-                WriteCrash(json, failure, assembly, _playerSymbols!.GetMetadataReader());
+                WriteCrash(json, failure, code);
             }
             else if (page!.View is null)
             {
@@ -203,38 +206,28 @@ public static partial class CompilerHost
         });
     }
 
-    private static (SemanticModel Model, int Position) FindPosition(string[] names, string[] texts, string file, int line, int column)
+    /// <summary>Loads the last build, and says to the bank's framework which project is the server.</summary>
+    private static RunningCode Load()
     {
-        _compilation = UpdateFiles(_compilation!, names, texts);
-        var tree = _compilation.SyntaxTrees.Single(candidate => candidate.FilePath == file);
-        var found = tree.GetText().Lines[line - 1];
-        return (_compilation.GetSemanticModel(tree), Math.Min(found.Start + column - 1, found.End));
-    }
-
-    /// <summary>
-    /// Reuses the previous compilation, so that only files whose text changed are parsed again. When nothing changed, the
-    /// compiler also remembers what it found out about the code. Studio asks about the same text more than once.
-    /// </summary>
-    private static CSharpCompilation UpdateFiles(CSharpCompilation compilation, string[] names, string[] texts)
-    {
-        var previous = compilation.SyntaxTrees.ToDictionary(tree => tree.FilePath);
-        var current = new List<SyntaxTree>(names.Length);
-        var changed = previous.Count != names.Length;
-        for (var i = 0; i < names.Length; i++)
+        if (_built.Count == 0)
         {
-            var text = SourceText.From(texts[i], Encoding.UTF8);
-            if (previous.TryGetValue(names[i], out var tree) && tree.GetText().ContentEquals(text))
-            {
-                current.Add(tree);
-            }
-            else
-            {
-                current.Add(CSharpSyntaxTree.ParseText(text, ParseOptions, names[i]));
-                changed = true;
-            }
+            throw new InvalidOperationException("Nothing has been compiled yet.");
         }
 
-        return changed ? compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(current) : compilation;
+        var code = new RunningCode(_built);
+        var programs = _built.Zip(code.Assemblies).Where(project => project.First.File.IsProgram).ToList();
+        Site.Program = programs is [var (project, assembly), ..] ? new WebProgram(assembly.EntryPoint!, project.File.Folder, project.File.Config) : null;
+        Site.OldApp = code.Assemblies[^1];
+        return code;
+    }
+
+    private static (SemanticModel Model, int Position) FindPosition(string[] names, string[] texts, string file, int line, int column)
+    {
+        var (compilation, tree) = _solution.Open(names, texts)
+            .SelectMany(project => project.Files.Select(source => (project.Compilation, source.Tree)))
+            .Single(source => source.Tree.FilePath == file);
+        var found = tree.GetText().Lines[line - 1];
+        return (compilation.GetSemanticModel(tree), Math.Min(found.Start + column - 1, found.End));
     }
 
     private static List<MetadataReference> LoadReferences()
@@ -251,7 +244,7 @@ public static partial class CompilerHost
     }
 
     /// <summary>Writes "crash": null, or the exception with the player's own files and lines.</summary>
-    private static void WriteCrash(Utf8JsonWriter json, Exception? failure, Assembly assembly, MetadataReader symbols)
+    private static void WriteCrash(Utf8JsonWriter json, Exception? failure, RunningCode code)
     {
         if (failure is null)
         {
@@ -262,29 +255,33 @@ public static partial class CompilerHost
         json.WriteStartObject("crash");
         json.WriteString("exception", failure.GetType().Name);
         json.WriteString("message", failure.Message);
-        json.WriteString("stackTrace", PlayerStackTrace.Describe(failure, assembly, symbols));
+        json.WriteString("stackTrace", PlayerStackTrace.Describe(failure, code));
         json.WriteEndObject();
     }
 
-    private static void WriteDiagnostics(Utf8JsonWriter json, IEnumerable<Diagnostic> diagnostics)
+    private static void WriteDiagnostics(Utf8JsonWriter json, IEnumerable<(Project Project, ImmutableArray<Diagnostic> Diagnostics)> found)
     {
         json.WriteStartArray("diagnostics");
-        foreach (var diagnostic in diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning))
+        foreach (var (project, diagnostics) in found)
         {
-            WriteDiagnostic(json, diagnostic);
+            foreach (var diagnostic in diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning))
+            {
+                WriteDiagnostic(json, project, diagnostic);
+            }
         }
 
         json.WriteEndArray();
     }
 
-    private static void WriteDiagnostic(Utf8JsonWriter json, Diagnostic diagnostic)
+    private static void WriteDiagnostic(Utf8JsonWriter json, Project project, Diagnostic diagnostic)
     {
         var span = diagnostic.Location.GetLineSpan();
         json.WriteStartObject();
         json.WriteString("code", diagnostic.Id);
         json.WriteString("severity", diagnostic.Severity == DiagnosticSeverity.Error ? "error" : "warning");
         json.WriteString("message", diagnostic.GetMessage(CultureInfo.InvariantCulture));
-        json.WriteString("file", span.Path);
+        // Some mistakes are in no file, such as a program without a Main method.
+        json.WriteString("file", string.IsNullOrEmpty(span.Path) ? project.File.Path : span.Path);
         json.WriteNumber("line", span.StartLinePosition.Line + 1);
         json.WriteNumber("column", span.StartLinePosition.Character + 1);
         json.WriteEndObject();

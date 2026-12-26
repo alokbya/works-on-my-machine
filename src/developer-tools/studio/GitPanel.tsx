@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useState } from "react";
 import type { CommitInfo } from "../git/objects.ts";
+import { fileName, folderOf } from "../paths.ts";
 import type { GitAnswer } from "../repository.ts";
 import { type changedFiles, type DeveloperState, fingerprint } from "../state.ts";
 import { describeSeconds } from "../story-date.ts";
@@ -41,7 +42,7 @@ function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts,
           Decide each conflict
           {files.map(({ path, left, finished }) => (
             <button key={path} type="button" aria-current={path === shown} onClick={() => onOpenConflicts(path)}>
-              <span>{path}</span> <small>{finished ? "finished" : `${left} left`}</small>
+              <span title={path}>{fileName(path)}</span> <small>{finished ? "finished" : `${left} left`}</small>
             </button>
           ))}
         </li>
@@ -106,7 +107,8 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
         {changes.map(({ path, change }) => (
           <li key={path}>
             <button type="button" aria-label={`Show the changes in ${path}`} aria-current={compared === path} onClick={() => tools.updateStudio({ compared: path, merging: null })}>
-              {path} <small>{change}</small>
+              {fileName(path)} <small>{change}</small>
+              {folderOf(path) && <small className={styles.where}>{folderOf(path)}</small>}
             </button>
             {/* During a merge, this would also undo what the coworker did. */}
             {progress ? null : discarding === path ? (

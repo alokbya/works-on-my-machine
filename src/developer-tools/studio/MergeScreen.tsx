@@ -6,6 +6,7 @@ import {
   changedParts, type Conflict, currentDecisions, decide, type Decision, findConflicts, hasMarks, linesBefore, textOf,
 } from "../git/conflicts.ts";
 import type { CommitInfo } from "../git/objects.ts";
+import { fileName } from "../paths.ts";
 import type { Sides } from "../repository.ts";
 import { useTools } from "../tools.ts";
 import type { MergeProgress } from "./merge-progress.ts";
@@ -200,7 +201,7 @@ export function MergeScreen({ path, progress, testing, onOpenEditor, onOpenConfl
       return [`${decided} of ${total} decided.`, { text: decided === 0 ? "Go to the first one" : "Go to the next one", run: goToNextConflict }];
     }
     if (nextFile) {
-      return [`This file is finished. ${nextFile.path} is next.`, { text: `Go to ${nextFile.path}`, run: () => onOpenConflicts(nextFile.path) }];
+      return [`This file is finished. ${fileName(nextFile.path)} is next.`, { text: `Go to ${fileName(nextFile.path)}`, run: () => onOpenConflicts(nextFile.path) }];
     }
     if (progress.step === "commit") {
       return ["It compiles, and the tests pass. Commit it, and then push.", { text: "Go to the commit", run: onCommit }];
@@ -216,7 +217,7 @@ export function MergeScreen({ path, progress, testing, onOpenEditor, onOpenConfl
     <div className={styles.screen}>
       <div className={styles.cards} ref={cards}>
         <header className={styles.intro}>
-          <h2>{total === 0 ? `No conflicts left in ${path}` : `You and ${name} changed the same part of ${path}`}</h2>
+          <h2>{total === 0 ? `No conflicts left in ${fileName(path)}` : `You and ${name} changed the same part of ${fileName(path)}`}</h2>
           <p>
             {total === 0
               ? "Every line is decided, and Git's marks are gone."

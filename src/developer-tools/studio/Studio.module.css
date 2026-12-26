@@ -1,4 +1,4 @@
-.studio { display: grid; grid-template: "toolbar toolbar" auto "side center" minmax(0, 1fr) "side results" minmax(108px, 23%) "status status" auto / 236px minmax(0, 1fr); height: 100%; font-size: 13px; color: #2b2838; background: #ece9f2; }
+.studio { display: grid; grid-template: "toolbar toolbar" auto "side center" minmax(0, 1fr) "side results" minmax(108px, 23%) "status status" auto / 248px minmax(0, 1fr); height: 100%; font-size: 13px; color: #2b2838; background: #ece9f2; }
 .studio[data-deciding="true"] { grid-template-rows: auto minmax(0, 1fr) 0 auto; }
 .studio button { font: inherit; color: inherit; cursor: pointer; }
 .studio button:disabled { cursor: default; opacity: 0.5; }
@@ -20,14 +20,34 @@
 .sideTabs button[aria-selected="true"] { font-weight: 600; background: #f6f4fa; border-bottom-color: #e0962e; }
 .badge { display: inline-block; min-width: 16px; margin-left: 6px; padding: 0 4px; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; color: #fff; background: #5d4f8c; border-radius: 8px; }
 
-.files { flex: 1; padding-bottom: 12px; overflow-y: auto; }
-.files button { display: flex; gap: 6px; align-items: center; width: 100%; padding: 3px 10px 3px 20px; text-align: left; background: none; border: 0; }
+.files { flex: 1; padding: 5px 0 12px; overflow: auto; scrollbar-width: thin; }
+.files ul { margin: 0; padding: 0; list-style: none; }
+.files button { display: flex; gap: 6px; align-items: center; width: 100%; padding: 2px 8px 2px 0; line-height: 18px; white-space: nowrap; text-align: left; background: none; border: 0; }
 .files button:hover { background: #e6e1f0; }
 .files button[aria-current="true"] { color: #fff; background: #5d4f8c; }
+.name { overflow: hidden; text-overflow: ellipsis; }
+.folder::before { content: ""; flex: none; width: 5px; height: 5px; margin: 0 2px 2px 0; border: solid #6a6380; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.folder[aria-expanded="true"]::before { transform: rotate(45deg); }
+.folder[data-project="true"] { font-weight: 600; }
+.files [data-kind]::before { content: ""; flex: none; width: 7px; height: 7px; background: #b5aec6; border-radius: 1px; }
+.files [data-kind="csharp"]::before { background: #7a62c9; }
+.files [data-kind="react"]::before { background: #3f9ab0; }
+.files [data-kind="sql"]::before { background: #c98a2e; }
 .brokenFile { text-decoration: underline wavy #c0432a; text-underline-offset: 3px; }
 .mark { font-weight: 700; color: #c0432a; }
 .changedMark { margin-left: auto; font-weight: 700; color: #c47a12; }
 .files button[aria-current="true"] :is(.mark, .changedMark) { color: #ffd97a; }
+
+.search { flex: 1; padding: 8px 0 12px; overflow: auto; scrollbar-width: thin; }
+.search input { width: calc(100% - 20px); box-sizing: border-box; margin: 0 10px 6px; padding: 6px 7px; font: inherit; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
+.search p { padding: 0 10px; }
+.search h3 { margin: 10px 10px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #2b2838; }
+.search h3 small { font-weight: 400; color: #6a6380; }
+.search button { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 2px 10px; overflow: hidden; white-space: nowrap; text-align: left; background: none; border: 0; }
+.search button:hover { background: #e6e1f0; }
+.search button small { flex: none; min-width: 18px; text-align: right; color: #6a6380; }
+.search code { font: 12px Consolas, Menlo, monospace; }
+.search mark { color: inherit; background: #fbd98c; }
 
 .git { flex: 1; padding: 8px 10px 14px; overflow-y: auto; }
 .git h3 { margin-inline: 0; }
@@ -56,6 +76,7 @@
 .changes li > button:first-child:hover { background: #e6e1f0; }
 .changes li > button[aria-current="true"]:first-child { background: #dcd3f0; }
 .changes small { color: #8a5a12; }
+.changes .where { display: block; font-size: 11px; color: #6a6380; }
 .discard, .danger { padding: 2px 7px; font-size: 12px; background: none; border: 1px solid #c9c2d8; border-radius: 3px; }
 .git .danger { color: #fff; background: #b5492f; border-color: #8d331d; }
 .git textarea { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 7px; font: inherit; resize: vertical; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }

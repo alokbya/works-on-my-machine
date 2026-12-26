@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Text;
@@ -14,15 +13,15 @@ namespace WorksOnMyMachine.Compiler;
 internal static class PlayerStackTrace
 {
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Player code is compiled in the browser and never trimmed.")]
-    public static string Describe(Exception exception, Assembly playerAssembly, MetadataReader symbols)
+    public static string Describe(Exception exception, RunningCode code)
     {
         var text = new StringBuilder();
         foreach (var frame in new StackTrace(exception).GetFrames())
         {
-            if (frame.GetMethod() is { } method && method.Module.Assembly == playerAssembly)
+            if (frame.GetMethod() is { } method && code.SymbolsOf(method.Module.Assembly) is { } symbols)
             {
                 var parameters = string.Join(", ", method.GetParameters().Select(p => $"{p.ParameterType.Name} {p.Name}"));
-                text.Append($"at {method.DeclaringType}.{method.Name}({parameters})");
+                text.Append($"at {method.DeclaringType?.ToString().Replace('+', '.')}.{method.Name}({parameters})");
                 if (FindLine(symbols, method.MetadataToken, frame.GetILOffset()) is var (file, line))
                 {
                     text.Append($" in {file}:line {line}");

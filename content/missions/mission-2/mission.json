@@ -15,11 +15,11 @@
     },
     {
       "event": "code/file-opened",
-      "path": "Statement.cs"
+      "path": "src/CustomerLookup.Core/Statements/Statement.cs"
     },
     {
       "event": "code/file-opened",
-      "path": "StatementPage.cs"
+      "path": "src/CustomerLookup.Core/Statements/StatementService.cs"
     }
   ],
   "hints": [
@@ -29,9 +29,9 @@
   ],
   "clues": [
     "Start with the difference: $1,114.50 minus $1,052.26 is $62.24. Open the transactions table in Rowkeeper and look at Priscilla, customer 3, in October. Two of her payments add up to exactly that. Then look at when they were posted.",
-    "One line in Statement.cs decides which transactions count. It compares moments, not days. PostedAt has a time in it, and monthEnd comes from StatementPage.cs as a plain date. A plain date is midnight, at the very start of that day.",
+    "One line in Statement.cs decides which transactions count. It compares moments, not days. PostedAt has a time in it, and monthEnd comes from StatementService.cs as a plain date. A plain date is midnight, at the very start of that day.",
     "Don't look for the last minute of the month. Somebody always buys something after it. Take everything before the next day begins: AddDays(1), with < and not with <=.",
-    "If the statement is right and the build is red, read which test failed and which number it wanted. The tests in Studio are ordinary code, and you may change them: tests/StatementTests.cs. Put in the number that the branch calculated, and say why in the commit message."
+    "If the statement is right and the build is red, read which test failed and which number it wanted. The tests in Studio are ordinary code, and you may change them. This one is in StatementTests.cs. Put in the number that the branch calculated, and say why in the commit message."
   ],
   "messages": [
     {

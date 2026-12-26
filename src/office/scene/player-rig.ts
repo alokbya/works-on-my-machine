@@ -107,6 +107,7 @@ export class PlayerRig {
   }
 
   catchMouse(): void {
+    this.#wasActive = true; // Otherwise the next picture asks again, and on a slow computer that undoes a quick Escape.
     this.#controls.catchMouse();
   }
 

@@ -1,7 +1,7 @@
 // The first moment of a new game: the bank's code gets its history, and Build Mule has already had a bad evening.
 
 import type { CommitId } from "../shared/computer.ts";
-import type { Mission } from "../shared/formats/mission.ts";
+import { type Mission, startingFiles } from "../shared/formats/mission.ts";
 import type { PersonId } from "../shared/people.ts";
 import type { CommitInfo, GitObjects } from "./git/objects.ts";
 import type { DeveloperState, MuleBuild } from "./state.ts";
@@ -11,12 +11,14 @@ interface OldCommit {
   readonly by: PersonId;
   readonly message: string;
   readonly when: number;
-  /** The files that this commit adds. The last commit adds all that are left. */
+  /** Which files this commit adds. */
   adds(path: string): boolean;
 }
 
 const FIRST_BUILD = 1186;
+const LAST_EVENING = storySeconds(16, 17 * 60 + 48);
 
+/** The oldest commit first. The last one adds everything that no other commit has. */
 const history: readonly OldCommit[] = [
   {
     by: "marcus",
@@ -46,13 +48,31 @@ const history: readonly OldCommit[] = [
     by: "sam",
     message: "TP-0871: Show one customer, with the accounts from the archive",
     when: storySeconds(17, 14 * 60 + 2, 3),
-    adds: (path) => /\/Accounts\/|AccountRepository|\/AccountRow|\/CustomerDetails|\/CustomerPage\.tsx$/.test(path),
+    adds: (path) => /\/Accounts\/|AccountRepository|\/AccountRow|\/CustomerDetails|\/CustomerPage(\.tsx|Tests\.cs)$/.test(path),
   },
   {
     by: "marcus",
     message: "TP-0913: Monthly statements",
     when: storySeconds(2, 13 * 60 + 25, 6),
     adds: (path) => /\/Statements\/|TransactionRepository|\/Statement[^/]*\.tsx?$|Server\/.*\/Statement|-transactions\.sql$/.test(path),
+  },
+  {
+    by: "sam",
+    message: "TP-0958: Branches, and how much of the bank each one is",
+    when: storySeconds(29, 10 * 60 + 48, 7),
+    adds: (path) => /\/Branch[^/]*(\/|$)/.test(path),
+  },
+  {
+    by: "sam",
+    message: "TP-0987: One month for all customers on one page",
+    when: storySeconds(3, 15 * 60 + 20, 9),
+    adds: (path) => /\/Month[^/]*(\/|$)/.test(path),
+  },
+  {
+    by: "marcus",
+    message: "TP-1015: Certificates, and what they earn in a month",
+    when: storySeconds(21, 10 * 60 + 14, 9),
+    adds: (path) => /\/Certificate[^/]*(\/|$)|\/InterestTests\.cs$|-certificates\.sql$/.test(path),
   },
   {
     by: "marcus",
@@ -64,22 +84,20 @@ const history: readonly OldCommit[] = [
     by: "sam",
     message: "Test the October statement",
     when: storySeconds(3, 16 * 60 + 55),
-    adds: (path) => path.endsWith("/StatementTests.cs"),
-  },
-  {
-    by: "gwen",
-    message: "TP-1042: Test what the customer page should say (fails for now)",
-    when: storySeconds(16, 17 * 60 + 48),
     adds: () => true,
   },
 ];
 
-/** Commits the starting code. The test site runs the commit before the last one, because the last one fails its tests. */
-export async function writeHistory(git: GitObjects, { startingFiles }: Mission) {
+/**
+ * Commits the code of the day. The easy mission's failing test comes last, on the evening before. The test site runs the
+ * commit before it, because the last one fails its tests.
+ */
+export async function writeHistory(git: GitObjects, missions: readonly Mission[]) {
+  const all = startingFiles(missions);
   const commits: CommitInfo[] = [];
   let files: Record<string, string> = {};
-  for (const { by, message, when, adds } of history) {
-    const added = Object.entries(startingFiles).filter(([path]) => !(path in files) && adds(path));
+  async function add(by: PersonId, message: string, when: number, adds: (path: string) => boolean): Promise<void> {
+    const added = Object.entries(all).filter(([path]) => !(path in files) && adds(path));
     if (added.length > 0) {
       files = { ...files, ...Object.fromEntries(added) };
       const parents = commits.slice(-1).map(({ commit }) => commit);
@@ -87,17 +105,27 @@ export async function writeHistory(git: GitObjects, { startingFiles }: Mission) 
       commits.push({ commit: await git.commit(files, parents, message, author), parents, author, message });
     }
   }
+
+  const failing = missions.find(({ failingTest }) => failingTest)?.failingTest;
+  for (const { by, message, when, adds } of history) {
+    await add(by, message, when, (path) => path !== failing?.file && adds(path));
+  }
+  if (failing) {
+    await add(failing.author, failing.message, LAST_EVENING, () => true);
+  }
+
   const master: CommitId = commits.at(-1)!.commit;
-  const [deployed = commits.at(-1)!] = commits.slice(-2, -1);
-  const builds = commits.slice(-2).map(({ commit, author, message }, index): MuleBuild => ({
-    number: FIRST_BUILD + index, commit, author: author.name, message, pushed: describeSeconds(author.timestamp),
-    startsAt: 0, endsAt: 0, status: commit === deployed.commit ? "passed" : "tests failed", deployed: commit === deployed.commit, log: null,
+  const isRed = ({ commit }: CommitInfo) => failing !== undefined && commits.length > 1 && commit === master;
+  const deployed = commits.findLast((commit) => !isRed(commit))!;
+  const builds = commits.slice(-2).map((info, index): MuleBuild => ({
+    number: FIRST_BUILD + index, commit: info.commit, author: info.author.name, message: info.message, pushed: describeSeconds(info.author.timestamp),
+    startsAt: 0, endsAt: 0, status: isRed(info) ? "tests failed" : "passed", deployed: info === deployed, log: null,
   }));
   return {
     deployed: deployed.commit,
     state: {
-      files: startingFiles,
-      committed: startingFiles,
+      files: all,
+      committed: all,
       branches: { master, origin: master, server: master },
       builds,
     } satisfies Partial<DeveloperState>,

@@ -2,7 +2,7 @@
 
 import { describeCrash, describeDiagnostic } from "../shared/build-text.ts";
 import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
-import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { TEST_SITE } from "../shared/state.ts";
 import { LATEST } from "../shared/time.ts";
@@ -76,7 +76,7 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     own.setState({ ...state, builds: state.builds.map((build) => build.number === number ? { ...build, ...change } : build) });
   }
 
-  const missions = MISSION_IDS.flatMap((id) => game.missions[id] ? [{ id, mission: game.missions[id] }] : []);
+  const missions = game.getState().today.flatMap((id) => game.missions[id] ? [{ id, mission: game.missions[id] }] : []);
 
   async function test(build: MuleBuild): Promise<{ files: SourceFiles; result: CSharpBuild; log: string }> {
     const files = await filesAt(build.commit);

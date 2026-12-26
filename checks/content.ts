@@ -2,13 +2,13 @@
 //   npm run check -- content
 
 import { readContent, readWebPages } from "./files.ts";
-import { missionIds, missionProblems } from "./mission-format.ts";
+import { missionIds, missionProblems, sharedFileProblems } from "./mission-format.ts";
 import { webPageProblems } from "./web-page-format.ts";
 
 const content = readContent();
 const pages = readWebPages();
 const missions = missionIds(content);
-const problems = [...missions.flatMap((id) => missionProblems(content, id)), ...webPageProblems(pages, content)];
+const problems = [...missions.flatMap((id) => missionProblems(content, id)), ...sharedFileProblems(content), ...webPageProblems(pages, content)];
 
 for (const problem of problems) {
   console.log(problem);

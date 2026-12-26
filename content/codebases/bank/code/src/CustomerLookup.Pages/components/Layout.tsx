@@ -4,6 +4,8 @@ const css = `
   body { margin: 0; font: 15px/1.5 Verdana, Geneva, sans-serif; color: #2b2b26; background: #f3f0e6; }
   header { display: flex; align-items: baseline; gap: 16px; padding: 12px 24px; color: #fff; background: #4a5d3a; }
   header a { color: #fff; font-weight: bold; text-decoration: none; }
+  header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+  header nav a { font-weight: normal; text-decoration: underline; }
   header small { margin-left: auto; padding: 1px 8px; color: #4a3b00; background: #f2cf63; }
   main { max-width: 760px; margin: 0 auto; padding: 16px 24px 40px; }
   h1 { font: normal 26px Georgia, serif; color: #3c4c2f; }
@@ -29,6 +31,12 @@ export default function Layout({ title, children }: LayoutProps) {
       <header>
         <a href="/customers">Third Prairie Savings Bank</a>
         <span>Customer lookup</span>
+        <nav>
+          <a href="/customers">Customers</a>
+          <a href="/branches">Branches</a>
+          <a href="/months/2015-10">October 2015</a>
+          <a href="/certificates">Certificates</a>
+        </nav>
         <small>TEST</small>
       </header>
       <main>

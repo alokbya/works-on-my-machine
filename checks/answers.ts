@@ -2,23 +2,25 @@
 // They are here and not in src/, because the game never needs them.
 
 import type { SourceFiles } from "../src/shared/computer.ts";
-import { type AnswersFile, type ContentFiles, filesIn, readMission } from "../src/shared/formats/mission.ts";
+import { type AnswersFile, type ContentFiles, filesIn, readMission, startingFiles } from "../src/shared/formats/mission.ts";
 
 export function readAnswers(files: ContentFiles, id: string): AnswersFile {
   return JSON.parse(files[`missions/${id}/answers.json`] ?? "") as AnswersFile;
 }
 
-/**
- * The bank's complete code with one answer applied: the starting code, then the previous mission's answer,
- * then what coworkers pushed during this mission, then the files that the answer changes.
- */
+/** Every file that has to do with a mission, as one of its answers leaves it: its problem, what coworkers pushed, and the answer. */
+export function filesOfAnswer(files: ContentFiles, missionId: string, answerId: string): SourceFiles {
+  const { problem, coworkerCommits } = readMission(files, missionId);
+  return Object.assign({}, problem, ...coworkerCommits.map((commit) => commit.files), filesIn(`missions/${missionId}/answers/${answerId}`, files)) as SourceFiles;
+}
+
+/** The bank's complete code on a day with only this mission, with one of its answers. */
 export function filesWithAnswer(files: ContentFiles, missionId: string, answerId: string): SourceFiles {
-  const mission = readMission(files, missionId);
-  const { startsFrom } = readAnswers(files, missionId);
-  return Object.assign(
-    {},
-    startsFrom ? filesWithAnswer(files, startsFrom.mission, startsFrom.answer) : mission.startingFiles,
-    ...mission.coworkerCommits.map((commit) => commit.files),
-    filesIn(`missions/${missionId}/answers/${answerId}`, files),
-  );
+  return { ...startingFiles([readMission(files, missionId)]), ...filesOfAnswer(files, missionId, answerId) };
+}
+
+/** The files that some answer, the problem or a coworker's commit of a mission changes. */
+export function filesTouchedBy(files: ContentFiles, missionId: string): Set<string> {
+  const folder = filesIn(`missions/${missionId}`, files);
+  return new Set(Object.keys(folder).flatMap((path) => /^(?:problem|answers\/[^/]+|commits\/[^/]+)\/(.+)$/.exec(path)?.[1] ?? []));
 }

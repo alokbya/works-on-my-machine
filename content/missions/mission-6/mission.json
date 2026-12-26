@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "title": "Mission 6: the interest is a few cents short",
+  "codebase": "bank",
+  "difficulty": 3,
+  "ticket": {
+    "number": "TP-1053",
+    "from": "diane",
+    "subject": "Interest on certificates is four cents short",
+    "body": "**Where:** test site, [certificates](test.thirdprairie.example/certificates)\n\n**What happens:** At the bottom, the interest of all certificates together is **$90.80**.\n\n**What should happen:** Accounting says **$90.84**, and accounting has the contract. It says: every month, a certificate earns a twelfth of its yearly interest, in dollars and cents. If that ends in exactly half a cent, the customer gets the whole cent. The total is the sum of those amounts.\n\n**Background:** Customers get the right money, because the nightly job does this correctly since last week. Only our page has its own opinion. Some certificates are one cent short and the others are right, and nobody at accounting can see a pattern. They also asked me to say that four cents is a lot of cents.\n\nPlease don't just add four cents at the end. I suggested that, and Marcus looked at me for quite a while.\n\nDiane"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/certificates"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Core/Certificates/Interest.cs"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Core/Certificates/Certificate.cs"
+    }
+  ],
+  "hints": [
+    "Which rows are short? And what were they before somebody rounded them?",
+    "They all end in half a cent. So who decides where the half goes?",
+    "And is it still exactly half a cent when a double is holding it?"
+  ],
+  "clues": [
+    "Take one that is short and do it on paper. Certificate 2005: $9,000.00 at 0.55% is $49.50 a year, and a twelfth of that is $4.125. The contract wants $4.13, and we show $4.12. Interest.cs is short. Find the word in it that decides.",
+    "Unless you say otherwise, Math.Round sends an exact half to the even neighbor. So 4.125 becomes 4.12. MidpointRounding.AwayFromZero is how you say otherwise. It repairs one row. Don't take it out again because it isn't enough. It's right, and there is a second mistake.",
+    "Now certificate 2002: on paper it's $4.275. A double can't hold 4.275. It holds 4.2749999999999995, which is less than half a cent, so it goes down, and that is correct. The number is wrong before anybody rounds it. A decimal can hold 4.275.",
+    "Money belongs in a decimal from the first line to the last. Either convert the rate at the moment you calculate with it, or change YearlyRate in Certificate.cs and follow the compiler from file to file. The row in the repository has a GetDecimal. And a decimal number in C# ends with an m, such as 1.5m."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 13
+      },
+      "text": "The last one on your list! Accounting has a person who only does cents. He was so nice about this that I got nervous. How is it going?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "I know which rows are short. Next is why.",
+          "opinion": 1
+        },
+        {
+          "text": "One cent at a time.",
+          "opinion": 0
+        },
+        {
+          "text": "I'm stuck, to the cent.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 16
+      },
+      "text": "I did all nine on paper. 2002, 2003, 2005 and 2008 are a cent short, and the rest is right. On paper, those four end in half a cent. So does 2006, and that one is fine. I've read it four times. It's still fine.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "Accounting asks if the four cents could be a rounding error. I said that that's more or less the title of the ticket. Then nobody said anything for a while. Is there news?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "Some halves go the wrong way. I'm on it.",
+          "opinion": 1
+        },
+        {
+          "text": "Not yet. It's quiet here too.",
+          "opinion": 0
+        },
+        {
+          "text": "It's a rounding error and I'm stuck in it.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "mission/started",
+        "minutes": 50
+      },
+      "text": "The coffee machine says \"DESCALE ME\". We've all read it. We're all hoping that it means somebody else.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "The test for this has one certificate, and that one never had half a cent. It can't fail. So do what the auditor does: open the page and compare the total with the ticket. $90.84. Not nearly.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": []
+}

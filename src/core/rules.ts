@@ -1,7 +1,7 @@
 // How each event changes the shared state. A rule returns null when its event is not possible right now.
 
 import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
-import { HINTS_PER_MISSION, type MissionId, type MissionProgress, MISSION_IDS } from "../shared/missions.ts";
+import { HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
 import { canLeaveOffice, type GameState } from "../shared/state.ts";
@@ -101,7 +101,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     return { ...next, story: { ...next.story, score } };
   },
 
-  "mission/started": (state, { mission }) => isFree(state) && state.missions[mission].status === "waiting"
+  "mission/started": (state, { mission }) => isFree(state) && state.today.includes(mission) && state.missions[mission].status === "waiting"
     ? updateMission(state, mission, { status: "open" })
     : null,
   "mission/problem-seen": (state, { mission }) => {
@@ -201,7 +201,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "code/pulled": changesNothing,
   "build-mule/started": changesNothing,
   "build-mule/finished": changesNothing,
-  "site/deployed": (state, { commit, solved }) => MISSION_IDS.reduce<GameState>(
+  "site/deployed": (state, { commit, solved }) => state.today.reduce<GameState>(
     (next, id) => updateMission(next, id, { solved: solved.includes(id) }),
     { ...state, computer: { ...state.computer, deployed: commit } },
   ),

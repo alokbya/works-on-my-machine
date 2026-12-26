@@ -1,7 +1,9 @@
 // What a saved game holds, and how it stays up to date (DAY-7). The save never leaves the player's browser.
 
+import type { Played } from "./todays-missions.ts";
 import { PART_IDS, type PartId, type Parts } from "../shared/parts.ts";
-import type { GameState } from "../shared/state.ts";
+import { FIRST_MISSIONS, MISSION_IDS } from "../shared/missions.ts";
+import { type GameState, NEW_MISSION } from "../shared/state.ts";
 
 /** Raise this when the shape of GameState or Save changes. Saves from before the change no longer open. */
 export const SAVE_FORMAT = 1;
@@ -22,7 +24,10 @@ export interface SaveStorage {
   /** Whatever was stored last, or undefined. */
   load(): Promise<unknown>;
   store(save: Save): Promise<void>;
-  clear(): Promise<void>;
+  /** Which tickets the player has had on earlier days. Stays when a new day starts. */
+  loadPlayed(): Promise<Played>;
+  /** Forgets the day, and remembers its tickets. */
+  startOver(played: Played): Promise<void>;
 }
 
 /** Whether this version of the game can open the save. */
@@ -37,8 +42,13 @@ export function canOpen(stored: unknown, parts: Parts): stored is Save {
 
 /** Fills in what a day from an earlier version does not have yet, so that the player can go on with it. */
 export function upToDate(state: GameState): GameState {
-  const { player } = state;
-  return { ...state, player: { ...player, fullName: player.fullName ?? player.name } };
+  const { player, missions, today } = state;
+  return {
+    ...state,
+    player: { ...player, fullName: player.fullName ?? player.name },
+    today: today ?? FIRST_MISSIONS,
+    missions: Object.fromEntries(MISSION_IDS.map((id) => [id, missions[id] ?? NEW_MISSION])) as GameState["missions"],
+  };
 }
 
 interface Changing {

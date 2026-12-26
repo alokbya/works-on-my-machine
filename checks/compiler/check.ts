@@ -2,14 +2,15 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Six visitors run at the same time, each with its own compiler.
+// Nine visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import { describeBuild, describeCrash } from "../../src/shared/build-text.ts";
 import type { CSharpBuild, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
-import { type Answer, type Mission, readMission, withHiddenTests } from "../../src/shared/formats/mission.ts";
-import { filesWithAnswer, readAnswers } from "../answers.ts";
+import { type Answer, type Mission, readMission, startingFiles, withHiddenTests } from "../../src/shared/formats/mission.ts";
+import { DIFFICULTIES, FIRST_MISSIONS, MISSION_IDS } from "../../src/shared/missions.ts";
+import { filesOfAnswer, filesWithAnswer, readAnswers } from "../answers.ts";
 import { BANK } from "../bank-files.ts";
 import { openSite } from "../browser-page.ts";
 import { readContent } from "../files.ts";
@@ -24,9 +25,9 @@ const { check, finish } = createReport();
 const site = await openSite(await buildPage());
 const content = readContent();
 const bank = readMission(content, "mission-1");
-/** The bank's code after mission 1, and after mission 2. */
-const fixed = filesWithAnswer(content, "mission-1", "fix");
-const mission2Fixed = filesWithAnswer(content, "mission-2", "fix");
+/** The bank's code without any problem, and on the morning of a day with the first three missions. */
+const fixed = bank.healthyFiles;
+const morning = startingFiles(FIRST_MISSIONS.map((id) => readMission(content, id)));
 
 const buildFiles = (page: Page, files: SourceFiles) => page.evaluate((all) => window.compilerPage.build(all), files);
 /** The input goes in as text, because Playwright's types cannot follow a whole mission. */
@@ -97,15 +98,45 @@ const limits: readonly (readonly [label: string, code: string, expected: Answer[
   ["a method that calls itself forever", "return ClosingDate(account);", { outcome: "stopped", shows: ["calling itself"] }],
 ];
 
-const others = missionIds(content).filter((id) => id !== "mission-3");
+const newer = ["mission-4", "mission-5", "mission-6"];
 const answerGroups: readonly (readonly [name: string, missions: readonly string[], options: Parameters<typeof site.visit>[0] & object])[] = [
-  ["The first answers", others, { locale: "de-DE", timezoneId: "Europe/Berlin" }],
+  ["The first answers", missionIds(content).filter((id) => id !== "mission-3" && !newer.includes(id)), { locale: "de-DE", timezoneId: "Europe/Berlin" }],
   // Its dates must not move to another day, wherever the player lives.
   ["Mission 3's answers", ["mission-3"], { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
+  ["The newer missions' answers", newer, { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
 ];
 
+const missions = MISSION_IDS.map((id) => ({ id, ...readMission(content, id) }));
+type OneMission = (typeof missions)[number];
+/** Every day that the game can choose: one mission of each difficulty. */
+const days = DIFFICULTIES.reduce<OneMission[][]>(
+  (all, difficulty) => all.flatMap((day) => missions.filter((mission) => mission.difficulty === difficulty).map((mission) => [...day, mission])), [[]]);
+
+/**
+ * Missions of one day must not disturb each other. In the morning only the test of the first one fails, and none is
+ * solved. Then the player solves one after the other, and each time only that one is solved more.
+ */
+async function checkDay(page: Page, day: readonly OneMission[]): Promise<void> {
+  let files = startingFiles(day);
+  for (let solved = 0; solved <= day.length; solved++) {
+    if (solved > 0) {
+      files = { ...files, ...filesOfAnswer(content, day[solved - 1]!.id, "fix") };
+    }
+    const build = await page.evaluate((all) => window.compilerPage.test(all), files);
+    const { failingTest } = day[0]!;
+    expectResult(`The build with ${solved} solved`, build, { outcome: solved === 0 && failingTest ? "tests failed" : "passed" });
+    const failed = new Set(build.tests.filter(({ crash }) => crash).map(({ name }) => name.split(".")[0]));
+    assert.deepEqual([...failed], solved === 0 && failingTest ? [failingTest.file.split("/").at(-1)!.replace(".cs", "")] : []);
+    const nowSolved = [];
+    for (const mission of day) {
+      nowSolved.push(await solves(page, files, mission));
+    }
+    assert.deepEqual(nowSolved, day.map((_, index) => index < solved));
+  }
+}
+
 await Promise.all([
-  // Mission 3 has a visitor of its own, to save time. Both browsers are German, and must see the same dates and messages.
+  // Three visitors, to save time. Their browsers are German, and must see the same dates and messages.
   ...answerGroups.map(([name, ids, options]) => group(name, options, async (page) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(`${request.method()} ${request.url()}`));
@@ -132,6 +163,12 @@ await Promise.all([
       assert.deepEqual(requests.filter((request) => !/^GET \S+\/(compiler\/\S+|assets\/\S+\.(js|wasm)|react-preview-frame\.(html|js))$/.test(request)), []));
   })),
 
+  ...[0, 1].map((half) => group("Every possible day", {}, async (page) => {
+    for (const day of days.filter((_, index) => index % 2 === half)) {
+      await check(`${day.map(({ id }) => id).join(", ")} can be on one day`, () => checkDay(page, day));
+    }
+  })),
+
   group("React", {}, async (page) => {
     const withoutHiddenTests = { ...bank, hiddenTests: {}, pageChecks: [{ path: "/customers/2", shows: ["Walter Lindqvist", "Open"], hides: ["N/A"] }] };
     await check("A page check looks at the text that the real page shows", async () => {
@@ -154,7 +191,7 @@ await Promise.all([
   group("Database and pages", {}, async (page) => {
     await check("C# reads a change made in the page's SQLite database", async () => {
       await page.evaluate(() => window.compilerPage.query("UPDATE transactions SET amount_cents = amount_cents + 1 WHERE description = 'Bakery'"));
-      expectResult("The build", await buildFiles(page, mission2Fixed), { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1052.27"] });
+      expectResult("The build", await buildFiles(page, fixed), { outcome: "tests failed", shows: ["Expected: 1052.26  But was: 1052.27"] });
       await page.evaluate((sql) => window.compilerPage.reset(sql), bank.seedSql);
     });
     await check("A wrong column name in the SQL shows SQLite's own message", async () => {
@@ -179,13 +216,13 @@ await Promise.all([
     });
 
     await check("The bank's customer list opens", async () => {
-      const response = await openPath(page, bank.startingFiles, "/customers");
+      const response = await openPath(page, morning, "/customers");
       assert.ok(response.kind === "page", JSON.stringify(response));
       assert.equal(response.view, BANK.customerList);
       assert.deepEqual((response.data["customers"] as object[]).at(-1), { id: 11, name: "Yolanda Reyes", city: "Cedar Notch", branch: "Grain Exchange", phone: "555-0121", customerSince: 2008 });
     });
     await check("A customer with an open account crashes the page, and the trace names the player's file and line", async () => {
-      const response = await openPath(page, bank.startingFiles, "/customers/2");
+      const response = await openPath(page, morning, "/customers/2");
       assert.ok(response.kind === "crashed", JSON.stringify(response));
       assert.match(describeCrash(response.crash), /^InvalidOperationException: Nullable object must have a value\.\n[^]*at CustomerLookup\.Server\.Models\.AccountRow\.ClosingDate\(Account account\) in src\/CustomerLookup\.Server\/Models\/AccountRow\.cs:line 23\n   at CustomerLookup\.Server\.Models\.AccountRow\.\.ctor\(Account account\) in /);
     });
@@ -194,7 +231,7 @@ await Promise.all([
       assert.ok(response.kind === "page" && JSON.stringify(response.data).includes('"closed":"Open"'), JSON.stringify(response));
     });
     await check("The October statement shows the wrong total of mission 2", async () => {
-      const response = await openPath(page, bank.startingFiles, "/customers/3/statements/2015-10");
+      const response = await openPath(page, morning, "/customers/3/statements/2015-10");
       assert.ok(response.kind === "page" && response.data["total"] === "$1,114.50", JSON.stringify(response));
     });
     await check("Pages that do not exist are not found", async () => {
@@ -207,11 +244,11 @@ await Promise.all([
       assert.ok(response.kind === "did not compile" && response.diagnostics.some(({ code }) => code === "CS0103"), JSON.stringify(response));
     });
     await check("A page with an endless loop is stopped, and the next page opens", async () => {
-      const response = await openPath(page, replace(bank.startingFiles, BANK.accountRow, closingDate, `while (true) { }`), "/customers/2");
+      const response = await openPath(page, replace(morning, BANK.accountRow, closingDate, `while (true) { }`), "/customers/2");
       assert.equal(response.kind, "stopped", JSON.stringify(response));
       assert.equal((await openPath(page, fixed, "/customers/2")).kind, "page");
     });
-    await checkCompletion(page, check, bank.startingFiles);
+    await checkCompletion(page, check, morning);
   }),
 
   group("Projects", {}, (page) => checkProjects(page, check, fixed)),
@@ -219,7 +256,7 @@ await Promise.all([
   group("Limits", { breaksRuntime: true }, async (page) => {
     for (const [label, code, expected] of limits) {
       await check(`Limits, ${label} -> ${expected.outcome}, and the next build works`, async () => {
-        expectResult("The build", await buildFiles(page, replace(bank.startingFiles, BANK.accountRow, closingDate, code)), expected);
+        expectResult("The build", await buildFiles(page, replace(morning, BANK.accountRow, closingDate, code)), expected);
         expectResult("The next build", await buildFiles(page, fixed), { outcome: "passed" });
       });
     }

@@ -11,7 +11,7 @@
 // No part of the score goes below 0.
 
 import type { Mission } from "../shared/formats/mission.ts";
-import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import type { MissionId } from "../shared/missions.ts";
 import type { GameState } from "../shared/state.ts";
 import type { Introduction, Score, Update } from "../shared/story.ts";
 
@@ -41,8 +41,8 @@ export type Outcome =
   | "falls-apart" // roundabout, with a low opinion
   | "undersold"; // roundabout, although every ticket was done
 
-export const writtenMissions = (missions: Readonly<Partial<Record<MissionId, Mission>>>): MissionId[] =>
-  MISSION_IDS.filter((id) => missions[id]);
+/** The missions of the day, in their order. */
+export const writtenMissions = (missions: Readonly<Partial<Record<MissionId, Mission>>>): MissionId[] => Object.keys(missions) as MissionId[];
 
 export function resultOf(state: GameState, missions: Readonly<Partial<Record<MissionId, Mission>>>): DayResult {
   const written = writtenMissions(missions);

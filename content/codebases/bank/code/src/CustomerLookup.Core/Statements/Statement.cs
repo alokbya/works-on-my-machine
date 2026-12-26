@@ -16,7 +16,7 @@ namespace CustomerLookup.Core.Statements
         /// <summary>Adds up the transactions of one month.</summary>
         public static decimal TotalOf(IEnumerable<Transaction> transactions, DateTime monthStart, DateTime monthEnd)
         {
-            var inMonth = transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd);
+            var inMonth = transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt < monthEnd.AddDays(1));
             return inMonth.Sum(t => t.Amount);
         }
     }

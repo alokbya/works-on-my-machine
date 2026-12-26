@@ -44,13 +44,15 @@ function createCallbacks<Value>() {
 interface Options {
   readonly parts: Parts;
   readonly missions?: Partial<Record<MissionId, Mission>>;
+  /** The tickets of a new game. A saved game has its own. */
+  readonly today?: readonly MissionId[];
   /** Left out: a new game. */
   readonly save?: Save;
 }
 
-export function createGame({ parts, missions = {}, save }: Options): RunningGame {
+export function createGame({ parts, missions = {}, today, save }: Options): RunningGame {
   const partList: readonly Part[] = Object.values(parts);
-  let state: GameState = save ? upToDate(save.state) : newGameState();
+  let state: GameState = save ? upToDate(save.state) : newGameState(today);
   const stateChanges = createCallbacks<void>();
   const events = createCallbacks<GameEvent>();
   const changesToSave = createCallbacks<void>();
@@ -170,7 +172,7 @@ export function createGame({ parts, missions = {}, save }: Options): RunningGame
       }
       return services;
     },
-    missions,
+    missions: Object.fromEntries(state.today.filter((id) => missions[id]).map((id) => [id, missions[id]!])),
     advance,
     ownData: (id) => ownData[id],
     toSave: () => ({

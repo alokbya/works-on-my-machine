@@ -17,7 +17,8 @@ function createMemoryStorage() {
       stored = copy;
       writes++;
     },
-    clear: async () => { stored = undefined; },
+    loadPlayed: async () => ({}),
+    startOver: async () => { stored = undefined; },
   };
   return { storage, writes: () => writes };
 }
@@ -66,13 +67,26 @@ describe("saving (DAY-7)", () => {
     expect(createGame({ parts, save: older as Save }).getState()).toEqual(first.getState());
   });
 
+  it("opens a day from before there were tickets to choose from, with the three that it had", () => {
+    const first = createGame({ parts });
+    const save = first.toSave();
+    const { today: _, missions: { "mission-1": one, "mission-2": two, "mission-3": three }, ...rest } = save.state;
+    const older = { ...save, state: { ...rest, missions: { "mission-1": { ...one, status: "closed" }, "mission-2": two, "mission-3": three } } };
+    expect(canOpen(older, parts)).toBe(true);
+    const { today, missions } = createGame({ parts, save: older as unknown as Save }).getState();
+    expect(today).toEqual(["mission-1", "mission-2", "mission-3"]);
+    expect(missions["mission-1"].status).toBe("closed");
+    expect(missions["mission-6"].status).toBe("waiting");
+  });
+
   it("never holds the moment between an event and the events that follow from it", async () => {
     const stored: number[] = [];
     const game = createGame({ parts });
     const saving = keepSaved(game, {
       load: async () => undefined,
       store: async (save) => void stored.push(save.state.people.opinion),
-      clear: async () => {},
+      loadPlayed: async () => ({}),
+      startOver: async () => {},
     }, () => {});
     game.listen((event) => {
       if (event.type === "story/commute-finished") {

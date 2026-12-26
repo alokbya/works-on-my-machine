@@ -14,7 +14,10 @@ export type ContentFiles = Readonly<Record<string, string>>;
 
 /** A mission as the game uses it. The answers are not part of it, and the website does not include them. */
 export interface Mission extends Omit<MissionFile, "coworkerCommits" | "format"> {
-  readonly startingFiles: SourceFiles;
+  /** The bank's code without any problem. */
+  readonly healthyFiles: SourceFiles;
+  /** The files that hold this mission's problem at the start of the day. Empty if the mission only adds something. */
+  readonly problem: SourceFiles;
   /** The SQL that creates the bank's database. */
   readonly seedSql: string;
   readonly coworkerCommits: readonly (MissionFile["coworkerCommits"][number] & { readonly files: SourceFiles })[];
@@ -41,7 +44,8 @@ export function readMission(files: ContentFiles, id: string): Mission {
   const codebase = `codebases/${mission.codebase}`;
   return {
     ...mission,
-    startingFiles: filesIn(`${codebase}/code`, files),
+    healthyFiles: filesIn(`${codebase}/code`, files),
+    problem: filesIn(`${folder}/problem`, files),
     seedSql: files[`${codebase}/seed.sql`] ?? "",
     coworkerCommits: coworkerCommits.map((commit) => ({
       ...commit,
@@ -49,6 +53,11 @@ export function readMission(files: ContentFiles, id: string): Mission {
     })),
     hiddenTests: filesIn(`${folder}/hidden-tests`, files),
   };
+}
+
+/** The bank's code at the start of a day with these missions. Missions of one day never share a file. */
+export function startingFiles(missions: readonly Mission[]): SourceFiles {
+  return Object.assign({}, missions[0]?.healthyFiles, ...missions.map(({ problem }) => problem)) as SourceFiles;
 }
 
 /**

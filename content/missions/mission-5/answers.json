@@ -1,0 +1,147 @@
+{
+  "format": 1,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: only customers with transactions in the month",
+      "kind": "start",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Ruth Adeyemi is not on the page of 2015-10 with $0.00",
+          "lists 5 customers and not 12"
+        ]
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix: LEFT JOIN, the dates in ON, and 0 for nothing",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-subquery",
+      "label": "Another correct fix: a query inside the query",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-case",
+      "label": "Another correct fix: CASE decides which amounts count",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-is-null",
+      "label": "Another correct fix, in two languages: C# turns NULL into 0",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-csharp",
+      "label": "Another correct fix, in another language: C# adds the customers who are missing",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-from-the-library",
+      "label": "The library's query after its question marks are back",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "left-join-only",
+      "label": "Wrong: the highest-voted answer, LEFT JOIN, while WHERE still throws the customers out",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "lists 5 customers and not 12"
+        ]
+      }
+    },
+    {
+      "id": "or-is-null",
+      "label": "Wrong: OR posted_at IS NULL, which forgets customers with transactions in other months",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Ruth Adeyemi is not on the page of 2015-10",
+          "lists 9 customers and not 12"
+        ]
+      }
+    },
+    {
+      "id": "without-coalesce",
+      "label": "Wrong: every customer is there, and the sum of nothing is NULL",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "InvalidOperationException: Column 'total_cents' is NULL in this row."
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Column 'total_cents' is NULL in this row."
+        ]
+      }
+    },
+    {
+      "id": "pasted-fixed-dates",
+      "label": "Wrong: copied from the library, with its dates typed into the query",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Walter Lindqvist is not on the page of 2015-09 with $0.00",
+          "Ruth Adeyemi is not on the page of 2015-09 with $45.00"
+        ]
+      }
+    }
+  ]
+}

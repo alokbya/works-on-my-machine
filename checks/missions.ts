@@ -1,14 +1,15 @@
-// Plays missions 2 and 3 in Chrome like a person: from the open ticket to the closed one, with clicks and keys, and
-// with the mistakes that INTENT.md expects. Each mission has a visitor of its own, who starts at the end of the mission
-// before. Mission 1 is played in src/computer/browser-check.ts.
+// Plays the missions in Chrome like a person: from the open ticket to the closed one, with clicks and keys, and with the
+// mistakes that the missions expect. Missions 2 and 3 have a visitor each, who starts at the end of the mission before.
+// A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with the other three.
+// Mission 1 is played in src/computer/browser-check.ts.
 //   npm run check -- missions
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
-import type { MissionId } from "../src/shared/missions.ts";
+import { FIRST_MISSIONS, type MissionId } from "../src/shared/missions.ts";
 import { TEST_SITE } from "../src/shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
-import { filesWithAnswer } from "./answers.ts";
+import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
@@ -126,33 +127,44 @@ const keepDianeAway = (page: Page) => page.evaluate(() => {
   });
 });
 
-/** A new game in which the earlier missions are finished through the same buttons, with one push for all of them. */
-async function visitor(first: MissionId, before: readonly MissionId[], play: (page: Page) => Promise<void>): Promise<void> {
+interface Day {
+  readonly today?: readonly MissionId[];
+  /** These are finished through the same buttons, with one push for all of them. */
+  readonly finished?: readonly MissionId[];
+}
+
+/** A new game, played from the first mission that is not finished. */
+async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { today, finished = [] }: Day): Promise<void> {
   const { page, problems } = await site.visit({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(30_000);
   try {
+    if (today) {
+      await page.addInitScript((ids) => { window.todaysMissions ??= ids; }, today);
+    }
     await page.goto(site.url);
     await waitForGame(page);
     await keepDianeAway(page);
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
     await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
-    const last = before.at(-1)!;
-    const finished = filesWithAnswer(content, last, "fix");
-    for (const [path, text] of Object.entries(finished).filter(([name, now]) => content[`codebases/bank/code/${name}`] !== now)) {
-      await replaceFile(page, path, text);
-    }
-    assert.match(await commitAndPush(page, "Everything before this mission"), /^Pushed 1 commit/);
-    await page.waitForFunction((id) => window.game!.getState().missions[id].solved, last, { timeout: BUILD_MS });
-    for (const mission of before) {
-      await closeTicket(page, mission);
+    if (finished.length > 0) {
+      for (const [path, text] of finished.flatMap((mission) => Object.entries(filesOfAnswer(content, mission, "fix")))) {
+        if (await file(page, path) !== text) {
+          await replaceFile(page, path, text);
+        }
+      }
+      assert.match(await commitAndPush(page, "Everything before this mission"), /^Pushed 1 commit/);
+      await page.waitForFunction((id) => window.game!.getState().missions[id].solved, finished.at(-1)!, { timeout: BUILD_MS });
+      for (const mission of finished) {
+        await closeTicket(page, mission);
+      }
     }
 
     assert.equal((await state(page)).missions[first].status, "open");
     const started = performance.now();
     await play(page);
     const minutes = (performance.now() - started) / REAL_MS_PER_STORY_MINUTE;
-    console.log(`      ${first} takes ${minutes.toFixed(1)} story minutes without any time to read or think`);
+    console.log(`      The day from ${first} takes ${minutes.toFixed(1)} story minutes without any time to read or think`);
   } catch (error) {
     await page.screenshot({ path: `dist-checks/missions-${first}-failed.png` }).catch(() => {});
     if (!(error instanceof StoppedHere)) {
@@ -352,7 +364,7 @@ async function playMission3(page: Page): Promise<void> {
     assert.equal(await page.getByRole("button", { name: "Go home" }).count(), 0);
     await closeTicket(page, "mission-3");
     const { clock, missions } = await state(page);
-    assert.ok(clock.minutes < 17 * 60 && Object.values(missions).every(({ status }) => status === "closed"));
+    assert.ok(clock.minutes < 17 * 60 && FIRST_MISSIONS.every((id) => missions[id].status === "closed"));
     await page.getByRole("button", { name: "Go home" }).click();
     const question = page.getByRole("region", { name: "Go home" });
     await question.getByText("Every ticket is closed.").waitFor();
@@ -362,9 +374,134 @@ async function playMission3(page: Page): Promise<void> {
   });
 }
 
+const REPORT = "src/CustomerLookup.Core/Branches/BranchReport.cs";
+const MONTHS = "src/CustomerLookup.Data/MonthRepository.cs";
+const INTEREST = "src/CustomerLookup.Core/Certificates/Interest.cs";
+
+/** Pastes over a piece of a file. */
+async function pasteOver(page: Page, path: string, old: string, text: string): Promise<void> {
+  await openFile(page, path);
+  await find(page, old);
+  await paste(page, text);
+  await page.getByRole("region", { name: "Lanternworks Studio", exact: true }).getByText("No errors in the code").waitFor();
+}
+
+async function openTicketLink(page: Page, title: string, link: string, shown: string): Promise<void> {
+  const tickets = await openTool(page, "Tickets");
+  await tickets.getByRole("heading", { name: title }).waitFor();
+  await tickets.getByRole("link", { name: link }).click();
+  await bankPage(page).getByText(shown).first().waitFor();
+}
+
+async function pushAndLook(page: Page, message: string, path: string, shown: string): Promise<void> {
+  assert.match(await commitAndPush(page, message), /^Pushed 1 commit/);
+  await buildLog(page, message, "Passed");
+  const browser = await goTo(page, `${TEST_SITE}${path}`);
+  await browser.getByRole("button", { name: "Reload" }).click();
+  await bankPage(page).getByText(shown).first().waitFor();
+}
+
+const nextIsOpen = async (page: Page, mission: MissionId) => assert.equal((await state(page)).missions[mission].status, "open");
+
+async function playNewerDay(page: Page): Promise<void> {
+  const studio = page.getByRole("region", { name: "Lanternworks Studio", exact: true });
+  const shares = async () => (await bankPage(page).getByRole("row").allInnerTexts()).slice(1).map((row) => row.split("\t").at(-1));
+
+  await step("Mission 4: Build Mule was red in the morning, and the ticket opens a page of zeros", async () => {
+    const mule = await openTool(page, "Build Mule");
+    await mule.getByRole("navigation", { name: "Builds" }).getByRole("button", { name: "TP-1043" }).getByText("Tests failed", { exact: true }).waitFor();
+    await openTicketLink(page, "Every branch has 0% of the customers", "branches", "Depot Road");
+    assert.deepEqual(await shares(), ["0%", "0%", "0%"]);
+    assert.equal((await state(page)).missions["mission-4"].problemSeen, true);
+  });
+  await step("Mission 4: the popular answer changes nothing, multiplying first comes out too low, and Gwen's test says so", async () => {
+    await pasteOver(page, REPORT, "customers / allCustomers * 100", "(decimal)(customers / allCustomers) * 100");
+    await runTests(page, "Tests failed");
+    await studio.getByText('Expected: "42%"  But was: "0%"').first().waitFor();
+    await pasteOver(page, REPORT, "(decimal)(customers / allCustomers) * 100", "customers * 100 / allCustomers");
+    await runTests(page, "Tests failed");
+    await studio.getByText('Expected: "42%"  But was: "41%"').first().waitFor();
+  });
+  await step("Mission 4: with a decimal the page adds up, and the next ticket arrives", async () => {
+    await pasteOver(page, REPORT, "customers * 100 / allCustomers", "(decimal)customers / allCustomers * 100");
+    await runTests(page, "All tests passed");
+    await pushAndLook(page, "TP-1043: Divide decimals", "/branches", "42%");
+    assert.deepEqual(await shares(), ["25%", "33%", "42%"]);
+    await closeTicket(page, "mission-4");
+    await nextIsOpen(page, "mission-5");
+  });
+
+  await step("Mission 5: the page counts five customers, and Rowkeeper runs the same query", async () => {
+    await openTicketLink(page, "The month page leaves out customers", "all customers in October 2015", "Customers on this page: 5");
+    const rowkeeper = await openTool(page, "Rowkeeper");
+    const query = (join: string) => `SELECT c.id, c.name, SUM(t.amount_cents) AS total_cents FROM customers c ${join} GROUP BY c.id, c.name ORDER BY c.name`;
+    for (const [join, harold] of [
+      ["LEFT JOIN transactions t ON t.customer_id = c.id WHERE t.posted_at >= '2015-10-01' AND t.posted_at < '2015-11-01'", 0],
+      ["LEFT JOIN transactions t ON t.customer_id = c.id AND t.posted_at >= '2015-10-01' AND t.posted_at < '2015-11-01'", 1],
+    ] as const) {
+      await rowkeeper.getByLabel("SQL").fill(query(join));
+      await rowkeeper.getByRole("button", { name: "Run query" }).click();
+      await rowkeeper.getByRole("cell", { name: "178810" }).waitFor();
+      await page.waitForFunction((count) => [...document.querySelectorAll("td")].filter(({ textContent }) => textContent === "Harold Nyberg").length === count, harold);
+    }
+  });
+  await step("Mission 5: the tests pass with the mistake, and crash for an empty sum", async () => {
+    await runTests(page, "All tests passed");
+    await ticketStaysOpen(page, "mission-5");
+    await pasteOver(page, MONTHS, "            JOIN transactions", "            LEFT JOIN transactions");
+    await pasteOver(page, MONTHS, "WHERE t.posted_at", "AND t.posted_at");
+    await runTests(page, "Tests failed");
+    await studio.getByText("Column 'total_cents' is NULL in this row.").first().waitFor();
+  });
+  await step("Mission 5: every customer is there, in every month, and the last ticket arrives", async () => {
+    await pasteOver(page, MONTHS, "SUM(t.amount_cents)", "COALESCE(SUM(t.amount_cents), 0)");
+    await runTests(page, "All tests passed");
+    await pushAndLook(page, "TP-1048: Keep customers without transactions", "/months/2015-10", "Customers on this page: 12");
+    await goTo(page, `${TEST_SITE}/months/2015-09`);
+    await bankPage(page).getByText("All customers in September 2015").waitFor();
+    await bankPage(page).getByText("Customers on this page: 12").waitFor();
+    await closeTicket(page, "mission-5");
+    await nextIsOpen(page, "mission-6");
+  });
+
+  await step("Mission 6: half of the fix makes the total better but not right, and the ticket stays open", async () => {
+    await openTicketLink(page, "Interest on certificates is four cents short", "certificates", "$90.80");
+    await pasteOver(page, INTEREST, "Math.Round(interest, 2)", "Math.Round(interest, 2, MidpointRounding.AwayFromZero)");
+    await pushAndLook(page, "TP-1053: Round half a cent up", "/certificates", "$90.81");
+    await ticketStaysOpen(page, "mission-6");
+  });
+  await step("Mission 6: the two kinds of numbers do not mix, and with decimals the total is right", async () => {
+    await openFile(page, INTEREST);
+    await find(page, "(double)certificate.Amount * certificate.YearlyRate");
+    await paste(page, "certificate.Amount * certificate.YearlyRate");
+    await studio.getByRole("tab", { name: /^Problems/ }).click();
+    await studio.getByText("Operator '*' cannot be applied to operands of type 'decimal' and 'double'").first().waitFor();
+    await pasteOver(page, INTEREST, "* certificate.YearlyRate", "* (decimal)certificate.YearlyRate");
+    await pasteOver(page, INTEREST, "(decimal)Math.Round", "Math.Round");
+    await runTests(page, "All tests passed");
+    await pushAndLook(page, "TP-1053: Calculate with decimals", "/certificates", "$90.84");
+    await closeTicket(page, "mission-6");
+  });
+
+  await step("The next day has the three tickets that the player has not had, and nothing on the screen says how hard one is", async () => {
+    assert.ok(!/difficulty|level [123]|\b(easy|medium|hard)\b/i.test(await (await openTool(page, "Tickets")).innerText()));
+    await page.addInitScript(() => { window.todaysMissions = "by chance"; });
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Start a new day" }).click();
+    await page.waitForFunction(() => window.game?.getState().story.stage === "commute");
+    const { today, missions } = await state(page);
+    assert.deepEqual(today, FIRST_MISSIONS);
+    assert.ok(Object.values(missions).every(({ status }) => status === "waiting"));
+    await page.reload();
+    await waitForGame(page);
+    assert.deepEqual((await state(page)).today, FIRST_MISSIONS);
+  });
+}
+
 await Promise.all([
-  visitor("mission-2", ["mission-1"], playMission2),
-  visitor("mission-3", ["mission-1", "mission-2"], playMission3),
+  visitor("mission-2", playMission2, { finished: ["mission-1"] }),
+  visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
+  visitor("mission-4", playNewerDay, { today: ["mission-4", "mission-5", "mission-6"] }),
 ]);
 
 await site.close();

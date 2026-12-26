@@ -15,7 +15,7 @@ foundBy:
 ---
 We sell candles. The sale ran up to and including November 30. The report says that nobody bought anything on the 30th, and I packed those boxes myself, so I have doubts.
 
-`start` is November 14 and `end` is November 30. Can somebody just give me the line?
+I need all orders between two dates. `start` is November 14 and `end` is November 30. Can somebody just give me the line?
 
 --- answer
 author: wick_and_tired

@@ -81,6 +81,10 @@ public sealed class Row
 
     public int GetInt32(string column) => Convert.ToInt32(NotNull(column), CultureInfo.InvariantCulture);
 
+    public double GetDouble(string column) => Convert.ToDouble(NotNull(column), CultureInfo.InvariantCulture);
+
+    public decimal GetDecimal(string column) => Convert.ToDecimal(NotNull(column), CultureInfo.InvariantCulture);
+
     /// <summary>Reads a whole number of cents and returns dollars.</summary>
     public decimal GetMoney(string column) => Convert.ToDecimal(NotNull(column), CultureInfo.InvariantCulture) / 100m;
 

@@ -23,3 +23,9 @@ CREATE TABLE transactions (
   amount_cents INTEGER NOT NULL,
   posted_at TEXT NOT NULL
 );
+CREATE TABLE certificates (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers (id),
+  amount_cents INTEGER NOT NULL,
+  yearly_rate REAL NOT NULL
+);

@@ -2,7 +2,6 @@
 
 import type { CSharpBuild } from "../shared/computer.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
-import { MISSION_IDS } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { createBuildMule } from "./build-mule.ts";
 import { createBuilds } from "./builds.ts";
@@ -37,19 +36,18 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   const builds = createBuilds(game, csharp, freshDatabase);
   const repository = createRepository({ game, own, whenReady, onPushed: (commit) => mule.add(commit) });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
-  const firstMission = () => MISSION_IDS.map((id) => game.missions[id]).find((mission) => mission !== undefined);
 
   async function setUp(): Promise<void> {
-    const mission = firstMission();
-    if (!mission) {
+    const missions = game.getState().today.flatMap((id) => game.missions[id] ?? []);
+    if (missions.length === 0) {
       return; // Only in tests: a game without content.
     }
     if (!own.getState().ready) {
       for (const name of own.files.names()) {
         own.files.remove(name); // Left over from a setup that a reload interrupted.
       }
-      await database.reset(mission.seedSql);
-      const { state, deployed } = await writeHistory(await repository.git(), mission);
+      await database.reset(missions[0]!.seedSql);
+      const { state, deployed } = await writeHistory(await repository.git(), missions);
       update({ ...state, ready: true });
       game.send({ type: "site/deployed", commit: deployed, solved: [] });
     }
@@ -75,7 +73,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   function pushCoworkersCommits(): void {
     const state = game.getState();
     const { heard, coworkerPushes } = own.getState();
-    for (const id of MISSION_IDS.filter((mission) => state.missions[mission].status === "open")) {
+    for (const id of state.today.filter((mission) => state.missions[mission].status === "open")) {
       for (const { folder, author, message, when, files } of game.missions[id]?.coworkerCommits ?? []) {
         const since = heard[id]?.[when.after];
         const name = `${id}/${folder}`;
@@ -107,9 +105,9 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
           case "mission/problem-seen":
           case "code/committed":
           case "code/pushed": {
-            const { missions, clock } = game.getState();
+            const { today, missions, clock } = game.getState();
             const { heard } = own.getState();
-            const open = "mission" in event ? [event.mission] : MISSION_IDS.filter((id) => missions[id].status === "open");
+            const open = "mission" in event ? [event.mission] : today.filter((id) => missions[id].status === "open");
             const news = open.filter((id) => heard[id]?.[event.type] === undefined);
             if (news.length > 0) {
               update({ heard: { ...heard, ...Object.fromEntries(news.map((id) => [id, { ...heard[id], [event.type]: clock.minutes }])) } });
@@ -176,7 +174,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     /** Puts the player's database back to how it was in the morning. */
     async restoreDatabase(): Promise<void> {
       await whenReady();
-      await database.reset(firstMission()!.seedSql);
+      await database.reset(game.missions[game.getState().today[0]!]!.seedSql);
     },
   };
 }

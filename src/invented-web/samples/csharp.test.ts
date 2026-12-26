@@ -34,7 +34,7 @@ function fails(name: string, source: string, message: string, page?: string): vo
       const text = allText(page);
       expect(text).toContain(number);
       // Pages write "…" for the names, which are different for every reader.
-      expect(text.replace(/[`*]/g, "").replace(/'[^' ]+'/g, "'…'")).toContain(words.join(": ").replace(/'[^' ]+'/g, "'…'").replace(/\.$/, ""));
+      expect(text.replace(/[`*]/g, "").replace(/'[^' ]+'/g, "'…'")).toContain(words.join(": ").replace(/[`*]/g, "").replace(/'[^' ]+'/g, "'…'").replace(/\.$/, ""));
     }
   } });
 }
@@ -172,6 +172,110 @@ const range = (rest: string, property: string, query: string) => program(`${MOME
   fails("a property that nobody wrote", program(book!.replace(/.*LastBorrowedOn.*\n/, ""), make!), "CS0117: 'Program.Book' does not contain a definition for 'LastBorrowedOn'");
   fails("a class without the question mark", program(book!.replace("DateTime?", "DateTime"), make!),
     "CS0037: Cannot convert null to 'DateTime' because it is a non-nullable value type", "csharp-handbook.example/compiler-errors");
+}
+
+// Mission 4: whole numbers lose their fraction.
+
+{
+  const [zero, late, better] = code("heapunderflow.example/questions/4471");
+  const numbers = "int won = 7; int played = 19;";
+  prints("question 4471", program("", `${zero}${print("percent")}`), "0");
+  prints("question 4471, the cast is late", program("", `${numbers}${late}${print("percent")}`), "0");
+  prints("question 4471, better", program("", `${numbers}${better}${print('percent.ToString("0") + "%"')}`), "37%");
+}
+{
+  const [share] = code("heapunderflow.example/questions/51230");
+  const votes = "int votes = 5; int allVotes = 12;";
+  prints("question 51230", program("", `${votes}${share}${print("share")}`), "0.42");
+  prints("question 51230, times 100", program("", `${votes}${share!.replace("allVotes,", "allVotes * 100,")}${print('share.ToString("0")')}`), "42");
+}
+{
+  const page = "csharp-handbook.example/dividing-numbers";
+  const [three, percent] = code(page);
+  prints("dividing numbers", program("", `${three}${percent}${print("wrong", "alsoWrong", "right", "percent")}`), "0", "0", "0.375", "37.5");
+  const table = [...pageAt(page)!.body.matchAll(/^`(.*)` \| `(.*)` \| /gm)].map(([, expression, result]) => ({ expression: expression!, result: result! }));
+  expect(table).toHaveLength(5);
+  prints("the table of divisions", program("", print(...table.map(({ expression }) => expression))), ...table.map(({ result }) => result));
+}
+{
+  const blocks = code("csharp-handbook.example/numbers-as-text");
+  prints("numbers as text", program("", blocks.join("")), ...blocks.flatMap((block) => [...block.matchAll(/\/\/ (.*)$/gm)].map(([, result]) => result!)));
+  prints("a share as text", program("", print('0.42m.ToString("0")')), "0");
+}
+{
+  const [percent] = code("gordscodeattic.example/2006/11/percentages");
+  prints("Gord's percentage", program("", `int answered = 52; int asked = 89;${percent}${print("percent", "200 / 3")}`), "58", "66");
+}
+{
+  const [short, better] = code("heapunderflow.example/questions/29018");
+  const each = (line: string) => `foreach (var answers in new[] { 25, 20, 15 }) { int parents = 60; ${line} ${print("percent")} }`;
+  prints("question 29018", program("", each(short!)), "41", "33", "25");
+  prints("question 29018, better", program("", each(better!)), "42", "33", "25");
+}
+{
+  const [zero, better] = code("semicolonsandsourdough.example/zero-percent-water");
+  prints("a dough with 0% water", program("", `${zero}${print("hydration", "water / flour")}`), "0", "0");
+  prints("a dough with 72% water", program("", `int water = 720; int flour = 1000;${better}${print("hydration")}`), "72");
+}
+{
+  const [exam, better] = code("cs.ostler.example/~rquill/cs214/lecture-2");
+  prints("last year's exam", program("", `${exam}${print("11 / 12")}`), "0", "0");
+  prints("last year's exam, better", program("", `int passed = 5; int students = 12;\nConsole.WriteLine(Math.Round(${better!.trim().replace("Console.WriteLine(", "").replace(/\);$/, "")}, 2));`), "41.67");
+}
+
+// Mission 5: the C# around a query.
+
+const DATABASE = `class Row { public object Cell; public bool IsNull(string column) { return Cell == null; } public decimal GetMoney(string column) { return (int)Cell / 100m; } }`;
+{
+  const [paid] = code("heapunderflow.example/questions/33512");
+  prints("question 33512", program(DATABASE, `foreach (var row in new[] { new Row(), new Row { Cell = 1250 } }) { ${paid} ${print("paid")} }`), "0", "12.5");
+}
+{
+  const [query, long] = code("csharp-handbook.example/asking-a-database");
+  prints("asking a database", program("class Database { public string Query(string sql, params object[] values) { return sql.Count(letter => letter == '?') + \" \" + values.Length; } }",
+    `var database = new Database(); var firstDay = new DateTime(2015, 3, 1); var nextMonth = firstDay.AddMonths(1);\n${query}${long}${print("rows", "LateLoans.Split('\\n').Length")}`), "2 2", "5");
+}
+
+// Mission 6: half a cent.
+
+{
+  const [school, away, double, decimal] = code("heapunderflow.example/questions/7703");
+  prints("question 7703", program("", `${school}${away}{ ${double} }{ ${decimal} }`), "2", "4", "3", "2.17", "2.18");
+}
+{
+  const page = "heapunderflow.example/questions/44617";
+  const [tax] = code(page);
+  const invoice = (type: string) => `class Invoice { public decimal Amount; public ${type} Rate; }\nstatic decimal Tax(Invoice invoice) { ${tax} }`;
+  prints("question 44617", program(invoice("decimal"), print("Tax(new Invoice { Amount = 12.50m, Rate = 7m })", "Tax(new Invoice { Amount = 10.10m, Rate = 7.5m })")), "0.88", "0.76");
+  fails("question 44617 with a double", program(invoice("double"), ""), "CS0019: Operator '*' cannot be applied to operands of type 'decimal' and 'double'", page);
+}
+{
+  const page = "csharp-handbook.example/money";
+  const [compare, fee, convert] = code(page);
+  prints("money", program("", `${compare}${fee}${convert}${print("fee", "discount == 11.61m", "(price / 7).ToString().Split('.')[1].Length")}`), "False", "True", "12.5", "True", "26");
+  fails("a decimal without its m", program("", fee!.replace("m;", ";")), "CS0664: Literal of type double cannot be implicitly converted to type 'decimal'; use an 'M' suffix to create a literal of this type");
+}
+{
+  const page = "csharp-handbook.example/rounding";
+  const [nearly] = code(page);
+  const table = [...pageAt(page)!.body.matchAll(/^`(\d.*)` \| (.*) \| (.*)$/gm)].map(([, number, even, away]) => ({ number: number!, even: even!, away: away! }));
+  expect(table).toHaveLength(6);
+  prints("rounding", program("", `${nearly}${print(...table.flatMap(({ number }) => [`Math.Round(${number}, 2)`, `Math.Round(${number}, 2, MidpointRounding.AwayFromZero)`]))}`),
+    "1", "1.01", ...table.flatMap(({ even, away }) => [even, away]));
+}
+{
+  const blocks = code("nullterminated.example/log/not-there");
+  prints("the number is not there", program("", blocks.join("")), ...blocks.flatMap((block) => [...block.matchAll(/\/\/ (.*)$/gm)].map(([, result]) => result!)));
+}
+{
+  const [floor] = code("gordscodeattic.example/2008/04/rounding-money");
+  prints("Gord's half a cent", program(`static double Rounded(double amount) { ${floor} return rounded; }`, print("Rounded(2.125)", "Rounded(1.005)")), "2.13", "1");
+}
+{
+  const page = "heapunderflow.example/questions/20655";
+  const [refused, cast, born] = code(page);
+  fails("question 20655", program("", refused!), "CS0019: Operator '*' cannot be applied to operands of type 'decimal' and 'double'", page);
+  prints("question 20655, better", program("", `decimal price = 40m; { double discount = 0.15; ${cast}${print("saved == 6m")} } { ${born}${print("price * discount == 6m")} }`), "True", "True");
 }
 
 // The list of compiler errors.

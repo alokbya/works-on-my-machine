@@ -3,7 +3,7 @@
 
 import * as z from "zod";
 import { BUILD_OUTCOMES } from "../computer.ts";
-import { HINTS_PER_MISSION } from "../missions.ts";
+import { DIFFICULTIES, HINTS_PER_MISSION } from "../missions.ts";
 import { PERSON_IDS } from "../people.ts";
 
 const text = z.string().trim().min(1);
@@ -51,9 +51,13 @@ const pageCheck = z.strictObject({
 export const missionFileSchema = z.strictObject({
   format: z.literal(1),
   title: text,
-  /** A folder in content/codebases/. All three real missions share one. */
+  /** A folder in content/codebases/. All real missions share one. */
   codebase: text,
+  /** 1 is easy, 3 is hard. The player never sees it. Every day has one mission of each. */
+  difficulty: z.literal(DIFFICULTIES),
   ticket: z.strictObject({ number: text, from: person, subject: text, body: text }),
+  /** A test in the bank's code that is the last commit of the evening before, and makes Build Mule red. Only for easy missions, because they come first. */
+  failingTest: z.strictObject({ author: person, message: text, file: text }).optional(),
   /** BRK-3: any one of these means that the player has seen the problem. */
   problemSeenWhen: z.array(z.discriminatedUnion("event", [
     z.strictObject({ event: z.literal("site/page-opened"), path: text }),
@@ -77,8 +81,6 @@ const expectedResult = z.strictObject({
 
 export const answersFileSchema = z.strictObject({
   format: z.literal(1),
-  /** The code before this mission is the previous mission's code with this answer. Null for a first mission. */
-  startsFrom: z.strictObject({ mission: text, answer: text }).nullable(),
   answers: z.array(z.strictObject({
     /** Also the name of the folder in answers/ that holds the changed files. */
     id: z.string().regex(/^[a-z0-9-]+$/, "must use small letters, digits and hyphens"),

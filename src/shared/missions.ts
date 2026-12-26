@@ -1,13 +1,20 @@
-// The three missions and how far the player is. A mission's content comes from its files: docs/mission-format.md.
+// The missions and how far the player is. A mission's content comes from its files: docs/mission-format.md.
 
-export const MISSION_IDS = ["mission-1", "mission-2", "mission-3"] as const;
+export const MISSION_IDS = ["mission-1", "mission-2", "mission-3", "mission-4", "mission-5", "mission-6"] as const;
 export type MissionId = (typeof MISSION_IDS)[number];
+
+/** A day has one mission of each difficulty, from easy to hard. The player never sees a number. */
+export const DIFFICULTIES = [1, 2, 3] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** Every day had these three, until there were others to choose from. */
+export const FIRST_MISSIONS: readonly MissionId[] = ["mission-1", "mission-2", "mission-3"];
 
 export const HINTS_PER_MISSION = 3;
 
 /**
- * Names for the answers in section 6 of INTENT.md, agreed in advance: the web pages and the missions refer to the same
- * answers, and different sessions write them. A mission may have more answers than these.
+ * Names for the answers that the web pages lead to: the web pages and the missions refer to the same answers. A mission may
+ * have more answers than these.
  */
 export const ANSWER_IDS: Readonly<Record<MissionId, readonly string[]>> = {
   "mission-1": [
@@ -25,6 +32,24 @@ export const ANSWER_IDS: Readonly<Record<MissionId, readonly string[]>> = {
     "fix",
     "pasted-without-type", // copied JavaScript, before the TypeScript type is added
     "crash-never-contacted", // crashes for customers who were never contacted
+  ],
+  "mission-4": [
+    "fix",
+    "pasted-fraction", // from 0 to 1, and not from 0 to 100
+    "cast-too-late", // (decimal) around the finished division
+    "whole-numbers", // multiplies first, and still divides whole numbers
+  ],
+  "mission-5": [
+    "fix",
+    "pasted-fixed-dates", // copied from a library, with its dates typed into the query
+    "left-join-only", // WHERE throws the customers out again
+    "or-is-null", // forgets customers with transactions in other months
+  ],
+  "mission-6": [
+    "fix",
+    "pasted-without-cast", // copied from an invoice, whose rate is already a decimal
+    "only-away-from-zero", // rounds a double that is already too small
+    "only-decimal", // rounds half a cent to the even neighbor
   ],
 };
 

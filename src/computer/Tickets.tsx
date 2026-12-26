@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Markdown from "react-markdown";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
-import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import type { MissionId } from "../shared/missions.ts";
 import { PEOPLE } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
 import { formatTime } from "../shared/time.ts";
@@ -69,8 +69,9 @@ function Ticket({ id }: { readonly id: MissionId }) {
 
 export function Tickets() {
   const game = useGame();
+  const today = useGameState((state) => state.today);
   const missions = useGameState((state) => state.missions);
-  const ids = MISSION_IDS.filter((id) => game.missions[id] && missions[id].status !== "waiting");
+  const ids = today.filter((id) => game.missions[id] && missions[id].status !== "waiting");
   const [chosen, setChosen] = useState<MissionId | null>(null);
   // The newest open ticket is on the screen at first, because that is the one to work on.
   const shown = chosen ?? ids.findLast((id) => missions[id].status === "open") ?? ids.at(-1);

@@ -4,6 +4,7 @@ import type * as z from "zod";
 import { type AnswersFile, type ContentFiles, filesIn, type MissionFile } from "../src/shared/formats/mission.ts";
 import { answersFileSchema, missionFileSchema } from "../src/shared/formats/mission-schema.ts";
 import { ANSWER_IDS, isMissionId } from "../src/shared/missions.ts";
+import { filesTouchedBy } from "./answers.ts";
 import { textProblems } from "./content-text.ts";
 
 function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, schema: Schema, problems: string[]) {
@@ -73,48 +74,43 @@ function checkMissionFile(files: ContentFiles, folder: string, mission: MissionF
 }
 
 /**
- * A coworker's commit replaces whole files. The player's own work in those files must not disappear:
- * - Pushed as soon as the mission starts, the commit is always older than the player's push. Git then refuses the push
- *   until the player pulls, and shows a conflict.
- * - A file that an earlier mission changed already holds the player's fix.
+ * A coworker's commit replaces whole files. Pushed as soon as the mission starts, it is always older than the player's
+ * push. Git then refuses the push until the player pulls, and shows a conflict, so nothing of the player's work is lost.
  */
-function checkCoworkerCommits(files: ContentFiles, folder: string, mission: MissionFile, startsFrom: AnswersFile["startsFrom"]): string[] {
-  const problems: string[] = [];
+function checkCoworkerCommits(files: ContentFiles, folder: string, mission: MissionFile): string[] {
   const existing = filesIn(`codebases/${mission.codebase}/code`, files);
-  const changedEarlier = new Set<string>();
-  const seen = new Set<string>();
-  for (let earlier = startsFrom?.mission; earlier && !seen.has(earlier);) {
-    seen.add(earlier);
-    for (const path of Object.keys(filesIn(`missions/${earlier}/answers`, files))) {
-      changedEarlier.add(path.slice(path.indexOf("/") + 1));
-    }
-    earlier = parseJson(files, `missions/${earlier}/answers.json`, answersFileSchema, [])?.startsFrom?.mission;
-  }
-  for (const { folder: name, when } of mission.coworkerCommits) {
-    for (const path of Object.keys(filesIn(`${folder}/commits/${name}`, files))) {
-      if (changedEarlier.has(path)) {
-        problems.push(`${folder}/commits/${name}/${path}: would undo the player's work from an earlier mission`);
-      } else if (path in existing && (when.after !== "mission/started" || when.minutes !== 0)) {
-        problems.push(`${folder}/commits/${name}/${path}: changes an existing file, so it must be pushed 0 minutes after mission/started`);
-      }
-    }
-  }
-  return problems;
+  return mission.coworkerCommits.flatMap(({ folder: name, when }) =>
+    Object.keys(filesIn(`${folder}/commits/${name}`, files))
+      .filter((path) => path in existing && (when.after !== "mission/started" || when.minutes !== 0))
+      .map((path) => `${folder}/commits/${name}/${path}: changes an existing file, so it must be pushed 0 minutes after mission/started`));
 }
 
-function checkAnswers(files: ContentFiles, id: string, { startsFrom, answers }: AnswersFile): string[] {
+/** Only an easy mission can explain why Build Mule is red in the morning, because it comes first. */
+function checkProblem(files: ContentFiles, folder: string, { codebase, difficulty, failingTest }: MissionFile): string[] {
+  const problem = Object.keys(filesIn(`${folder}/problem`, files));
+  const unknown = problem.filter((path) => files[`codebases/${codebase}/code/${path}`] === undefined);
+  return [
+    ...unknown.map((path) => `${folder}/problem/${path}: the bank's code has no such file, so a day without this mission would miss it`),
+    ...failingTest && difficulty !== 1 ? [`${folder}/mission.json: failingTest: only a mission of difficulty 1 can have it`] : [],
+    ...failingTest && !(`codebases/${codebase}/code/${failingTest.file}` in files) ? [`${folder}/mission.json: failingTest: the bank's code has no file ${failingTest.file}`] : [],
+  ];
+}
+
+/** Missions of different difficulties meet on one day. They may not touch the same files, or one would undo the other. */
+export function sharedFileProblems(files: ContentFiles): string[] {
+  const missions = missionIds(files).map((id) => ({
+    id, touched: filesTouchedBy(files, id), ...parseJson(files, `missions/${id}/mission.json`, missionFileSchema, []),
+  }));
+  return missions.flatMap((one, index) => missions.slice(index + 1)
+    .filter((other) => other.codebase === one.codebase && other.difficulty !== one.difficulty)
+    .flatMap((other) => [...one.touched].filter((path) => other.touched.has(path))
+      .map((path) => `content/missions: ${one.id} and ${other.id} can be on the same day, and both change ${path}`)));
+}
+
+function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile): string[] {
   const folder = `missions/${id}`;
   const path = `${folder}/answers.json`;
   const problems: string[] = [];
-
-  if (startsFrom) {
-    // Mistakes in the other mission's file are reported when that mission is checked.
-    const previous = parseJson(files, `missions/${startsFrom.mission}/answers.json`, answersFileSchema, []);
-    const answer = previous?.answers.find((other) => other.id === startsFrom.answer);
-    if (answer?.kind !== "correct" || startsFrom.mission === id) {
-      problems.push(`${path}: startsFrom: "${startsFrom.answer}" is not a correct answer of another mission "${startsFrom.mission}"`);
-    }
-  }
 
   const count = (kind: string) => answers.filter((answer) => answer.kind === kind).length;
   if (count("start") !== 1) {
@@ -168,12 +164,12 @@ export function missionProblems(files: ContentFiles, id: string): string[] {
   const answers = parseJson(files, `${folder}/answers.json`, answersFileSchema, problems);
   if (mission) {
     problems.push(...checkMissionFile(files, folder, mission));
-    problems.push(...checkCoworkerCommits(files, folder, mission, answers?.startsFrom ?? null));
+    problems.push(...checkCoworkerCommits(files, folder, mission), ...checkProblem(files, folder, mission));
   }
   if (answers) {
     problems.push(...checkAnswers(files, id, answers));
   }
-  const known = /^(mission\.json|answers\.json|hidden-tests\/[^/]+\.cs|commits\/[^/]+\/.+|answers\/[^/]+\/.+)$/;
+  const known = /^(mission\.json|answers\.json|hidden-tests\/[^/]+\.cs|problem\/.+|commits\/[^/]+\/.+|answers\/[^/]+\/.+)$/;
   for (const path of Object.keys(filesIn(folder, files)).filter((name) => !known.test(name))) {
     problems.push(`${folder}/${path}: does not belong in a mission folder`);
   }

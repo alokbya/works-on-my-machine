@@ -23,6 +23,12 @@ CREATE TABLE transactions (
   amount_cents INTEGER NOT NULL,
   posted_at TEXT NOT NULL
 );
+CREATE TABLE certificates (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers (id),
+  amount_cents INTEGER NOT NULL,
+  yearly_rate REAL NOT NULL
+);
 
 INSERT INTO customers (id, name, city, branch, phone, customer_since, last_contacted_on) VALUES
   (1,  'Ruth Adeyemi',         'Harlow Falls', 'Main Street',    '555-0114', '1998-04-02', '2015-09-14 09:20:00'),
@@ -78,4 +84,18 @@ INSERT INTO transactions (customer_id, description, amount_cents, posted_at) VAL
   (9,  'Interest',                 82, '2015-10-30 23:50:00'),
   (11, 'Card payments',        412300, '2015-10-05 21:00:00'),
   (11, 'Flour, wholesale',     -88150, '2015-10-07 06:12:37'),
-  (11, 'Payroll',             -240000, '2015-10-30 00:00:00');
+  (11, 'Payroll',             -240000, '2015-10-30 00:00:00'),
+  (1,  'Certificate interest, 3rd quarter', 4500, '2015-09-30 23:50:00'),
+  (10, 'Certificate interest, 3rd quarter', 5595, '2015-09-30 23:50:00'),
+  (8,  'Certificate, first deposit',      900000, '2015-11-06 10:20:00');
+
+INSERT INTO certificates (id, customer_id, amount_cents, yearly_rate) VALUES
+  (2001, 1,  1200000, 1.50),
+  (2002, 4,   570000, 0.90),
+  (2003, 5,   860000, 1.35),
+  (2004, 7,  2000000, 1.65),
+  (2005, 8,   900000, 0.55),
+  (2006, 10, 1500000, 1.35),
+  (2007, 10,  250000, 0.85),
+  (2008, 12, 1020000, 1.05),
+  (2009, 3,   400000, 0.80);

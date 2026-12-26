@@ -47,7 +47,7 @@ export const firstStandup = (total: number): readonly Line[] => [
 
 const REACTIONS: Readonly<Record<Introduction, readonly Line[]>> = {
   confident: [
-    { speaker: "marcus", text: "There's a date in the statement code that nobody has touched since 2009. {They} can have it." },
+    { speaker: "marcus", text: "There's a job on the server that nobody has touched since 2009. {They} can have it." },
     { speaker: "diane", text: "\"Give me the hard ones.\" I love that. I'm writing it down." },
     { speaker: "gwen", text: "She really is writing it down." },
   ],

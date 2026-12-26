@@ -20,7 +20,7 @@ namespace CustomerLookup.Server.Models
 
         private static string ClosingDate(Account account)
         {
-            return account.ClosedOn.Value.ToString("MMM d, yyyy");
+            return account.ClosedOn?.ToString("MMM d, yyyy") ?? "Open";
         }
     }
 }

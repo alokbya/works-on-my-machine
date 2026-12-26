@@ -5,7 +5,7 @@
 //   someone feels like chatting ┘
 
 import type { GameEvent, GameEventType } from "../shared/events.ts";
-import { HINTS_PER_MISSION, MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import { HINTS_PER_MISSION, type MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { Stage } from "../shared/story.ts";
 import { type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
@@ -341,8 +341,8 @@ function moveCoworkers(desk: Desk, at: StoryMinutes): void {
 
 /** `when` counts from the first time that something happens in this mission. */
 function planMissionMessages(desk: Desk, event: GameEventType, only?: MissionId): void {
-  const { missions } = desk.game.getState();
-  for (const id of MISSION_IDS) {
+  const { today, missions } = desk.game.getState();
+  for (const id of today) {
     if (missions[id].status !== "open" || (only && only !== id) || !once(desk, `${id}/${event}`)) {
       continue;
     }
@@ -387,14 +387,14 @@ function giveFreeClue(desk: Desk, at: StoryMinutes): boolean {
 function onDeployed(desk: Desk, solved: readonly MissionId[]): void {
   const mission = openMission(desk);
   if (mission && solved.includes(mission) && once(desk, `reaction/solved/${mission}`)) {
-    const message = reactions.solved[MISSION_IDS.indexOf(mission)]!;
+    const message = reactions.solved[desk.game.getState().today.indexOf(mission)]!;
     plan(desk, { kind: "reaction", ...message, due: now(desk) + timing.REMIND_TO_CLOSE, mission, useful: true });
   }
 }
 
 function onTicketClosed(desk: Desk, mission: MissionId): void {
   const { game, own } = desk;
-  const { people, story, missions } = game.getState();
+  const { people, story, today, missions } = game.getState();
   const { planned, promise, visit } = own.getState();
   change(desk, { planned: planned.filter((message) => message.mission !== mission), promise: promise === mission ? null : promise });
   closeQuestion(desk, "The ticket is closed. No reply needed.");
@@ -402,7 +402,7 @@ function onTicketClosed(desk: Desk, mission: MissionId): void {
     game.send({ type: "visit/ended", person: "diane" });
   }
   game.send({ type: "opinion/changed", by: timing.OPINION.ticketClosed, reason: "Closed a ticket" });
-  const closed = Math.max(0, MISSION_IDS.filter((id) => missions[id].status === "closed").length - 1);
+  const closed = Math.max(0, today.filter((id) => missions[id].status === "closed").length - 1);
   const late = story.stage === "late";
   const message = (late ? reactions.ticketClosedLate : reactions.ticketClosed)[closed];
   if (message) {

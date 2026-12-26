@@ -6,8 +6,11 @@ import { loadMissions } from "../core/content.ts";
 import { createGame } from "../core/game.ts";
 import { canOpen, keepSaved } from "../core/save.ts";
 import { waitForOtherTabs } from "../core/single-tab.ts";
+import { chooseMissions, withToday } from "../core/todays-missions.ts";
 import { GameContext } from "../shared/hooks.ts";
+import { FIRST_MISSIONS, type MissionId } from "../shared/missions.ts";
 import type { Game } from "../shared/parts.ts";
+import type { GameState } from "../shared/state.ts";
 import { parts } from "./parts.ts";
 import { NEW_DAY_QUESTION, Shell } from "./Shell.tsx";
 
@@ -15,14 +18,18 @@ declare global {
   interface Window {
     /** Only in development and in the folders' browser checks: `game.send({ type: "mission/started", mission: "mission-1" })`. */
     game?: Game;
+    /** Only in the build for the checks: the tickets of a new day. Left out, a new day there always has the first three. */
+    todaysMissions?: readonly MissionId[] | "by chance";
   }
 }
 
 const root = createRoot(document.getElementById("root")!);
 const storage = createBrowserStorage();
 
-async function startNewDay(): Promise<void> {
-  await storage.clear();
+/** `yesterday` is left out for a save that nobody can read. */
+async function startNewDay(yesterday?: GameState): Promise<void> {
+  const played = await storage.loadPlayed();
+  await storage.startOver(yesterday ? withToday(played, yesterday) : played);
   location.reload();
 }
 
@@ -36,6 +43,14 @@ async function loadSave(): Promise<unknown> {
   }
 }
 
+async function chooseToday(missions: Game["missions"]): Promise<readonly MissionId[]> {
+  if (import.meta.env.MODE === "check" && window.todaysMissions !== "by chance") {
+    return window.todaysMissions ?? FIRST_MISSIONS;
+  }
+  // Without storage, every day is the first one.
+  return chooseMissions(missions, await storage.loadPlayed().catch(() => ({})));
+}
+
 async function start(): Promise<void> {
   root.render(<p>Loading…</p>);
   await waitForOtherTabs(() => {
@@ -47,13 +62,15 @@ async function start(): Promise<void> {
     root.render(
       <main>
         <p role="alert">Your saved day comes from a different version of the game, and this version cannot open it.</p>
-        <button type="button" onClick={startNewDay}>Delete it and start a new day</button>
+        <button type="button" onClick={() => startNewDay()}>Delete it and start a new day</button>
       </main>,
     );
     return;
   }
 
-  const game = createGame({ parts, missions: await loadMissions(), save: stored });
+  const missions = await loadMissions();
+  const today = stored === undefined ? await chooseToday(missions) : undefined;
+  const game = createGame({ parts, missions, today, save: stored });
   if (import.meta.env.MODE !== "production") {
     window.game = game;
   }
@@ -62,7 +79,7 @@ async function start(): Promise<void> {
     <GameContext value={access}>
       <Shell
         saved={saved}
-        onNewDay={() => void saving.stop().then(startNewDay)}
+        onNewDay={() => void saving.stop().then(() => startNewDay(game.getState()))}
       />
     </GameContext>,
   );

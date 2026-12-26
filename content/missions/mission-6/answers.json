@@ -1,0 +1,145 @@
+{
+  "format": 1,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: double, and half a cent goes to the even neighbor",
+      "kind": "start",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$90.80\"",
+          "Certificate 2002 does not earn $4.28"
+        ]
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix: decimal from the database to the page, and half a cent goes up",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-cast",
+      "label": "Another correct fix, in one file: the rate becomes a decimal in the calculation",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-from-the-invoice",
+      "label": "The invoice's method after the rate is converted",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-whole-cents",
+      "label": "Another correct fix: count in tiny whole numbers",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "decimal-with-the-old-test",
+      "label": "Right so far: the class has a decimal, and the test still passes a double",
+      "kind": "step",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "InterestTests.cs",
+          "error CS0664"
+        ]
+      }
+    },
+    {
+      "id": "only-away-from-zero",
+      "label": "Wrong: the highest-voted answer, which rounds a double that is already too small",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$90.81\"",
+          "Certificate 2002 does not earn $4.28"
+        ]
+      }
+    },
+    {
+      "id": "only-decimal",
+      "label": "Wrong: decimal, which still rounds half a cent to the even neighbor",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$90.82\"",
+          "Certificate 2005 does not earn $4.13"
+        ]
+      }
+    },
+    {
+      "id": "pasted-without-cast",
+      "label": "Wrong: copied from the invoice, whose rate is already a decimal",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "error CS0019: Operator '*' cannot be applied to operands of type 'decimal' and 'double'"
+        ]
+      }
+    },
+    {
+      "id": "divided-too-early",
+      "label": "Wrong: a decimal, but the rate is divided first, and a twelfth of it never ends",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Certificate 2005 does not earn $4.13"
+        ]
+      }
+    },
+    {
+      "id": "nothing-rounded",
+      "label": "Wrong: nothing is rounded, and the total no longer fits its rows",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"total\":\"$90.81\""
+        ]
+      }
+    }
+  ]
+}

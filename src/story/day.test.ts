@@ -4,13 +4,13 @@ import { createGame, type RunningGame } from "../core/game.ts";
 import { exampleMission } from "../core/example-mission.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
-import { MISSION_IDS, type MissionId } from "../shared/missions.ts";
+import { FIRST_MISSIONS, type MissionId } from "../shared/missions.ts";
 import { THEY } from "../shared/people.ts";
 import type { Introduction } from "../shared/story.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import type { StoryState } from "./state.ts";
 
-const allMissions: Partial<Record<MissionId, Mission>> = Object.fromEntries(MISSION_IDS.map((id) => [id, {
+const allMissions: Partial<Record<MissionId, Mission>> = Object.fromEntries(FIRST_MISSIONS.map((id) => [id, {
   ...exampleMission,
   problemSeenWhen: [
     { event: "site/page-opened", path: `/${id}` },
@@ -41,7 +41,7 @@ function send(game: RunningGame, ...events: GameEvent[]): void {
   }
 }
 
-const statuses = (game: RunningGame) => MISSION_IDS.map((id) => game.getState().missions[id].status);
+const statuses = (game: RunningGame) => FIRST_MISSIONS.map((id) => game.getState().missions[id].status);
 const facts = (game: RunningGame) => (game.ownData("story").getState() as StoryState).facts;
 const solve = (game: RunningGame, mission: MissionId) =>
   send(game, { type: "site/deployed", commit: mission, solved: [mission] }, { type: "mission/ticket-closed", mission });
@@ -77,7 +77,7 @@ describe("the order of the missions", () => {
 });
 
 describe("seeing the problem (BRK-3)", () => {
-  const seen = (game: RunningGame) => MISSION_IDS.map((id) => game.getState().missions[id].problemSeen);
+  const seen = (game: RunningGame) => FIRST_MISSIONS.map((id) => game.getState().missions[id].problemSeen);
 
   it("counts a page or a file that the open mission names, and nothing else", () => {
     const game = startWork();

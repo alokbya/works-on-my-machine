@@ -23,6 +23,17 @@ beforeAll(async () => {
       (10, '2015-03-01 10:00:00', '2015-03-01 10:30:00'), (15, '2015-03-05 11:00:00', '2015-03-05 11:45:00');
     CREATE TABLE accounts (id INTEGER PRIMARY KEY, nickname TEXT);
     INSERT INTO accounts VALUES (1, 'Checking'), (2, 'Boat');
+    CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);
+    INSERT INTO customers VALUES (1, 'Always'), (2, 'Earlier'), (3, 'Never');
+    CREATE TABLE orders (customer_id INTEGER, total INTEGER);
+    INSERT INTO orders VALUES (1, 10), (1, 5), (2, 7);
+    CREATE TABLE transactions (customer_id INTEGER, amount_cents INTEGER, posted_at TEXT);
+    INSERT INTO transactions VALUES (1, 100, '2009-04-30 12:00:00'), (1, 50, '2009-05-01 00:00:00'), (2, 70, '2009-03-31 12:00:00'),
+      (1, 300, '2015-10-31 23:59:59'), (2, 900, '2015-09-30 12:00:00'), (1, 4, '2015-11-01 00:00:00');
+    CREATE TABLE purchases (member_id INTEGER, amount INTEGER, bought_on TEXT);
+    INSERT INTO purchases VALUES (1, 12, '2010-12-24'), (2, 8, '2010-11-30');
+    CREATE TABLE loans (title TEXT, due_on TEXT);
+    INSERT INTO loans VALUES ('Bridges', '2015-03-31'), ('Knots', '2015-04-01');
   `);
 });
 
@@ -82,6 +93,56 @@ it("Heap Underflow 15240: the messages of the database", () => {
     expect(allText(address)).toContain(`\`${message}\``);
   }
   expect(() => run('SELECT * FROM accounts WHERE nickname = "Checking"')).toThrow('no such column: "Checking"');
+});
+
+it("Heap Underflow 12066: customers without orders", () => {
+  const [pairs, everybody] = readBlocks("heapunderflow.example/questions/12066", "sql");
+  expect(run(pairs!)).toEqual(["Always | 15", "Earlier | 7"]);
+  expect(run(everybody!)).toEqual(["Always | 15", "Earlier | 7", "Never | "]);
+});
+
+it("Heap Underflow 18340: WHERE undoes a LEFT JOIN", () => {
+  const [where, on, orNull] = readBlocks("heapunderflow.example/questions/18340", "sql");
+  expect(run(where!)).toEqual(["Rosa | 12"]);
+  expect(run(on!)).toEqual(["Rosa | 12", "Abel | ", "Mina | "]);
+  // Abel bought something in another month, and Mina nothing at all.
+  expect(run(where!.replace(/WHERE.*\n/, orNull!))).toEqual(["Rosa | 12", "Mina | "]);
+});
+
+it("Heap Underflow 61977: a total for every customer, but always for October", () => {
+  const [query] = readBlocks("heapunderflow.example/questions/61977", "sql");
+  expect(run(query!)).toEqual(["1 | Always | 300", "2 | Earlier | 0", "3 | Never | 0"]);
+});
+
+it("Plain SQL: keeping everybody", () => {
+  const address = "plainsql.example/keeping-everybody";
+  const [pairs, everybody, sums] = readBlocks(address, "sql");
+  for (const [query, rows] of [[pairs, 3], [everybody, 4], [sums, 3]] as const) {
+    expect(run(query!)).toHaveLength(rows);
+    expect(allText(address)).toContain(run(query!).join("\n"));
+  }
+});
+
+it("Rows and Regrets: the people who did nothing", () => {
+  const [people, report] = readBlocks("rowsandregrets.example/the-people-who-did-nothing", "sql");
+  expect(run(people!)).toEqual(["4"]);
+  expect(run(report!)).toEqual(["A. Moreau | 0", "B. Farrow | 0", "N. Body | 0", "L. Okafor | 0"]);
+});
+
+it("Heap Underflow 33512: the sum of nothing", () => {
+  const [sum] = readBlocks("heapunderflow.example/questions/33512", "sql");
+  expect(run(sum!)).toEqual(["0"]);
+  expect(run("SELECT SUM(amount) IS NULL, SUM(COALESCE(amount, 0)) IS NULL FROM payments WHERE member_id = 2")).toEqual(["1 | 1"]);
+});
+
+it("The C# handbook: a query with real values", () => {
+  const [query] = readBlocks("csharp-handbook.example/asking-a-database", "sql");
+  expect(run(query!)).toEqual(["Bridges"]);
+});
+
+it("Northwharf: forgets customers who were active in another month", () => {
+  const [query] = readBlocks("northwharf-consulting.example/insights/complete-customer-view", "sql");
+  expect(run(query!)).toEqual(["Always | 100", "Never | "]);
 });
 
 it("leaves no query on the pages untested", () => {

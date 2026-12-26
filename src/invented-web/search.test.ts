@@ -20,6 +20,9 @@ it.each([
   ["mission-1", ["page crashes for open account", "c# date is null show open", "show open instead of closed date", "Nullable object must have a value.", "c# empty date", "closed date null crash", "datetime null c#"]],
   ["mission-2", ["last day of the month missing", "transactions on the last day are missing", "c# date range last day not included", "october 31 missing from statement", "c# end of day", "c# list where date between", "sum of a list between two dates"]],
   ["mission-3", ["react add a column to a table", "show never when there is no date", "typescript null", "Property 'lastContacted' does not exist on type 'Customer'.", "Parameter 'text' implicitly has an 'any' type.", "Argument of type 'string | null' is not assignable to parameter of type 'string'.", "'customer.lastContacted' is possibly 'null'.", "git merge conflict", "<<<<<<< master"]],
+  ["mission-4", ["percentage is 0", "c# percent always 0", "every share shows 0%", "c# calculate percentage", "c# int division", "5 / 12 is 0", "c# percent of the total", "Expected: \"42%\"  But was: \"0%\""]],
+  ["mission-5", ["customers missing from list", "sql customers without transactions", "sql join leaves out customers", "left join where date", "show 0 when there are no transactions", "sum is null", "Column 'total_cents' is NULL in this row.", "sql all customers for a month"]],
+  ["mission-6", ["c# rounding one cent off", "interest is off by a few cents", "c# round half a cent up", "Math.Round wrong", "MidpointRounding.AwayFromZero", "double or decimal", "Operator '*' cannot be applied to operands of type 'decimal' and 'double'", "total does not match the rows"]],
 ] as const)("finds a way to the fix of %s in a player's own words", (mission, queries) => {
   const good = leadsToFix(mission);
   expect(queries.filter((query) => !firstPage(query).some((page) => good.includes(page)))).toEqual([]);
@@ -71,5 +74,5 @@ it("has a name and a design for every website, and at least one page on each", (
   expect(Object.keys(SITE_NAMES).sort()).toEqual(hosts);
   expect(Object.keys(siteDesigns).sort()).toEqual(hosts);
   expect(new Set(Object.values(siteDesigns)).size).toBe(hosts.length);
-  expect(MISSION_IDS).toHaveLength(3);
+  expect(MISSION_IDS).toHaveLength(6);
 });

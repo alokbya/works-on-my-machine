@@ -1,12 +1,12 @@
 # Customer lookup
 
-The internal web app that the branches use to look up customers, their accounts and their monthly statements.
+The internal web app that the branches use to look up customers, their accounts, their monthly statements and their certificates.
 
 ## Projects
 
 | Project | What is in it |
 |---|---|
-| `src/CustomerLookup.Core` | Customers, accounts and statements. Knows nothing about databases or web pages. |
+| `src/CustomerLookup.Core` | Customers, accounts, statements, branches and certificates. Knows nothing about databases or web pages. |
 | `src/CustomerLookup.Data` | Reads all of that from the customer database. |
 | `src/CustomerLookup.Server` | The web server. `Program.cs` starts it, `Startup.cs` lists the addresses, and `Controllers` answer them. |
 | `src/CustomerLookup.Pages` | The pages that people see, in React and TypeScript. |
@@ -28,6 +28,9 @@ Program.cs -> Startup.cs -> a controller -> a repository -> the database
 | `/customers` | `CustomersController.Index` | `CustomerList.tsx` |
 | `/customers/{id}` | `CustomersController.Details` | `CustomerPage.tsx` |
 | `/customers/{id}/statements/{month}` | `StatementsController.Month` | `StatementPage.tsx` |
+| `/branches` | `BranchesController.Index` | `BranchList.tsx` |
+| `/months/{month}` | `MonthsController.Month` | `MonthPage.tsx` |
+| `/certificates` | `CertificatesController.Index` | `CertificateList.tsx` |
 
 ## The database
 

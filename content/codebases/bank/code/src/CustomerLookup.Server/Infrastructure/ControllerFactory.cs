@@ -1,3 +1,4 @@
+using CustomerLookup.Core.Branches;
 using CustomerLookup.Core.Statements;
 using CustomerLookup.Data;
 using CustomerLookup.Server.Controllers;
@@ -26,6 +27,12 @@ namespace CustomerLookup.Server.Infrastructure
                     return new CustomersController(customers, new AccountRepository(_database));
                 case "Statements":
                     return new StatementsController(new StatementService(customers, new TransactionRepository(_database)));
+                case "Branches":
+                    return new BranchesController(new BranchReport(customers));
+                case "Months":
+                    return new MonthsController(new MonthRepository(_database));
+                case "Certificates":
+                    return new CertificatesController(new CertificateRepository(_database));
                 default:
                     return null;
             }

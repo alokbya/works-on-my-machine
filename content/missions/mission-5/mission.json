@@ -1,0 +1,123 @@
+{
+  "format": 1,
+  "title": "Mission 5: the month page leaves out customers",
+  "codebase": "bank",
+  "difficulty": 2,
+  "ticket": {
+    "number": "TP-1048",
+    "from": "marcus",
+    "subject": "The month page leaves out customers",
+    "body": "**Where:** test site, [all customers in October 2015](test.thirdprairie.example/months/2015-10)\n\n**What happens:** The page lists 5 customers.\n\n**What should happen:** We have 12. Every customer is on this page, every month, exactly once. Somebody without a transaction in that month has a total of `$0.00`.\n\n**Background:** The branches print this page and tick off everyone they have looked at. The auditor asked why seven people have never been ticked. The branches said that those seven aren't on the paper. Both were right, which doesn't happen often.\n\nThe totals of the five are correct. Leave them that way. And look at more than one month before you close this, because other months leave out other people.\n\nMarcus"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/months/2015-10"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/months/2015-09"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/months/2015-11"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Data/MonthRepository.cs"
+    }
+  ],
+  "hints": [
+    "Who is missing? And what did they do in October?",
+    "They did nothing in October. So something asks for a transaction before it lets a customer in.",
+    "It lets them in and throws them out again. What does an empty date say when somebody asks whether it's later than October 1?"
+  ],
+  "clues": [
+    "The page only shows what it gets, so look at the query in MonthRepository.cs. Copy it into Rowkeeper, write dates where the question marks are, and run it. There you can try ten versions in the time of one build.",
+    "JOIN keeps a customer only if there is a transaction to go with it. LEFT JOIN keeps every customer and fills the gaps with NULL. Try it, and don't be disappointed when nothing changes. That was the first half.",
+    "WHERE comes after the join and asks every row for its date. NULL is never later than anything, so your customers are out again. Move the dates into the ON of the join. There they decide which transactions fit, and not who may stay.",
+    "If the page says that total_cents is NULL, you are nearly done. The SUM of no rows isn't 0, it's NULL. COALESCE(SUM(...), 0) takes the first value that isn't NULL."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 13
+      },
+      "text": "The auditor ends every email with a smiley. I find that worrying. Quick update on the month page?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "Seven are missing, and I know which seven.",
+          "opinion": 1
+        },
+        {
+          "text": "I'm still counting customers.",
+          "opinion": 0
+        },
+        {
+          "text": "He should send me one. I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 18
+      },
+      "text": "I printed two months and put them next to each other. Ruth Adeyemi is on the September page and not on the October one. In September she got some interest, and in October nothing happened to her at all. I'm a little jealous.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "mission/started",
+        "minutes": 46
+      },
+      "text": "I've been asked to pick a new color for the branch app. The choices are blue, and the blue we have.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "The auditor asks if we can prove that the seven exist. I've met two of them. What do I say?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "They exist. They'll be on the page today.",
+          "opinion": 1
+        },
+        {
+          "text": "Say that I'm on it.",
+          "opinion": 0
+        },
+        {
+          "text": "Say that they exist and I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "There is a test for this page, and it only ever looks at Thomas Vance. Thomas was never missing. So green means less than you'd like. The page counts its customers at the bottom. Look at that number in October, and then in September.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": []
+}

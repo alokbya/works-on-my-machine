@@ -1,7 +1,7 @@
 // What Story does without being on the screen: it starts the missions in order, notices when the player has seen a
 // problem, tells the team's opinion about the introduction, and remembers the facts of the day.
 
-import { type MissionId, MISSION_IDS } from "../shared/missions.ts";
+import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { type Introduction, STAGES } from "../shared/story.ts";
 import type { DayFacts, StoryState } from "./state.ts";
@@ -11,10 +11,10 @@ export const INTRODUCTION_OPINION: Readonly<Record<Introduction, number>> = { co
 
 /** One ticket at a time. The next one arrives as soon as the last one is closed. */
 function startNextMission(game: Game): void {
-  const { missions, story: { stage } } = game.getState();
-  if (STAGES[stage].free && MISSION_IDS.every((id) => missions[id].status !== "open")) {
+  const { today, missions, story: { stage } } = game.getState();
+  if (STAGES[stage].free && today.every((id) => missions[id].status !== "open")) {
     // A mission that nobody has written yet has no ticket, so it cannot start.
-    const next = MISSION_IDS.find((id) => missions[id].status === "waiting" && game.missions[id]);
+    const next = today.find((id) => missions[id].status === "waiting" && game.missions[id]);
     if (next) {
       game.send({ type: "mission/started", mission: next });
     }
@@ -23,9 +23,9 @@ function startNextMission(game: Game): void {
 
 /** BRK-3: opening the page or the file that a mission names counts as seeing its problem. */
 function noticeProblem(game: Game, event: "site/page-opened" | "code/file-opened", path: string): void {
-  const { missions } = game.getState();
+  const { today, missions } = game.getState();
   const seen = (id: MissionId) => game.missions[id]?.problemSeenWhen.some((when) => when.event === event && when.path === path);
-  const mission = MISSION_IDS.find((id) => missions[id].status === "open" && !missions[id].problemSeen && seen(id));
+  const mission = today.find((id) => missions[id].status === "open" && !missions[id].problemSeen && seen(id));
   if (mission) {
     game.send({ type: "mission/problem-seen", mission });
   }

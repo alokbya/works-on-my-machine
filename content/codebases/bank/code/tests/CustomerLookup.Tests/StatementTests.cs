@@ -15,7 +15,7 @@ namespace CustomerLookup.Tests
 
             var statement = service.ForMonth(3, new DateTime(2015, 10, 1));
 
-            Assert.AreEqual(1114.50m, statement.Total);
+            Assert.AreEqual(1052.26m, statement.Total);
         }
     }
 }

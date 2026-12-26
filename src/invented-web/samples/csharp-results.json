@@ -181,6 +181,152 @@
     ],
     "output": ""
   },
+  "question 4471": {
+    "code": "7579269af50ce2e2",
+    "errors": [],
+    "output": "0\n"
+  },
+  "question 4471, the cast is late": {
+    "code": "556a9874ba4f5542",
+    "errors": [],
+    "output": "0\n"
+  },
+  "question 4471, better": {
+    "code": "045013e54993771c",
+    "errors": [],
+    "output": "37%\n"
+  },
+  "question 51230": {
+    "code": "75670e9240c336ec",
+    "errors": [],
+    "output": "0.42\n"
+  },
+  "question 51230, times 100": {
+    "code": "aaddfc435e75e217",
+    "errors": [],
+    "output": "42\n"
+  },
+  "dividing numbers": {
+    "code": "88facad5e80d7149",
+    "errors": [],
+    "output": "0\n0\n0.375\n37.5\n"
+  },
+  "the table of divisions": {
+    "code": "08fe5c8974b00b7e",
+    "errors": [],
+    "output": "3\n1\n3.5\n3.5\n0\n"
+  },
+  "numbers as text": {
+    "code": "c09bdf2d7c46220c",
+    "errors": [],
+    "output": "1235\n1234.57\n1,235\n$1,234.57\n38%\n"
+  },
+  "a share as text": {
+    "code": "e579d13b79fc774b",
+    "errors": [],
+    "output": "0\n"
+  },
+  "Gord's percentage": {
+    "code": "6b0bb22aa193869c",
+    "errors": [],
+    "output": "58\n66\n"
+  },
+  "question 29018": {
+    "code": "9e7e766460ec8239",
+    "errors": [],
+    "output": "41\n33\n25\n"
+  },
+  "question 29018, better": {
+    "code": "2d2912cb74150672",
+    "errors": [],
+    "output": "42\n33\n25\n"
+  },
+  "a dough with 0% water": {
+    "code": "d8dbd492987b3289",
+    "errors": [],
+    "output": "0\n0\n"
+  },
+  "a dough with 72% water": {
+    "code": "e639f7e9c04afbe7",
+    "errors": [],
+    "output": "72\n"
+  },
+  "last year's exam": {
+    "code": "74a8da946cfaae91",
+    "errors": [],
+    "output": "0\n0\n"
+  },
+  "last year's exam, better": {
+    "code": "9c8e2ad476026605",
+    "errors": [],
+    "output": "41.67\n"
+  },
+  "question 33512": {
+    "code": "3ac9182fc394a1c8",
+    "errors": [],
+    "output": "0\n12.5\n"
+  },
+  "asking a database": {
+    "code": "3ab42f68766a0cc0",
+    "errors": [],
+    "output": "2 2\n5\n"
+  },
+  "question 7703": {
+    "code": "4cf57b7725684887",
+    "errors": [],
+    "output": "2\n4\n3\n2.17\n2.18\n"
+  },
+  "question 44617": {
+    "code": "a8bf24d805e8683f",
+    "errors": [],
+    "output": "0.88\n0.76\n"
+  },
+  "question 44617 with a double": {
+    "code": "237a1b26f960aac7",
+    "errors": [
+      "CS0019: Operator '*' cannot be applied to operands of type 'decimal' and 'double'"
+    ],
+    "output": ""
+  },
+  "money": {
+    "code": "89c4cee1a7ef9ed1",
+    "errors": [],
+    "output": "False\nTrue\n12.5\nTrue\n26\n"
+  },
+  "a decimal without its m": {
+    "code": "c4641f65fdc7df4e",
+    "errors": [
+      "CS0664: Literal of type double cannot be implicitly converted to type 'decimal'; use an 'M' suffix to create a literal of this type"
+    ],
+    "output": ""
+  },
+  "rounding": {
+    "code": "0a70d33513b85cd7",
+    "errors": [],
+    "output": "1\n1.01\n0.11\n0.11\n0.12\n0.12\n0.12\n0.12\n0.12\n0.13\n0.14\n0.14\n0.14\n0.15\n"
+  },
+  "the number is not there": {
+    "code": "51c727695f09e023",
+    "errors": [],
+    "output": "0.10000000000000000555\n4.27500000000000035527\n8.92500000000000071054\n0.30000000000000004\n4.2749999999999995\n4.275\n"
+  },
+  "Gord's half a cent": {
+    "code": "efb854770a632bba",
+    "errors": [],
+    "output": "2.13\n1\n"
+  },
+  "question 20655": {
+    "code": "d689d9a2c96991db",
+    "errors": [
+      "CS0019: Operator '*' cannot be applied to operands of type 'decimal' and 'double'"
+    ],
+    "output": ""
+  },
+  "question 20655, better": {
+    "code": "984bb864f5e22e34",
+    "errors": [],
+    "output": "True\nTrue\n"
+  },
   "CS0103": {
     "code": "a271235cdbf52773",
     "errors": [

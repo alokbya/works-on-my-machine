@@ -1,9 +1,5 @@
 {
   "format": 1,
-  "startsFrom": {
-    "mission": "mission-1",
-    "answer": "fix"
-  },
   "answers": [
     {
       "id": "original",

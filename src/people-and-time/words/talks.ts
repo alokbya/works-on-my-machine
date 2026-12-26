@@ -64,6 +64,9 @@ export const gwenUseful: Readonly<Record<MissionId, string>> = {
   "mission-1": "I've opened every customer who ever left us, and not one of them crashed. Loyalty is what breaks it.",
   "mission-2": "Not in the app. But I always check what happens on the last day of a month, close to midnight. It's never nothing.",
   "mission-3": "Half of my test customers have empty fields. I leave them empty on purpose. You'd be amazed what falls over.",
+  "mission-4": "Five is not zero percent of anything, I checked. The app can count and it can multiply. So I'd look at what it does in between.",
+  "mission-5": "Harold Nyberg has never been on that page, in any month. He has also never paid for anything. I'm not saying that those two know each other.",
+  "mission-6": "Some are a cent short, and none is ever a cent too much. An honest mistake goes both ways. This one has a direction.",
 };
 export const gwenNothingUseful = "Everything in there is strange if you look at it long enough. That's not a finding. That's just my week.";
 

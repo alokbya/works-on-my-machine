@@ -1,0 +1,157 @@
+{
+  "format": 1,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: whole numbers are divided, and every share is 0",
+      "kind": "start",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"42%\"  But was: \"0%\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Main Street does not have 42%",
+          "\"share\":\"0%\""
+        ]
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix: a decimal comes first, so nothing is lost",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-cast",
+      "label": "Another correct fix: one number becomes a decimal before the division",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-from-the-poll",
+      "label": "The poll's answer after it is multiplied by 100",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-double",
+      "label": "Another correct fix: double, and rounded in C#",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-the-model",
+      "label": "Another correct fix, in another file: the page's model calculates the share",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "cast-too-late",
+      "label": "Wrong: the highest-voted answer, a cast around the finished division",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"42%\"  But was: \"0%\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"share\":\"0%\""
+        ]
+      }
+    },
+    {
+      "id": "whole-numbers",
+      "label": "Wrong: multiply first, which still cuts off everything after the point",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"42%\"  But was: \"41%\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"share\":\"41%\""
+        ]
+      }
+    },
+    {
+      "id": "pasted-fraction",
+      "label": "Wrong: copied from the poll, whose shares go from 0 to 1",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: \"42%\"  But was: \"0%\""
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"share\":\"0%\""
+        ]
+      }
+    },
+    {
+      "id": "only-the-test",
+      "label": "Wrong: only the test is changed",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "\"share\":\"0%\""
+        ]
+      }
+    },
+    {
+      "id": "number-from-the-ticket",
+      "label": "Wrong: the number from the ticket is typed into the code",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "Grain Exchange does not have 33%"
+        ]
+      }
+    }
+  ]
+}

@@ -79,7 +79,7 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
     const renamed = (name: string) => change(name, '"CustomerDatabase"', '"Database"');
     const failed = async (all: SourceFiles) => (await build(all)).tests.filter(({ crash }) => crash?.exception === "NullReferenceException").map(({ name }) => name.split(".")[0]);
     assert.deepEqual([...new Set(await failed(renamed(BANK.serverConfig)))].sort(), ["AddressTests"]);
-    assert.deepEqual([...new Set(await failed(renamed(BANK.testsConfig)))].sort(), ["CustomerPageTests", "CustomerRepositoryTests", "StatementTests"]);
+    assert.deepEqual([...new Set(await failed(renamed(BANK.testsConfig)))].sort(), ["BranchPageTests", "CustomerPageTests", "CustomerRepositoryTests", "MonthTests", "StatementTests"]);
   });
   await check("The server uses its App.config", async () => {
     const { output } = await open(change(BANK.serverConfig, "localhost:5000", "localhost:8080"), "/customers");

@@ -1,9 +1,5 @@
 {
   "format": 1,
-  "startsFrom": {
-    "mission": "mission-2",
-    "answer": "fix"
-  },
   "answers": [
     {
       "id": "original",
@@ -177,7 +173,10 @@
       "label": "Wrong: C# insists on a date, so the server crashes",
       "kind": "wrong",
       "build": {
-        "outcome": "passed"
+        "outcome": "tests failed",
+        "shows": [
+          "InvalidOperationException: Column 'last_contacted_on' is NULL in this row."
+        ]
       },
       "hiddenTests": {
         "outcome": "tests failed",
@@ -210,7 +209,7 @@
       "hiddenTests": {
         "outcome": "tests failed",
         "shows": [
-          "The page /customers does not show \"Branch\""
+          "The page /customers does not show \"Main Street\""
         ]
       }
     },

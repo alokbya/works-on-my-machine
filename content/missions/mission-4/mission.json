@@ -1,0 +1,129 @@
+{
+  "format": 1,
+  "title": "Mission 4: every branch has 0% of the customers",
+  "codebase": "bank",
+  "difficulty": 1,
+  "ticket": {
+    "number": "TP-1043",
+    "from": "gwen",
+    "subject": "Every branch has 0% of the customers",
+    "body": "**Where:** test site, [branches](test.thirdprairie.example/branches)\n\n**What happens:** The last column says that every branch has `0%` of all customers.\n\n**What should happen:** Main Street has 5 of our 12 customers, so it should say `42%`. Whole percent is fine. The three branches together should then make 100%, because there is no fourth one.\n\n**Background:** It has said 0% since July. Nobody told us, because each branch only looked at its own row and didn't want to draw attention to it. Depot Road has now asked twice whether it's closing.\n\nThe branches and the test site run the same version, and it's wrong in both. Build Mule let it through because no test looked at that column. Last night I added one, in `BranchPageTests.cs`. It fails, which is its job. So Build Mule has been red since then, the test site still has the old version, and nobody else can deploy either. No pressure.\n\nGwen"
+  },
+  "failingTest": {
+    "author": "gwen",
+    "message": "TP-1043: Test how much of the bank a branch is (fails for now)",
+    "file": "tests/CustomerLookup.Tests/BranchPageTests.cs"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/branches"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Core/Branches/BranchReport.cs"
+    }
+  ],
+  "hints": [
+    "Five customers of twelve. The page knows both numbers. So where does the zero come from?",
+    "What is 5 divided by 12, if you only know whole numbers?",
+    "Wait. It's an int divided by an int. Everything after the point is gone before I multiply."
+  ],
+  "clues": [
+    "The second column is right, so the data is fine. Follow the last column backwards: BranchList.tsx, BranchListModel.cs, BranchReport.cs. In the end it's one line, and a short one.",
+    "Look at the types in that line and not at the names. Both numbers are an int, and in C# an int divided by an int is an int again. 5 / 12 is 0. And 0 times 100 is still 0.",
+    "One of the two has to be a decimal before the division happens. If you put (decimal) in front of a finished 0, you get a very precise 0. If you only multiply first, you get 41, because it still throws the rest away."
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 14
+      },
+      "text": "Morning {name}! Settling in? Quick update on the branches when you get a second.",
+      "clue": false,
+      "replies": [
+        {
+          "text": "I can see the zeros. Looking for where they come from.",
+          "opinion": 1
+        },
+        {
+          "text": "They're all at zero. So am I.",
+          "opinion": -1
+        },
+        {
+          "text": "Honestly, I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/started",
+        "minutes": 24
+      },
+      "text": "I counted the customers of each branch by hand. 5, 4 and 3, and the page says the same. So the app can count. The test site can also show a percent sign. Whatever goes wrong, it goes wrong between those two.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/started",
+        "minutes": 52
+      },
+      "text": "I found a fourth branch in the old phone list. It closed in 1994. For that one, 0% would be right.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "Hi again! Depot Road wants to know if 0% means what they think it means. What can I tell them?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "It's our arithmetic, not their branch.",
+          "opinion": 2
+        },
+        {
+          "text": "Tell them it's being looked at.",
+          "opinion": 0
+        },
+        {
+          "text": "That I'm stuck, but politely.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "code/committed",
+        "minutes": 1
+      },
+      "text": "You made a commit! Right now it's a secret between you and your machine. Push is the button that tells the rest of us.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "Build Mule has your push. Green means that the tests are happy, and the tests only read one row. Open the page on the test site and read all three before you close the ticket. If it goes red, the log says which text it wanted.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": []
+}

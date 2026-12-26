@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { parts } from "../app/parts.ts";
 import type { GameEvent } from "../shared/events.ts";
-import { MISSION_IDS } from "../shared/missions.ts";
+import { FIRST_MISSIONS } from "../shared/missions.ts";
 import type { Parts } from "../shared/parts.ts";
 import { THEY } from "../shared/people.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
@@ -115,8 +115,8 @@ describe("the day", () => {
 
   it("lets the player leave early only when all three tickets are closed (DAY-10)", () => {
     const game = startWork();
-    game.send({ type: "site/deployed", commit: "abc", solved: MISSION_IDS });
-    for (const mission of MISSION_IDS) {
+    game.send({ type: "site/deployed", commit: "abc", solved: FIRST_MISSIONS });
+    for (const mission of FIRST_MISSIONS) {
       expect(refuses(game, { type: "story/left-office" })).toBe(true);
       game.send({ type: "mission/started", mission });
       game.send({ type: "mission/ticket-closed", mission });

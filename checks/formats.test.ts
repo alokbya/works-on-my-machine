@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type AnswersFile, type ContentFiles, type MissionFile, readMission, withHiddenTests } from "../src/shared/formats/mission.ts";
+import { type AnswersFile, type ContentFiles, type MissionFile, readMission, startingFiles, withHiddenTests } from "../src/shared/formats/mission.ts";
 import { linksIn, readWebPage } from "../src/shared/formats/web-page.ts";
 import { filesWithAnswer } from "./answers.ts";
 import { BANK } from "./bank-files.ts";
 import { findBrands } from "./content-text.ts";
 import { readContent, readWebPages } from "./files.ts";
-import { missionIds, missionProblems } from "./mission-format.ts";
+import { missionIds, missionProblems, sharedFileProblems } from "./mission-format.ts";
 import { webPageProblems } from "./web-page-format.ts";
 
 const content = readContent();
@@ -18,24 +18,22 @@ function changeExample<File>(name: string, change: (file: File) => void): Conten
   return { ...content, [path]: JSON.stringify(file) };
 }
 
-/** Another mission after mission 1, with one commit by Sam that replaces one file. */
-function nextMission(file: string, minutes: number): ContentFiles {
-  const mission = JSON.parse(content["missions/mission-1/mission.json"]!) as MissionFile;
+/** Another hard mission, with one commit by Sam that replaces one file. */
+function newMission(file: string, minutes: number, change: Partial<MissionFile> = {}): ContentFiles {
+  const { failingTest: _, ...mission } = JSON.parse(content["missions/mission-1/mission.json"]!) as MissionFile;
   const answers = JSON.parse(content["missions/mission-1/answers.json"]!) as AnswersFile;
   return {
     ...content,
-    "missions/next/mission.json": JSON.stringify({
+    "missions/new/mission.json": JSON.stringify({
       ...mission,
+      difficulty: 3,
       coworkerCommits: [{ folder: "sam", author: "sam", message: "Tidy up", when: { after: "mission/started", minutes } }],
+      ...change,
     }),
-    "missions/next/answers.json": JSON.stringify({
-      ...answers,
-      startsFrom: { mission: "mission-1", answer: "fix" },
-      answers: answers.answers.filter(({ id }) => id === "original" || id === "fix"),
-    }),
-    "missions/next/hidden-tests/HiddenTests.cs": "",
-    [`missions/next/answers/fix/${BANK.statement}`]: "",
-    [`missions/next/commits/sam/${file}`]: "",
+    "missions/new/answers.json": JSON.stringify({ ...answers, answers: answers.answers.filter(({ id }) => id === "original" || id === "fix") }),
+    "missions/new/hidden-tests/HiddenTests.cs": "",
+    [`missions/new/answers/fix/${BANK.layout}`]: "",
+    [`missions/new/commits/sam/${file}`]: "",
   };
 }
 
@@ -45,15 +43,29 @@ describe("the mission format", () => {
     expect(missionIds(content).flatMap((id) => missionProblems(content, id))).toEqual([]);
   });
 
-  it("starts a mission from the player's fix of the mission before", () => {
-    const files = filesWithAnswer(nextMission("New.cs", 5), "next", "original");
-    expect(files[BANK.accountRow]).toContain('?? "Open"');
-    expect(files[BANK.statement]).toContain("<= monthEnd)");
+  it("puts only the mission's own problem into the bank's code", () => {
+    const [first, second] = ["mission-1", "mission-2"].map((id) => filesWithAnswer(content, id, "original"));
+    expect([first![BANK.accountRow]!.includes('?? "Open"'), first![BANK.statement]!.includes("<= monthEnd)")]).toEqual([false, false]);
+    expect([second![BANK.accountRow]!.includes('?? "Open"'), second![BANK.statement]!.includes("<= monthEnd)")]).toEqual([true, true]);
+  });
+
+  it("lets missions of different difficulties meet on one day, because they share no file", () => {
+    expect(sharedFileProblems(content)).toEqual([]);
+    expect(sharedFileProblems(newMission(BANK.accountRow, 0))).toEqual([expect.stringContaining("mission-1 and new")]);
+    expect(sharedFileProblems(newMission(BANK.accountRow, 0, { difficulty: 1 }))).toEqual([]); // Those two never meet.
+  });
+
+  it("gives the red build of the morning only to an easy mission", () => {
+    const { failingTest } = JSON.parse(content["missions/mission-1/mission.json"]!) as MissionFile;
+    const problems = (change: Partial<MissionFile>) => missionProblems(newMission("New.cs", 5, change), "new").join("\n");
+    expect(problems({ difficulty: 1, failingTest })).toBe("");
+    expect(problems({ difficulty: 2, failingTest })).toContain("only a mission of difficulty 1");
+    expect(problems({ difficulty: 1, failingTest: { ...failingTest!, file: "Nothing.cs" } })).toContain("no file Nothing.cs");
   });
 
   it("puts the hidden tests in place of all tests that the player can edit", () => {
     const mission = readMission(content, "example");
-    const files = withHiddenTests({ ...mission.startingFiles, "tests/Mine.cs": "" }, mission);
+    const files = withHiddenTests({ ...startingFiles([mission]), "tests/Mine.cs": "" }, mission);
     expect(Object.keys(files)).toEqual(["Greeting.cs", "tests/HiddenGreetingTests.cs"]);
   });
 
@@ -64,21 +76,17 @@ describe("the mission format", () => {
   });
 
   it("starts the bank's database from the tables in the bank's own code", () => {
-    const { startingFiles, seedSql } = readMission(content, "mission-1");
-    expect(seedSql.startsWith(startingFiles[BANK.schema]!)).toBe(true);
+    const { healthyFiles, seedSql } = readMission(content, "mission-1");
+    expect(seedSql.startsWith(healthyFiles[BANK.schema]!)).toBe(true);
   });
 
   describe("a coworker's commit that changes an existing file", () => {
-    const problems = (file: string, minutes: number) => missionProblems(nextMission(file, minutes), "next").join("\n");
+    const problems = (file: string, minutes: number) => missionProblems(newMission(file, minutes), "new").join("\n");
 
     it("is pushed when the mission starts, so that Git shows a conflict and nothing is lost", () => {
       expect(problems(BANK.statement, 0)).toBe("");
       expect(problems(BANK.statement, 5)).toContain("0 minutes after mission/started");
       expect(problems("New.cs", 5)).toBe("");
-    });
-
-    it("cannot replace a file that the player fixed in an earlier mission", () => {
-      expect(problems(BANK.accountRow, 0)).toContain("undo the player's work");
     });
   });
 
@@ -125,7 +133,7 @@ describe("the web page format", () => {
     ["a link to a page that does not exist", "Never mind", "See [this](blog.example/gone)", "blog.example/gone"],
     ["a link to a real website", "Never mind", "See [this](https://real.com)", "https://real.com"],
     ["a mission answer that does not exist", "answer: fix", "answer: fixx", '"fixx"'],
-    ["a mission that does not exist", "mission: example", "mission: mission-4", 'no mission "mission-4"'],
+    ["a mission that does not exist", "mission: example", "mission: mission-9", 'no mission "mission-9"'],
     ["an answer that nobody agreed on for a mission that is not written yet", "mission: example\n    answer: fix", "mission: mission-2\n    answer: fixed", 'mission-2 has no answer "fixed"'],
     ["a real brand", "Never mind", "Ask Google", "Google"],
     ["a duplicate without its original", "usefulness: helpful", "usefulness: duplicate", "duplicateOf"],

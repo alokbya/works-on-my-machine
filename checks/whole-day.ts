@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { MissionId } from "../src/shared/missions.ts";
 import { TEST_SITE } from "../src/shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
-import { filesWithAnswer } from "./answers.ts";
+import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
@@ -63,7 +63,7 @@ async function step(name: string, action: () => Promise<void>): Promise<void> {
 /** Puts the files of an answer into the editor, but only the ones that are different now. */
 async function writeAnswer(mission: MissionId, id: string): Promise<void> {
   const now = await page.evaluate(() => window.game!.services.repository.workingFiles());
-  for (const [path, text] of Object.entries(filesWithAnswer(content, mission, id))) {
+  for (const [path, text] of Object.entries(filesOfAnswer(content, mission, id))) {
     if (now[path] !== text) {
       await replaceFile(page, path, text);
     }

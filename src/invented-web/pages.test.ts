@@ -21,7 +21,7 @@ it("WEB-6: has about eight pages for each mission, about ten about the tools, an
   }
   expect(named("tools")).toHaveLength(11);
   expect(named("other")).toHaveLength(12);
-  expect(pages).toHaveLength(8 * 3 + 11 + 12);
+  expect(pages).toHaveLength(8 * 6 + 11 + 12);
 });
 
 it("WEB-1: mixes helpful, outdated, wrong and unrelated pages, with one duplicate", () => {
@@ -46,13 +46,14 @@ describe.each(MISSION_IDS)("%s", (mission) => {
   });
 
   it("WEB-3: has code that works after the reader changes something", () => {
-    const pasted = { "mission-1": "pasted-na", "mission-2": "pasted-unrenamed", "mission-3": "pasted-without-type" }[mission];
+    const pasted = { "mission-1": "pasted-na", "mission-2": "pasted-unrenamed", "mission-3": "pasted-without-type",
+      "mission-4": "pasted-fraction", "mission-5": "pasted-fixed-dates", "mission-6": "pasted-without-cast" }[mission];
     const page = pages.find((candidate) => linksOf(candidate, mission).some(({ answer }) => answer === pasted))!;
     const [asItIs, edited] = [pasted, "fix"].map((answer) => linksOf(page, mission).find((link) => link.answer === answer)!);
     expect(asItIs!.edit).toBeUndefined();
     expect(edited!.edit).toBeTruthy();
     expect(edited!.body).toBe(asItIs!.body);
-    expect(edited!.body).toMatch(/^```(csharp|jsx)$/m);
+    expect(edited!.body).toMatch(/^```(csharp|jsx|sql)$/m);
   });
 });
 

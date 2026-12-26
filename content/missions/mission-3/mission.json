@@ -2,6 +2,7 @@
   "format": 1,
   "title": "Mission 3: add a \"last contacted\" column",
   "codebase": "bank",
+  "difficulty": 3,
   "ticket": {
     "number": "TP-1051",
     "from": "gwen",

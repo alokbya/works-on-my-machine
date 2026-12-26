@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
-import { readMission } from "../../src/shared/formats/mission.ts";
+import { readMission, startingFiles } from "../../src/shared/formats/mission.ts";
 import { BANK } from "../bank-files.ts";
 import { openSite } from "../browser-page.ts";
 import { projectFolder, readContent } from "../files.ts";
@@ -60,7 +60,7 @@ for (let visitor = 0; visitor < VISITORS; visitor++) {
       suggested.push(await time(() => compilerPage.complete(files, accountRow, above.split("\n").length, 13 + typed.length)));
     }
     return { start, first, builds, checked, suggested };
-  }, [bank.startingFiles, BANK.statement, BANK.accountRow] as const);
+  }, [startingFiles([bank]), BANK.statement, BANK.accountRow] as const);
   starts.push(times.start);
   firstBuilds.push(times.first);
   laterBuilds.push(...times.builds);

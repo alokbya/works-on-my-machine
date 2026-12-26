@@ -1,7 +1,7 @@
 // The state that every folder may read. Only events change it. It is saved with the game, so it holds plain data only.
 
 import type { CommitId, ToolId } from "./computer.ts";
-import { MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
+import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
 import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
 import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
 import type { Introduction, Score, Stage, Update } from "./story.ts";
@@ -30,6 +30,8 @@ export interface GameState {
     readonly view: View;
     readonly holding: HandheldItem | null;
   };
+  /** The tickets of this day, in the order in which they arrive. */
+  readonly today: readonly MissionId[];
   readonly missions: Readonly<Record<MissionId, MissionProgress>>;
   readonly people: {
     /** The team's hidden opinion of the player, from 0 to 100. */
@@ -63,12 +65,15 @@ function forEach<Key extends string, Value>(keys: readonly Key[], value: Value):
   return Object.fromEntries(keys.map((key) => [key, value])) as Record<Key, Value>;
 }
 
-export function newGameState(): GameState {
+export const NEW_MISSION: MissionProgress = { status: "waiting", problemSeen: false, hintsGiven: 0, solved: false };
+
+export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS): GameState {
   return {
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
     player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null },
-    missions: forEach(MISSION_IDS, { status: "waiting", problemSeen: false, hintsGiven: 0, solved: false }),
+    today,
+    missions: forEach(MISSION_IDS, NEW_MISSION),
     people: {
       opinion: 50,
       unreadMessages: 0,
@@ -87,7 +92,7 @@ export function canLeaveOffice(state: GameState): boolean {
     case "late":
       return true;
     case "work":
-      return MISSION_IDS.every((id) => state.missions[id].status === "closed");
+      return state.today.every((id) => state.missions[id].status === "closed");
     default:
       return false;
   }

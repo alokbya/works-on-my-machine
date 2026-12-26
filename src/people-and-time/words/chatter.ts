@@ -123,6 +123,18 @@ export const chatter: readonly Chatter[] = [
     mission: "mission-3",
     text: "Did you know there are customers nobody has ever contacted? Not once. No date, nothing. It sounds peaceful.",
   },
+  {
+    id: "gwen-useful-4",
+    from: "gwen",
+    mission: "mission-4",
+    text: "I split a pizza with my sister, and she says that 3 of 8 slices is \"basically nothing\". She'd be good at whole numbers.",
+  },
+  {
+    id: "gwen-useful-5",
+    from: "gwen",
+    mission: "mission-5",
+    text: "My library lists who has a book out. I've read everything they have, and so I'm not on the list. It feels personal.",
+  },
 
   // Sam
   {
@@ -277,6 +289,12 @@ export const chatter: readonly Chatter[] = [
     mission: "mission-2",
     text: "When the ticket and a test disagree, don't assume that the test is right. Somebody typed that number too.",
   },
+  {
+    id: "marcus-useful-6",
+    from: "marcus",
+    mission: "mission-6",
+    text: "0.1 + 0.2 is 0.30000000000000004. I had that on a mug once. The number didn't fit on the mug.",
+  },
 
   // Diane
   {
@@ -366,7 +384,7 @@ export const reactions = {
     { from: "sam", text: "Saw it go green from my couch. Nice. Go home." },
     { from: "diane", text: "I just got the email that your ticket is closed. At this hour! Thank you. Go home!" },
   ],
-  /** For missions 1, 2 and 3, when the test site works and the ticket is still open. */
+  /** For the first, second and third ticket of the day, when the test site works and the ticket is still open. */
   solved: [
     { from: "gwen", text: "I just tried your fix on the test site and it holds. You can close that ticket, you know. It's the good part." },
     { from: "gwen", text: "Test site looks right to me now. If you don't close the ticket soon, Diane will find it." },

@@ -20,6 +20,9 @@ namespace CustomerLookup.Server
             app.Routes.Map("/customers", controller: "Customers", action: "Index");
             app.Routes.Map("/customers/{id}", controller: "Customers", action: "Details");
             app.Routes.Map("/customers/{id}/statements/{month}", controller: "Statements", action: "Month");
+            app.Routes.Map("/branches", controller: "Branches", action: "Index");
+            app.Routes.Map("/months/{month}", controller: "Months", action: "Month");
+            app.Routes.Map("/certificates", controller: "Certificates", action: "Index");
         }
     }
 }

@@ -1,11 +1,12 @@
 // SPIKE. The terminal window: ordinary HTML text, so that selecting, copying and screen readers work.
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { useOwnData } from "../../shared/hooks.ts";
-import type { DeveloperState } from "../state.ts";
+import type { DeveloperState, TerminalEntry, TerminalState } from "../state.ts";
 import { toolsFor } from "../tools.ts";
-import { createShell } from "./shell.ts";
+import { keepNewest, LINES_KEPT } from "./scrollback.ts";
+import { REPO, shellFor } from "./shell.ts";
 import styles from "./Terminal.module.css";
 
 const COLORS: Readonly<Record<string, string>> = { "1": styles.bold!, "31": styles.red!, "32": styles.green!, "33": styles.yellow!, "36": styles.cyan! };
@@ -22,18 +23,18 @@ function Colored({ text }: { readonly text: string }) {
   });
 }
 
-interface Entry { readonly prompt: ReturnType<ReturnType<typeof createShell>["prompt"]>; readonly line: string; readonly text: string }
+const EMPTY: TerminalState = { entries: [], lines: [], folder: REPO };
 
-function Prompt({ path, branch }: Entry["prompt"]) {
+function Prompt({ path, branch }: TerminalEntry["prompt"]) {
   const name = useGameState((state) => state.player.name.toLowerCase() || "dev");
   return <span><span className={styles.green}>{name}@asset-0417</span> <span className={styles.yellow}>{path}</span>{branch && <span className={styles.cyan}> ({branch})</span>}{"\n$ "}</span>;
 }
 
 export default function Terminal() {
   const game = useGame();
-  const [, own] = useOwnData<DeveloperState>("developer-tools");
-  const shell = useMemo(() => createShell(game, toolsFor(game, own), own.getState, (files) => own.setState({ ...own.getState(), files })), [game, own]);
-  const [entries, setEntries] = useState<readonly Entry[]>([]);
+  const [{ terminal = EMPTY }, own] = useOwnData<DeveloperState>("developer-tools");
+  const { entries, lines } = terminal;
+  const shell = shellFor(game, toolsFor(game, own), own);
   const [line, setLine] = useState("");
   const [busy, setBusy] = useState(false);
   const [back, setBack] = useState(0);
@@ -41,8 +42,14 @@ export default function Terminal() {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); if (!busy) input.current?.focus(); }, [entries, busy]);
 
+  /** Saved with the day, so the text is still there after the window closes or the page reloads. */
+  const keep = (change: (now: TerminalState) => Partial<TerminalState>) => {
+    const state = own.getState();
+    const now = state.terminal ?? EMPTY;
+    own.setState({ ...state, terminal: { ...now, ...change(now) } });
+  };
+
   const onKeyDown = async (event: KeyboardEvent) => {
-    const lines = entries.map((entry) => entry.line).filter(Boolean);
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       const next = Math.min(lines.length, Math.max(0, back + (event.key === "ArrowUp" ? 1 : -1)));
@@ -50,18 +57,21 @@ export default function Terminal() {
       setLine(next ? lines[lines.length - next]! : "");
     } else if (event.key === "l" && event.ctrlKey) {
       event.preventDefault();
-      setEntries([]);
+      keep(() => ({ entries: [] }));
     } else if (event.key === "Enter") {
       const prompt = shell.prompt();
       setLine("");
       setBack(0);
+      if (line.trim()) {
+        keep((now) => ({ lines: [...now.lines, line].slice(-LINES_KEPT) }));
+      }
       if (line.trim() === "clear") {
-        setEntries([]);
+        keep(() => ({ entries: [] }));
         return;
       }
       setBusy(true);
       const { text } = line.trim() ? await shell.run(line) : { text: "" };
-      setEntries((all) => [...all, { prompt, line, text }]);
+      keep((now) => ({ entries: keepNewest([...now.entries, { prompt, line, text }]), folder: shell.folder() }));
       setBusy(false);
     }
   };

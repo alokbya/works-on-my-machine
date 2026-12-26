@@ -34,7 +34,8 @@ async function openShell() {
   const first = await (await repository.git()).commit(START, [], "Start", coworker("sam", secondsNow(game.getState())));
   own.setState({ ...state, files: START, committed: START, branches: { master: first, origin: first, server: first } });
   const tools = { repository, whenReady, git: (command: () => Promise<GitAnswer>) => command() } as unknown as ShellTools;
-  return { own, repository, shell: createShell(game, tools, own.getState, (files) => own.setState({ ...state, files })) };
+  const newShell = () => createShell(game, tools, own.getState, (files) => own.setState({ ...state, files }));
+  return { own, repository, newShell, shell: newShell() };
 }
 
 const [, ...stories] = readFileSync(new URL("git-says.txt", import.meta.url), "utf8").split(/^# /m);
@@ -102,4 +103,22 @@ test("a folder without files stays until the next command, and has the time of t
   expect((await shell.run("cd ../.. && ls -ld docs docs/old tests")).text).not.toContain("2026");
   await shell.run("git reset && rm docs/old/plan.txt && rmdir docs/old");
   expect((await shell.run("ls docs")).text).toBe("");
+});
+
+test("after a reload, the player is in the same folder, unless it is gone", async () => {
+  const { own, newShell } = await openShell();
+  const reloadIn = (folder: string) => {
+    own.setState({ ...own.getState(), terminal: { entries: [], lines: [], folder } });
+    return newShell();
+  };
+  const tests = reloadIn("/home/dev/customer-lookup/tests");
+  expect(tests.prompt().path).toBe("~/customer-lookup/tests");
+  expect((await tests.run("ls")).text).toBe("T.cs\n");
+  expect((await reloadIn("/home/dev/customer-lookup/gone").run("pwd")).text).toBe("/home/dev/customer-lookup\n");
+});
+
+test("two commands at the same time run one after the other", async () => {
+  const { own, shell } = await openShell();
+  await Promise.all([shell.run("sleep 0.05; echo 1 > C.cs"), shell.run("cat C.cs > D.cs")]);
+  expect(own.getState().files["D.cs"]).toBe("1\n");
 });

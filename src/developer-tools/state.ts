@@ -53,6 +53,22 @@ export interface StudioState {
   readonly result: StudioResult | null;
 }
 
+/** One command in Rash, and what it printed. */
+export interface TerminalEntry {
+  readonly prompt: { readonly path: string; readonly branch: string | null };
+  readonly line: string;
+  readonly text: string;
+}
+
+/** Rash's window. It stays as it was when the player closes the window or reloads the page. */
+export interface TerminalState {
+  readonly entries: readonly TerminalEntry[];
+  /** Earlier commands, for the arrow keys. `clear` leaves them alone. */
+  readonly lines: readonly string[];
+  /** The folder that the player is in. */
+  readonly folder: string;
+}
+
 type Trigger = MissionFile["coworkerCommits"][number]["when"]["after"];
 
 export interface DeveloperState {
@@ -92,6 +108,8 @@ export interface DeveloperState {
   readonly coworkerPushes: readonly string[];
   readonly studio: StudioState;
   readonly rowkeeper: { readonly sql: string; readonly table: string | null };
+  /** Missing until the player uses Rash. */
+  readonly terminal?: TerminalState;
 }
 
 export const newDeveloperState = (): DeveloperState => ({

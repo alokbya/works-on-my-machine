@@ -482,6 +482,50 @@ async function database({ page, check }: FolderCheck): Promise<void> {
   });
 }
 
+async function terminal({ page, check }: FolderCheck): Promise<void> {
+  const rash = await openTool(page, "Rash");
+  const input = rash.getByLabel("Command");
+  const output = rash.getByRole("log");
+  const type = async (line: string) => {
+    await input.fill(line);
+    await input.press("Enter");
+  };
+  await check("Rash runs the tests, and Studio has the file that it wrote", async () => {
+    await type("mule test");
+    await output.getByText("1 failed").waitFor({ timeout: BUILD_MS });
+    await type("cd database && NOTE=hello && echo $NOTE > note.txt");
+    await rash.getByText("~/customer-lookup/database").waitFor();
+    assert.equal((await page.evaluate(() => window.game!.services.repository.workingFiles()))["database/note.txt"], "hello\n");
+  });
+  await check("Rash's text, folder and earlier commands stay after its window closes, and after a reload", async () => {
+    await rash.getByRole("button", { name: "Close Rash" }).click();
+    await output.waitFor({ state: "detached" });
+    await openTool(page, "Rash");
+    await output.getByText("1 failed").waitFor();
+    await type("echo $NOTE again");
+    await output.getByText("hello again").waitFor();
+
+    const before = await output.innerText();
+    await page.reload();
+    await output.getByText("hello again").waitFor({ timeout: 30_000 });
+    assert.equal(await output.innerText(), before);
+    assert.ok(await output.locator("pre").last().evaluate((last) => last.getBoundingClientRect().bottom <= innerHeight), "The newest text is out of sight");
+    await input.press("ArrowUp");
+    assert.equal(await input.inputValue(), "echo $NOTE again");
+    await type("ls");
+    await output.locator("pre").last().getByText("note.txt").waitFor();
+  });
+  await check("clear empties Rash's window for good, and the arrow keys still know the commands", async () => {
+    await type("clear");
+    await page.waitForFunction(() => document.querySelectorAll('[aria-label="Terminal output"] pre').length === 0);
+    await page.reload();
+    await input.waitFor({ timeout: 30_000 });
+    assert.equal(await output.locator("pre").count(), 0);
+    await input.press("ArrowUp");
+    assert.equal(await input.inputValue(), "clear");
+  });
+}
+
 const run: RunFolderCheck = async (first) => {
   /** Every group is a visitor of its own, with a new game. */
   const asNewVisitor = async (name: string, group: (check: FolderCheck) => Promise<void>) => {
@@ -506,7 +550,7 @@ const run: RunFolderCheck = async (first) => {
   // Not all at once: every visitor starts a C# compiler of its own.
   await Promise.all([
     asNewVisitor("Wrong answers", wrongAnswers).then(() => asNewVisitor("Suggestions", completion)),
-    asNewVisitor("Solution", solution),
+    asNewVisitor("Solution", solution).then(() => asNewVisitor("Rash", terminal)),
     asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
     asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
   ]);

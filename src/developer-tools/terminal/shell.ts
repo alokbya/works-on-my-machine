@@ -3,7 +3,7 @@
 import { Bash, defineCommand, InMemoryFs } from "just-bash/browser";
 import { describeBuild } from "../../shared/build-text.ts";
 import type { SourceFiles } from "../../shared/computer.ts";
-import type { Game } from "../../shared/parts.ts";
+import type { Game, OwnData } from "../../shared/parts.ts";
 import { countProblems, countTests } from "../builds.ts";
 import { foldersAbove } from "../paths.ts";
 import type { DeveloperState } from "../state.ts";
@@ -13,7 +13,7 @@ import type { Tools } from "../tools.ts";
 import { createGitCommand } from "./git-command.ts";
 
 const HOME = "/home/dev";
-const REPO = `${HOME}/customer-lookup`;
+export const REPO = `${HOME}/customer-lookup`;
 
 /** The library calls itself bash in its messages. Only its errors change, never what a command prints from a file. */
 const inRash = (stderr: string) => stderr
@@ -28,7 +28,7 @@ export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "database"
 
 export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, write: (files: SourceFiles) => void) {
   const fs = new InMemoryFs();
-  let cwd = REPO;
+  let cwd = state().terminal?.folder ?? REPO;
   let env: Record<string, string> = {};
   /** The game's files that the shell's copy was made from. */
   let copied: SourceFiles = {};
@@ -135,18 +135,42 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const date = defineCommand("date", async () => ok(describeSeconds(secondsNow(game.getState()))));
   const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, rowkeeper, open, date, rash] });
 
+  async function run(line: string): Promise<{ text: string; exitCode: number }> {
+    await tools.whenReady();
+    await filesIn();
+    if (!await fs.exists(cwd)) {
+      cwd = REPO; // After a reload, the shell knows only the folders with the game's files.
+    }
+    const result = await bash.exec(line, { cwd, env });
+    env = result.env;
+    cwd = env["PWD"] ?? cwd;
+    await filesOut();
+    return { text: result.stdout + inRash(result.stderr), exitCode: result.exitCode };
+  }
+
+  let last: Promise<unknown> = Promise.resolve();
   return {
+    folder: () => cwd,
     prompt: () => ({ path: cwd.replace(HOME, "~"), branch: cwd.startsWith(REPO) ? state().merge ? "master|MERGING" : "master" : null }),
-    async run(line: string): Promise<{ text: string; exitCode: number }> {
-      await tools.whenReady();
-      await filesIn();
-      const result = await bash.exec(line, { cwd, env });
-      env = result.env;
-      cwd = env["PWD"] ?? cwd;
-      await filesOut();
-      return { text: result.stdout + inRash(result.stderr), exitCode: result.exitCode };
+    /** One command at a time, also when the player closes the window during a command and opens it again. */
+    run(line: string): Promise<{ text: string; exitCode: number }> {
+      const answer = last.then(() => run(line));
+      last = answer.catch(() => {});
+      return answer;
     },
   };
 }
 
 export type Shell = ReturnType<typeof createShell>;
+
+const allShells = new WeakMap<Game, Shell>();
+
+/** The shell of one running game. Closing its window does not end it. */
+export function shellFor(game: Game, tools: ShellTools, own: OwnData<DeveloperState>): Shell {
+  let shell = allShells.get(game);
+  if (!shell) {
+    shell = createShell(game, tools, own.getState, (files) => own.setState({ ...own.getState(), files }));
+    allShells.set(game, shell);
+  }
+  return shell;
+}

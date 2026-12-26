@@ -213,3 +213,11 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | The Git history begins in February 2015 and has nine commits by Marcus, Sam and Gwen | A real repository has a past | `src/developer-tools/set-up.ts` |
 | The three mistakes and their fixes are the same as before. Only the files around them are new | The tickets, hints and web pages are already tested | `content/missions` |
 | A day that began before this change keeps its old files, and can still be finished | Swapping the code under a player's changes would break them | `bank-support/OldRoutes.cs`, and `fitToLayout` in `src/developer-tools/repository.ts` |
+
+## Rash, the terminal
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Rash keeps its text, its folder and the earlier commands when its window closes and when the page reloads. `clear` and Ctrl+L empty it, and so does a new day | The window can only be closed, not put away, so closing it should not lose anything | `TerminalState` in `src/developer-tools/state.ts` |
+| It keeps the newest 100,000 characters and 500 commands | The game saves the whole day after every change | `src/developer-tools/terminal/scrollback.ts` |
+| Variables and files outside of the repository are gone after a reload | A reload is like starting the computer again. Only the repository belongs to the game | `src/developer-tools/terminal/shell.ts` |

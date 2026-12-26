@@ -13,7 +13,7 @@
 
 ## Provides
 
-- `Studio`, `Rowkeeper` and `BuildMule`: the contents of three windows.
+- `Studio`, `Rowkeeper`, `BuildMule` and `Terminal`: the contents of four windows.
 - The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`.
 - Events: `code/file-opened`, `code/built`, `code/committed`, `code/pushed`, `code/pulled`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `database/queried`.
 
@@ -37,6 +37,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, and `FileTree.tsx` and `SearchPanel.tsx` find files |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
+| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, and `scrollback.ts` says how much of the window is saved |
 | `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
 
 ## Good to know
@@ -50,6 +51,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - Every answer from Git (`GitAnswer` in `repository.ts`) can name the button that goes on from there, and the Git panel highlights that button.
 - The result of a build keeps a `fingerprint` of its code. When the code changes, Studio says that the result is from before the last change.
 - The compiler and the database run in workers, which Node does not have. So `index.tsx` gives tests of the rules the services that are "not built yet".
+- Rash's text, folder and earlier commands are saved with the day (`terminal` in `state.ts`). Its shell runs as long as the page is open, so variables and files outside of the repository end with a reload.
 
 ## Merge conflicts
 

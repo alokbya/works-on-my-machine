@@ -44,7 +44,7 @@ The main character has finished training and already knows the team. Today is th
 
 ```
 bike ride → lock bike → elevator → desk: create email signature → standup: introduction
-→ mission 1 → mission 2 → mission 3 → 5 pm: stay late or leave
+→ an easy ticket → a medium ticket → a hard ticket → 5 pm: stay late or leave
 → next morning's standup: update → final score
 ```
 
@@ -60,6 +60,8 @@ bike ride → lock bike → elevator → desk: create email signature → standu
 | DAY-8 | At 5 pm the player can stay late and finish, or leave with tickets open. There is no game over. | Owner |
 | DAY-9 | Staying late changes the office: dark windows, dimmed lights, coworkers gone. | Default |
 | DAY-10 | If all three tickets are closed before 5 pm, the player can leave early. | Default |
+| DAY-11 | A new day has three tickets out of six: one easy, one medium and one hard, in that order. Chance picks them, and tickets that the player has not had yet come first. | Owner; two tickets per difficulty and the order of repeats are Defaults |
+| DAY-12 | The game never shows the player how difficult a ticket is, or that tickets have a difficulty. | Owner |
 
 ---
 
@@ -102,14 +104,24 @@ First-person 3D, with simple, blocky shapes and stylized people.
 
 ---
 
-## 6. The three missions
+## 6. The missions
 
-All three tickets concern one internal web app that bank staff use to look up customers. The bank is **Third Prairie Savings Bank**.
+There are six missions, and each day has three of them (DAY-11). All tickets concern one internal web app that bank staff use to look up customers. The bank is **Third Prairie Savings Bank**.
 
 ```
 read ticket → see the problem in the app → check the database → search the web
 → edit code → build and test → commit and push → Build Mule deploys to test site → close ticket
 ```
+
+| Difficulty | Missions |
+|---|---|
+| Easy | 1 and 4 |
+| Medium | 2 and 5 |
+| Hard | 3 and 6 |
+
+Missions 1 to 3 are described below. Missions 4 to 6 were added later, and the owner wants to solve them while playing. So this document does not say what they are about. Everything about them is in `content/missions`, and opening that folder gives away the answers.
+
+Any easy, medium and hard mission can meet on one day. So two missions of different difficulty never change the same file, and each one's mistake is only in the code on a day that has its ticket.
 
 Each fix is about five lines or fewer. The C# examples for missions 1 and 2 were compiled and run while writing this document, and they behave as described.
 
@@ -183,7 +195,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | WEB-3 | Every mission has at least one solution the player can copy and paste, but it needs a small edit to work. Each mission needs a different kind of edit. | Owner |
 | WEB-4 | Documentation pages cover all the C# each fix needs, for a programmer who has never used C#. | Default |
 | WEB-5 | Searching for an exact compiler or test error, or its code, finds something relevant. | Default |
-| WEB-6 | The first version has about 45 pages: about 8 per mission, 10 about Git, SQL and the build server, and the rest unrelated pages that make the web feel real. | Default |
+| WEB-6 | There are about 70 pages: about 8 per mission, 10 about Git, SQL and the build server, and the rest unrelated pages that make the web feel real. | Default |
 
 ---
 
@@ -336,13 +348,14 @@ Steps 1 to 3 run one after another, because every later step depends on them. St
 
 ## 11. The first version is finished when
 
-- A programmer who has never used C# finishes all three missions using only the notebook, the invented web and the hints.
+- A programmer who has never used C# finishes the three missions of a day using only the notebook, the invented web and the hints.
 - A correct fix that this document did not predict is accepted.
-- Every wrong answer in section 6 fails in the way described.
+- Every wrong answer in section 6, and in the files of missions 4 to 6, fails in the way described.
 - An infinite loop in the player's code does not freeze the game.
 - The browser sends no player code over the network.
 - Ignoring Diane brings her to the desk, and leaving at 5 pm with open tickets reaches the final standup.
 - Reloading the page returns the player to where they were.
+- Any combination of an easy, a medium and a hard ticket can be played to the end.
 - No real brand appears anywhere on screen.
 
 ---

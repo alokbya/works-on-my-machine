@@ -35,7 +35,7 @@ Every other folder. The rules that decide which stage comes next are in `src/cor
 
 ## Good to know
 
-- Start a mission only if `game.missions` has it. Until missions 2 and 3 are written, their tickets do not exist.
+- `game.missions` holds only the three missions of today, in the order of `today` in the state. A mission that is not there never starts.
 - Developer tools sets up the bank's code and database, and pushes coworkers' commits. Story does nothing with code.
 - Office shows the standup area and the coworkers in it. Story shows what they say.
 - The introduction has effects in two folders: Story makes unfinished tickets cost more after the confident one, and People and time does the rest (check-ins, the free clue, the extra chat).

@@ -44,7 +44,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 - **Only Diane comes to the desk** when a question has no reply, also when that question has `clue: true`. A question from someone else may stay unanswered.
 - **Clues** go out in order: one for every "I'm stuck", in the chat, at the desk or at Marcus's desk. The modest player gets the first one for free. Write each so that it makes sense alone. Three or more per mission is right, because after the last one Marcus says that he has nothing to add.
 - **Hints** need `problemSeen`, and come one per break. A break ends when the player is back at the desk. Deskside keeps the hints under "Notes to self".
-- **`words/` already has lines about missions 1 to 3**, from section 6 of INTENT.md: `mission:` in `chatter.ts`, `reactions.conflict` for the merge conflict, and `gwenUseful` in `talks.ts`. Do not write the same clue twice.
+- **`words/` already has lines about each mission**: `mission:` in `chatter.ts`, `reactions.conflict` for the merge conflict, and `gwenUseful` in `talks.ts`. Do not write the same clue twice.
 
 ## Good to know
 

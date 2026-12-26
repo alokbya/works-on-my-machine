@@ -89,7 +89,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await bankPage.getByRole("link", { name: "Harold Nyberg" }).click();
     await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();
     assert.equal(await browser.getByLabel("Address").inputValue(), `${TEST_SITE}/customers/4`);
-    await bankPage.getByRole("link", { name: "October 2015" }).click();
+    await bankPage.getByRole("main").getByRole("link", { name: "October 2015" }).click();
     await bankPage.getByRole("heading", { name: "Statement for October 2015" }).waitFor();
     await browser.getByRole("button", { name: "Back" }).click();
     await bankPage.getByRole("heading", { name: "Harold Nyberg" }).waitFor();

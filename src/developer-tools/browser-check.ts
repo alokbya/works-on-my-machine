@@ -211,7 +211,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await studio.getByText("The Tab key leaves the editor").waitFor();
     await page.keyboard.press("Tab");
     assert.equal(await inCode(), false);
-    assert.equal((await workingFiles(page))[BANK.statement], content[`codebases/bank/code/${BANK.statement}`]);
+    assert.equal((await workingFiles(page))[BANK.statement], content[`missions/mission-2/problem/${BANK.statement}`]);
   });
 }
 

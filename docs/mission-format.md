@@ -6,17 +6,18 @@ A mission is a folder of ordinary files, so its C# stays readable. The example i
 content/
   codebases/<name>/
     seed.sql              creates the bank's database
-    code/                 the bank's solution at the start of the day, with all its mistakes
+    code/                 the bank's solution without any mistake
     code/tests/           the test projects that the player sees and may edit
   missions/<mission>/
-    mission.json          ticket, hints, messages
+    mission.json          ticket, difficulty, hints, messages
+    problem/              the files that hold this mission's mistake at the start of the day
     hidden-tests/*.cs     tests that the player never sees
     commits/<name>/       files that a coworker changes during the mission
     answers.json          correct and wrong answers with their expected results
     answers/<id>/         only the files that this answer changes
 ```
 
-The three real missions are called `mission-1`, `mission-2` and `mission-3`, and share one codebase. The website never contains the example or any answers.
+The six real missions are called `mission-1` to `mission-6`, and share one codebase. The website never contains the example or any answers.
 
 ## mission.json
 
@@ -25,6 +26,8 @@ The three real missions are called `mission-1`, `mission-2` and `mission-3`, and
 | `format` | Always `1` |
 | `title` | For people who work on the game. The player does not see it |
 | `codebase` | A folder in `content/codebases` |
+| `difficulty` | `1` (easy), `2` or `3` (hard). The player never sees it |
+| `failingTest` | Only for easy missions: `author`, `message` and `file` of the last commit of the evening before. It adds the test that makes Build Mule red in the morning |
 | `ticket` | `number`, `from` (a coworker), `subject`, `body` (Markdown) |
 | `problemSeenWhen` | Opening one of these pages of the bank's app or files means that the player has seen the problem (BRK-3) |
 | `hints` | Exactly three, from vague to specific (BRK-2) |
@@ -34,6 +37,14 @@ The three real missions are called `mission-1`, `mission-2` and `mission-3`, and
 | `pageChecks` | Pages of the bank's app and the text they must show. For missions whose result is only visible on the page, such as mission 3 |
 
 Text can use the player's name and pronouns: `{name}` for what coworkers say, `{fullName}` for what a form or a machine writes, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
+
+## Which missions a day has
+
+A new day gets one mission of each difficulty, from easy to hard ([src/core/todays-missions.ts](../src/core/todays-missions.ts)). Its code is the healthy codebase with the `problem/` folders of these three missions on top. A mission that only adds something, such as mission 3, has no `problem/`.
+
+**Two missions of different difficulty never change the same file**, in a problem, an answer or a coworker's commit. Otherwise one would undo the other. `npm run check -- content` compares all of them, and `npm run check -- compiler` compiles every possible day.
+
+In the check build, `window.todaysMissions = ["mission-4", "mission-5", "mission-6"]` before the game loads decides which missions the day has, and `"by chance"` lets the game choose. Left out, it is the first three.
 
 ## The bank's solution
 
@@ -56,14 +67,23 @@ A page of the bank's app is one TSX file. `View("CustomerList", model)` in a con
 - It is checked as strict TypeScript.
 - A link is an ordinary `<a href="/customers/2">`. The test site opens it.
 
-Three addresses are agreed: `/customers` is the list, `/customers/2` is one customer, and `/customers/2/statements/2015-10` is a statement.
+These addresses are agreed:
+
+| Address | Page |
+|---|---|
+| `/customers` | The list |
+| `/customers/2` | One customer |
+| `/customers/2/statements/2015-10` | A statement |
+| `/branches` | All branches |
+| `/months/2015-10` | All customers in one month |
+| `/certificates` | All certificates |
 
 ## Commits by coworkers
 
 A coworker's commit replaces whole files. Two rules keep it from deleting the player's work, and the check enforces both:
 
 - A commit that changes an existing file must have `"when": { "after": "mission/started", "minutes": 0 }`. The commit is then always older than the player's push. Git refuses the push until the player pulls, and the player gets the conflict that mission 3 needs. A commit with only new files may come later.
-- It may not change a file that an earlier mission's answer changes, because that file already holds the player's fix.
+- It may not change a file that another mission of the same day changes, because that file may already hold the player's fix.
 
 There is no conflict if the player pulls before editing the file. In mission 3, a message can say that Sam has pushed something, but should not come before the player has started.
 
@@ -78,7 +98,7 @@ For the hidden tests, the game takes the player's code, removes everything in `t
 The check compiles every answer with the real C# compiler and compares the results. The bank's code for an answer is built up in this order:
 
 ```
-code at the start → previous mission's answer (startsFrom) → coworkerCommits → files in answers/<id>
+healthy code → problem/ → coworkerCommits → files in answers/<id>
 ```
 
 | Kind | Must |
@@ -94,4 +114,4 @@ The pages of the invented web refer to these answers. So the real missions must 
 
 Page checks only compare text. They cannot see that a value stands under the wrong heading.
 
-`npm run check -- missions` plays [mission 2](../content/missions/mission-2) and [mission 3](../content/missions/mission-3) in Chrome, from the open ticket to the closed one.
+`npm run check -- missions` plays missions 2 to 6 in Chrome, from the open ticket to the closed one. `src/computer/browser-check.ts` plays mission 1.

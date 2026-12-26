@@ -43,7 +43,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 ## Good to know
 
 - **A new mission needs no change here.** Its hidden tests, page checks and coworkers' commits come from its folder in `content/`.
-- In a new game, `start()` commits the `startingFiles` of the first mission, fills the database with its `seedSql`, and sends `site/deployed` with the commit before the last one and `solved: []`. The last commit is Gwen's failing test, so Build Mule is red from the start.
+- In a new game, `start()` commits the `startingFiles` of the day's three missions, fills the database with its `seedSql`, and sends `site/deployed` with the commit before the last one and `solved: []`. The last commit is the `failingTest` of the easy mission, so Build Mule is red from the start.
 - **Studio's tests use the player's own database, and Build Mule uses a new one.** So changing data in Rowkeeper never solves a ticket.
 - A build passes only if C# and TypeScript both compile. `solves` in `builds.ts` then runs the hidden tests and the page checks.
 - A coworker's commit is pushed when its `when` is due, only while its mission is open. Build Mule builds it too. [docs/mission-format.md](../../docs/mission-format.md) says why a commit that changes an existing file is due at once.

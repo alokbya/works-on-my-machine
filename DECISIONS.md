@@ -221,3 +221,20 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | Rash keeps its text, its folder and the earlier commands when its window closes and when the page reloads. `clear` and Ctrl+L empty it, and so does a new day | The window can only be closed, not put away, so closing it should not lose anything | `TerminalState` in `src/developer-tools/state.ts` |
 | It keeps the newest 100,000 characters and 500 commands | The game saves the whole day after every change | `src/developer-tools/terminal/scrollback.ts` |
 | Variables and files outside of the repository are gone after a reload | A reload is like starting the computer again. Only the repository belongs to the game | `src/developer-tools/terminal/shell.ts` |
+
+## Six tickets, three for each day
+
+The owner asked for more tickets, picked by chance, with a difficulty that rises during the day and stays hidden. This section does not say what the new tickets are about, because the owner wants to solve them.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Six tickets: two easy, two medium, two hard. The first three became one of each | Two days without a repeat, and eight possible days. More tickets are better written after the owner has judged how hard these are | A new folder in `content/missions`, described in `docs/mission-format.md` |
+| The difficulty is a number from 1 to 3 in each `mission.json`. A check in Chrome looks for it in the Tickets window | Moving a ticket to another level changes one number | `difficulty` in `mission.json` |
+| The game remembers in the browser how often the player had each ticket, and picks from those they had least. Chance decides the rest | Otherwise the second day could be the first one again | `chooseMissions` in `src/core/todays-missions.ts` |
+| A ticket counts only once it has arrived | A player who leaves after the first ticket has not seen the other two | `withToday` in the same file |
+| The bank's code is healthy, and each ticket adds its own mistake as whole files | A day must not contain mistakes that belong to a ticket the player does not have | `problem/` in each folder in `content/missions` |
+| The bank's app has three more pages, for the branches, one month and certificates. They are there every day | The app looks the same whichever tickets the day has. A page without a ticket simply works | `content/codebases/bank/code` |
+| Build Mule is red in the morning on every day, because of the easy ticket | The first ticket always starts from a failing test, as before | `failingTest` in the easy tickets' `mission.json` |
+| A day that began before this change keeps its three tickets, its files and its code, and can still be finished | The owner was in the middle of a day | `upToDate` in `src/core/save.ts` |
+
+Nobody has judged the difficulty yet. The levels are an estimate from how many ideas a ticket needs, and whether an error message points at the mistake.

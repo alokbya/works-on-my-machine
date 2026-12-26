@@ -7,8 +7,13 @@ import type { PersonId } from "../shared/people.ts";
 import { hasMarks } from "./git/conflicts.ts";
 import type { Author, CommitInfo, GitObjects } from "./git/objects.ts";
 import { fileName } from "./paths.ts";
-import { changedFiles, type DeveloperState } from "./state.ts";
+import { changedFiles, type DeveloperState, without } from "./state.ts";
 import { authorOf, coworker, secondsNow } from "./story-date.ts";
+
+/** What a command did, for a tool that has its own words for it. */
+export type GitOutcome =
+  | "committed" | "pushed" | "fast-forward" | "merged" | "conflicts" | "nothing new"
+  | "no message" | "merge not finished" | "changes in the way" | "behind" | "failed";
 
 export interface GitAnswer {
   /** What happened, in plain words. */
@@ -16,6 +21,9 @@ export interface GitAnswer {
   readonly good: boolean;
   /** The button that goes on from here. "decide": the conflicts, and the answer is out of date once they are decided. */
   readonly next: "commit" | "pull" | "push" | "decide" | null;
+  readonly outcome: GitOutcome;
+  /** The branches when the command started. */
+  readonly before: DeveloperState["branches"];
 }
 
 /** The two sides of a conflict, for the player who has to choose. */
@@ -30,8 +38,10 @@ export interface Sides {
 /** Git's own message for a merge. The player can write a better one. */
 export const MERGE_MESSAGE = "Merge branch 'master' of the server";
 
-const good = (text: string, next: GitAnswer["next"] = null): GitAnswer => ({ text, good: true, next });
-const bad = (text: string, next: GitAnswer["next"] = null): GitAnswer => ({ text, good: false, next });
+const answers = (before: GitAnswer["before"]) => ({
+  good: (outcome: GitOutcome, text: string, next: GitAnswer["next"] = null): GitAnswer => ({ text, good: true, next, outcome, before }),
+  bad: (outcome: GitOutcome, text: string, next: GitAnswer["next"] = null): GitAnswer => ({ text, good: false, next, outcome, before }),
+});
 const count = (number: number, noun: string) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 
 function names(commits: readonly CommitInfo[]): string {
@@ -86,62 +96,69 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     return result;
   }
 
-  const commit = (message: string) => oneAtATime(async (): Promise<GitAnswer> => {
-    const { files, merge, branches } = own.getState();
+  /** Commits what the terminal has staged. Without `staged`, every change goes into the commit, as in Studio. */
+  const commit = (message: string, staged?: SourceFiles) => oneAtATime(async (): Promise<GitAnswer> => {
+    const { committed, merge, branches } = own.getState();
+    const files = staged ?? own.getState().files;
+    const { good, bad } = answers(branches);
     if (!message.trim()) {
-      return bad("Write a commit message first. Say what you changed, and why.");
+      return bad("no message", "Write a commit message first. Say what you changed, and why.");
     }
-    if (!merge && changedFiles(own.getState()).length === 0) {
-      return bad("There is nothing to commit. No file has changed since the last commit.");
+    if (!merge && changedFiles({ files, committed }).length === 0) {
+      return bad("nothing new", "There is nothing to commit. No file has changed since the last commit.");
     }
-    const unfinished = merge?.conflicts.filter((path) => hasMarks(files[path] ?? "")) ?? [];
+    // In the terminal, `git add` says that a conflict is decided, whatever the file looks like. Git believes it, too.
+    const unfinished = staged ? [] : merge?.conflicts.filter((path) => hasMarks(files[path] ?? "")) ?? [];
     if (unfinished.length > 0) {
-      return bad(`${unfinished.map(fileName).join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`, "decide");
+      return bad("merge not finished", `${unfinished.map(fileName).join(", ")} still has conflict markers (<<<<<<<, ======= and >>>>>>>). Decide every conflict first. Then the markers are gone, and you can commit.`, "decide");
     }
     const parents = merge ? [branches.master, merge.theirs] : [branches.master];
     const id = await (await git()).commit(files, parents, message, player());
     // The player may have typed while Git was writing. Those changes stay, and belong to the next commit.
-    update({ committed: files, merge: null, branches: { ...own.getState().branches, master: id } });
+    update({ committed: files, staged: null, merge: null, branches: { ...own.getState().branches, master: id } });
     game.send({ type: "code/committed", commit: id });
-    return good(`Committed ${id.slice(0, 7)} on your computer. Push it to share it.`, "push");
+    return good("committed", `Committed ${id.slice(0, 7)} on your computer. Push it to share it.`, "push");
   });
 
   const push = () => oneAtATime(async (): Promise<GitAnswer> => {
     const { branches, merge } = own.getState();
     const { log, contains } = await git();
+    const { good, bad } = answers(branches);
     if (merge) {
-      return bad("You are in the middle of a merge. Commit it first, then push.", "commit");
+      return bad("merge not finished", "You are in the middle of a merge. Commit it first, then push.", "commit");
     }
     if (branches.master === branches.server) {
-      return bad(changedFiles(own.getState()).length > 0
+      return bad("nothing new", changedFiles(own.getState()).length > 0
         ? "There is nothing to push. Your changes are not committed yet, and Git only pushes commits."
         : "There is nothing to push. The server already has all your commits.", changedFiles(own.getState()).length > 0 ? "commit" : null);
     }
     if (!await contains(branches.master, branches.server)) {
       const missing = await commitsSince(branches.master, branches.server);
-      return bad(`The server refused your push, because it has ${count(missing.length, "commit")} by ${names(missing)} that you do not have yet. Nothing is lost. Pull first, then push again.`, "pull");
+      return bad("behind", `The server refused your push, because it has ${count(missing.length, "commit")} by ${names(missing)} that you do not have yet. Nothing is lost. Pull first, then push again.`, "pull");
     }
     const sent = await commitsSince(branches.server, branches.master);
     const [latest] = await log(branches.master, 1);
     update({ branches: { master: branches.master, origin: branches.master, server: branches.master } });
     onPushed(latest!);
     game.send({ type: "code/pushed", commit: branches.master });
-    return good(`Pushed ${count(sent.length, "commit")}. Build Mule takes over from here.`);
+    return good("pushed", `Pushed ${count(sent.length, "commit")}. Build Mule takes over from here.`);
   });
 
-  const pull = () => oneAtATime(async (): Promise<GitAnswer> => {
+  const pull = (mergeMessage = MERGE_MESSAGE) => oneAtATime(async (): Promise<GitAnswer> => {
     const state = own.getState();
     const { branches: { master, server } } = state;
     const { contains, filesAt, merge, commit: write } = await git();
+    const { good, bad } = answers(state.branches);
     if (state.merge) {
-      return bad("You are in the middle of a merge. Commit it first, then pull.", "commit");
+      return bad("merge not finished", "You are in the middle of a merge. Commit it first, then pull.", "commit");
     }
     if (await contains(master, server)) {
       update({ branches: { master, origin: server, server } });
-      return good("You already have everything that is on the server.");
+      return good("nothing new", "You already have everything that is on the server.");
     }
-    if (changedFiles(state).length > 0) {
-      return bad("The server has something new, but you have changes that are not committed. Commit them first, so that the pull cannot overwrite them.", "commit");
+    if (changedFiles(state).length > 0 || state.staged) {
+      update({ branches: { master, origin: server, server } }); // A pull always asks the server first.
+      return bad("changes in the way", "The server has something new, but you have changes that are not committed. Commit them first, so that the pull cannot overwrite them.", "commit");
     }
     const news = await commitsSince(master, server);
     const arrived = `Pulled ${count(news.length, "commit")} by ${names(news)}`;
@@ -149,36 +166,48 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
       const files = await filesAt(server);
       update({ files, committed: files, branches: { master: server, origin: server, server } });
       game.send({ type: "code/pulled", conflicts: false });
-      return good(`${arrived}.`);
+      return good("fast-forward", `${arrived}.`);
     }
     const result = await merge(master, server, player());
     if (result.kind === "merged") {
-      const id = await write(result.files, [master, server], MERGE_MESSAGE, player());
+      const id = await write(result.files, [master, server], mergeMessage, player());
       update({ files: result.files, committed: result.files, branches: { master: id, origin: server, server } });
       game.send({ type: "code/pulled", conflicts: false });
-      return good(`${arrived}, and merged them with yours. Push to share the result.`, "push");
+      return good("merged", `${arrived}, and merged them with yours. Push to share the result.`, "push");
     }
     update({
       files: result.files,
+      staged: without(result.files, result.conflicts),
       merge: { theirs: server, conflicts: result.conflicts, decisions: {} },
       branches: { master, origin: server, server },
     });
     game.send({ type: "code/pulled", conflicts: true });
-    return bad(`${arrived}, but you both changed the same lines in ${result.conflicts.map(fileName).join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`, "decide");
+    return bad("conflicts", `${arrived}, but you both changed the same lines in ${result.conflicts.map(fileName).join(", ")}. Nothing is broken. Git only needs somebody to decide what stays.`, "decide");
   });
+
+  /** Changes what the next commit from the terminal will hold. */
+  function stage(staged: SourceFiles): void {
+    const { committed, merge } = own.getState();
+    update({ staged: merge || changedFiles({ files: staged, committed }).length > 0 ? staged : null });
+  }
 
   return {
     git,
     commit,
     push,
     pull,
+    stage,
 
     /** Puts one file back to the last commit. */
     discard(path: string): void {
-      const { files, committed } = own.getState();
-      const { [path]: _changed, ...others } = files;
-      update({ files: path in committed ? { ...others, [path]: committed[path]! } : others });
+      const { files, committed, staged } = own.getState();
+      const undo = (now: SourceFiles) => ({ ...without(now, [path]), ...path in committed && { [path]: committed[path]! } });
+      update({ files: undo(files) });
+      if (staged) {
+        stage(undo(staged));
+      }
     },
+
 
     /** A coworker pushes a commit on top of what the server has. */
     pushByCoworker: (id: string, person: PersonId, message: string, changes: SourceFiles) => oneAtATime(async () => {
@@ -227,7 +256,8 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
       if (merge) {
         const { files } = await (await git()).merge(branches.master, merge.theirs, player());
         const { [path]: _forgotten, ...decisions } = merge.decisions;
-        update({ files: { ...own.getState().files, [path]: files[path]! }, merge: { ...merge, decisions } });
+        const { staged } = own.getState();
+        update({ files: { ...own.getState().files, [path]: files[path]! }, staged: staged && without(staged, [path]), merge: { ...merge, decisions } });
       }
     }),
 

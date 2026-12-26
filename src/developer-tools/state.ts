@@ -49,7 +49,7 @@ export interface StudioState {
   /** The commit message that the player is writing. */
   readonly message: string;
   /** What Git said last, in plain words. */
-  readonly gitSaid: GitAnswer | null;
+  readonly gitSaid: Pick<GitAnswer, "text" | "good" | "next"> | null;
   readonly result: StudioResult | null;
 }
 
@@ -62,6 +62,11 @@ export interface DeveloperState {
   readonly files: SourceFiles;
   /** The files of the last commit, to see what changed since. */
   readonly committed: SourceFiles;
+  /**
+   * Git's staging area, which only the terminal uses: all files as its next commit would hold them. A file with
+   * conflicts stays out until `git add`. Null when nothing is staged. Saves from before the terminal do not have it.
+   */
+  readonly staged?: SourceFiles | null;
   readonly branches: {
     /** The player's last commit. */
     readonly master: CommitId;
@@ -93,6 +98,7 @@ export const newDeveloperState = (): DeveloperState => ({
   ready: false,
   files: {},
   committed: {},
+  staged: null,
   branches: { master: "", origin: "", server: "" },
   merge: null,
   builds: [],
@@ -112,6 +118,14 @@ export function fingerprint(files: SourceFiles): string {
   }
   return hash.toString(36);
 }
+
+/** The staging area, also when nothing is staged. */
+export function stagedFiles({ staged, files, committed, merge }: DeveloperState): SourceFiles {
+  return staged ?? (merge ? without(files, merge.conflicts) : committed);
+}
+
+export const without = (files: SourceFiles, paths: readonly string[]): SourceFiles =>
+  Object.fromEntries(Object.entries(files).filter(([path]) => !paths.includes(path)));
 
 /** The files that differ from the last commit, in alphabetical order. */
 export function changedFiles({ files, committed }: Pick<DeveloperState, "files" | "committed">): { path: string; change: "changed" | "new" | "deleted" }[] {

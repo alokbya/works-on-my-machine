@@ -30,6 +30,7 @@ function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
     case "studio": return <developerTools.Studio />;
     case "rowkeeper": return <developerTools.Rowkeeper />;
     case "build-mule": return <developerTools.BuildMule />;
+    case "terminal": return <developerTools.Terminal />;
     case "browser": return <BrowserWindow />;
     case "chat": return <peopleAndTime.Chat />;
     case "mail": return <Mail />;

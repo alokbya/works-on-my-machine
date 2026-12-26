@@ -65,6 +65,7 @@ All other packages come from npm:
 | [typescript](https://github.com/microsoft/TypeScript) | Compiles the player's TypeScript, and builds the game | Apache-2.0 |
 | [@sqlite.org/sqlite-wasm](https://github.com/sqlite/sqlite-wasm) | Database | Apache-2.0 |
 | [isomorphic-git](https://github.com/isomorphic-git/isomorphic-git) | Git | MIT |
+| [just-bash](https://github.com/vercel-labs/just-bash) | The terminal's shell | Apache-2.0 |
 | [buffer](https://github.com/feross/buffer) | isomorphic-git needs it in a browser | MIT |
 | [react-markdown](https://github.com/remarkjs/react-markdown) | Draws the invented web's pages | MIT |
 | [yaml](https://github.com/eemeli/yaml) | Reads the headers of the invented web's pages | ISC |

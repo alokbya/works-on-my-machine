@@ -161,11 +161,11 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
         answer = await command();
       } catch (error) {
         console.error(error);
-        answer = { text: `Git failed: ${error instanceof Error ? error.message : String(error)}`, good: false, next: null };
+        answer = { text: `Git failed: ${error instanceof Error ? error.message : String(error)}`, good: false, next: null, outcome: "failed", before: own.getState().branches };
       }
       const { merge, studio: { message } } = own.getState();
       updateStudio({
-        gitSaid: answer,
+        gitSaid: { text: answer.text, good: answer.good, next: answer.next },
         // A new conflict opens its screen. The message is only a start, as Git does it too.
         ...merge && !mergedBefore && { merging: merge.conflicts[0] ?? null, compared: null, message: message || MERGE_MESSAGE },
         ...!merge && { merging: null },

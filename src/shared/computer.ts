@@ -9,6 +9,7 @@ export const TOOL_IDS = [
   "chat", // Deskside
   "mail",
   "tickets",
+  "terminal",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 

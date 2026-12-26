@@ -1,0 +1,7 @@
+.terminal { height: 100%; overflow-y: auto; padding: 10px 12px; font: 14px/1.45 Consolas, "DejaVu Sans Mono", monospace; color: #e9e2cf; background: #2b2620; }
+.terminal pre { margin: 0 0 12px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal .now { margin: 0; }
+.terminal p { margin: 0 0 12px; color: #b9ae96; }
+.terminal input { width: calc(100% - 3ch); padding: 0; font: inherit; color: inherit; background: none; border: 0; outline: none; caret-color: #d9a441; }
+.terminal input:focus-visible { outline: none; }
+.bold { font-weight: 700; } .red { color: #e58a72; } .green { color: #a5c48a; } .yellow { color: #e0b65c; } .cyan { color: #86c1bd; }

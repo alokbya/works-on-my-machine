@@ -1,0 +1,1727 @@
+Git 2.7.4 wrote these answers. It came out four months after the story. Lines with @ are what Sam pushes.
+
+# Nothing is new
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[0]
+$ git commit -m "Nothing"
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[1]
+$ git push
+Everything up-to-date
+[0]
+$ git pull
+Already up-to-date.
+[0]
+$ git log
+commit 9d7d3e1631209121dfbd4068eba35e652fac82e1
+Author: Sam Whitfield <sam.whitfield@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Start
+[0]
+# One changed line
+$ sed -i 's/int h;/long h;/' A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git push
+Everything up-to-date
+[0]
+$ git diff
+diff --git a/A.cs b/A.cs
+index 2b5e980..79fa15d 100644
+--- a/A.cs
++++ b/A.cs
+@@ -7,5 +7,5 @@ class A
+     int e;
+     int f;
+     int g;
+-    int h;
++    long h;
+ }
+[0]
+$ git commit -a
+error: Terminal is dumb, but EDITOR unset
+Please supply the message using either -m or -F option.
+[1]
+$ git commit -am ""
+Aborting commit due to empty commit message.
+[1]
+$ git add
+Nothing specified, nothing added.
+Maybe you wanted to say 'git add .'?
+[0]
+$ git add Nope.cs
+fatal: pathspec 'Nope.cs' did not match any files
+[128]
+$ git commit -am "Make h long"
+[master 0778ceb] Make h long
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git push origin main
+error: src refspec main does not match any.
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   9d7d3e1..0778ceb  master -> master
+[0]
+$ git push
+Everything up-to-date
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[0]
+$ git log --oneline
+0778ceb Make h long
+9d7d3e1 Start
+[0]
+$ git log -1
+commit 0778ceb85dcb51b27b3df32e595e9948bdc24053
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Make h long
+[0]
+# New files and deleted files
+$ rm B.cs && echo new > C.cs && echo test > tests/U.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	deleted:    B.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+	tests/U.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git diff
+diff --git a/B.cs b/B.cs
+deleted file mode 100644
+index 4cb29ea..0000000
+--- a/B.cs
++++ /dev/null
+@@ -1,3 +0,0 @@
+-one
+-two
+-three
+[0]
+$ git add -A
+[0]
+$ git commit -m "Swap files" -m "The old one was tired."
+[master 1ce4c2b] Swap files
+ 3 files changed, 2 insertions(+), 3 deletions(-)
+ delete mode 100644 B.cs
+ create mode 100644 C.cs
+ create mode 100644 tests/U.cs
+[0]
+$ git log -1
+commit 1ce4c2bba77b9b1752501ee65e7582c31302c773
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Swap files
+    
+    The old one was tired.
+[0]
+$ echo more > E.cs
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	E.cs
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0]
+$ rm E.cs && echo more >> C.cs
+[0]
+$ git checkout master
+M	C.cs
+Already on 'master'
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+[0]
+$ git checkout -- C.cs
+[0]
+$ git checkout master
+Already on 'master'
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+[0]
+$ git checkout -- Nope.cs
+error: pathspec 'Nope.cs' did not match any file(s) known to git.
+[1]
+$ git checkout main
+error: pathspec 'main' did not match any file(s) known to git.
+[1]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   9d7d3e1..1ce4c2b  master -> master
+[0]
+# Commands that go nowhere
+$ git switch master
+git: 'switch' is not a git command. See 'git --help'.
+[1]
+$ git push upstream
+fatal: 'upstream' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+[128]
+$ cd .. && git status
+fatal: Not a git repository (or any of the parent directories): .git
+[128]
+$ cd ..
+[0]
+$ git push
+fatal: Not a git repository (or any of the parent directories): .git
+[128]
+# Sam was faster, and the player changed nothing
+@ Add four | B.cs | one\ntwo\nthree\nfour\n | tests/N.cs | class N { }\n
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..5b7a19c  master     -> origin/master
+Updating 9d7d3e1..5b7a19c
+Fast-forward
+ B.cs       | 1 +
+ tests/N.cs | 1 +
+ 2 files changed, 2 insertions(+)
+ create mode 100644 tests/N.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[0]
+$ git pull
+Already up-to-date.
+[0]
+# Sam changed the same file, and the player has not committed
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n
+$ sed -i 's/int b;/long b;/' A.cs
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..d6b7110  master     -> origin/master
+Updating 9d7d3e1..d6b7110
+error: Your local changes to the following files would be overwritten by merge:
+	A.cs
+Please, commit your changes or stash them before you can merge.
+Aborting
+[1]
+$ git status
+On branch master
+Your branch is behind 'origin/master' by 1 commit, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git pull
+Updating 9d7d3e1..d6b7110
+error: Your local changes to the following files would be overwritten by merge:
+	A.cs
+Please, commit your changes or stash them before you can merge.
+Aborting
+[1]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+nothing to commit, working directory clean
+[0]
+$ git push
+To git.thirdprairie.example:customer-lookup.git
+ ! [rejected]        master -> master (non-fast-forward)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. Integrate the remote changes (e.g.
+hint: 'git pull ...') before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+[1]
+# The same after a commit, and with a new file in the way
+@ Char b | B.cs | one\n2\nthree\n | N.cs | class N { }\n
+$ sed -i 's/int a;/long a;/' A.cs
+[0]
+$ git commit -am "Long a"
+[master f484add] Long a
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ echo mine > N.cs && sed -i 's/one/1/' B.cs
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..450f29e  master     -> origin/master
+error: Your local changes to the following files would be overwritten by merge:
+	B.cs
+Please, commit your changes or stash them before you can merge.
+error: The following untracked working tree files would be overwritten by merge:
+	N.cs
+Please move or remove them before you can merge.
+Aborting
+[128]
+# Both changed the code, in different places
+@ Char h | A.cs | class A\n{\n    int a;\n    int b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    char h;\n}\n | B.cs | one\ntwo\nthree\nfour\n
+$ sed -i 's/int a;/long a;/' A.cs
+[0]
+$ git commit -am "Long a"
+[master f484add] Long a
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git push
+To git.thirdprairie.example:customer-lookup.git
+ ! [rejected]        master -> master (fetch first)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+hint: Updates were rejected because the remote contains work that you do
+hint: not have locally. This is usually caused by another repository pushing
+hint: to the same ref. You may want to first integrate the remote changes
+hint: (e.g., 'git pull ...') before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+[1]
+$ git push --force
+remote: error: denying non-fast-forward refs/heads/master (you should pull first)
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] master -> master (non-fast-forward)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..9a82fd0  master     -> origin/master
+Auto-merging A.cs
+Merge made by the 'recursive' strategy.
+ A.cs | 2 +-
+ B.cs | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git push -f origin master && git status
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   9a82fd0..452003c  master -> master
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[0]
+# Both changed the same line
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n | B.cs | one\ntwo\nthree\nfour\n | D.cs | class D { }\n
+$ sed -i 's/int b;/long b;/' A.cs
+[0]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..6bd26dd  master     -> origin/master
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Changes to be committed:
+
+	modified:   B.cs
+	new file:   D.cs
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   A.cs
+
+[0]
+$ git commit -m "Too early"
+U	A.cs
+error: commit is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+[128]
+$ git push
+To git.thirdprairie.example:customer-lookup.git
+ ! [rejected]        master -> master (non-fast-forward)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. Integrate the remote changes (e.g.
+hint: 'git pull ...') before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+[1]
+$ git pull
+error: Pull is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+[128]
+$ git checkout -- A.cs
+error: path 'A.cs' is unmerged
+[1]
+$ git checkout master
+A.cs: needs merge
+error: you need to resolve your current index first
+[1]
+$ sed -i '/^[<=>]\{7\}/d' A.cs && git add A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+
+	modified:   A.cs
+	modified:   B.cs
+	new file:   D.cs
+
+[0]
+$ git pull
+error: You have not concluded your merge (MERGE_HEAD exists).
+hint: Please, commit your changes before merging.
+fatal: Exiting because of unfinished merge.
+[128]
+$ git commit
+error: Terminal is dumb, but EDITOR unset
+Please supply the message using either -m or -F option.
+[1]
+$ git commit -m "Keep both"
+[master e99134f] Keep both
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   6bd26dd..e99134f  master -> master
+[0]
+$ git log -1
+commit e99134f0a74ef4150de5deb0cef1cac7c8d8fdf6
+Merge: bac9c6c 6bd26dd
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Keep both
+[0]
+# Both changed the same line, and the player keeps their own
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n
+$ sed -i 's/int b;/long b;/' A.cs && cp A.cs /tmp/mine.cs
+[0]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..d6b7110  master     -> origin/master
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ cp /tmp/mine.cs A.cs && git add A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+nothing to commit, working directory clean
+[0]
+$ git commit -m "Keep mine"
+[master 57dd7f9] Keep mine
+[0]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   d6b7110..57dd7f9  master -> master
+[0]
+# Both added a file with the same name
+@ New | N.cs | class N { }\n
+$ echo mine > N.cs && git add N.cs
+[0]
+$ git commit -m "Mine"
+[master 4c820f3] Mine
+ 1 file changed, 1 insertion(+)
+ create mode 100644 N.cs
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..517d16f  master     -> origin/master
+Auto-merging N.cs
+CONFLICT (add/add): Merge conflict in N.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both added:      N.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+# A long list of changes
+@ Long list | B.cs | LONG | A.cs | class A\n{\n    int z;\n    int b;\n}\n | tests/WithAVeryLongName.cs | class T { }\n
+@ Again | B.cs | one\n
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..29ee914  master     -> origin/master
+Updating 9d7d3e1..29ee914
+Fast-forward
+ A.cs                       | 8 +-------
+ B.cs                       | 2 --
+ tests/WithAVeryLongName.cs | 1 +
+ 3 files changed, 2 insertions(+), 9 deletions(-)
+ create mode 100644 tests/WithAVeryLongName.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+nothing to commit, working directory clean
+[0]
+# One of two changed files
+$ sed -i 's/int h;/long h;/' A.cs && sed -i 's/one/1/' B.cs && echo new > C.cs
+[0]
+$ git commit -m "Nothing is staged yet"
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+	modified:   A.cs
+	modified:   B.cs
+
+Untracked files:
+	C.cs
+
+no changes added to commit
+[1]
+$ git add A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   A.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   B.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+[0]
+$ git diff
+diff --git a/B.cs b/B.cs
+index 4cb29ea..0e2eccd 100644
+--- a/B.cs
++++ b/B.cs
+@@ -1,3 +1,3 @@
+-one
++1
+ two
+ three
+[0]
+$ git diff --cached
+diff --git a/A.cs b/A.cs
+index 2b5e980..79fa15d 100644
+--- a/A.cs
++++ b/A.cs
+@@ -7,5 +7,5 @@ class A
+     int e;
+     int f;
+     int g;
+-    int h;
++    long h;
+ }
+[0]
+$ git diff HEAD
+diff --git a/A.cs b/A.cs
+index 2b5e980..79fa15d 100644
+--- a/A.cs
++++ b/A.cs
+@@ -7,5 +7,5 @@ class A
+     int e;
+     int f;
+     int g;
+-    int h;
++    long h;
+ }
+diff --git a/B.cs b/B.cs
+index 4cb29ea..0e2eccd 100644
+--- a/B.cs
++++ b/B.cs
+@@ -1,3 +1,3 @@
+-one
++1
+ two
+ three
+[0]
+$ git commit -m "Only A"
+[master 6863c06] Only A
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   B.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git add .
+[0]
+$ git diff
+[0]
+$ git diff --staged
+diff --git a/B.cs b/B.cs
+index 4cb29ea..0e2eccd 100644
+--- a/B.cs
++++ b/B.cs
+@@ -1,3 +1,3 @@
+-one
++1
+ two
+ three
+diff --git a/C.cs b/C.cs
+new file mode 100644
+index 0000000..3e75765
+--- /dev/null
++++ b/C.cs
+@@ -0,0 +1 @@
++new
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   B.cs
+	new file:   C.cs
+
+[0]
+$ git commit -m "The rest"
+[master aafc8e8] The rest
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+ create mode 100644 C.cs
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git log --oneline -3
+aafc8e8 The rest
+6863c06 Only A
+9d7d3e1 Start
+[0]
+# Staged, and then changed again
+$ sed -i 's/int h;/long h;/' A.cs && git add A.cs && sed -i 's/int a;/long a;/' A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   A.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+[0]
+$ git diff
+diff --git a/A.cs b/A.cs
+index 79fa15d..9f0a4e4 100644
+--- a/A.cs
++++ b/A.cs
+@@ -1,6 +1,6 @@
+ class A
+ {
+-    int a;
++    long a;
+     int b;
+     int c;
+     int d;
+[0]
+$ git diff --cached
+diff --git a/A.cs b/A.cs
+index 2b5e980..79fa15d 100644
+--- a/A.cs
++++ b/A.cs
+@@ -7,5 +7,5 @@ class A
+     int e;
+     int f;
+     int g;
+-    int h;
++    long h;
+ }
+[0]
+$ git checkout master
+M	A.cs
+Already on 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git checkout -- A.cs
+[0]
+$ cat A.cs
+class A
+{
+    int a;
+    int b;
+    int c;
+    int d;
+    int e;
+    int f;
+    int g;
+    long h;
+}
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   A.cs
+
+[0]
+$ sed -i 's/int a;/long a;/' A.cs
+[0]
+$ git commit -m "Only h"
+[master 88e4b2b] Only h
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git commit -am "And a"
+[master c4d1ca4] And a
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+# Taking files out again
+$ sed -i 's/int h;/long h;/' A.cs && rm B.cs && echo new > C.cs && git add -A
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   A.cs
+	deleted:    B.cs
+	new file:   C.cs
+
+[0]
+$ git checkout master
+M	A.cs
+D	B.cs
+A	C.cs
+Already on 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git reset HEAD A.cs
+Unstaged changes after reset:
+M	A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	deleted:    B.cs
+	new file:   C.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+[0]
+$ git reset A.cs C.cs
+Unstaged changes after reset:
+M	A.cs
+[0]
+$ git reset
+Unstaged changes after reset:
+M	A.cs
+D	B.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+	deleted:    B.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git reset HEAD
+Unstaged changes after reset:
+M	A.cs
+D	B.cs
+[0]
+$ git reset Nope.cs
+fatal: ambiguous argument 'Nope.cs': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+[128]
+$ git reset HEAD Nope.cs
+Unstaged changes after reset:
+M	A.cs
+D	B.cs
+[0]
+$ git reset B.cs
+fatal: ambiguous argument 'B.cs': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+[128]
+$ git reset -- B.cs
+Unstaged changes after reset:
+M	A.cs
+D	B.cs
+[0]
+$ git add B.cs C.cs && rm C.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	deleted:    B.cs
+	new file:   C.cs
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+	deleted:    C.cs
+
+[0]
+$ git checkout -- B.cs
+error: pathspec 'B.cs' did not match any file(s) known to git.
+[1]
+$ git checkout -- C.cs
+[0]
+$ cat C.cs
+new
+[0]
+$ git reset -q
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+	deleted:    B.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+# In a folder
+$ sed -i 's/int h;/long h;/' A.cs && echo more >> tests/T.cs && echo test > tests/U.cs && cd tests
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   ../A.cs
+	modified:   T.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	U.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git add .
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   T.cs
+	new file:   U.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   ../A.cs
+
+[0]
+$ git diff
+diff --git a/A.cs b/A.cs
+index 2b5e980..79fa15d 100644
+--- a/A.cs
++++ b/A.cs
+@@ -7,5 +7,5 @@ class A
+     int e;
+     int f;
+     int g;
+-    int h;
++    long h;
+ }
+[0]
+$ git add ../A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   ../A.cs
+	modified:   T.cs
+	new file:   U.cs
+
+[0]
+$ git reset
+Unstaged changes after reset:
+M	A.cs
+M	tests/T.cs
+[0]
+$ git add -u
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   ../A.cs
+	modified:   T.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	U.cs
+
+[0]
+$ git add Nope.cs T.cs U.cs
+fatal: pathspec 'Nope.cs' did not match any files
+[128]
+$ git add ../..
+fatal: ../..: '../..' is outside repository
+[128]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   ../A.cs
+	modified:   T.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	U.cs
+
+[0]
+$ git add --all
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   ../A.cs
+	modified:   T.cs
+	new file:   U.cs
+
+[0]
+$ git commit -m "All of it"
+[master 8ef929e] All of it
+ 3 files changed, 3 insertions(+), 1 deletion(-)
+ create mode 100644 tests/U.cs
+[0]
+# A commit with -a leaves new files out
+$ echo new > C.cs
+[0]
+$ git commit -m "Only a new file"
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Untracked files:
+	C.cs
+
+nothing added to commit but untracked files present
+[1]
+$ git commit -am "Only a new file"
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Untracked files:
+	C.cs
+
+nothing added to commit but untracked files present
+[1]
+$ sed -i 's/int h;/long h;/' A.cs && rm B.cs
+[0]
+$ git commit -am "Not the new file"
+[master c7114fc] Not the new file
+ 2 files changed, 1 insertion(+), 4 deletions(-)
+ delete mode 100644 B.cs
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0]
+$ git add C.cs && git commit -m "The new file"
+[master 698759f] The new file
+ 1 file changed, 1 insertion(+)
+ create mode 100644 C.cs
+[0]
+# Sam changed the same file, and the player has staged it
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n
+$ sed -i 's/int b;/long b;/' A.cs && git add A.cs
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..d6b7110  master     -> origin/master
+Updating 9d7d3e1..d6b7110
+error: Your local changes to the following files would be overwritten by merge:
+	A.cs
+Please, commit your changes or stash them before you can merge.
+Aborting
+[1]
+$ git status
+On branch master
+Your branch is behind 'origin/master' by 1 commit, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	modified:   A.cs
+
+[0]
+# The same after a commit
+@ Char b | B.cs | one\n2\nthree\n
+$ sed -i 's/int a;/long a;/' A.cs
+[0]
+$ git commit -am "Long a"
+[master f484add] Long a
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ sed -i 's/one/1/' B.cs && git add B.cs
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..10e8cf6  master     -> origin/master
+error: Your local changes to the following files would be overwritten by merge:
+	B.cs
+Please, commit your changes or stash them before you can merge.
+Aborting
+[128]
+# A conflict, step by step
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n | B.cs | one\ntwo\nthree\nfour\n | D.cs | class D { }\n
+$ sed -i 's/int b;/long b;/' A.cs
+[0]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..6bd26dd  master     -> origin/master
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ sed -i '/^[<=>]\{7\}/d' A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Changes to be committed:
+
+	modified:   B.cs
+	new file:   D.cs
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   A.cs
+
+[0]
+$ git commit -m "Not added yet"
+U	A.cs
+error: commit is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+[128]
+$ git diff --cached
+* Unmerged path A.cs
+diff --git a/B.cs b/B.cs
+index 4cb29ea..f384549 100644
+--- a/B.cs
++++ b/B.cs
+@@ -1,3 +1,4 @@
+ one
+ two
+ three
++four
+diff --git a/D.cs b/D.cs
+new file mode 100644
+index 0000000..8472937
+--- /dev/null
++++ b/D.cs
+@@ -0,0 +1 @@
++class D { }
+[0]
+$ echo five >> B.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Changes to be committed:
+
+	modified:   B.cs
+	new file:   D.cs
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   A.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   B.cs
+
+[0]
+$ git checkout -- B.cs
+[0]
+$ cat B.cs
+one
+two
+three
+four
+[0]
+$ git add A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+
+	modified:   A.cs
+	modified:   B.cs
+	new file:   D.cs
+
+[0]
+$ git diff --cached
+diff --git a/A.cs b/A.cs
+index 42d9946..bdd5686 100644
+--- a/A.cs
++++ b/A.cs
+@@ -2,6 +2,7 @@ class A
+ {
+     int a;
+     long b;
++    char b;
+     int c;
+     int d;
+     int e;
+diff --git a/B.cs b/B.cs
+index 4cb29ea..f384549 100644
+--- a/B.cs
++++ b/B.cs
+@@ -1,3 +1,4 @@
+ one
+ two
+ three
++four
+diff --git a/D.cs b/D.cs
+new file mode 100644
+index 0000000..8472937
+--- /dev/null
++++ b/D.cs
+@@ -0,0 +1 @@
++class D { }
+[0]
+$ git commit -m "Keep both"
+[master e99134f] Keep both
+[0]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   6bd26dd..e99134f  master -> master
+[0]
+# A conflict that was never solved
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n
+$ sed -i 's/int b;/long b;/' A.cs
+[0]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..d6b7110  master     -> origin/master
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ git add A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+
+	modified:   A.cs
+
+[0]
+$ git commit -m "Oops"
+[master 04f50ab] Oops
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ sed -i '/^[<=>]\{7\}/d' A.cs
+[0]
+$ git diff
+diff --git a/A.cs b/A.cs
+index 82c99e2..bdd5686 100644
+--- a/A.cs
++++ b/A.cs
+@@ -1,11 +1,8 @@
+ class A
+ {
+     int a;
+-<<<<<<< master
+     long b;
+-=======
+     char b;
+->>>>>>> origin/master
+     int c;
+     int d;
+     int e;
+[0]
+$ git commit -am "Now without the marks"
+[master 124027f] Now without the marks
+ 1 file changed, 3 deletions(-)
+[0]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   d6b7110..124027f  master -> master
+[0]
+# A conflict that a commit with -a ends
+@ Char b | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n
+$ sed -i 's/int b;/long b;/' A.cs
+[0]
+$ git commit -am "Long b"
+[master bac9c6c] Long b
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..d6b7110  master     -> origin/master
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ sed -i '/^[<=>]\{7\}/d' A.cs
+[0]
+$ git reset HEAD A.cs
+Unstaged changes after reset:
+M	A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git commit -am "Keep both"
+[master e547682] Keep both
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+# Two conflicts, and one of them is decided
+@ Both | A.cs | class A\n{\n    int a;\n    char b;\n    int c;\n    int d;\n    int e;\n    int f;\n    int g;\n    int h;\n}\n | B.cs | 1\ntwo\nthree\n
+$ sed -i 's/int b;/long b;/' A.cs && sed -i 's/one/first/' B.cs
+[0]
+$ git commit -am "Mine"
+[master 82dab8e] Mine
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+[0]
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..4c9c20d  master     -> origin/master
+Auto-merging B.cs
+CONFLICT (content): Merge conflict in B.cs
+Auto-merging A.cs
+CONFLICT (content): Merge conflict in A.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ sed -i '/^[<=>]\{7\}/d' A.cs && git add A.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Changes to be committed:
+
+	modified:   A.cs
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   B.cs
+
+[0]
+$ git commit -m "Too early"
+U	B.cs
+error: commit is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+[128]
+$ git reset HEAD A.cs
+Unstaged changes after reset:
+M	A.cs
+U	B.cs
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   B.cs
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git checkout HEAD -- A.cs
+[0]
+$ cat A.cs
+class A
+{
+    int a;
+    long b;
+    int c;
+    int d;
+    int e;
+    int f;
+    int g;
+    int h;
+}
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   B.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git checkout -- B.cs
+error: path 'B.cs' is unmerged
+[1]
+$ git add .
+[0]
+$ git status
+On branch master
+Your branch and 'origin/master' have diverged,
+and have 1 and 1 different commit each, respectively.
+  (use "git pull" to merge the remote branch into yours)
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+
+	modified:   B.cs
+
+[0]
+$ git commit -m "Done"
+[master 8af46d2] Done
+[0]
+# Back to the last commit
+$ sed -i 's/int h;/long h;/' A.cs && git add A.cs && sed -i 's/int a;/long a;/' A.cs && echo new > C.cs
+[0]
+$ git add C.cs
+[0]
+$ git checkout HEAD -- A.cs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	new file:   C.cs
+
+[0]
+$ git diff HEAD
+diff --git a/C.cs b/C.cs
+new file mode 100644
+index 0000000..3e75765
+--- /dev/null
++++ b/C.cs
+@@ -0,0 +1 @@
++new
+[0]
+$ git checkout HEAD -- C.cs
+error: pathspec 'C.cs' did not match any file(s) known to git.
+[1]
+$ git add C.cs
+[0]
+$ git reset C.cs
+[0]
+$ git checkout -- C.cs
+error: pathspec 'C.cs' did not match any file(s) known to git.
+[1]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	C.cs
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0]
+# Folders and long names
+$ mkdir -p src/CustomerLookup.Server/Controllers src/CustomerLookup.Server/Models docs/old && echo one > src/CustomerLookup.Server/Controllers/StatementsController.cs && echo two > src/CustomerLookup.Server/Models/AccountRow.cs && echo old > docs/old/plan.txt
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	docs/
+	src/
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0]
+$ git add docs
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	new file:   docs/old/plan.txt
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	src/
+
+[0]
+$ git add src/CustomerLookup.Server/Models
+[0]
+$ git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	new file:   docs/old/plan.txt
+	new file:   src/CustomerLookup.Server/Models/AccountRow.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	src/CustomerLookup.Server/Controllers/
+
+[0]
+$ echo more > src/CustomerLookup.Server/Program.cs
+[0]
+$ cd src/CustomerLookup.Server && git status
+On branch master
+Your branch is up-to-date with 'origin/master'.
+Changes to be committed:
+  (use "git reset HEAD <file>..." to unstage)
+
+	new file:   ../../docs/old/plan.txt
+	new file:   Models/AccountRow.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	Controllers/
+	Program.cs
+
+[0]
+$ git add .
+[0]
+$ cd ../..
+[0]
+$ git commit -m "Folders"
+[master 496c6b2] Folders
+ 4 files changed, 4 insertions(+)
+ create mode 100644 docs/old/plan.txt
+ create mode 100644 src/CustomerLookup.Server/Controllers/StatementsController.cs
+ create mode 100644 src/CustomerLookup.Server/Models/AccountRow.cs
+ create mode 100644 src/CustomerLookup.Server/Program.cs
+[0]
+$ seq 1 90 > src/CustomerLookup.Server/Controllers/StatementsController.cs && echo three >> src/CustomerLookup.Server/Models/AccountRow.cs && mkdir src/CustomerLookup.Server/Views && echo hi > src/CustomerLookup.Server/Views/List.txt
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 1 commit.
+  (use "git push" to publish your local commits)
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   src/CustomerLookup.Server/Controllers/StatementsController.cs
+	modified:   src/CustomerLookup.Server/Models/AccountRow.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	src/CustomerLookup.Server/Views/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git add -u
+[0]
+$ git diff --cached src/CustomerLookup.Server/Models
+diff --git a/src/CustomerLookup.Server/Models/AccountRow.cs b/src/CustomerLookup.Server/Models/AccountRow.cs
+index f719efd..1946f04 100644
+--- a/src/CustomerLookup.Server/Models/AccountRow.cs
++++ b/src/CustomerLookup.Server/Models/AccountRow.cs
+@@ -1 +1,2 @@
+ two
++three
+[0]
+$ git commit -m "Many lines in a long name"
+[master ef84a2f] Many lines in a long name
+ 2 files changed, 91 insertions(+), 1 deletion(-)
+[0]
+$ rm -r src/CustomerLookup.Server/Controllers docs
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	deleted:    docs/old/plan.txt
+	deleted:    src/CustomerLookup.Server/Controllers/StatementsController.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	src/CustomerLookup.Server/Views/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git add -A && git commit -m "Take folders out"
+[master 897d5e9] Take folders out
+ 3 files changed, 1 insertion(+), 91 deletions(-)
+ delete mode 100644 docs/old/plan.txt
+ delete mode 100644 src/CustomerLookup.Server/Controllers/StatementsController.cs
+ create mode 100644 src/CustomerLookup.Server/Views/List.txt
+[0]
+$ git push
+remote: Build Mule takes over from here.
+To git.thirdprairie.example:customer-lookup.git
+   9d7d3e1..897d5e9  master -> master
+[0]
+$ git log --oneline -3
+897d5e9 Take folders out
+ef84a2f Many lines in a long name
+496c6b2 Folders
+[0]

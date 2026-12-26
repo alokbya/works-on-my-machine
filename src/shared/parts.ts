@@ -82,6 +82,7 @@ export interface DeveloperToolsPart<State = unknown> extends Part<State> {
   readonly Studio: ComponentType;
   readonly Rowkeeper: ComponentType;
   readonly BuildMule: ComponentType;
+  readonly Terminal: ComponentType;
 }
 
 export interface PreviewProps {

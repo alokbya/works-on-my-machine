@@ -53,8 +53,9 @@ export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly pl
   "browser": { name: "Browser", place: { x: 0.1, y: 0.03, width: 0.84, height: 0.93, full: false } },
   "studio": { name: "Lanternworks Studio", place: { x: 0.1, y: 0.04, width: 0.86, height: 0.9, full: true } },
   "rowkeeper": { name: "Rowkeeper", place: { x: 0.14, y: 0.06, width: 0.78, height: 0.86, full: false } },
+  "terminal": { name: "Rash", place: { x: 0.16, y: 0.08, width: 0.7, height: 0.78, full: false } },
   "build-mule": { name: "Build Mule", place: { x: 0.18, y: 0.08, width: 0.74, height: 0.82, full: false } },
 };
 
 /** The order on the desktop and in the task bar. */
-export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule"];
+export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal"];

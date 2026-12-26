@@ -127,6 +127,13 @@ export function linesBefore(pieces: readonly Piece[], base: string): string[] {
   });
 }
 
+/** How many lines are new, and how many are gone. */
+export function countLines(before: string, after: string): { added: number; deleted: number } {
+  const [old, now] = [linesOf(before), linesOf(after)];
+  const same = commonParts(old, now).length;
+  return { added: now.length - same, deleted: old.length - same };
+}
+
 /** Splits a text into parts, and marks the ones that are not in the older text. */
 export function changedParts(before: string, after: string): { text: string; changed: boolean }[] {
   const words = (text: string) => text.match(/\w+|\s+|[^\w\s]/g) ?? [];

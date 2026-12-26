@@ -13,6 +13,8 @@ const hasWorkers = typeof Worker !== "undefined";
 /** Monaco is large, so it loads when the player opens Studio for the first time. */
 const LazyStudio = lazy(() => import("./studio/Studio.tsx"));
 
+const LazyTerminal = lazy(() => import("./terminal/Terminal.tsx"));
+
 export const developerTools: DeveloperToolsPart<DeveloperState> = {
   id: "developer-tools",
   stateVersion: 3,
@@ -36,4 +38,5 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
   Studio: () => <Suspense fallback={<p>Lanternworks Studio is starting…</p>}><LazyStudio /></Suspense>,
   Rowkeeper,
   BuildMule,
+  Terminal: () => <Suspense fallback={<p>Rash is starting…</p>}><LazyTerminal /></Suspense>,
 };

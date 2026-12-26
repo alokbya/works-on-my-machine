@@ -20,6 +20,7 @@
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "buffer": "6.0.3",
     "isomorphic-git": "1.45.16",
+    "just-bash": "3.6.5",
     "monaco-editor": "0.58.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

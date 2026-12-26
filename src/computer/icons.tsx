@@ -50,6 +50,12 @@ const shapes: Readonly<Record<ToolId, ReactNode>> = {
       <rect x="12.700" y="18.200" width="7.600" height="3.600" fill="#d9a441" />
     </>
   ),
+  "terminal": (
+    <>
+      <rect x="2" y="5" width="28" height="22" rx="2" fill="#2b2620" />
+      <path d="M7 11l5 5-5 5M15 21h9" fill="none" stroke="#e0b65c" strokeWidth="2.4" />
+    </>
+  ),
   "build-mule": (
     <>
       <path d="M9 13 7 3l6 6zM23 13l2-10-6 6z" fill="#8a6f56" />

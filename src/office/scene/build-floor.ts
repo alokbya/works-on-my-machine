@@ -1,7 +1,7 @@
 // Builds the parts of the floor that never move: walls, windows, cubicles and furniture.
 
 import type { BufferGeometry, Object3D } from "three";
-import { BASINS, BLOCKS, BOARD, type Cubicle, CUBICLES, DESK, ELEVATOR, FLOOR, insideCubicle, KITCHEN, PARTITION, PLANTS, PRINTER, SHELF, SOFA, STALL, TOILETS } from "../layout.ts";
+import { BASINS, BLOCKS, BOARD, type Cubicle, CUBICLES, DESK, DOORWAY, ELEVATOR, FLOOR, insideCubicle, KITCHEN, PARTITION, PLANTS, PRINTER, SHELF, SOFA, STALL, TOILETS } from "../layout.ts";
 import { NOTES, PAINT } from "./paint.ts";
 import { Shapes } from "./shapes.ts";
 
@@ -169,12 +169,15 @@ function restroom(shapes: Shapes, furniture: Furniture): void {
   shapes.box({ x: own.x - STALL.width / 2 + 0.09, y: 0.72, z: 15.05 }, 0.1, 0.11, 0.13, PAINT.paper);
 }
 
+/** How far a baseboard sticks out. Two surfaces in the same place would flicker. */
+const BASEBOARD = 0.015;
+
 function walls(shapes: Shapes): void {
   for (const { look, x0, x1, z0, z1, height } of BLOCKS) {
     switch (look) {
       case "wall":
         shapes.block(x0, x1, 0, height, z0, z1, PAINT.wall);
-        shapes.block(x0, x1, 0, 0.09, z0 - 0.015, z1, PAINT.trim);
+        shapes.block(x0 - BASEBOARD, x1 + BASEBOARD, 0, 0.09, z0 - BASEBOARD, z1 + BASEBOARD, PAINT.trim);
         break;
       case "partition":
         shapes.block(x0, x1, 0.06, height - 0.04, z0, z1, PAINT.partition);
@@ -190,10 +193,12 @@ function walls(shapes: Shapes): void {
   }
   // Above the openings to the kitchen and the restroom
   shapes.block(KITCHEN.x0, KITCHEN.x1, 2.4, FLOOR.height, 12, 12.15, PAINT.bank);
-  shapes.block(10, 11.2, 2.15, FLOOR.height, 12, 12.15, PAINT.wall);
-  shapes.block(9.94, 10, 0, 2.2, 11.97, 12.18, PAINT.bank);
-  shapes.block(11.2, 11.26, 0, 2.2, 11.97, 12.18, PAINT.bank);
-  shapes.block(9.94, 11.26, 2.13, 2.21, 11.97, 12.18, PAINT.bank);
+  shapes.block(DOORWAY.x0, DOORWAY.x1, 2.15, FLOOR.height, 12, 12.15, PAINT.wall);
+  // The door frame stands a little inside the opening, so that it covers the ends of the walls.
+  for (const side of [DOORWAY.x0 - 0.015, DOORWAY.x1 + 0.015]) {
+    shapes.block(side - 0.045, side + 0.045, 0, 2.13, 11.97, 12.18, PAINT.bank);
+  }
+  shapes.block(DOORWAY.x0 - 0.06, DOORWAY.x1 + 0.06, 2.13, 2.21, 11.97, 12.18, PAINT.bank);
 }
 
 function standupArea(shapes: Shapes, furniture: Furniture): void {
@@ -209,7 +214,7 @@ function standupArea(shapes: Shapes, furniture: Furniture): void {
 function elevator(shapes: Shapes): void {
   const { x, z, width, height } = ELEVATOR;
   shapes.block(15.2, FLOOR.width, 0, FLOOR.height, z - 0.03, z, PAINT.bank);
-  shapes.block(15.2, FLOOR.width, 0, 0.1, z - 0.045, z, PAINT.trim);
+  shapes.block(15.2 - BASEBOARD, FLOOR.width, 0, 0.1, z - 0.03 - BASEBOARD, z, PAINT.trim);
   shapes.block(x - width / 2 - 0.12, x + width / 2 + 0.12, 0, height + 0.12, z - 0.07, z, PAINT.trim);
   for (const side of [-1, 1]) {
     const middle = x + (side * width) / 4;

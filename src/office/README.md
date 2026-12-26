@@ -48,6 +48,7 @@ Every other folder. The phone game and the notebook appear by themselves after `
 - `paths.ts`: how coworkers find their way. `walker.ts`: what stops the player (Rapier).
 - `Office.tsx`, `HudView.tsx`, `PlainOffice.tsx`: the page. `scene/`: everything that needs three.js, loaded after the first screen.
 - `scene/player-rig.ts`: keys, mouse and camera. `scene/coworker.ts`: one coworker. `scene/build-floor.ts`: the room as one mesh. `scene/signs.ts`: everything with writing on it.
+- `scene/flicker.test.ts`: finds surfaces in the same place, because they flicker while the player walks. Let one of them stick out by a centimeter or more.
 - `browser-check.ts`: plays the office with real keys.
 
 ## Models

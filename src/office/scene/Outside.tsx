@@ -8,6 +8,12 @@ import { Shapes } from "./shapes.ts";
 
 /** The street, seen from the fourth floor. */
 const GROUND = -13;
+/**
+ * How far the grass and the fields lie below the street, and how far the line lies above it. With smaller steps, the
+ * graphics card could not tell at this distance what is on top, and it would flicker. Nobody sees the steps, because the
+ * ground is made of flat sheets without sides.
+ */
+const [GRASS, FIELD, LINE] = [-0.5, -0.25, 0.25];
 
 const sky = {
   vertexShader: /* glsl */ `
@@ -47,7 +53,7 @@ function buildTown(): { readonly town: BufferGeometry; readonly lights: BufferGe
   const middle = { x: FLOOR.width / 2, z: FLOOR.depth / 2 };
   /** The faces of a box look alike without light, so each house gets a darker box behind its front. */
   const house = (x: number, z: number, width: number, height: number, depth: number, paint: string, roof: string) => {
-    shapes.block(x - width / 2, x + width / 2, GROUND, GROUND + height, z - depth / 2, z + depth / 2, paint);
+    shapes.block(x - width / 2, x + width / 2, GROUND + GRASS, GROUND + height, z - depth / 2, z + depth / 2, paint);
     shapes.block(x - width / 2 - 0.3, x + width / 2 + 0.3, GROUND + height, GROUND + height + 0.7, z - depth / 2 - 0.3, z + depth / 2 + 0.3, roof);
     const front = z < middle.z ? z + depth / 2 + 0.1 : z - depth / 2 - 0.1;
     for (let y = GROUND + 1.6; y < GROUND + height - 1; y += 2.9) {
@@ -55,7 +61,7 @@ function buildTown(): { readonly town: BufferGeometry; readonly lights: BufferGe
         const lit = next() < 0.5;
         shapes.block(along - 0.55, along + 0.55, y, y + 1.3, front - 0.06, front + 0.06, "#5b6b74");
         if (lit) {
-          lights.push(along, y + 0.65, front + (z < middle.z ? 0.1 : -0.1));
+          lights.push(along, y + 0.65, front + (z < middle.z ? 0.17 : -0.17));
         }
       }
     }
@@ -64,12 +70,14 @@ function buildTown(): { readonly town: BufferGeometry; readonly lights: BufferGe
   const roofs = ["#6f6a68", "#7d6a5c", "#59605f"];
   const pick = (list: readonly string[]) => list[Math.floor(next() * list.length)]!;
 
-  shapes.block(-600, 624, GROUND - 1, GROUND, -600, 200, "#a39a72");
-  for (const [x0, x1, z0, z1, paint] of [
-    [-600, 624, -29, -17, "#74777a"], [-600, 624, -23.2, -22.8, "#d9d3bd"], [44, 56, -600, 200, "#74777a"], [-42, -30, -600, 200, "#74777a"], [-300, 330, -98, -88, "#74777a"],
-    [-16, 40, -15, 40, "#8b8d8a"], [-280, -120, -420, -200, "#b9a45f"], [80, 330, -420, -180, "#c2ad69"], [-60, 60, -430, -240, "#8f9468"],
+  const sheet = (x0: number, x1: number, z0: number, z1: number, above: number, paint: string) =>
+    shapes.block(x0, x1, GROUND + above, GROUND + above, z0, z1, paint);
+  sheet(-600, 624, -600, 200, GRASS, "#a39a72");
+  for (const [x0, x1, z0, z1, above, paint] of [
+    [-600, 624, -29, -17, 0, "#74777a"], [-600, 624, -23.2, -22.8, LINE, "#d9d3bd"], [44, 56, -600, 200, 0, "#74777a"], [-42, -30, -600, 200, 0, "#74777a"], [-300, 330, -98, -88, 0, "#74777a"],
+    [-16, 40, -15, 40, 0, "#8b8d8a"], [-280, -120, -420, -200, FIELD, "#b9a45f"], [80, 330, -420, -180, FIELD, "#c2ad69"], [-60, 60, -430, -240, FIELD, "#8f9468"],
   ] as const) {
-    shapes.block(x0, x1, GROUND, GROUND + 0.05 + (paint === "#d9d3bd" ? 0.03 : 0), z0, z1, paint);
+    sheet(x0, x1, z0, z1, above, paint);
   }
   for (let along = -150; along < 175; along += 17 + next() * 6) {
     if (Math.abs(along - 50) > 13 && Math.abs(along + 36) > 13) {

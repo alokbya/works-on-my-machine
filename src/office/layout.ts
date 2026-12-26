@@ -43,6 +43,12 @@ export interface Area {
 
 export const FLOOR = { width: 24, depth: 16, height: 2.9 } as const;
 
+/**
+ * Nothing nearer to the eyes than this is drawn. A smaller number would let distant surfaces flicker. A larger one would
+ * open holes in walls: on a very wide screen, the corners of the picture reach 2.4 times as far.
+ */
+export const NEAREST = 0.07;
+
 /** The player's eyes above the floor. */
 export const EYES = { standing: 1.66, sitting: 1.2 } as const;
 

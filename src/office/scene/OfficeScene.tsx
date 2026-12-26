@@ -10,7 +10,7 @@ import { PERSON_IDS } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
 import { type Light, lightAt } from "../daylight.ts";
 import type { Hud } from "../hud.ts";
-import { FLOOR } from "../layout.ts";
+import { FLOOR, NEAREST } from "../layout.ts";
 import { monitorBox } from "../monitor-box.ts";
 import { screenShape } from "../monitor-view.ts";
 import { atMonitor, type OfficeState } from "../player.ts";
@@ -385,7 +385,7 @@ export default function OfficeScene({ hud, inSoftware, onReady, onRig, onLost }:
       frameloop={moving ? "always" : "demand"}
       dpr={pixels}
       shadows={shadows}
-      camera={{ fov: 60, near: 0.04, far: 700, position: [8.6, 1.2, 3.7] }}
+      camera={{ fov: 60, near: NEAREST, far: 700, position: [8.6, 1.2, 3.7] }}
       gl={{ antialias: !inSoftware, powerPreference: "high-performance", toneMapping: NeutralToneMapping }}
       onCreated={({ gl }) => {
         gl.debug.checkShaderErrors = import.meta.env.DEV; // Asking for errors stops the page until a shader is ready.

@@ -255,6 +255,16 @@ The owner's idea: Marcus never makes a mistake in a command. He pastes what he r
 | A day that began before the bank's code was a solution gets the same commands, and some name projects that this day does not have | Such a day is only finished, never started again | |
 | Only a build of the whole solution shows up in Studio | Studio shows one result, and half a build would replace it | `mule-command.ts` |
 
+## Blotter, the notepad
+
+| Chosen | Why | To change it |
+|---|---|---|
+| It is called Blotter, after the paper on a desk where a bank writes things down first | It needed an invented name (firm rule 4) | `TOOLS` in `src/computer/state.ts` |
+| Up to eight sheets. A sheet is called like its first line | Notes and half a query do not belong on the same paper | `src/computer/blotter/sheets.ts` |
+| It saves by itself, with the day. A new day begins with an empty sheet | There are no files to lose, and the notes are about this day's tickets | `blotter` in `ComputerState` |
+| Throwing away a sheet asks first, but only if there is something on it | It cannot be undone | `Blotter.tsx` in the same folder |
+| Tab indents by four spaces, and Shift+Tab leaves the paper | Code should fit into Studio without repairs, and a player without a mouse has to get out | The same file |
+
 ## Six tickets, three for each day
 
 The owner asked for more tickets, picked by chance, with a difficulty that rises during the day and stays hidden. This section does not say what the new tickets are about, because the owner wants to solve them.

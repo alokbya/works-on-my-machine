@@ -4,6 +4,7 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "
 import type { ToolId } from "../shared/computer.ts";
 import { useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
 import { formatTime } from "../shared/time.ts";
+import { Blotter } from "./blotter/Blotter.tsx";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
 import { ToolIcon, Wallpaper } from "./icons.tsx";
@@ -33,6 +34,7 @@ function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
     case "terminal": return <developerTools.Terminal />;
     case "browser": return <BrowserWindow />;
     case "chat": return <peopleAndTime.Chat />;
+    case "notepad": return <Blotter />;
     case "mail": return <Mail />;
     case "tickets": return <Tickets />;
   }

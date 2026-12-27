@@ -2,7 +2,7 @@
 
 **Owner:** step 3, then step 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
 
-**Covers:** PC-1, PC-4, and the bank's app in the Browser window: on the test site, and on the player's own machine.
+**Covers:** PC-1, PC-4, PC-5, and the bank's app in the Browser window: on the test site, and on the player's own machine.
 
 ## Receives
 
@@ -30,6 +30,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 | `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
 | `mail/messages.ts` | Every email. All of them are background |
 | `Tickets.tsx` | The tickets, and why one cannot be closed yet |
+| `blotter/` | The player's notepad. `sheets.ts` has its rules |
 | `browser/` | The address bar, and the bank's app with its error pages |
 | `browser-check.ts` | Plays mission 1 like a person. `checks/play.ts` has the helpers, for example to paste code into the editor |
 

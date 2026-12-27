@@ -10,6 +10,7 @@ export const TOOL_IDS = [
   "mail",
   "tickets",
   "terminal",
+  "notepad", // Blotter
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 

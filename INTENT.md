@@ -94,6 +94,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Search engine | Lookabout | Keyword search over the invented web |
 | Q&A site | Heap Underflow | Invented questions and answers |
 | Chat | Deskside | Messages from the manager and coworkers |
+| Notepad | Blotter | Plain sheets for notes, commands and code that is not ready yet |
 | Email and tickets | Mail, Tickets | The email signature, the three tickets, small background messages |
 
 | ID | Requirement | From |
@@ -102,6 +103,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | PC-2 | Compiler and test messages are the real ones, so searching for an error code works. | Owner |
 | PC-3 | The bank's code contains C#, SQL, and React with TypeScript. C# is limited to version 6, the current version in 2015. It is laid out like a real solution: projects in folders, a `Program.cs` that starts the server, tests, configuration and a history. | Owner; the version limit is a Default |
 | PC-4 | Tool designs are original. They may feel like 2015 desktop software but do not imitate a specific product's layout, icons or colors. | Owner for Microsoft; every other product is a Default |
+| PC-5 | A plain notepad for notes, and for commands and code that the player wants to rearrange before using them. It has no colors, no suggestions and finds no mistakes. | Owner; the design is a Default |
 
 ---
 

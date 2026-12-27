@@ -1,0 +1,31 @@
+/* A desk blotter: green leather around cream paper. */
+.blotter { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: 8px 10px 0; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #29302b; background: #3f5a4c; }
+.blotter button { font: inherit; cursor: pointer; }
+.blotter :focus-visible { outline: 2px solid #e0b65c; outline-offset: -2px; }
+
+.sheets { display: flex; flex: none; gap: 3px; align-items: flex-end; min-width: 0; }
+.sheet { display: flex; flex: 0 1 auto; min-width: 48px; background: #c9d0bf; border-radius: 3px 3px 0 0; }
+.sheet:hover { background: #dde1d2; }
+.sheet[data-open="true"] { background: #fffdf4; }
+.sheet button { padding: 5px 3px 5px 10px; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; }
+.sheet button + button { flex: none; padding: 5px 8px 5px 5px; color: #6b7468; }
+.sheet button + button:hover { color: #9c2f1c; }
+.add { flex: none; padding: 5px 10px; color: #eef2e6; background: none; border: 0; }
+.add:hover:enabled { text-decoration: underline; }
+.add:disabled { opacity: 0.5; cursor: default; }
+
+.doubt { display: flex; flex: none; gap: 8px; align-items: center; padding: 7px 12px; background: #f3dfae; }
+.doubt span { flex: 1; min-width: 0; }
+.doubt button { flex: none; padding: 3px 11px; color: inherit; background: #fffdf4; border: 1px solid #a98f52; border-radius: 3px; }
+.doubt button:hover { background: #fff; border-color: #6d5a2c; }
+
+.blotter textarea {
+  flex: 1; box-sizing: border-box; width: 100%; min-height: 0; margin: 0; padding: 12px 14px; font: 14px/1.5 Consolas, "Cascadia Mono", Menlo, monospace;
+  color: #22251f; tab-size: 4; resize: none; background: #fffdf4; border: 0; border-radius: 0;
+}
+.blotter textarea:focus-visible { outline: none; }
+.blotter textarea::placeholder { color: #767a6c; }
+
+.footer { display: flex; flex: none; gap: 16px; align-items: center; justify-content: space-between; padding: 5px 4px 6px; font-size: 12px; color: #e6ece0; }
+.footer label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.footer input { margin: 0; accent-color: #d9a441; }

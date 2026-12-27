@@ -242,6 +242,60 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await page.getByRole("button", { name: /Gwen Larkin.*Did you read the ticket/ }).click();
     assert.equal((await state(page)).computer.openTool, "chat");
   });
+
+  await check("Text goes from the chat into Blotter, and Tab and Ctrl+Z work there", async () => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const deskside = page.getByRole("region", { name: "Deskside", exact: true });
+    await deskside.getByRole("navigation").getByRole("button", { name: /Gwen/ }).click();
+    await deskside.getByRole("log").getByText("Did you read the ticket?").click({ clickCount: 3 });
+    await page.keyboard.press("Control+c");
+    const blotter = await openTool(page, "Blotter");
+    const paper = blotter.getByLabel("Notes");
+    await page.keyboard.press("Control+v"); // The paper is ready without a click.
+    assert.equal((await paper.inputValue()).trim(), "Did you read the ticket?");
+    await page.keyboard.press("Control+Home");
+    await page.keyboard.press("Tab");
+    assert.match(await paper.inputValue(), /^ {4}Did you/);
+    await page.keyboard.press("Control+z");
+    assert.match(await paper.inputValue(), /^Did you/);
+    await blotter.getByRole("button", { name: "Did you read the ticket?", exact: true }).waitFor();
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await paper.evaluate((field) => field === document.activeElement), false);
+  });
+  await check("A query is put together in Blotter, and runs in Rowkeeper", async () => {
+    const blotter = await openTool(page, "Blotter");
+    await blotter.getByRole("button", { name: "New sheet" }).click();
+    await page.keyboard.type("SELECT city\nFROM customers\nWHERE id = 2");
+    await blotter.getByText("Line 3, column 13").waitFor();
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("1");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+c");
+    const rowkeeper = await openTool(page, "Rowkeeper");
+    await rowkeeper.getByLabel("SQL").click();
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+v");
+    assert.equal(await rowkeeper.getByLabel("SQL").inputValue(), "SELECT city\nFROM customers\nWHERE id = 1");
+    await rowkeeper.getByRole("button", { name: "Run query" }).click();
+    await rowkeeper.getByRole("cell", { name: "Testville" }).waitFor();
+  });
+  await check("The sheets stay after a reload, and one with text is only thrown away after a question", async () => {
+    const blotter = await openTool(page, "Blotter");
+    await blotter.getByRole("button", { name: "Close Blotter" }).click();
+    await reload();
+    await openTool(page, "Blotter");
+    const paper = blotter.getByLabel("Notes");
+    assert.match(await paper.inputValue(), /^SELECT city\n/);
+    await blotter.getByRole("button", { name: "Throw away SELECT city" }).click();
+    await blotter.getByRole("button", { name: "Keep" }).click();
+    assert.match(await paper.inputValue(), /^SELECT city\n/);
+    await blotter.getByRole("button", { name: "Throw away SELECT city" }).click();
+    await blotter.getByRole("alert").getByRole("button", { name: "Throw away" }).click();
+    assert.match(await paper.inputValue(), /^Did you/);
+    await blotter.getByRole("button", { name: "New sheet" }).click();
+    await blotter.getByRole("button", { name: "Throw away Empty sheet" }).click();
+    assert.match(await paper.inputValue(), /^Did you/);
+  });
 };
 
 export default run;

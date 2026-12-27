@@ -3,6 +3,7 @@
 import type { ToolId } from "../shared/computer.ts";
 import { BROWSER_HOME } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
+import type { Sheets } from "./blotter/sheets.ts";
 
 /** Where a window is, as parts of the desktop between 0 and 1, so that it fits on every size of monitor. */
 export interface WindowPlace {
@@ -32,6 +33,8 @@ export interface ComputerState {
   readonly browser: { readonly history: readonly string[]; readonly at: number };
   readonly readMail: readonly string[];
   readonly closedAt: Readonly<Record<string, StoryMinutes>>;
+  /** The player's notes. Days from an earlier version do not have this. */
+  readonly blotter?: Sheets;
   /** When the player wrote the email signature. */
   readonly signedAt: StoryMinutes | null;
 }
@@ -54,8 +57,9 @@ export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly pl
   "studio": { name: "Lanternworks Studio", place: { x: 0.1, y: 0.04, width: 0.86, height: 0.9, full: true } },
   "rowkeeper": { name: "Rowkeeper", place: { x: 0.14, y: 0.06, width: 0.78, height: 0.86, full: false } },
   "terminal": { name: "Rash", place: { x: 0.16, y: 0.08, width: 0.7, height: 0.78, full: false } },
+  "notepad": { name: "Blotter", place: { x: 0.38, y: 0.05, width: 0.56, height: 0.8, full: false } },
   "build-mule": { name: "Build Mule", place: { x: 0.18, y: 0.08, width: 0.74, height: 0.82, full: false } },
 };
 
 /** The order on the desktop and in the task bar. */
-export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal"];
+export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad"];

@@ -17,6 +17,7 @@ public static partial class CompilerHost
 {
     private static Solution _solution = new([]);
     private static IReadOnlyList<Project> _built = [];
+    private static CodeDescription _descriptions = new(new Dictionary<string, string>());
 
     /// <summary>Runs one SQL statement in the SQLite database that the worker holds.</summary>
     [JSImport("query", "bank-database")]
@@ -35,6 +36,8 @@ public static partial class CompilerHost
 
         BankDatabase.Executor = QueryDatabase;
         _solution = new Solution(LoadReferences());
+        using var comments = new StreamReader(typeof(CompilerHost).Assembly.GetManifestResourceStream("doc/BankSupport.xml")!);
+        _descriptions = CodeDescription.WithComments(await comments.ReadToEndAsync());
     }
 
     /// <summary>Only looks for mistakes, for the code editor. This is faster than a build and runs nothing.</summary>
@@ -108,6 +111,22 @@ public static partial class CompilerHost
             json.WriteNumber("line", (place?.StartLinePosition.Line ?? 0) + 1);
             json.WriteNumber("column", (place?.StartLinePosition.Character ?? 0) + 1);
             json.WriteNumber("endColumn", (place?.EndLinePosition.Character ?? 0) + 1);
+        });
+    }
+
+    /// <summary>What the name at a position is, for the player who holds the mouse over it. "signature" is null if there is no name.</summary>
+    [JSExport]
+    internal static string DescribeName(string[] names, string[] texts, string file, int line, int column)
+    {
+        var (model, position) = FindPosition(names, texts, file, line, column);
+        var found = _descriptions.At(model, position);
+        var place = found?.Name.GetLineSpan().Span;
+        return WriteJson(json =>
+        {
+            json.WriteString("signature", found?.Signature);
+            json.WriteString("documentation", found?.Documentation);
+            json.WriteNumber("column", (place?.Start.Character ?? 0) + 1);
+            json.WriteNumber("endColumn", (place?.End.Character ?? 0) + 1);
         });
     }
 

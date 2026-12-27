@@ -314,6 +314,38 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
       await studio.getByText(language, { exact: true }).waitFor();
     }
   });
+  await check("The mouse over a name shows its type, in C# and in TypeScript", async () => {
+    const popup = page.locator(".monaco-hover:visible");
+    /** Holds the mouse over a word in the first line that has it. The editor often puts several words into one element. */
+    const hover = async (path: string, word: string) => {
+      await openFile(page, path);
+      const { x, y } = await studio.locator(".view-line span span").filter({ hasText: new RegExp(word) }).first().evaluate((element, text) => {
+        const range = document.createRange();
+        const start = element.textContent.indexOf(text);
+        range.setStart(element.firstChild!, start);
+        range.setEnd(element.firstChild!, start + text.length);
+        const { left, top, width, height } = range.getBoundingClientRect();
+        return { x: left + width / 2, y: top + height / 2 };
+      }, word);
+      await page.mouse.move(x, y, { steps: 3 });
+    };
+    const leave = async () => {
+      await page.keyboard.press("Escape");
+      await studio.getByRole("status").hover();
+      await popup.waitFor({ state: "hidden" });
+    };
+    await hover(BANK.startup, "WebApplication");
+    await popup.getByText("class ThirdPrairie.Web.WebApplication").waitFor();
+    await popup.getByText("An application on a server: its addresses, its controllers and its pages.").waitFor();
+    await leave();
+    await hover(BANK.customerList, "customers");
+    await popup.getByText(/customers: Customer\[\]/).waitFor({ timeout: 30_000 });
+    await leave();
+    // For the editor, JSON is a kind of TypeScript. It has no types.
+    await hover("src/CustomerLookup.Pages/package.json", '"name"');
+    await page.waitForTimeout(1000);
+    assert.equal(await popup.count(), 0);
+  });
 }
 
 /** A small file where both sides change the same four places. */

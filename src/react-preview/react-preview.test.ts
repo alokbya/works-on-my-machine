@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { describeDiagnostic } from "../shared/build-text.ts";
 import type { SourceFiles } from "../shared/computer.ts";
-import { check } from "./compiler/check.ts";
+import { check, describeName } from "./compiler/check.ts";
 import { compile } from "./compiler/compile.ts";
 import { describeThrown } from "./crash.ts";
 import { GUARD, isFromFrame } from "./frame/messages.ts";
@@ -23,6 +23,22 @@ it("refuses the blog post's JavaScript until the player adds the missing type", 
     message: "Parameter 'text' implicitly has an 'any' type.",
   }]);
   expect(errors(fixed)).toEqual([]);
+});
+
+it("describes the name under the mouse with its type", () => {
+  /** The description of the first place where a text appears in a file. */
+  const describe = (file: string, text: string) => {
+    const before = fixed[file]!.slice(0, fixed[file]!.indexOf(text)).split("\n");
+    return describeName(fixed, file, before.length, before.at(-1)!.length + 1);
+  };
+  expect(describe("CustomerTable.tsx", "customers }")).toMatchObject({ signature: "const customers: Customer[]", documentation: "" });
+  expect(describe("Customer.ts", "Customer")).toEqual({ signature: "interface Customer", documentation: "", column: 18, endColumn: 26 });
+  expect(describe("CustomerList.tsx", "slice(")).toMatchObject({
+    signature: "(method) String.slice(start?: number, end?: number): string", documentation: "Returns a section of a string.",
+  });
+  expect(describe("CustomerTable.tsx", "(\n")).toBeNull();
+  expect(describeName(fixed, "CustomerTable.tsx", 1000, 1)).toBeNull();
+  expect(describeName(fixed, "Missing.tsx", 1, 1)).toBeNull();
 });
 
 it("refuses a column for a field that the Customer type does not have", () => {

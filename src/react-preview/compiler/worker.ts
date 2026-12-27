@@ -5,6 +5,8 @@ import { compile } from "./compile.ts";
 
 const jobs = {
   check: async (files: SourceFiles) => (await import("./check.ts")).check(files),
+  describeName: async (files: SourceFiles, file: string, line: number, column: number) =>
+    (await import("./check.ts")).describeName(files, file, line, column),
   compile: async (files: SourceFiles, view: string) => compile(files, view),
 };
 export type Jobs = typeof jobs;

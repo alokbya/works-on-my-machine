@@ -80,6 +80,16 @@ Monaco (studio/monaco.ts) ──► csharp/client.ts ──► worker.ts ──�
 
 To add a case, write it into `checks/compiler/completion.ts`. The bar `|` marks the cursor.
 
+## The name under the mouse
+
+`compiler/host/CodeDescription.cs` says what a name is, such as `(local variable) DateTime? closedOn`, and adds the summary from its `///` comment. The question takes the same way as the suggestions above, and about 3 milliseconds.
+
+- The framework's comments are part of the download, because `Compiler.csproj` embeds the file that the C# compiler writes about `bank-support`. So write them for the player: what only matters to the game goes into `<remarks>`, which Studio does not show.
+- .NET's own names have a type and no comment. Those files have more than 8 MB before compression.
+- For `.ts` and `.tsx` files, Studio asks `describeName` of the React preview, which has TypeScript.
+
+The cases are in `checks/compiler/projects.ts`.
+
 ## Size and speed
 
 Measured with `node checks/compiler/measure.ts` on December 25, 2026, with the bank's code as one list of files and as a solution of four C# projects. Three visitors with an empty cache (five for the first column), one after the other, on the owner's computer while other programs were running.

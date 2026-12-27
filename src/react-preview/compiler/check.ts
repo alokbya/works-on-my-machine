@@ -1,7 +1,7 @@
-// Type checks the bank's .ts and .tsx files with the real TypeScript compiler (PC-2, PC-3).
+// Type checks the bank's .ts and .tsx files with the real TypeScript compiler (PC-2, PC-3), and describes the names in them.
 
 import ts from "typescript";
-import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
+import type { Diagnostic, NameDescription, SourceFiles } from "../../shared/computer.ts";
 import { LIBRARY_FOLDER, NAMES_FROM_2015, typeDefinitions } from "./type-definitions.ts";
 
 /**
@@ -22,33 +22,32 @@ const options: ts.CompilerOptions = {
   skipLibCheck: true,
 };
 
-// Reading the type definitions takes most of the time of the first check, so every file is read once per text.
-const parsed = new Map<string, ts.SourceFile>();
-let previousProgram: ts.Program | undefined;
+/** The files of the last question, by their absolute path in an imaginary file system. */
+let bank: ReadonlyMap<string, string> = new Map();
+let names: readonly string[] = [];
+const read = (path: string) => bank.get(path) ?? typeDefinitions[path];
 
-function createHost(bank: ReadonlyMap<string, string>): ts.CompilerHost {
-  const read = (path: string) => bank.get(path) ?? typeDefinitions[path];
-  return {
-    fileExists: (path) => read(path) !== undefined,
-    readFile: read,
-    getSourceFile(path, languageVersion) {
-      const text = read(path);
-      const known = parsed.get(path);
-      if (text === undefined || known?.text === text) {
-        return text === undefined ? undefined : known;
-      }
-      const file = ts.createSourceFile(path, text, languageVersion);
-      parsed.set(path, file);
-      return file;
-    },
-    getDefaultLibFileName: () => `${LIBRARY_FOLDER}/lib.es2023.d.ts`,
-    getDefaultLibLocation: () => LIBRARY_FOLDER,
-    getCurrentDirectory: () => "/",
-    getCanonicalFileName: (path) => path,
-    useCaseSensitiveFileNames: () => true,
-    getNewLine: () => "\n",
-    writeFile() {},
-  };
+// Reading the type definitions takes most of the time of the first check. The service keeps them, and everything else
+// that did not change since the last question.
+const service = ts.createLanguageService({
+  getCompilationSettings: () => options,
+  getScriptFileNames: () => [...names, NAMES_FROM_2015],
+  getScriptVersion: (path) => read(path) ?? "", // A file with another text is another version.
+  getScriptSnapshot(path) {
+    const text = read(path);
+    return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+  },
+  fileExists: (path) => read(path) !== undefined,
+  readFile: read,
+  getDefaultLibFileName: () => `${LIBRARY_FOLDER}/lib.es2023.d.ts`,
+  getCurrentDirectory: () => "/",
+  useCaseSensitiveFileNames: () => true,
+});
+
+function open(files: SourceFiles): ts.Program {
+  bank = new Map(Object.entries(files).map(([name, text]) => [`/${name}`, text]));
+  names = [...bank.keys()].filter((path) => /\.tsx?$/.test(path)).sort();
+  return service.getProgram()!;
 }
 
 function toDiagnostic({ file, start = 0, category, code, messageText }: ts.Diagnostic): Diagnostic {
@@ -64,15 +63,7 @@ function toDiagnostic({ file, start = 0, category, code, messageText }: ts.Diagn
 }
 
 export function check(files: SourceFiles): Diagnostic[] {
-  const bank = new Map(Object.entries(files).map(([name, text]) => [`/${name}`, text]));
-  const names = [...bank.keys()].filter((path) => /\.tsx?$/.test(path)).sort();
-  const program = ts.createProgram({
-    rootNames: [...names, NAMES_FROM_2015],
-    options,
-    host: createHost(bank),
-    ...(previousProgram && { oldProgram: previousProgram }),
-  });
-  previousProgram = program;
+  const program = open(files);
   // Like the tsc command: while a file cannot be read at all, only that is reported.
   const syntax = program.getSyntacticDiagnostics();
   const found = syntax.length > 0
@@ -83,4 +74,33 @@ export function check(files: SourceFiles): Diagnostic[] {
         ...names.flatMap((name) => program.getSemanticDiagnostics(program.getSourceFile(name))),
       ];
   return ts.sortAndDeduplicateDiagnostics(found).map(toDiagnostic);
+}
+
+/** Only the first paragraph, without links and the marks for bold text. Studio shows it as plain text. */
+const plainText = (documentation: string): string => documentation
+  .replaceAll(/\{@link(?:code|plain)?\s+(\S+?)(?:[\s|]+([^}]+))?\}/g, (_link, target: string, label?: string) => label ?? target)
+  .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, (_link, label: string) => label === "MDN Reference" ? "" : label)
+  .replaceAll(/\*\*|`/g, "")
+  .trim()
+  .split(/\n\s*\n/)[0]!
+  .replaceAll(/\s+/g, " ");
+
+/** What a name is and which type it has, in TypeScript's own words. Null if there is no name at the place. */
+export function describeName(files: SourceFiles, file: string, line: number, column: number): NameDescription | null {
+  const source = open(files).getSourceFile(`/${file}`);
+  if (!source || line > source.getLineStarts().length) {
+    return null;
+  }
+  const start = source.getPositionOfLineAndCharacter(line - 1, 0);
+  const found = service.getQuickInfoAtPosition(source.fileName, Math.min(start + column - 1, source.getLineEndOfPosition(start)));
+  if (!found?.displayParts?.length) {
+    return null;
+  }
+  const { character } = source.getLineAndCharacterOfPosition(found.textSpan.start);
+  return {
+    signature: ts.displayPartsToString(found.displayParts),
+    documentation: plainText(ts.displayPartsToString(found.documentation)),
+    column: character + 1,
+    endColumn: character + found.textSpan.length + 1,
+  };
 }

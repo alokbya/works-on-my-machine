@@ -50,6 +50,9 @@
       <_NotPlayerReference Include="@(_PlayerReferenceName->'%(FullPathToReference)')" />
       <_PlayerReference Remove="@(_NotPlayerReference)" />
       <EmbeddedResource Include="@(_PlayerReference)" LogicalName="ref/%(Filename).dll" Type="Non-Resx" WithCulture="false" />
+      <!-- The comments in the bank's framework, for the mouse over one of its names. -->
+      <_BankSupport Include="@(ReferencePath)" Condition="'%(Filename)' == 'BankSupport'" />
+      <EmbeddedResource Include="@(_BankSupport->'%(RootDir)%(Directory)%(Filename).xml')" LogicalName="doc/BankSupport.xml" Type="Non-Resx" WithCulture="false" />
     </ItemGroup>
     <Message Importance="high" Text="Embedded player references: @(_PlayerReference->'%(Filename)', ', ')" />
   </Target>

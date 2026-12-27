@@ -86,7 +86,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 
 | Tool | Name in the game | What it really is |
 |---|---|---|
-| Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, back and forward, completion, go to definition, live errors, build, run tests |
+| Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, back and forward, completion, go to definition, the type of the name under the mouse, live errors, build, run tests |
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio | A real Git repository in the browser: see changes, commit, push, pull, resolve conflicts |
 | Build and deployment | Build Mule | Runs the real compile and the real tests after each push, then deploys to the test site |

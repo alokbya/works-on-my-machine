@@ -20,7 +20,11 @@ async function render(files: SourceFiles, view: string, data: PageData) {
   }
 }
 
-const react: ReactCompiler = { check: (files) => ask("check", files), render };
+const react: ReactCompiler = {
+  check: (files) => ask("check", files),
+  describeName: (files, file, line, column) => ask("describeName", files, file, line, column),
+  render,
+};
 
 export const reactPreview: ReactPreviewPart<null> = {
   id: "react-preview",

@@ -122,12 +122,15 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
     assert.deepEqual([response.view, response.data], ["Greeting.tsx", { text: "Hello Walter Lindqvist" }]);
   });
 
-  const definition = async (file: string, line: string, name: string) => {
-    const lines = files[file]!.split("\n");
+  /** The place between the first two letters of a name, in or after the text `line`. */
+  const placeOf = (code: SourceFiles, file: string, line: string, name: string) => {
+    const lines = code[file]!.split("\n");
     const at = lines.findIndex((text) => text.includes(line));
     assert.ok(at >= 0, `${file} has no line with: ${line}`);
-    const column = lines[at]!.indexOf(name, lines[at]!.indexOf(line)) + 2; // Between the first two letters.
-    const place = await page.evaluate((question) => window.compilerPage.findDefinition(...question), [files, file, at + 1, column] as const);
+    return [code, file, at + 1, lines[at]!.indexOf(name, lines[at]!.indexOf(line)) + 2] as const;
+  };
+  const definition = async (file: string, line: string, name: string) => {
+    const place = await page.evaluate((question) => window.compilerPage.findDefinition(...question), placeOf(files, file, line, name));
     return place && [place.file, files[place.file]!.split("\n")[place.line - 1]!.slice(place.column - 1, place.endColumn - 1)];
   };
   await check("Go to definition finds names in other files and projects, and nothing for .NET's own names", async () => {
@@ -137,5 +140,39 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
     assert.deepEqual(await definition(BANK.controllerFactory, "new CustomersController(", "CustomersController"), ["src/CustomerLookup.Server/Controllers/CustomersController.cs", "CustomersController"]);
     assert.equal(await definition(BANK.program, "Console.WriteLine", "WriteLine"), null);
     assert.equal(await definition(BANK.program, "public static void Main", "public"), null);
+  });
+
+  const description = async (code: SourceFiles, file: string, line: string, name: string) => {
+    const place = placeOf(code, file, line, name);
+    const found = await page.evaluate((question) => window.compilerPage.describeName(...question), place);
+    if (found) {
+      assert.equal(place[0][file]!.split("\n")[place[2] - 1]!.slice(found.column - 1, found.endColumn - 1), name);
+    }
+    return found && [found.signature, found.documentation];
+  };
+  await check("The mouse over a name shows its type, and what the bank's code or its framework says about it", async () => {
+    assert.deepEqual(await description(files, BANK.accountRow, "return account.ClosedOn", "account"), ["(parameter) Account account", ""]);
+    assert.deepEqual(await description(files, BANK.accountRow, "return account.ClosedOn", "ClosedOn"),
+      ["DateTime? Account.ClosedOn { get; set; }", ""]);
+    assert.deepEqual(await description(files, BANK.accountRow, "class AccountRow", "AccountRow"),
+      ["class CustomerLookup.Server.Models.AccountRow", "One row in the table of accounts, as the page shows it."]);
+    assert.deepEqual(await description(files, BANK.startup, "new Database(", "Database"),
+      ["Database.Database(string connectionString)", "The database of one application, opened with the connection string from its App.config."]);
+    assert.deepEqual(await description(files, BANK.program, "Console.WriteLine", "WriteLine"), ["void Console.WriteLine(string value) (+ 17 more)", ""]);
+    assert.equal(await description(files, BANK.program, "public static void Main", "public"), null);
+  });
+  await check("It also knows variables, constants and lambdas, in code that is not finished", async () => {
+    const { [BANK.accountRow]: row = "", ...others } = change(BANK.accountRow, "return account.ClosedOn", `const int most = 5;
+            var days = new[] { 1, 2 }.Where(day => day < most).ToList();
+            Missing.Call(account.
+            return account.ClosedOn`);
+    const code = { ...others, [BANK.accountRow]: `using System.Linq;\n${row}` };
+    const say = (line: string, name: string) => description(code, BANK.accountRow, line, name);
+    assert.deepEqual(await say("var days =", "var"), ["class System.Collections.Generic.List<int>", ""]);
+    assert.deepEqual(await say("var days =", "days"), ["(local variable) List<int> days", ""]);
+    assert.deepEqual(await say("Where(day =>", "Where"), ["(extension) IEnumerable<int> Where(Func<int, bool> predicate) (+ 1 more)", ""]);
+    assert.deepEqual(await say("Where(day =>", "day"), ["(parameter) int day", ""]);
+    assert.deepEqual(await say("< most", "most"), ["(local constant) int most = 5", ""]);
+    assert.equal(await say("Missing.Call", "Missing"), null);
   });
 }

@@ -207,7 +207,7 @@ You asked for the duck. These details are my choices.
 | The code editor asks for a test run before the commit of a merge, but does not require it | A real editor would not stop anybody either | `src/developer-tools/studio/merge-progress.ts` |
 | Only Enter and Tab take a suggestion | A player who ignores the list never gets a wrong name by accident | `acceptSuggestionOnCommitCharacter` in `src/developer-tools/studio/monaco.ts` |
 | The suggestions leave out what 2015 did not have | The game takes place in 2015 | `ExistedIn2015` in `src/developer-tools/compiler/host/CodeCompletion.cs` |
-| Real suggestions exist for C# only. In the `.tsx` files, the editor suggests words from the same file | TypeScript runs in a different part of the game, which does not offer suggestions yet | `src/react-preview` |
+| Real suggestions while typing exist for C# only. In the `.tsx` files, the editor suggests words from the same file | TypeScript runs in a different part of the game, which does not offer suggestions yet | `src/react-preview` |
 | The results below the code take a quarter of the height instead of a third, and code is larger on a large screen | The owner found code hard to read | `src/developer-tools/studio/Studio.module.css`, and `LARGE_TEXT` in `monaco.ts` in the same folder |
 | A day saved in an older version does not open. The game asks before it deletes that day | The saved data has a new shape | `stateVersion` in `src/developer-tools/index.tsx` |
 
@@ -222,6 +222,8 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | The bank's web framework is invented, and looks like the ones of 2015 | Microsoft's own framework of that time does not run in a browser, and firm rule 4 avoids product names | The same folder |
 | `localhost:5000` shows below the page what the server printed | `Console.WriteLine` in the server had no place to go before | `ServerWindow` in `src/computer/browser/BankSite.tsx` |
 | Studio has Back and Forward, for the files and places where the player has been. The buttons on the side of a mouse do the same | The owner asked for a way back to the previous file. Without this, the button on the mouse would leave the game | `src/developer-tools/studio/visits.ts` |
+| The mouse over a name shows its type, in C# and in TypeScript. If the bank's code or its framework has a comment about the name, the comment is there too | The owner asked for the types. The player cannot open the framework's code, so its comments are the only place that explains it | `src/developer-tools/compiler/host/CodeDescription.cs`, and `describeName` in `src/react-preview/compiler/check.ts` |
+| .NET's own names, such as `DateTime`, show their type but no explanation | The files with those comments have more than 8 MB, almost half of what the compiler has now. The C# handbook in the game's browser has pages about many of these names | `Compiler.csproj` in `src/developer-tools/compiler/host` |
 | Studio has folders, a search in all files, and F12 or Ctrl with a click to go to a definition | With this many files, nobody can find anything without them | `src/developer-tools/studio/FileTree.tsx` and `SearchPanel.tsx` |
 | Studio starts with the four projects visible and closed. Opening a file from an error message or the search opens its folders | The whole solution fits on the screen | `FIRST_OPEN_FOLDERS` in `FileTree.tsx` |
 | The Git history begins in February 2015 and has nine commits by Marcus, Sam and Gwen | A real repository has a past | `src/developer-tools/set-up.ts` |

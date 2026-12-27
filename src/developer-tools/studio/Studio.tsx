@@ -177,8 +177,12 @@ export default function Studio() {
       const place = await tools.csharp.findDefinition(tools.workingFiles(), path, line, column);
       return place && { ...place, text: tools.workingFiles()[place.file] ?? "" };
     },
+    describeName: async (path, line, column) => {
+      const compiler = path.endsWith(".cs") ? tools.csharp : /\.tsx?$/.test(path) ? game.services.react : null;
+      return compiler && compiler.describeName(tools.workingFiles(), path, line, column);
+    },
     open: (file, line, column) => goTo({ file, line, column }),
-  }), [tools, goTo]);
+  }), [game, tools, goTo]);
 
   const openConflicts = useCallback((path: string) => tools.updateStudio({ merging: path, compared: null }), [tools]);
   const goToCommit = () => {

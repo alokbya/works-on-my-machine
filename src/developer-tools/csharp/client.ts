@@ -2,7 +2,7 @@
 // the player's code hangs.
 
 import type {
-  Completion, CSharpBuild, CSharpCompiler, Diagnostic, ReviewRemark, SiteResponse, SourceFiles, TestResult,
+  Completion, CSharpBuild, CSharpCompiler, Diagnostic, NameDescription, ReviewRemark, SiteResponse, SourceFiles, TestResult,
 } from "../../shared/computer.ts";
 import type { CSharpAnswer, CSharpRequest } from "./worker.ts";
 
@@ -56,7 +56,7 @@ export interface CodeChange {
   readonly failingTests: string;
 }
 
-type AtCursor = "complete" | "describe call" | "find definition";
+type AtCursor = "complete" | "describe call" | "find definition" | "describe name";
 
 export class CSharp implements CSharpCompiler {
   #worker: Worker | undefined;
@@ -130,6 +130,12 @@ export class CSharp implements CSharpCompiler {
   async findDefinition(files: SourceFiles, file: string, line: number, column: number): Promise<CodePlace | null> {
     const place = await this.#askAtCursor<CodePlace | { readonly file: null }>("find definition", files, file, line, column);
     return place?.file ? place : null;
+  }
+
+  /** What the name at a place is, and its type. Null if there is no name. */
+  async describeName(files: SourceFiles, file: string, line: number, column: number): Promise<NameDescription | null> {
+    const name = await this.#askAtCursor<NameDescription | { readonly signature: null }>("describe name", files, file, line, column);
+    return name?.signature ? name : null;
   }
 
   /** What a colleague would ask about the C# in a change. Runs nothing. */

@@ -17,7 +17,7 @@ internal sealed record CallHelp(IReadOnlyList<IMethodSymbol> Methods, int Active
 internal static class CodeCompletion
 {
     /// <summary>How a declaration looks in the list: short names, and no "string?", which C# 6 does not have.</summary>
-    private static readonly SymbolDisplayFormat Format = new(
+    internal static readonly SymbolDisplayFormat Format = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameOnly,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         memberOptions: SymbolDisplayMemberOptions.IncludeType | SymbolDisplayMemberOptions.IncludeParameters | SymbolDisplayMemberOptions.IncludeContainingType,
@@ -235,7 +235,7 @@ internal static class CodeCompletion
     private static bool IsAttribute(INamedTypeSymbol type) => type.BaseType is { } parent && (parent.ToDisplayString() == "System.Attribute" || IsAttribute(parent));
 
     /// <summary>Leaves out spans. C# 6 can hardly use them, and they would fill the list of every text and array.</summary>
-    private static bool ExistedIn2015(ISymbol symbol) => symbol switch
+    internal static bool ExistedIn2015(ISymbol symbol) => symbol switch
     {
         INamespaceSymbol { Name: "Microsoft" } => false, // Nothing in it is of use here, and the game names no company.
         INamedTypeSymbol type => !type.IsRefLikeType,

@@ -163,10 +163,23 @@ export interface RenderedPage {
   readonly error: string | null;
 }
 
+/** What a compiler knows about a name in the code, for the player who holds the mouse over it. */
+export interface NameDescription {
+  /** What the name is, and its type, such as "(local variable) DateTime? closedOn". */
+  readonly signature: string;
+  /** What the code or a library says about it, as plain text. Empty if nobody wrote anything. */
+  readonly documentation: string;
+  /** Where the name starts and ends in its line. Columns start at 1. */
+  readonly column: number;
+  readonly endColumn: number;
+}
+
 /** TypeScript and React, for the bank's .ts and .tsx files. Provided by React preview. */
 export interface ReactCompiler {
   /** Type checks the .ts and .tsx files among these files. Empty when all is well. */
   check(files: SourceFiles): Promise<readonly Diagnostic[]>;
+  /** What the name at a place in one of these files is, and its type. Null if there is no name. */
+  describeName(files: SourceFiles, file: string, line: number, column: number): Promise<NameDescription | null>;
   /** Draws a page in a hidden sandboxed frame. Mission checks read the text. */
   render(files: SourceFiles, view: string, data: PageData): Promise<RenderedPage>;
 }

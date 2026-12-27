@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace ThirdPrairie.Data;
 
-/// <summary>Reads the bank's SQLite database, which lives on the JavaScript side of the worker.</summary>
+/// <summary>Reads the bank's SQLite database.</summary>
+/// <remarks>The database lives on the JavaScript side of the worker.</remarks>
 public static class BankDatabase
 {
     /// <summary>

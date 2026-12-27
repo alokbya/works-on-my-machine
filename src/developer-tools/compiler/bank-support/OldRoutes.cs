@@ -3,10 +3,11 @@ using System.Reflection;
 
 namespace ThirdPrairie.Web;
 
-/// <summary>
-/// Says which address a method answers. Only for days that began before December 25, 2026, when the bank's code was one
-/// folder without a Program.cs. Those days keep their files, and still have to run.
-/// </summary>
+/// <summary>Says which address a method answers.</summary>
+/// <remarks>
+/// Only for days that began before December 25, 2026, when the bank's code was one folder without a Program.cs. Those days
+/// keep their files, and still have to run.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class RouteAttribute(string path) : Attribute

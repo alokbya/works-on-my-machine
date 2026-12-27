@@ -4,24 +4,34 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace WorksOnMyMachine.Compiler;
 
-/// <summary>"Go to definition": finds where the bank's code writes down what a name means.</summary>
+/// <summary>Finds out what a name means, and for "Go to definition" also where the bank's code writes that down.</summary>
 internal static class CodeNavigation
 {
     public static Location? DefinitionAt(SemanticModel model, int position)
     {
+        var symbol = NameAt(model, position)?.Meaning;
+        symbol = symbol is IMethodSymbol { ReducedFrom: { } extension } ? extension : symbol;
+        return symbol is INamespaceSymbol or null || symbol.OriginalDefinition is not { IsImplicitlyDeclared: false } written
+            ? null
+            : written.Locations.FirstOrDefault(location => location.IsInSource);
+    }
+
+    /// <summary>The name at a position or right before it, with what it stands for. Words such as "int" and "var" stand for a type.</summary>
+    public static (SyntaxToken Name, ISymbol Meaning)? NameAt(SemanticModel model, int position)
+    {
         var token = model.SyntaxTree.GetRoot().FindToken(position);
-        if (position == token.SpanStart && !token.IsKind(SyntaxKind.IdentifierToken))
+        if (position == token.SpanStart && !IsName(token))
         {
             token = token.GetPreviousToken(); // The cursor is right behind the name.
         }
 
-        if (!token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not { } node || position < token.SpanStart || position > token.Span.End)
+        if (!IsName(token) || token.Parent is not { } node || position < token.SpanStart || position > token.Span.End)
         {
             return null;
         }
 
-        // "new AccountRow(…)" means the constructor, if somebody wrote one.
-        var symbol = node.Parent is ObjectCreationExpressionSyntax creation && creation.Type == node && Written(model.GetSymbolInfo(creation).Symbol) is { } constructor
+        // "new AccountRow(…)" means the constructor, if somebody wrote one. Every class has one, even when nobody did.
+        var symbol = node.Parent is ObjectCreationExpressionSyntax creation && creation.Type == node && model.GetSymbolInfo(creation).Symbol is { IsImplicitlyDeclared: false } constructor
             ? constructor
             : model.GetDeclaredSymbol(node) ?? model.GetSymbolInfo(node) switch
             {
@@ -29,11 +39,9 @@ internal static class CodeNavigation
                 { CandidateSymbols: [var candidate, ..] } => candidate,
                 _ => null,
             };
-        symbol = symbol is IMethodSymbol { ReducedFrom: { } extension } ? extension : symbol;
-        return symbol is INamespaceSymbol ? null : Written(symbol?.OriginalDefinition)?.Locations.First(location => location.IsInSource);
+        symbol = symbol is IAliasSymbol alias ? alias.Target : symbol;
+        return symbol is null ? null : (token, symbol);
     }
 
-    /// <summary>The symbol, if it is in the bank's own code. Every class has a constructor, even when nobody wrote one.</summary>
-    private static ISymbol? Written(ISymbol? symbol) =>
-        symbol is { IsImplicitlyDeclared: false } && symbol.Locations.Any(location => location.IsInSource) ? symbol : null;
+    private static bool IsName(SyntaxToken token) => token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is PredefinedTypeSyntax;
 }

@@ -19,7 +19,7 @@ the bank's files ──► background worker: TypeScript ──► JavaScript �
 ## Provides
 
 - `Preview`: one page of the bank's app in a sandboxed frame. The test site shows it. When the files or the data change, the new page replaces the old one in one step. Equal files and data in new objects change nothing.
-- The service `react`: `check` returns TypeScript's own messages, and `render` returns the text of a page for the mission checks.
+- The service `react`: `check` returns TypeScript's own messages, `describeName` says what the name at a place is, and `render` returns the text of a page for the mission checks.
 - No events.
 
 `onError` and `render` describe a crash in several lines, so show the text with its line breaks:

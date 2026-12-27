@@ -21,6 +21,8 @@ export interface CompilerPage {
   describeCall: CSharp["describeCall"];
   /** Where Studio goes when the player asks what a name means. */
   findDefinition: CSharp["findDefinition"];
+  /** What Studio says about the name under the mouse. */
+  describeName: CSharp["describeName"];
   /** What Build Mule does first: compiles C# and TypeScript, and runs the tests that the player can see. */
   test(files: SourceFiles): Promise<CSharpBuild>;
   /** What Build Mule does next, to decide whether the ticket can be closed. */
@@ -97,6 +99,7 @@ window.compilerPage = {
   complete: (...place) => csharp.complete(...place),
   describeCall: (...place) => csharp.describeCall(...place),
   findDefinition: (...place) => csharp.findDefinition(...place),
+  describeName: (...place) => csharp.describeName(...place),
   test: async (sources) => builds.test(sources, await database.service.copy()),
   solves: builds.solves,
   checkPages,

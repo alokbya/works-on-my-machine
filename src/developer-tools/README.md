@@ -36,7 +36,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
 | `review.ts` | Finds what Marcus will ask about the change that solved a ticket (PPL-7). `compiler/host/CodeReview.cs` reads the C# |
-| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, and `FileTree.tsx` and `SearchPanel.tsx` find files, and `visits.ts` remembers the places for Back and Forward |
+| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `FileTree.tsx` and `SearchPanel.tsx` find files, and `visits.ts` remembers the places for Back and Forward |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
 | `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, `mule-command.ts` is the build tool on the command line, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |

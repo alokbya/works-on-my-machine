@@ -35,7 +35,7 @@ import "monaco-editor/languages/definitions/typescript/register";
 import "monaco-editor/languages/definitions/xml/register";
 // @ts-expect-error As above.
 import { IStorageService } from "monaco-editor/platform/storage/common/storage";
-import type { Completion, Diagnostic } from "../../shared/computer.ts";
+import type { Completion, Diagnostic, NameDescription } from "../../shared/computer.ts";
 import type { CallDescription, CodePlace } from "../csharp/client.ts";
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
@@ -238,12 +238,14 @@ export function createComparison(container: HTMLElement, path: string, before: s
   };
 }
 
-/** Answers from the C# compiler, about a place in one of the bank's files. */
+/** Answers from the compilers, about a place in one of the bank's files. All but `describeName` know only C#. */
 export interface CodeHelp {
   complete(path: string, line: number, column: number): Promise<readonly Completion[]>;
   describeCall(path: string, line: number, column: number): Promise<CallDescription | null>;
   /** Where a name comes from, with the text of that file. */
   findDefinition(path: string, line: number, column: number): Promise<(CodePlace & { readonly text: string }) | null>;
+  /** What the name under the mouse is, and its type. */
+  describeName(path: string, line: number, column: number): Promise<NameDescription | null>;
   /** Opens another file at a place in it. */
   open(path: string, line: number, column: number): void;
 }
@@ -256,8 +258,14 @@ const KINDS: Record<Completion["kind"], monaco.languages.CompletionItemKind> = {
   keyword: monaco.languages.CompletionItemKind.Keyword,
 };
 
-/** Suggests names while the player types C#, shows the parameters of a call, and goes to definitions. Returns how to stop. */
-export function offerCodeHelp({ complete, describeCall, findDefinition, open }: CodeHelp): () => void {
+/** Monaco reads the text of a hover as Markdown. */
+const asPlainText = (text: string) => ({ value: text.replaceAll(/[\\`*_{}[\]()<>#+\-.!|~&]/g, "\\$&") });
+
+/**
+ * Suggests names while the player types C#, shows the parameters of a call, goes to definitions, and says what the name
+ * under the mouse is. Returns how to stop.
+ */
+export function offerCodeHelp({ complete, describeCall, findDefinition, describeName, open }: CodeHelp): () => void {
   const completion = monaco.languages.registerCompletionItemProvider("csharp", {
     triggerCharacters: ["."],
     async provideCompletionItems(model, position) {
@@ -299,6 +307,18 @@ export function offerCodeHelp({ complete, describeCall, findDefinition, open }: 
       return place && { uri: modelOf(place.file, place.text).uri, range: new monaco.Range(place.line, place.column, place.line, place.endColumn) };
     },
   });
+  const hovers = ["csharp", "typescript"].map((language) => monaco.languages.registerHoverProvider(language, {
+    async provideHover(model, { lineNumber, column }) {
+      if (model.uri.scheme !== "bank") {
+        return null; // The two texts of a comparison are not the files as they are now.
+      }
+      const name = await describeName(pathOf(model), lineNumber, column);
+      return name && {
+        range: new monaco.Range(lineNumber, name.column, lineNumber, name.endColumn),
+        contents: [{ value: `\`\`\`${language}\n${name.signature}\n\`\`\`` }, ...name.documentation ? [asPlainText(name.documentation)] : []],
+      };
+    },
+  }));
   const opener = monaco.editor.registerEditorOpener({
     openCodeEditor(_from, { scheme, path }, selection) {
       if (scheme !== "bank") {
@@ -310,7 +330,7 @@ export function offerCodeHelp({ complete, describeCall, findDefinition, open }: 
     },
   });
   return () => {
-    for (const offered of [completion, call, definition, opener]) {
+    for (const offered of [completion, call, definition, ...hovers, opener]) {
       offered.dispose();
     }
   };

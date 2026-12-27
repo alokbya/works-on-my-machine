@@ -10,9 +10,9 @@ export type CSharpRequest =
   /** "check" only looks for mistakes. "compile" does what a build does, and then runs nothing. */
   | { readonly type: "check"; readonly names: string[]; readonly texts: string[] }
   | { readonly type: "compile"; readonly names: string[]; readonly texts: string[] }
-  /** Names at the cursor, the parameters of the call around it, or where the name at the cursor comes from. */
+  /** Names at the cursor, the parameters of the call around it, where the name at the cursor comes from, or what it is. */
   | {
-    readonly type: "complete" | "describe call" | "find definition"; readonly names: string[]; readonly texts: string[];
+    readonly type: "complete" | "describe call" | "find definition" | "describe name"; readonly names: string[]; readonly texts: string[];
     readonly file: string; readonly line: number; readonly column: number;
   }
   /** What a colleague would ask about the change from an older version, for Marcus. `lines` has the new lines of each changed file, as "0,4,5". */
@@ -38,6 +38,7 @@ interface Host {
   Complete(names: string[], texts: string[], file: string, line: number, column: number): string;
   DescribeCall(names: string[], texts: string[], file: string, line: number, column: number): string;
   FindDefinition(names: string[], texts: string[], file: string, line: number, column: number): string;
+  DescribeName(names: string[], texts: string[], file: string, line: number, column: number): string;
   Review(
     oldNames: string[], oldTexts: string[], names: string[], texts: string[], changed: string[], lines: string[], customers: string[], failingTests: string,
   ): string;
@@ -154,7 +155,9 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
     return;
   }
   if ("file" in request) {
-    const ask = { "complete": host.Complete, "describe call": host.DescribeCall, "find definition": host.FindDefinition }[request.type];
+    const ask = {
+      "complete": host.Complete, "describe call": host.DescribeCall, "find definition": host.FindDefinition, "describe name": host.DescribeName,
+    }[request.type];
     say({ type: "done", compiled: null, ran: JSON.parse(ask(names, texts, request.file, request.line, request.column)) as Json });
     return;
   }

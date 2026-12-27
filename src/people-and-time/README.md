@@ -2,13 +2,14 @@
 
 **Owner:** the People and time session (step 4). The clock itself is in `src/core`.
 
-**Covers:** PPL-1 to PPL-5, BRK-1 to BRK-3, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
+**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-3, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
 
 ## Receives
 
 - `clock/minute-passed`, to send messages and visits on time.
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint.
+- `code/reviewed`, for Marcus's questions about a change.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 
@@ -35,6 +36,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `day.ts` | Once per minute, decides what happens next. At most one message or visit |
 | `messages.ts` | The chat, the player's replies, Marcus's clues |
 | `commands.ts` | The commands that Marcus pastes. A line of a message that starts with `$ ` is a command, and gets a Copy button |
+| `review.ts` | What Marcus asks about the change that solved a ticket. Developer tools finds it, and `words/review.ts` has the questions |
 | `talks.ts` | Talking in person |
 | `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |
 | `state.ts` | This folder's saved data |

@@ -1,7 +1,7 @@
 // This folder's own data. It is saved with the game, so a reload continues in the middle of a visit or a sentence.
 // All times are story time, so nothing moves while the game is paused.
 
-import type { BuildOutcome } from "../shared/computer.ts";
+import type { BuildOutcome, ReviewRemark } from "../shared/computer.ts";
 import type { MissionId, MissionProgress } from "../shared/missions.ts";
 import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
@@ -29,7 +29,7 @@ export interface ChatMessage {
 
 /** A message that is waiting for its moment. */
 export interface PlannedMessage {
-  readonly kind: "answer" | "clue" | "mission" | "reaction" | "late";
+  readonly kind: "answer" | "clue" | "mission" | "reaction" | "review" | "late";
   readonly from: PersonId;
   readonly text: string;
   /** The earliest moment. A mission's message may come later, because messages keep their distance from each other. */
@@ -124,6 +124,9 @@ export interface PeopleState {
   readonly lastClueAt: StoryMinutes | null;
   /** When Marcus gives the modest player's free clue. */
   readonly freeClueAt: StoryMinutes | null;
+
+  /** What Marcus asked about the last change that solved a ticket (PPL-7), until it is gone. Missing until the first one. */
+  readonly review?: { readonly mission: MissionId; readonly asked: readonly Pick<ReviewRemark, "kind" | "name">[] } | null;
 
   /** Marcus's last command (PPL-6), until he has explained it. Days from an earlier version do not have this. */
   readonly pasted?: { readonly mission: MissionId; readonly explained: string } | null;

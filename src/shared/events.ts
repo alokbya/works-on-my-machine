@@ -4,7 +4,7 @@
 // folder hears the event. An event that is not possible right now, such as walking away during the first standup
 // (DAY-5), is dropped: nothing changes and nobody hears it.
 
-import type { BuildOutcome, CommitId, ToolId } from "./computer.ts";
+import type { BuildOutcome, CommitId, ReviewRemark, ToolId } from "./computer.ts";
 import type { MissionId } from "./missions.ts";
 import type { BreakKind, HandheldItem, PersonPlace, Place, View } from "./office.ts";
 import type { PersonId, Pronouns } from "./people.ts";
@@ -85,6 +85,12 @@ export interface GameEvents {
    * Build Mule sends this after a build that passes, and Developer tools once for the starting code.
    */
   "site/deployed": { commit: CommitId; solved: readonly MissionId[] };
+
+  /**
+   * The change that solved a mission has been compared with the code before it, for Marcus (PPL-7). `remarks` begins with
+   * the most important one. `again`: something else is on the test site now, and these are the ones that are still true.
+   */
+  "code/reviewed": { mission: MissionId; remarks: readonly ReviewRemark[]; again: boolean };
 
   // Phone game
   "phone/game-finished": { score: number };

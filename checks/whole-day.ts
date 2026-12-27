@@ -121,8 +121,14 @@ await step("Diane writes, and a friendly answer raises her opinion", async () =>
   const before = (await state(page)).people.opinion;
   await passMinutes(14);
   const chat = await openTool(page, "Deskside");
+  const answer = chat.getByRole("button", { name: /Their number is right/ });
+  // Other messages, such as Marcus's about the last change, can come first.
+  for (let minute = 0; minute < 15 && !await answer.isVisible(); minute++) {
+    await passMinutes(1);
+    await chat.getByRole("navigation").getByRole("button", { name: /Diane/ }).click();
+  }
   await picture("diane-writes");
-  await chat.getByRole("button", { name: /Their number is right/ }).click();
+  await answer.click();
   await page.waitForFunction((old) => window.game!.getState().people.opinion > old, before);
 });
 await step("Ticket 2: from the wrong total to the closed ticket", async () => {

@@ -73,6 +73,10 @@ export const BETWEEN_CLUES = 10;
 /** When someone mentions that a solved ticket can be closed. */
 export const REMIND_TO_CLOSE = 8;
 
+/** PPL-7: Marcus writes this long after a solved ticket reached the test site, and after the player changed what he asked about. */
+export const READS_CHANGE = 4;
+export const READS_CHANGE_AGAIN = 2;
+
 /** A coworker has no time for a second talk this soon after the first. */
 export const BETWEEN_TALKS = 10;
 /** Diane is glad about an update that she did not have to ask for, but not all the time. */

@@ -3,8 +3,9 @@
 import { createBuilds } from "../../src/developer-tools/builds.ts";
 import { CSharp } from "../../src/developer-tools/csharp/client.ts";
 import { createDatabase } from "../../src/developer-tools/database/client.ts";
+import { namesIn, ownLines, reviewChange } from "../../src/developer-tools/review.ts";
 import { reactPreview } from "../../src/react-preview/index.tsx";
-import type { CSharpBuild, Diagnostic, QueryResult, SiteResponse, SourceFiles, TestResult } from "../../src/shared/computer.ts";
+import type { CSharpBuild, Diagnostic, QueryResult, ReviewRemark, SiteResponse, SourceFiles, TestResult } from "../../src/shared/computer.ts";
 import type { Mission } from "../../src/shared/formats/mission.ts";
 import type { Game, OwnData } from "../../src/shared/parts.ts";
 
@@ -26,6 +27,8 @@ export interface CompilerPage {
   solves(files: SourceFiles, mission: Mission): Promise<boolean>;
   /** What is wrong on the pages that a mission checks, as failed tests. `solves` only says yes or no. */
   checkPages(files: SourceFiles, mission: Mission): Promise<readonly TestResult[]>;
+  /** What Marcus could ask about the change from the first files to the second ones. */
+  review(before: SourceFiles, after: SourceFiles, mission: Mission): Promise<readonly ReviewRemark[]>;
   openPage(files: SourceFiles, path: string): Promise<SiteResponse>;
   query(sql: string): Promise<QueryResult>;
   /** The longest time that the page itself did not react, in milliseconds. */
@@ -97,6 +100,9 @@ window.compilerPage = {
   test: async (sources) => builds.test(sources, await database.service.copy()),
   solves: builds.solves,
   checkPages,
+  review: (before, after, mission) => reviewChange(csharp, {
+    before, after, lines: ownLines(before, after, []), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "",
+  }),
   openPage: async (sources, path) => csharp.openPage(sources, await database.service.copy(), path),
   query: database.service.query,
   longestFreeze: () => longestFreeze,

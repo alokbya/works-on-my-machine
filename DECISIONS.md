@@ -255,6 +255,40 @@ The owner's idea: Marcus never makes a mistake in a command. He pastes what he r
 | A day that began before the bank's code was a solution gets the same commands, and some name projects that this day does not have | Such a day is only finished, never started again | |
 | Only a build of the whole solution shows up in Studio | Studio shows one result, and half a build would replace it | `mule-command.ts` |
 
+## Marcus reads the change
+
+The owner's idea: the game finds solutions that work but are not ideal, and Marcus accepts the change and still gives feedback. It has no AI, so it can only see what a compiler can see.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Marcus asks questions, and never says that code is bad | The game knows who calls a method. It does not know whether there was a good reason | `src/people-and-time/words/review.ts` |
+| No grade, no points, no change of opinion | A wrong question should not cost anything | `replies` in the same file, where `opinion` is 0 |
+| He asks about at most two things, the most important ones first | Ten remarks are not read | `AT_MOST` in `src/people-and-time/review.ts`, and the order of `REVIEW_KINDS` in `src/shared/computer.ts` |
+| He writes about four story minutes after the fix is on the test site, also when the ticket is closed by then | The player should not have to wait for him | `READS_CHANGE` in `timing.ts` |
+| "What would you do instead?" is one of the three replies | A question alone does not help somebody who has not seen the problem before | `instead` in `words/review.ts` |
+| When the player later pushes a version without what he asked about, he says thank you, once | Otherwise "I'll change it" would lead to nothing | `onReviewed` in `review.ts` |
+| Only the player's own lines count, since the ticket arrived | Old code and Sam's commits are not the player's fault | `ownLines` in `src/developer-tools/review.ts` |
+
+What he can ask about, from the most to the least important:
+
+| Kind | When |
+|---|---|
+| `test changed` | The failing test that came with the ticket checks something else now. One more check in it is fine |
+| `test removed` | There are fewer tests than before |
+| `swallowed` | A `catch` that is empty, or that hides a mistake in the code |
+| `fixed value` | A customer, a branch, an ID or a month from the ticket is written into the code |
+| `only tests` | A new method that only tests call, also if its interface has it |
+| `copied` | A new method that is another one with a few words changed |
+| `no test` | The C# changed and no test did. Not for a ticket that came with a test |
+| `any` | The type `any` or `@ts-ignore` in TypeScript |
+| `unused` | A new method that nobody calls |
+| `debug output` | `Console.WriteLine` or `console.log` |
+| `commented out` | Code in a comment |
+
+Every correct answer in `content/` is read in a check, and none of them may bring up anything but `no test`, with one exception that really has an `any`. Code that is hard to read, or a solution that is too clever, goes unnoticed.
+
+One old text had to go: Marcus used to say that he read the last change when the third ticket was closed.
+
 ## Blotter, the notepad
 
 | Chosen | Why | To change it |

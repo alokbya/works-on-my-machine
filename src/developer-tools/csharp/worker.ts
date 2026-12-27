@@ -15,6 +15,11 @@ export type CSharpRequest =
     readonly type: "complete" | "describe call" | "find definition"; readonly names: string[]; readonly texts: string[];
     readonly file: string; readonly line: number; readonly column: number;
   }
+  /** What a colleague would ask about the change from an older version, for Marcus. `lines` has the new lines of each changed file, as "0,4,5". */
+  | {
+    readonly type: "review"; readonly names: string[]; readonly texts: string[]; readonly oldNames: string[]; readonly oldTexts: string[];
+    readonly changed: string[]; readonly lines: string[]; readonly customers: string[]; readonly failingTests: string;
+  }
   | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array }
   | { readonly type: "open page"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array; readonly path: string };
 
@@ -33,6 +38,9 @@ interface Host {
   Complete(names: string[], texts: string[], file: string, line: number, column: number): string;
   DescribeCall(names: string[], texts: string[], file: string, line: number, column: number): string;
   FindDefinition(names: string[], texts: string[], file: string, line: number, column: number): string;
+  Review(
+    oldNames: string[], oldTexts: string[], names: string[], texts: string[], changed: string[], lines: string[], customers: string[], failingTests: string,
+  ): string;
   Compile(names: string[], texts: string[]): string;
   RunTests(): string;
   OpenPage(path: string): string;
@@ -137,6 +145,12 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
   const { names, texts } = request;
   if (request.type === "check") {
     say({ type: "done", compiled: JSON.parse(host.Check(names, texts)) as Json, ran: null });
+    return;
+  }
+  if (request.type === "review") {
+    const { oldNames, oldTexts, changed, lines, customers, failingTests } = request;
+    const review = host.Review(oldNames, oldTexts, names, texts, changed, lines, customers, failingTests);
+    say({ type: "done", compiled: null, ran: JSON.parse(review) as Json });
     return;
   }
   if ("file" in request) {

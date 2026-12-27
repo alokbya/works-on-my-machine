@@ -2,7 +2,7 @@
 // the player's code hangs.
 
 import type {
-  Completion, CSharpBuild, CSharpCompiler, Diagnostic, SiteResponse, SourceFiles, TestResult,
+  Completion, CSharpBuild, CSharpCompiler, Diagnostic, ReviewRemark, SiteResponse, SourceFiles, TestResult,
 } from "../../shared/computer.ts";
 import type { CSharpAnswer, CSharpRequest } from "./worker.ts";
 
@@ -43,6 +43,18 @@ function sources(files: SourceFiles): { names: string[]; texts: string[] } {
 /** `projects` has the files that the finished projects became, such as "CustomerLookup.Data.dll". */
 const compiledOf = ({ compiled }: Done) =>
   compiled as unknown as { readonly diagnostics: readonly Diagnostic[]; readonly projects: readonly string[] };
+
+/** The player's change, for a review. */
+export interface CodeChange {
+  readonly before: SourceFiles;
+  readonly after: SourceFiles;
+  /** The lines that the player wrote, counted from 0. */
+  readonly lines: Readonly<Record<string, readonly number[]>>;
+  /** Names of customers and branches in the ticket. */
+  readonly names: readonly string[];
+  /** The file with the test that came with the ticket, or "". */
+  readonly failingTests: string;
+}
 
 type AtCursor = "complete" | "describe call" | "find definition";
 
@@ -118,6 +130,20 @@ export class CSharp implements CSharpCompiler {
   async findDefinition(files: SourceFiles, file: string, line: number, column: number): Promise<CodePlace | null> {
     const place = await this.#askAtCursor<CodePlace | { readonly file: null }>("find definition", files, file, line, column);
     return place?.file ? place : null;
+  }
+
+  /** What a colleague would ask about the C# in a change. Runs nothing. */
+  async review({ before, after, lines, names, failingTests }: CodeChange): Promise<readonly ReviewRemark[]> {
+    const { names: oldNames, texts: oldTexts } = sources(before);
+    const code = sources(after);
+    const changed = code.names.filter((name) => lines[name]?.length);
+    const answer = await this.#ask({
+      type: "review", oldNames, oldTexts, ...code, changed, lines: changed.map((name) => lines[name]!.join(",")), customers: [...names], failingTests,
+    });
+    if (answer.type === "stopped") {
+      throw new Error(answer.reason);
+    }
+    return (answer.ran as unknown as { readonly remarks: readonly ReviewRemark[] }).remarks;
   }
 
   /** Null when the question was replaced by a newer one of the same type, or when the compiler had to be stopped. */

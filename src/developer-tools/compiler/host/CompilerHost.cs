@@ -112,6 +112,34 @@ public static partial class CompilerHost
     }
 
     /// <summary>
+    /// What a colleague would ask about the change from the first version to the second one. <paramref name="lines"/> has
+    /// the player's lines in each of the files <paramref name="changed"/>, as "0,4,5".
+    /// </summary>
+    [JSExport]
+    internal static string Review(
+        string[] oldNames, string[] oldTexts, string[] names, string[] texts, string[] changed, string[] lines, string[] customers, string failingTests)
+    {
+        var own = changed.Zip(lines).ToDictionary(file => file.First, file => file.Second.Split(',').Select(int.Parse).ToHashSet());
+        var remarks = CodeReview.Read(_solution.Open(oldNames, oldTexts), _solution.Open(names, texts), own, customers, failingTests);
+        return WriteJson(json =>
+        {
+            json.WriteStartArray("remarks");
+            foreach (var (kind, file, line, name, other) in remarks)
+            {
+                json.WriteStartObject();
+                json.WriteString("kind", kind);
+                json.WriteString("file", file);
+                json.WriteNumber("line", line);
+                json.WriteString("name", name);
+                json.WriteString("other", other);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        });
+    }
+
+    /// <summary>
     /// Compiles every project. As usual, a project whose code has errors also stops the projects that use it. On success the
     /// result is ready for <see cref="RunTests"/> and <see cref="OpenPage"/>.
     /// </summary>

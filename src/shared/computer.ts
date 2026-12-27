@@ -62,6 +62,33 @@ export interface CSharpBuild {
   readonly milliseconds: number;
 }
 
+/** What Marcus can ask about a change (PPL-7), from the most to the least important. */
+export const REVIEW_KINDS = [
+  "test changed", // The failing test that came with the ticket
+  "test removed",
+  "swallowed", // A catch that hides a mistake
+  "fixed value", // A customer or a date from the ticket
+  "only tests", // A new method that only tests call
+  "copied",
+  "no test",
+  "any", // The type that turns the type checker off
+  "unused",
+  "debug output",
+  "commented out",
+] as const;
+export type ReviewKind = (typeof REVIEW_KINDS)[number];
+
+/** One place in the player's change. */
+export interface ReviewRemark {
+  readonly kind: ReviewKind;
+  readonly file: string;
+  readonly line: number;
+  /** The method, the test, or the value. Empty when there is nothing to name. */
+  readonly name: string;
+  /** For a copy: the method that it is a copy of. */
+  readonly other: string;
+}
+
 /** The data of one page of the bank's app. Each field becomes a prop of the component that draws the page. */
 export type PageData = { readonly [prop: string]: Json };
 

@@ -15,6 +15,7 @@ import {
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
 } from "./state.ts";
+import { onReviewed } from "./review.ts";
 import { onEventForDuck } from "./rubber-duck.ts";
 import * as timing from "./timing.ts";
 import {
@@ -70,6 +71,8 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return onBuildFinished(desk, event.outcome === "passed");
     case "site/deployed":
       return onDeployed(desk, event.solved);
+    case "code/reviewed":
+      return onReviewed(desk, event);
     case "chat/message-received":
       return keepForeignMessage(desk, event.id, event.from, event.text);
     case "chat/replied":

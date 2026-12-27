@@ -8,6 +8,7 @@ import { createBuilds } from "./builds.ts";
 import { CSharp } from "./csharp/client.ts";
 import { createDatabase } from "./database/client.ts";
 import { applyDecisions, type Decisions } from "./git/conflicts.ts";
+import { createReviewer } from "./review.ts";
 import { createRepository, type GitAnswer, MERGE_MESSAGE } from "./repository.ts";
 import { outputOf, type Project, projectsIn, versionOf } from "./projects.ts";
 import { writeHistory } from "./set-up.ts";
@@ -37,6 +38,8 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   const builds = createBuilds(game, csharp, freshDatabase);
   const repository = createRepository({ game, own, whenReady, onPushed: (commit) => mule.add(commit) });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
+
+  const reviewer = createReviewer({ game, own, csharp, repository, whenReady });
 
   const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
 
@@ -121,6 +124,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
       csharp.start().catch((error: unknown) => console.warn("The C# compiler did not start. The next build tries again.", error));
       setUpOrRetry().catch((error: unknown) => console.error("The developer tools could not be set up.", error));
       mule.start();
+      reviewer.start();
       game.listen((event) => {
         switch (event.type) {
           case "mission/started":

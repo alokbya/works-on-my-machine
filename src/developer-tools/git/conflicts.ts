@@ -127,6 +127,13 @@ export function linesBefore(pieces: readonly Piece[], base: string): string[] {
   });
 }
 
+/** The lines that are new in `after`, counted from 0. A line that only moved to the right is not new, and neither is an empty one. */
+export function newLines(before: string, after: string): number[] {
+  const [old, now] = [before, after].map((text) => text.split("\n").map((line) => line.trim())) as [string[], string[]];
+  const same = new Set(commonParts(old, now).map(([, line]) => line));
+  return now.flatMap((line, index) => line && !same.has(index) ? [index] : []);
+}
+
 /** How many lines are new, and how many are gone. */
 export function countLines(before: string, after: string): { added: number; deleted: number } {
   const [old, now] = [linesOf(before), linesOf(after)];

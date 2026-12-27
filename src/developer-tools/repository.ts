@@ -197,6 +197,7 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     push,
     pull,
     stage,
+    commitsSince,
 
     /** Puts one file back to the last commit. */
     discard(path: string): void {

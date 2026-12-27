@@ -106,6 +106,8 @@ export interface DeveloperState {
   readonly heard: Readonly<Partial<Record<MissionId, Readonly<Partial<Record<Trigger, StoryMinutes>>>>>>;
   /** Coworkers' commits that are on the server, as "mission-3/branch-column". */
   readonly coworkerPushes: readonly string[];
+  /** Tickets whose solution Marcus has read (review.ts). Missing until the first one. */
+  readonly reviewed?: readonly MissionId[];
   readonly studio: StudioState;
   readonly rowkeeper: { readonly sql: string; readonly table: string | null };
   /** Missing until the player uses Rash. */

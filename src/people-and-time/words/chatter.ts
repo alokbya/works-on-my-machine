@@ -376,7 +376,7 @@ export const reactions = {
   ticketClosed: [
     { from: "diane", text: "The ticket is closed! I've told everyone. I may have told some people twice." },
     { from: "gwen", text: "I spent ten minutes trying to break your fix and couldn't. I'm a little annoyed and very proud." },
-    { from: "marcus", text: "I read your last change. It does what it says. That's rarer than you'd think." },
+    { from: "marcus", text: "That was the third one. I've had weeks with fewer, and I was busy in all of them." },
   ],
   /** The same after 5 pm, when everyone is at home. */
   ticketClosedLate: [

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readContent } from "../../checks/files.ts";
 import { createGame, type RunningGame } from "../core/game.ts";
 import type { Save } from "../core/save.ts";
+import type { ReviewKind, ReviewRemark } from "../shared/computer.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { type Mission, readMission } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
@@ -20,6 +21,7 @@ import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
 import * as commandWords from "./words/commands.ts";
 import * as duckWords from "./words/duck.ts";
+import * as reviewWords from "./words/review.ts";
 import { at } from "./words/types.ts";
 import { duringDuck } from "./words/visits.ts";
 
@@ -694,6 +696,84 @@ describe("asking Marcus for a command (PPL-6)", () => {
     day.until(17 * 60 + 1);
     day.send({ type: "story/stayed-late" });
     expect(canAsk(day.desk)).toBe(false);
+  });
+});
+
+describe("Marcus's questions about a change (PPL-7)", () => {
+  const remark = (kind: ReviewKind, name = "", other = ""): ReviewRemark => ({ kind, file: "src/CustomerLookup.Data/MonthRepository.cs", line: 14, name, other });
+  const fromMarcus = (day: Day) => day.own.getState().messages.filter(({ from }) => from === "marcus");
+  const forTicket = (texts: readonly string[]) => texts.map((text) => text.replace("[ticket]", example.ticket.number));
+  const thanked = (day: Day) => fromMarcus(day).filter(({ text }) => reviewWords.thanks.some((thanks) => thanks === text));
+  const reviewed = (remarks: readonly ReviewRemark[], again = false): GameEvent => ({ type: "code/reviewed", mission: "mission-1", remarks, again });
+  function dayWithReview(...remarks: ReviewRemark[]): Day {
+    const day = new Day("confident");
+    day.pass(QUIET_AFTER_STANDUP);
+    day.send({ type: "site/deployed", commit: "a", solved: ["mission-1"] }, reviewed(remarks));
+    return day;
+  }
+
+  it("asks about the two most important things, and changes nothing for the player", () => {
+    const day = dayWithReview(remark("only tests", "InOctober"), remark("only tests", "InMay"), remark("no test"), remark("any", "any"));
+    const { opinion } = day.state.people;
+    day.pass(6);
+    const [message] = fromMarcus(day);
+    const [leadIn, ...questions] = message!.text.split("\n");
+    expect(forTicket(reviewWords.leadIns).map((text) => `${text} Two questions.`)).toContain(leadIn);
+    expect(questions).toEqual([
+      "Who calls InOctober in MonthRepository.cs, apart from the tests?",
+      reviewWords.questions["no test"].ask,
+    ]);
+    day.send({ type: "chat/replied", id: message!.id, reply: "What would you do instead?" });
+    day.pass(2);
+    expect(fromMarcus(day).at(-1)!.text.split("\n")).toEqual([
+      reviewWords.questions["only tests"].instead.replace("[name]", "InOctober"), reviewWords.questions["no test"].instead,
+    ]);
+    expect(day.state.people.opinion).toBe(opinion);
+  });
+
+  it("says so when he finds nothing", () => {
+    const day = dayWithReview();
+    day.pass(6);
+    const [message, ...others] = fromMarcus(day);
+    expect(forTicket(reviewWords.clean)).toContain(message!.text);
+    expect([message!.replies, others]).toEqual([[], []]);
+  });
+
+  it("still writes after the ticket is closed, and at home after 5 pm", () => {
+    const day = new Day("confident");
+    day.until(17 * 60 + 1);
+    day.send({ type: "story/stayed-late" }, reviewed([remark("unused", "InMay")]), { type: "site/deployed", commit: "a", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" });
+    day.pass(30);
+    expect(fromMarcus(day).some(({ text }) => text.includes("at home") && text.includes("Nobody calls InMay"))).toBe(true);
+  });
+
+  it("notices when what he asked about is gone, and only then", () => {
+    const day = dayWithReview(remark("only tests", "InOctober"), remark("no test"));
+    day.pass(6);
+    day.send(reviewed([remark("no test")], true));
+    day.pass(10);
+    expect(thanked(day)).toEqual([]);
+    day.reload();
+    day.send(reviewed([remark("any", "any")], true));
+    day.pass(10);
+    expect(thanked(day)).toHaveLength(1);
+    day.send(reviewed([], true));
+    day.pass(10);
+    expect(thanked(day)).toHaveLength(1);
+  });
+
+  it("reads the newer version when the player was faster than he was", () => {
+    const day = dayWithReview(remark("debug output", "Console.WriteLine"));
+    day.send(reviewed([], true));
+    day.pass(20);
+    expect(fromMarcus(day)).toHaveLength(1);
+    expect(fromMarcus(day)[0]!.text).not.toContain("Console.WriteLine");
+  });
+
+  it("writes about a file with a strange name", () => {
+    const day = dayWithReview({ ...remark("unused", "In{May}"), file: "src/{x}.cs" });
+    day.pass(6);
+    expect(fromMarcus(day)[0]!.text).toContain("Nobody calls InMay in x.cs.");
   });
 });
 

@@ -1,7 +1,8 @@
 // Plays the missions in Chrome like a person: from the open ticket to the closed one, with clicks and keys, and with the
 // mistakes that the missions expect. Missions 2 and 3 have a visitor each, who starts at the end of the mission before.
 // A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with the other three.
-// Mission 1 is played in src/computer/browser-check.ts. The last visitor runs everything that Marcus pastes (PPL-6).
+// Mission 1 is played in src/computer/browser-check.ts. Two more visitors run everything that Marcus pastes (PPL-6), and
+// read what he asks about a change (PPL-7).
 //   npm run check -- missions
 
 import assert from "node:assert/strict";
@@ -168,7 +169,7 @@ async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { 
     const minutes = (performance.now() - started) / REAL_MS_PER_STORY_MINUTE;
     console.log(`      The day from ${first} takes ${minutes.toFixed(1)} story minutes without any time to read or think`);
   } catch (error) {
-    await page.screenshot({ path: `dist-checks/missions-${first}-failed.png` }).catch(() => {});
+    await page.screenshot({ path: `dist-checks/missions-${first}-${play.name}-failed.png` }).catch(() => {});
     if (!(error instanceof StoppedHere)) {
       await check(`${first}: stopped early`, () => { throw error; });
     }
@@ -550,8 +551,87 @@ async function playCommands(page: Page): Promise<void> {
   });
 }
 
+/** Lets story minutes pass, in steps as short as the game's own. */
+const letPass = (page: Page, minutes: number) => page.evaluate((ms) => {
+  for (let passed = 0; passed < ms; passed += 1000) {
+    (window.game as unknown as { advance(ms: number): void }).advance(1000);
+  }
+}, minutes * REAL_MS_PER_STORY_MINUTE);
+
+/** A fix that is right, with a method in the repository that only a test needs: the owner's own example. */
+async function playReview(page: Page): Promise<void> {
+  const chat = page.getByRole("region", { name: "Deskside", exact: true });
+  /** Lets time pass until Marcus has written something. Reading a change takes real time, however fast the clock runs. */
+  async function readMarcus(text: string | RegExp): Promise<void> {
+    await openTool(page, "Deskside");
+    await chat.getByRole("navigation").getByRole("button", { name: /Marcus/ }).click();
+    const message = chat.getByText(text).first();
+    for (let minute = 0; minute < 40 && !await message.isVisible(); minute++) {
+      await letPass(page, 1);
+      await page.waitForTimeout(200);
+    }
+    await message.waitFor({ timeout: 1000 });
+  }
+  async function push(message: string, files: Readonly<Record<string, string>>): Promise<void> {
+    for (const [path, text] of Object.entries(files)) {
+      await replaceFile(page, path, text);
+    }
+    const reviewed = page.evaluate((limit) => new Promise<void>((resolve, reject) => {
+      setTimeout(() => reject(new Error("Nobody read the change")), limit);
+      let pushed = "";
+      const stop = window.game!.listen((event) => {
+        if (event.type === "code/pushed") {
+          pushed = event.commit;
+        } else if (event.type === "code/reviewed" && window.game!.getState().computer.deployed === pushed) {
+          stop();
+          resolve();
+        }
+      });
+    }), 2 * BUILD_MS);
+    if (/refused/.test(await commitAndPush(page, message))) {
+      const studio = await openTool(page, "Lanternworks Studio"); // Sam was faster.
+      await studio.getByRole("button", { name: "Pull", exact: true }).click();
+      await studio.getByText(/^Pulled 1 commit by Sam Whitfield, and merged/).waitFor();
+      await studio.getByRole("button", { name: /^Push/ }).click();
+    }
+    await reviewed;
+  }
+  await step("Marcus reads the change for the first ticket, and has no questions", async () => {
+    await readMarcus(/TP-1042.*(no questions|No questions|Still nothing)/);
+  });
+  const before = await file(page, BANK.transactionRepository);
+  const withInterface = "src/CustomerLookup.Core/Statements/ITransactionRepository.cs";
+  const interfaceBefore = await file(page, withInterface);
+  const fix = answer("mission-2", "fix", BANK.statement);
+  const tests = answer("mission-2", "fix", BANK.statementTests);
+  await step("He accepts a method that only a test calls, and asks about it", async () => {
+    const { opinion: earlier } = (await state(page)).people;
+    await push("TP-1047: Count the last day of the month", {
+      [BANK.statement]: fix,
+      [withInterface]: interfaceBefore.replace(/( +)IList<Transaction> ForCustomer\(int customerId\);\n/, (line, indent: string) => `${line}\n${indent}IList<Transaction> InOctober(int customerId);\n`),
+      [BANK.transactionRepository]: before.replace(/( +)public IList<Transaction> ForCustomer/, (line, indent: string) =>
+        `${indent}public IList<Transaction> InOctober(int customerId)\n${indent}{\n${indent}    return ForCustomer(customerId).Where(transaction => transaction.PostedAt.Month == 10).ToList();\n${indent}}\n\n${line}`),
+      [BANK.statementTests]: tests.replace(/( +)\[Test\]\n/, (line, indent: string) =>
+        `${line}${indent}public void ThereAreTransactionsInOctober()\n${indent}{\n${indent}    Assert.AreEqual(true, new TransactionRepository(TestDatabase.Open()).InOctober(3).Count > 0);\n${indent}}\n\n${line}`),
+    });
+    await closeTicket(page, "mission-2");
+    const { opinion } = (await state(page)).people;
+    assert.ok(opinion > earlier, "A closed ticket is a closed ticket");
+    await readMarcus(/TP-1047.*One question\./);
+    await readMarcus("Who calls InOctober in TransactionRepository.cs, apart from the tests?");
+    await chat.getByRole("button", { name: "What would you do instead?" }).click();
+    await readMarcus(/^I'd leave InOctober out of the bank's code\./);
+    assert.equal((await state(page)).people.opinion, opinion);
+  });
+  await step("He notices when the method is gone", async () => {
+    await push("Leave out what only a test needed", { [withInterface]: interfaceBefore, [BANK.transactionRepository]: before, [BANK.statementTests]: tests });
+    await readMarcus(/What I asked about is gone|You changed what I asked about/);
+  });
+}
+
 await Promise.all([
   visitor("mission-1", playCommands, {}),
+  visitor("mission-2", playReview, { finished: ["mission-1"] }),
   visitor("mission-2", playMission2, { finished: ["mission-1"] }),
   visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
   visitor("mission-4", playNewerDay, { today: ["mission-4", "mission-5", "mission-6"] }),

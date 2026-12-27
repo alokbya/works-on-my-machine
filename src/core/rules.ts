@@ -196,6 +196,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "database/queried": changesNothing,
   "code/file-opened": changesNothing,
   "code/built": changesNothing,
+  "code/reviewed": changesNothing,
   "code/committed": changesNothing,
   "code/pushed": changesNothing,
   "code/pulled": changesNothing,

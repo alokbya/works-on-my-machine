@@ -10,6 +10,7 @@ import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import * as commands from "./words/commands.ts";
 import * as duck from "./words/duck.ts";
 import * as marcus from "./words/marcus.ts";
+import * as review from "./words/review.ts";
 import * as talks from "./words/talks.ts";
 import { thoughts } from "./words/thoughts.ts";
 import * as visits from "./words/visits.ts";
@@ -21,7 +22,7 @@ function textsIn(value: unknown, key = ""): string[] {
   }
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
 }
-const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, duck, marcus, talks, thoughts, visits]);
+const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, duck, marcus, review, talks, thoughts, visits]);
 
 it("names no real brand and uses only placeholders that exist", () => {
   expect(all.length).toBeGreaterThan(300);
@@ -45,6 +46,19 @@ it("keeps messages short enough to read at a glance, and replies short enough fo
   expect([...checkIns.checkIns, ...chatter, ...lateMessages].filter(({ text }) => text.length > 170)).toEqual([]);
   const replies = [...checkIns.checkIns, ...chatter, ...lateMessages].flatMap(({ replies = [] }) => replies);
   expect(replies.filter(({ text }) => text.length > 45)).toEqual([]);
+});
+
+it("fills in only words that Marcus's questions have (PPL-7)", () => {
+  const { questions, leadIns, leadInAtHome, clean, cleanAtHome } = review;
+  const known = (text: string) => [...text.matchAll(/\[(.*?)\]/g)].map(([, word]) => word);
+  for (const [kind, { ask, instead }] of Object.entries(questions)) {
+    expect(ask.length, kind).toBeLessThanOrEqual(130);
+    expect(known(ask + instead).filter((word) => !["name", "other", "file", "line"].includes(word!)), kind).toEqual([]);
+  }
+  for (const text of [...leadIns, leadInAtHome, ...clean, cleanAtHome]) {
+    expect(known(text), text).toEqual(["ticket"]);
+  }
+  expect(review.replies.filter(({ text, opinion, answer }) => text.length > 45 || opinion !== 0 || !answer)).toHaveLength(1);
 });
 
 it("offers exactly one \"I'm stuck\" in every question about the ticket (PPL-5)", () => {

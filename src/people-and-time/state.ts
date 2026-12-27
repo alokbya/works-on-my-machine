@@ -1,6 +1,7 @@
 // This folder's own data. It is saved with the game, so a reload continues in the middle of a visit or a sentence.
 // All times are story time, so nothing moves while the game is paused.
 
+import type { BuildOutcome } from "../shared/computer.ts";
 import type { MissionId, MissionProgress } from "../shared/missions.ts";
 import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
@@ -64,6 +65,22 @@ export interface Talk {
   readonly next: Round | null;
 }
 
+/** One line of the talk with the rubber duck (OFF-8). "story" describes the duck, which says nothing itself. */
+export interface DuckLine {
+  readonly who: "player" | "story" | "thought";
+  readonly text: string;
+  /** The line appears at this moment. */
+  readonly at: StoryMinutes;
+}
+
+/** What the player has done since the open ticket arrived. */
+export interface Work {
+  readonly lookedAtData: boolean;
+  readonly searched: boolean;
+  /** The last thing that happened to the player's code. */
+  readonly code: "untouched" | BuildOutcome | "committed" | "pushed" | "build failed" | "on the test site";
+}
+
 export interface PeopleState {
   /** For everything that differs from day to day. Saved, so that a reload does not change what happens next. */
   readonly seed: number;
@@ -111,6 +128,13 @@ export interface PeopleState {
   readonly thought: { readonly text: string; readonly until: StoryMinutes } | null;
   /** BRK-2: one hint per break. A break lasts until the player is back at the desk. */
   readonly hadIdeaOnThisBreak: boolean;
+
+  /**
+   * The talk with the rubber duck, and what the player still has to put into words. Null while nobody talks to it.
+   * Days from an earlier version do not have this, or `work`.
+   */
+  readonly duck?: { readonly lines: readonly DuckLine[]; readonly questions: readonly string[] } | null;
+  readonly work?: Work;
 
   /** Trips to the coffee machine that are still to come or going on. */
   readonly errands: readonly { readonly person: PersonId; readonly leavesAt: StoryMinutes; readonly backAt: StoryMinutes }[];

@@ -2,7 +2,7 @@
 
 **Owner:** the People and time session (step 4). The clock itself is in `src/core`.
 
-**Covers:** PPL-1 to PPL-5, BRK-1 to BRK-3, the team's opinion in section 8, and DAY-4 in chat.
+**Covers:** PPL-1 to PPL-5, BRK-1 to BRK-3, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
 
 ## Receives
 
@@ -17,6 +17,7 @@
 - `Chat`: the Deskside window. It fills the box that it gets, from about 560 by 420 pixels.
 - `Visit`: talking in person, at the bottom of the view. It shows a visitor when `state.people.visitor` has arrived and the player is at the desk, and a short talk after `player/approached`. The keys 1 to 3 choose an answer, so it also works while the mouse is captured for walking.
 - `Thought`: the idea after a break. It waits while the player holds the phone.
+- `Duck`: explaining the problem to the rubber duck. The app shows it while `state.player.holding` is `"duck"`.
 - Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
 Computer shows the notification for a new message, so that it also appears while Deskside is closed.
@@ -34,6 +35,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `day.ts` | Once per minute, decides what happens next. At most one message or visit |
 | `messages.ts` | The chat, the player's replies, Marcus's clues |
 | `talks.ts` | Talking in person |
+| `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |
 | `state.ts` | This folder's saved data |
 
 ## For the author of a mission
@@ -48,6 +50,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 
 ## Good to know
 
+- **The duck knows only what the player did**, from events such as `database/queried` and `code/pushed`. Nothing reads the player's sentences. What the character notices is always a skipped step of the work, and never a clue about a ticket.
 - `visit/arrived` comes from here when the story reaches `arrivesAt`. Nobody waits for Office.
 - After `visit/arrived`, the player cannot look at the monitor or open the notebook until `visit/ended`. A player who is away from the desk keeps their phone, and finds Diane waiting (PPL-3). Other visitors leave after 3 minutes.
 - After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.

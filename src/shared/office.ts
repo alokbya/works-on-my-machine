@@ -14,8 +14,11 @@ export type Place = (typeof PLACE_IDS)[number];
 /** At the desk, the player looks at the monitor or around the room (OFF-1, PPL-2). */
 export type View = "monitor" | "room";
 
-/** Something in the player's hands that covers the view: the phone (OFF-6) or the training notebook (OFF-7). */
-export type HandheldItem = "phone" | "notebook";
+/**
+ * Something that has the player's whole attention: the phone (OFF-6), the training notebook (OFF-7), or the rubber duck
+ * on the desk (OFF-8). The duck stays where it is, and the player bends down to it.
+ */
+export type HandheldItem = "phone" | "notebook" | "duck";
 
 export type BreakKind = "coffee" | "window-loop" | "bathroom";
 

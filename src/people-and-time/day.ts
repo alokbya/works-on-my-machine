@@ -15,6 +15,7 @@ import {
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
 } from "./state.ts";
+import { onEventForDuck } from "./rubber-duck.ts";
 import * as timing from "./timing.ts";
 import {
   endTalkWhenDue, endWalkUp, onApproached, onPlayerMoved, onVisitArrived, onVisitEnded, onVisitStarted, startVisit,
@@ -34,7 +35,10 @@ const isCheckIn = (message: PlannedMessage): boolean => message.kind === "missio
 
 export function runDay(game: Game, own: OwnData<PeopleState>): void {
   const desk: Desk = { game, own };
-  game.listen((event) => onEvent(desk, event));
+  game.listen((event) => {
+    onEvent(desk, event);
+    onEventForDuck(desk, event);
+  });
   game.subscribe(() => endTalkWhenDue(desk));
 }
 

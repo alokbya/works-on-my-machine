@@ -1,9 +1,9 @@
-// What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the chair and the cup.
+// What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the rubber duck, the chair and the cup.
 
 import { useMemo } from "react";
-import { BufferAttribute, type BufferGeometry, Color, LatheGeometry, type Material, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Vector2 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Euler, LatheGeometry, type Material, Matrix4, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, Vector2, Vector3 } from "three";
 import type { GameState } from "../../shared/state.ts";
-import { cubicleOf, DESK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
+import { cubicleOf, DESK, DUCK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
 import { MONITOR } from "../monitor-view.ts";
 import type { OfficeState } from "../player.ts";
 import type { Furniture } from "./build-floor.ts";
@@ -72,6 +72,38 @@ function buildCup(): BufferGeometry {
   return geometry.setAttribute("color", new BufferAttribute(colors, 3));
 }
 
+/** One rounded part of the duck: its middle, its half width, height and length, how it leans, and its color. */
+type DuckPart = readonly [middle: readonly [number, number, number], size: readonly [number, number, number], lean: number, paint: string, corners: number];
+const DUCK_PARTS: readonly DuckPart[] = [
+  [[0, 0.023, 0], [0.029, 0.024, 0.036], 0, PAINT.duck, 12],
+  [[0, 0.036, -0.032], [0.013, 0.008, 0.017], 0.75, PAINT.duck, 8],
+  [[-0.026, 0.028, -0.004], [0.0065, 0.013, 0.021], 0.2, PAINT.duck, 8],
+  [[0.026, 0.028, -0.004], [0.0065, 0.013, 0.021], 0.2, PAINT.duck, 8],
+  [[0, 0.06, 0.013], [0.0205, 0.0205, 0.0205], 0, PAINT.duck, 12],
+  [[0, 0.056, 0.034], [0.0105, 0.0035, 0.011], 0.12, PAINT.beak, 8],
+  [[-0.0105, 0.0655, 0.0285], [0.0032, 0.0038, 0.0032], 0, PAINT.screenOff, 6],
+  [[0.0105, 0.0655, 0.0285], [0.0032, 0.0038, 0.0032], 0, PAINT.screenOff, 6],
+];
+
+/** The rubber duck (OFF-8). It looks to +z and stands on 0. */
+function buildDuck(): BufferGeometry {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  for (const [middle, size, lean, paint, corners] of DUCK_PARTS) {
+    const place = new Matrix4().compose(new Vector3(...middle), new Quaternion().setFromEuler(new Euler(lean, 0, 0)), new Vector3(...size));
+    const part = new SphereGeometry(1, corners, Math.round(corners * 0.7)).toNonIndexed().applyMatrix4(place);
+    const corner = part.getAttribute("position");
+    const color = new Color(paint).toArray();
+    for (let index = 0; index < corner.count; index++) {
+      positions.push(corner.getX(index), corner.getY(index), corner.getZ(index));
+      colors.push(...color);
+    }
+  }
+  return new BufferGeometry()
+    .setAttribute("position", new BufferAttribute(new Float32Array(positions), 3))
+    .setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+}
+
 /** The door of the first stall. It closes when the player sits down. */
 function StallDoor({ closed, material }: { readonly closed: boolean; readonly material: Material }) {
   const geometry = useMemo(() => {
@@ -97,13 +129,15 @@ interface PlayerDeskProps {
   /** Width divided by height of the monitor's page. */
   readonly shape: number;
   readonly notebook: React.RefObject<Object3D | null>;
+  readonly duck: React.RefObject<Object3D | null>;
   readonly hand: React.RefObject<Object3D | null>;
 }
 
-export function PlayerDesk({ player, own, furniture, material, shape, notebook, hand }: PlayerDeskProps) {
+export function PlayerDesk({ player, own, furniture, material, shape, notebook, duck, hand }: PlayerDeskProps) {
   const monitor = useMemo(() => buildMonitor(shape), [shape]);
   const things = useMemo(() => buildDeskThings(furniture), [furniture]);
   const cup = useMemo(buildCup, []);
+  const duckShape = useMemo(buildDuck, []);
   const picture = useMemo(() => new MeshBasicMaterial({ map: printOne(1024, 576, playersDesktop) }), []);
   const cover = useMemo(() => {
     const plain = new MeshLambertMaterial({ color: "#efe7d6" });
@@ -128,6 +162,7 @@ export function PlayerDesk({ player, own, furniture, material, shape, notebook, 
       >
         <boxGeometry args={[NOTEBOOK.width, NOTEBOOK.height, NOTEBOOK.depth]} />
       </mesh>
+      <mesh ref={duck as React.Ref<never>} geometry={duckShape} material={material} position={[DUCK.x, DESK.height, DUCK.z]} rotation={[0, DUCK.yaw + Math.PI, 0]} castShadow />
       {!seated && (
         <mesh geometry={(furniture["chair"] as unknown as { geometry: BufferGeometry }).geometry} material={material} position={[seat.x, 0, seat.z]} rotation={[0, -0.4, 0]} />
       )}

@@ -59,7 +59,7 @@ function useSize() {
   return [size, observe] as const;
 }
 
-/** The two things that the player can do from the monitor without the computer: look around, and open the notebook. */
+/** What the player can do from the monitor without the computer: open the notebook, look around, and talk to the duck. */
 function MonitorEdge({ box, onLookAway }: { readonly box: Box; readonly onLookAway: () => void }) {
   const game = useGame();
   useEffect(() => {
@@ -81,6 +81,7 @@ function MonitorEdge({ box, onLookAway }: { readonly box: Box; readonly onLookAw
       </div>
       <div className={styles.edge} style={{ right: 0, width: box.left - FRAME }}>
         <button type="button" onClick={onLookAway}><kbd>{LOOK_AWAY_KEY}</kbd> Look around</button>
+        <button type="button" onClick={() => takeOut(game, "duck")}>Talk to the duck</button>
       </div>
     </>
   );

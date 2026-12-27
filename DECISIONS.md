@@ -179,12 +179,25 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Coffee takes two presses, about five seconds apart | It is a break, so it should take a moment | `BREWING_MINUTES` in `src/office/player.ts` |
 | You can walk through coworkers | Nobody can get stuck behind someone | `#move` in `src/office/scene/player-rig.ts` |
 | Sunset at 4:40 pm, dark by about 4:50 | It is November, and the windows should be dark before 5 pm | `src/office/daylight.ts` |
-| Three empty spots on the desk | They are for the plant, the photo and the rubber duck | `RESERVED_ON_DESK` in `src/office/layout.ts` |
+| Two empty spots on the desk | They are for the plant and the photo. The rubber duck has its own place now | `RESERVED_ON_DESK` in `src/office/layout.ts` |
 | Plain buttons replace the 3D office on a browser without WebGL 2, or while the office takes more than 6 seconds to load | Every break stays reachable | `src/office/Office.tsx` |
 | The picture quality goes down by itself on a slow computer | The rest of the game has to stay usable | `QUALITIES` in `src/office/scene/OfficeScene.tsx` |
 | In a low window, the monitor covers almost the whole view and the desk gets less room | The owner found a low screen hard to read | `COMFORTABLE_HEIGHT` in `src/office/monitor-box.ts` |
 
 **Models:** the furniture is by Kenney and the people are by Quaternius, both free to use (CC0). Quaternius' own downloads were over their limit, so the files come from a copy on GitHub. The license file in that copy names only the men's pack. For the women's pack, the license rests on [Quaternius' own page](https://quaternius.com/packs/ultimatemodularwomen.html). Check that page before you publish the game on a website.
+
+### The rubber duck
+
+You asked for the duck. These details are my choices.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| You type three sentences: what should happen, what happens instead, and what you know for sure | Putting the problem into your own words is what helps. A list of ready-made sentences would do the thinking for you | `questions` in `src/people-and-time/words/duck.ts` |
+| The duck never answers | It is a rubber duck. The game does not understand what you write, and does not pretend to. Your sentences stay in your browser | `src/people-and-time/rubber-duck.ts` |
+| At the end you may notice a step that you skipped: the database, a search, a push, a log that you have not read. Each comes once per ticket | It is always true, because the game knows what you have done. It says nothing about the solution, so breaks and Marcus stay the only clues | `noticed` in `src/people-and-time/words/duck.ts`, and `possibleNotices` in `rubber-duck.ts` |
+| The duck costs story time, but changes no score | Talking to it should never feel like a mistake | `rubber-duck.ts` in the same folder |
+| The duck stands beside the monitor, so you see it while you work. A click on it, the button above it, or T after looking around starts the talk | It should be as close as the notebook. In a narrow window only a part of it is visible, so there is a button too | `DUCK` in `src/office/layout.ts` |
+| Diane has two special first lines when she interrupts you and the duck, and Sam hears you once a day | It is an open office | `duringDuck` in `src/people-and-time/words/visits.ts`, and `reactions` in `chatter.ts` |
 
 ### Code completion and merge conflicts ([pull request 12](https://github.com/alokbya/works-on-my-machine/pull/12))
 

@@ -313,7 +313,7 @@ export const notes: readonly Note[] = [
           <li>closed the ticket</li>
         </ul>
         <p>Then, and only then, tell Diane.</p>
-        <Aside>Marcus on being stuck: "Get up. The answer is never on the screen, or you would have seen it." He means coffee, a walk past the windows, or the bathroom. I thought it was an excuse. It works.</Aside>
+        <Aside>Marcus on being stuck: "Get up. The answer is never on the screen, or you would have seen it." He means coffee, a walk past the windows, or the bathroom. I thought it was an excuse. It works. So does telling the duck. I don't know what to do with that information.</Aside>
       </>
     ),
   },

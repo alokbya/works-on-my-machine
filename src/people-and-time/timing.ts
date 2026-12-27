@@ -87,6 +87,10 @@ export const timeToSay = (text: string): number => 0.12 + text.length * 0.0045;
 export const THOUGHT_STAYS = 8;
 export const THOUGHT_STAYS_AT_DESK = 2;
 
+/** The rubber duck says nothing for a second and a half. Then the character needs two seconds to notice something. */
+export const DUCK_SILENCE = 0.15;
+export const DUCK_THOUGHT = 0.2;
+
 /** What changes the team's opinion, next to the replies and the choices, which carry their own number. */
 export const OPINION = {
   ticketClosed: 6,

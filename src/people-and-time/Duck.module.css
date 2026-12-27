@@ -1,0 +1,28 @@
+/* The panel, its lines and its dots are those of a conversation: Visit.module.css. */
+.duck header strong { color: #2b2107; }
+.duck header .leave {
+  padding: 3px 10px; margin: 0 0 0 auto; font: inherit; font-size: 13.5px; color: #cfc3b1; cursor: pointer; background: none;
+  border: 1px solid rgb(255 255 255 / 20%); border-radius: 4px;
+}
+.duck header .leave:hover, .duck header .leave:focus-visible { color: #fffaf0; background: rgb(255 255 255 / 12%); border-color: #f3b75c; outline: none; }
+.duck .leave kbd { padding: 0 5px; margin-right: 6px; font: 600 12px/1.4 inherit; font-family: inherit; color: #2b2622; background: #f1e6d2; border-radius: 3px; }
+
+.duck p[data-who="story"] { font-size: 17px; color: #cfc3b1; }
+.duck p[data-who="story"]:last-child { font-size: 19px; color: #fffaf0; }
+.duck p[data-who="player"] { overflow-wrap: anywhere; }
+.duck p[data-who="thought"] { padding-left: 12px; border-left: 3px solid var(--person); }
+
+.say { display: grid; gap: 7px; min-height: 74px; margin-top: 12px; align-content: start; }
+.say:has(> div > button:only-child) { min-height: 0; }
+.say label { font-size: 16px; color: #cfc3b1; }
+.say div { display: flex; gap: 8px; }
+.say input {
+  flex: 1; min-width: 0; padding: 8px 12px; margin: 0; font: inherit; color: #fffaf0; background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 28%); border-radius: 4px;
+}
+.say input:focus { border-color: #f3b75c; outline: none; }
+.say button {
+  padding: 8px 18px; margin: 0; font: inherit; font-size: 16px; color: #2b2107; cursor: pointer; background: #f0c02e; border: 1px solid #f0c02e; border-radius: 4px;
+}
+.say button:hover, .say button:focus-visible { background: #ffd75a; outline: 2px solid #fffaf0; outline-offset: 1px; }
+.say button:disabled { cursor: default; opacity: 0.5; }

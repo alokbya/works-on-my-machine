@@ -134,8 +134,8 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
       : null;
   },
   "player/picked-up": (state, { item }) => {
-    const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7
-    const mustTalk = item === "notebook" && state.people.visitor?.arrived; // PPL-2
+    const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7, OFF-8
+    const mustTalk = where === "desk" && state.people.visitor?.arrived; // PPL-2
     return isFree(state) && state.player.place === where && !state.player.holding && !mustTalk
       ? { ...state, player: { ...state.player, holding: item } }
       : null;

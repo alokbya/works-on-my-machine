@@ -1,4 +1,5 @@
-// In Chrome: answer a message, ignore the next one until Diane arrives, finish the visit, and get a hint after a break.
+// In Chrome: answer a message, ignore the next one until Diane arrives, finish the visit, get a hint after a break, and
+// explain the problem to the rubber duck.
 //   npm run check -- folders people-and-time
 
 import assert from "node:assert/strict";
@@ -113,6 +114,30 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await log.getByText(hint).waitFor();
     await pass(page, 4);
     assert.equal(await thought.count(), 0);
+  });
+
+  await check("The player explains the problem to the duck, and notices something at the end (OFF-8)", async () => {
+    await send(page, { type: "player/moved-to", place: "desk" }, { type: "player/picked-up", item: "duck" });
+    const talk = page.getByRole("region", { name: "Talking to the rubber duck" });
+    const say = talk.getByRole("button", { name: "Say it" });
+    for (const [question, sentence] of [["What should happen?", "The page opens."], ["What happens instead?", "It crashes. <b>Hard.</b>"]] as const) {
+      await talk.getByLabel(question).waitFor();
+      await page.keyboard.type(sentence); // The field has the focus by itself.
+      await page.keyboard.press("Enter");
+      await talk.getByText(sentence).waitFor();
+      await pass(page, 1);
+    }
+    await reload();
+    await talk.getByText("It crashes. <b>Hard.</b>").waitFor();
+    await talk.getByLabel("What do you know for sure").fill("Not much.");
+    await say.click();
+    await pass(page, 1);
+    const thought = talk.locator('[data-who="thought"]');
+    await thought.waitFor();
+    assert.ok((await thought.innerText()).length > 20);
+    await page.keyboard.press("Enter"); // "Back to work" has the focus now.
+    await talk.waitFor({ state: "detached" });
+    assert.equal((await state(page)).player.view, "monitor");
   });
 
   await check("Walking up to Marcus starts a short talk", async () => {

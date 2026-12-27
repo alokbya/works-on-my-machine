@@ -38,8 +38,8 @@ const LAMPS: readonly (readonly [x: number, z: number])[] = [
 ];
 
 /**
- * Pictures are drawn all the time only while the player looks around the room. At the monitor, and behind the phone
- * or the notebook, a new one is drawn only when something changes.
+ * Pictures are drawn all the time only while the player looks around the room. At the monitor, in front of the duck,
+ * and behind the phone or the notebook, a new one is drawn only when something changes.
  */
 const moves = (state: GameState): boolean =>
   !state.clock.paused && !state.player.holding && !atMonitor(state) && state.player.place !== "outside" && state.story.stage !== "score";
@@ -138,6 +138,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   const furnitureModel = useLoader(GLTFLoader, furnitureUrl);
   const peopleModels = useLoader(GLTFLoader, PEOPLE_URLS);
   const notebook = useRef<Object3D>(null);
+  const duck = useRef<Object3D>(null);
   const hand = useRef<Group>(null);
 
   const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
@@ -173,7 +174,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
 
   useEffect(() => {
     const walker = createWalker(rapier, world);
-    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, notebook: () => notebook.current });
+    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, onDesk: { notebook: () => notebook.current, duck: () => duck.current } });
     rig.current = created;
     onRig(created);
     refresh();
@@ -343,7 +344,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       <mesh geometry={surfaces.signs.geometry} material={surfaces.signs.material} receiveShadow />
       {!late && <mesh geometry={surfaces.screens} material={lighting.screens} />}
       {coworkers.map(({ id, root }) => <primitive key={id} object={root} />)}
-      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} shape={screenShape(monitorBox(size.width, size.height))} notebook={notebook} hand={hand} />
+      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} shape={screenShape(monitorBox(size.width, size.height))} notebook={notebook} duck={duck} hand={hand} />
     </>
   );
 }

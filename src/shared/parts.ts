@@ -124,6 +124,12 @@ export interface PeopleAndTimePart<State = unknown> extends Part<State> {
   readonly Visit: ComponentType;
   /** The idea that a break gives the character. Shows nothing most of the time (BRK-1). */
   readonly Thought: ComponentType;
+  /** Explaining the problem to the rubber duck, at the bottom of the view (OFF-8). */
+  readonly Duck: ComponentType<DuckProps>;
+}
+
+export interface DuckProps {
+  readonly onClose: () => void;
 }
 
 export interface WebPageProps {

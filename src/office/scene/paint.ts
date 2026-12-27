@@ -24,6 +24,8 @@ export const PAINT = {
   notebook: "#7d3b34",
   cup: "#e8e2d2",
   coffee: "#3a2418",
+  duck: "#f0c02e",
+  beak: "#e2702a",
 } as const;
 
 export const NOTES = [PAINT.noteYellow, PAINT.notePink, PAINT.noteBlue, PAINT.noteGreen] as const;

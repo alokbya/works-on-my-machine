@@ -11,7 +11,7 @@ import { lightAt } from "./daylight.ts";
 import { BLOCKS, COWORKER_SPOTS, distance, FLOOR, inside, LOOP, placeAt, placeOf, type Point, PLAYER_RADIUS, STAND_UP, START, VISITOR, WAY_OUT } from "./layout.ts";
 import { monitorBox } from "./monitor-box.ts";
 import { alongPath, blockedCells, findPath, pathLength, reachableCells } from "./paths.ts";
-import { hasAttention, type Own, sitDown, standUp, useCoffeeMachine, walkedTo } from "./player.ts";
+import { atMonitor, hasAttention, type Own, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "./player.ts";
 import { createWalker, type Walker } from "./walker.ts";
 
 const spots = Object.values(COWORKER_SPOTS).flatMap((places) => Object.values(places));
@@ -169,6 +169,20 @@ describe("places and breaks", () => {
     standUp(game, own);
     expect(breaks()).toEqual(["bathroom"]);
     expect(game.getState().player.place).toBe("walking");
+  });
+
+  it("turns from the monitor to the duck and back (OFF-8)", () => {
+    const { game, own } = startWork();
+    expect(takeOut(game, "duck"), "the duck stays on the desk").toBe(false);
+    sitDown(game, own, "desk");
+    for (const view of ["monitor", "room"] as const) {
+      game.send({ type: "player/looked-at", view });
+      expect(takeOut(game, "duck")).toBe(true);
+      expect(atMonitor(game.getState())).toBe(false);
+      expect(hasAttention(game.getState())).toBe(false);
+      game.send({ type: "player/put-down" });
+      expect(atMonitor(game.getState())).toBe(view === "monitor");
+    }
   });
 
   it("does not listen to the keyboard while the player uses the computer", () => {

@@ -13,10 +13,13 @@ import { type PersonId, THEY } from "../shared/people.ts";
 import type { Introduction } from "../shared/story.ts";
 import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import { nextCheckInAt, runDay } from "./day.ts";
+import { explain } from "./rubber-duck.ts";
 import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
 import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
+import * as duckWords from "./words/duck.ts";
 import { at } from "./words/types.ts";
+import { duringDuck } from "./words/visits.ts";
 
 const part = (id: string, more: object = {}) => ({ id, stateVersion: 1, newState: () => null, ...more });
 const parts = {
@@ -589,6 +592,152 @@ describe("walking up to a coworker", () => {
     expect(day.own.getState().talk?.kind).toBe("visit");
     day.send({ type: "player/walked-away", person: "diane" });
     expect(day.own.getState().talk?.kind).toBe("visit");
+  });
+});
+
+describe("explaining the problem to the rubber duck (OFF-8)", () => {
+  const { noticed } = duckWords;
+  /** Explains everything that the duck wants to hear, and returns what the character thinks at the end. */
+  function talk(day: Day): string {
+    day.send({ type: "player/picked-up", item: "duck" });
+    while (day.own.getState().duck!.questions.length > 0) {
+      expect(explain(day.desk, "It should work, but it doesn't.")).toBe(true);
+      day.pass(0.5);
+    }
+    const last = day.own.getState().duck!.lines.at(-1)!;
+    expect(last.who).toBe("thought");
+    day.send({ type: "player/put-down" });
+    expect(day.own.getState().duck).toBeNull();
+    return last.text;
+  }
+  const seen = (): Day => {
+    const day = new Day("confident");
+    day.send({ type: "mission/problem-seen", mission: "mission-1" });
+    return day;
+  };
+
+  it("takes three sentences in the player's own words, and the duck answers none of them", () => {
+    const day = seen();
+    day.send({ type: "player/picked-up", item: "duck" });
+    expect(day.own.getState().duck).toMatchObject({ questions: duckWords.questions, lines: [{ text: duckWords.firstMeeting }] });
+    expect(explain(day.desk, "  {name} says: it crashes.  ")).toBe(true);
+    expect(explain(day.desk, "And another thing."), "while the duck is saying nothing").toBe(false);
+    day.pass(0.5);
+    const [, said, silence] = day.own.getState().duck!.lines;
+    expect(said).toMatchObject({ who: "player", text: "{name} says: it crashes." });
+    expect(duckWords.silences).toContain(silence!.text);
+    expect(day.own.getState().duck!.questions).toEqual(duckWords.questions.slice(1));
+  });
+
+  it("does not count a sentence without words", () => {
+    const day = seen();
+    day.send({ type: "player/picked-up", item: "duck" });
+    expect(explain(day.desk, "   ")).toBe(true);
+    const { lines, questions } = day.own.getState().duck!;
+    expect(questions).toHaveLength(3);
+    expect(lines.map(({ who }) => who)).toEqual(["story", "story"]);
+  });
+
+  it("ends with a step that the player skipped, and never with the same one twice", () => {
+    const day = new Day("confident");
+    expect(talk(day)).toBe(noticed.notSeen);
+    day.send({ type: "mission/problem-seen", mission: "mission-1" });
+    expect(talk(day)).toBe(noticed.noDatabase);
+    expect(talk(day)).toBe(noticed.noSearch);
+    expect(talk(day)).toBe(noticed.nothingTried);
+    expect(duckWords.nothingNoticed).toContain(talk(day));
+  });
+
+  it("knows what happened to the code last", () => {
+    const day = seen();
+    day.send({ type: "database/queried", sql: "SELECT 1" }, { type: "web/searched", query: "null" });
+    for (const [event, name] of [
+      [{ type: "code/built", outcome: "did not compile" }, "didNotCompile"],
+      [{ type: "code/built", outcome: "tests failed" }, "testsFailed"],
+      [{ type: "code/built", outcome: "stopped" }, "stopped"],
+      [{ type: "code/built", outcome: "passed" }, "passed"],
+      [{ type: "code/committed", commit: "a" }, "committed"],
+      [{ type: "code/pushed", commit: "a" }, "pushed"],
+      [{ type: "build-mule/finished", commit: "a", outcome: "tests failed" }, "buildFailed"],
+    ] as const) {
+      day.send(event);
+      expect(talk(day), name).toBe(noticed[name]);
+    }
+    day.send({ type: "code/pushed", commit: "b" }, { type: "build-mule/finished", commit: "b", outcome: "passed" });
+    expect(talk(day)).toBe(noticed.stillWrong);
+    day.send({ type: "site/deployed", commit: "c", solved: ["mission-1"] });
+    expect(talk(day)).toBe(noticed.solved);
+    day.send({ type: "mission/ticket-closed", mission: "mission-1" });
+    expect(talk(day)).toBe(noticed.noTicket);
+  });
+
+  it("ignores a coworker's build", () => {
+    const day = seen();
+    day.send({ type: "build-mule/finished", commit: "x", outcome: "tests failed" });
+    expect(day.own.getState().work!.code).toBe("untouched");
+  });
+
+  it("starts from zero with the next ticket", () => {
+    const day = seen();
+    day.send({ type: "database/queried", sql: "SELECT 1" }, { type: "web/searched", query: "null" }, { type: "code/built", outcome: "passed" });
+    day.send({ type: "site/deployed", commit: "c", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" }, { type: "mission/started", mission: "mission-2" });
+    expect(day.own.getState().work).toEqual({ lookedAtData: false, searched: false, code: "untouched" });
+  });
+
+  it("works on a day from a version without the duck", () => {
+    const day = seen();
+    const { duck: _duck, work: _work, ...older } = day.own.getState();
+    day.own.setState(older);
+    day.reload();
+    expect(duckWords.nothingNoticed).toContain(talk(day));
+    day.send({ type: "code/built", outcome: "passed" });
+    expect(day.own.getState().work).toBeUndefined();
+  });
+
+  it("goes on after a reload in the middle of the talk", () => {
+    const day = seen();
+    day.send({ type: "player/picked-up", item: "duck" });
+    explain(day.desk, "It crashes.");
+    const { duck } = day.own.getState();
+    day.reload();
+    expect(day.state.player.holding).toBe("duck");
+    expect(day.own.getState().duck).toEqual(duck);
+    day.pass(0.5);
+    expect(explain(day.desk, "For some customers.")).toBe(true);
+  });
+
+  it("is still possible a minute before midnight, where the clock stops", () => {
+    const day = seen();
+    day.until(at(17), silent);
+    day.send({ type: "story/stayed-late" });
+    day.until(at(23, 59), silent);
+    day.pass(5, silent);
+    expect(talk(day)).toBe(noticed.noDatabase);
+  });
+
+  it("ends when Diane arrives, and she notices (PPL-2)", () => {
+    const day = new Day("joking");
+    while (!day.state.people.visitor) {
+      day.pass(0.25, silent);
+    }
+    day.send({ type: "player/picked-up", item: "duck" });
+    explain(day.desk, "Well, it's like this.");
+    while (!day.own.getState().talk) {
+      day.pass(0.25);
+    }
+    expect(duringDuck).toContain(day.own.getState().talk!.lines[0]!.text);
+    expect(day.state.player.holding).toBeNull();
+    expect(day.own.getState().duck).toBeNull();
+    // She has the player's attention first.
+    expect(() => day.game.send({ type: "player/picked-up", item: "duck" })).toThrow("not possible");
+  });
+
+  it("is overheard once a day", () => {
+    const day = seen();
+    talk(day);
+    talk(day);
+    day.pass(20, answers(0));
+    expect(day.messages.filter(({ text }) => text.includes("Is the duck free later?"))).toHaveLength(1);
   });
 });
 

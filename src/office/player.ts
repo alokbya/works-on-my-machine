@@ -37,8 +37,12 @@ const change = (own: Own, part: Partial<OfficeState>): void => own.setState({ ..
 /** Whether the player may walk around and use things. False during both standups and the choice at 5 pm (DAY-5). */
 export const isFree = (state: GameState): boolean => STAGES[state.story.stage].free;
 
-/** Whether the player looks at the monitor from the chair. */
-export const atMonitor = ({ player }: GameState): boolean => player.place === "desk" && player.view === "monitor";
+/** Whether the player talks to the rubber duck (OFF-8). */
+export const atDuck = ({ player }: GameState): boolean => player.holding === "duck";
+
+/** Whether the player looks at the monitor from the chair. After a talk with the duck, the view goes back to it. */
+export const atMonitor = (state: GameState): boolean =>
+  state.player.place === "desk" && state.player.view === "monitor" && !atDuck(state);
 
 /**
  * Whether the office has the player's attention. Only then may it listen to keys, because the phone game, the code

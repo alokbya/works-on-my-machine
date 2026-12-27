@@ -171,6 +171,45 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await send(page, { type: "player/put-down" });
   });
 
+  await check("T, or a click on the duck, starts a talk with it, and Escape goes back to where the player looked (OFF-8)", async () => {
+    const talk = page.getByRole("region", { name: "Talking to the rubber duck" });
+    await prompt(page, "Talk to the duck").waitFor();
+    await page.keyboard.press("KeyT");
+    await talk.getByRole("textbox").waitFor();
+    await page.keyboard.type("we asked");
+    assert.equal(await talk.getByRole("textbox").inputValue(), "we asked", "The letters went somewhere else, or the T is in them.");
+    assert.equal(await place(page), "desk");
+    await page.keyboard.press("Escape");
+    await talk.waitFor({ state: "detached" });
+    assert.equal((await state(page)).player.view, "room");
+
+    await send(page, { type: "player/looked-at", view: "monitor" });
+    await page.setViewportSize(SCREENS[2]!);
+    const monitor = page.getByTestId("monitor");
+    await monitor.waitFor();
+    await until("the monitor fits the window", async () => (await monitor.boundingBox())!.width > SCREENS[2]!.width * 0.7);
+    // The strip on the right of the monitor, near the bottom of the window. The cursor shows where the duck is.
+    const { x, width } = (await monitor.boundingBox())!;
+    const middle = (x + width + SCREENS[2]!.width) / 2;
+    await until("the mouse finds the duck", async () => {
+      for (let y = 780; y < 1060; y += 20) {
+        await page.mouse.move(middle, y);
+        if (await page.evaluate(() => document.querySelector<HTMLElement>("[data-scene] canvas")!.style.cursor) === "pointer") {
+          await page.mouse.click(middle, y);
+          return true;
+        }
+      }
+      return false;
+    });
+    await talk.waitFor();
+    assert.equal(await monitor.count(), 0);
+    await talk.getByRole("button", { name: "Leave the duck" }).click();
+    await monitor.waitFor();
+    assert.equal((await state(page)).player.view, "monitor");
+    await page.setViewportSize(SMALL);
+    await send(page, { type: "player/looked-at", view: "room" });
+  });
+
   await check("The player walks to the coffee machine and gets a coffee (OFF-5, OFF-6)", async () => {
     await prompt(page, "Get up").waitFor();
     await page.keyboard.press("KeyW");

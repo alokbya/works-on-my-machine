@@ -110,14 +110,20 @@ export function insideCubicle({ x, back, faces }: Cubicle) {
 const player = insideCubicle(cubicleOf("player"));
 
 /**
- * Three spots on the player's desk stay empty for later decorations (OFF-3). Nothing else may stand there.
+ * Two spots on the player's desk stay empty for later decorations (OFF-3). Nothing else may stand there.
  * Measured from the middle of the desk's surface.
  */
 export const RESERVED_ON_DESK = {
   plant: { x: 0.64, z: -0.27 },
   photo: { x: -0.38, z: -0.24 },
-  rubberDuck: { x: 0.49, z: -0.12 },
 } as const;
+
+/**
+ * The rubber duck (OFF-8) stands right beside the monitor, so that the player sees it all day and can click on it.
+ * It looks at the player's chair.
+ */
+const duck: Point = { x: player.desk.x + 0.352, z: player.desk.z - 0.09 };
+export const DUCK: Spot = { ...duck, yaw: direction(duck, player.seat) };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Everything that stops the player

@@ -7,9 +7,9 @@ import { PEOPLE, type PersonId } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
 import { Controls } from "../controls.ts";
 import type { Hud, Prompt } from "../hud.ts";
-import { DESK, cubicleOf, direction, distance, EYES, insideCubicle, KITCHEN, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "../layout.ts";
+import { DESK, cubicleOf, direction, distance, DUCK, EYES, insideCubicle, KITCHEN, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "../layout.ts";
 import { monitorView, type View } from "../monitor-view.ts";
-import { approach, atMonitor, coffeeStep, hasAttention, isFree, look, type Own, rememberPose, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "../player.ts";
+import { approach, atDuck, atMonitor, coffeeStep, hasAttention, isFree, look, type Own, rememberPose, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "../player.ts";
 import type { Walker } from "../walker.ts";
 import type { Coworker } from "./coworker.ts";
 
@@ -31,6 +31,17 @@ const FACE_ABOVE_MIDDLE = 0.16;
 const STEADY_HAND = 0.01;
 
 const seat = insideCubicle(cubicleOf("player")).seat;
+
+/** Close to the duck and a little above it. The conversation covers the lower part of the view, so the duck is above the middle. */
+const DUCK_VIEW = { away: 0.4, above: 0.13, pitch: -0.36, fov: 40 } as const;
+const duckView: View = {
+  x: DUCK.x - Math.sin(DUCK.yaw) * DUCK_VIEW.away,
+  z: DUCK.z - Math.cos(DUCK.yaw) * DUCK_VIEW.away,
+  y: DESK.height + DUCK_VIEW.above,
+  yaw: DUCK.yaw + Math.PI,
+  pitch: DUCK_VIEW.pitch,
+  fov: DUCK_VIEW.fov,
+};
 const angles = new Euler(0, 0, 0, "YXZ");
 const goal = { position: new Vector3(), quaternion: new Quaternion(), fov: ROOM_FOV };
 const pointer = new Vector2();
@@ -47,11 +58,12 @@ interface Options {
   readonly camera: PerspectiveCamera;
   readonly surface: HTMLElement;
   readonly coworkers: readonly Coworker[];
-  /** The notebook on the desk, which opens with a click. */
-  readonly notebook: () => Object3D | null;
+  /** The things on the desk that react to a click. */
+  readonly onDesk: Readonly<Record<OnDesk, () => Object3D | null>>;
 }
 
-type Mode = "monitor" | "seat" | "feet";
+type OnDesk = "notebook" | "duck";
+type Mode = "monitor" | "duck" | "seat" | "feet";
 
 export class PlayerRig {
   readonly #options: Options;
@@ -94,8 +106,9 @@ export class PlayerRig {
     // event first.
     document.addEventListener("visibilitychange", () => document.hidden && this.#save(), { capture: true, signal: this.#stop.signal });
     surface.addEventListener("pointermove", ({ offsetX, offsetY }) => {
-      const overNotebook = !this.#controls.mouseCaught && isFree(game.getState()) && game.getState().player.place === "desk" && this.#isNotebookAt(offsetX, offsetY);
-      surface.style.cursor = overNotebook ? "pointer" : "";
+      const { player } = game.getState();
+      const canClick = !this.#controls.mouseCaught && isFree(game.getState()) && player.place === "desk" && !player.holding;
+      surface.style.cursor = canClick && this.#onDeskAt(offsetX, offsetY) ? "pointer" : "";
     }, { signal: this.#stop.signal });
   }
 
@@ -154,15 +167,14 @@ export class PlayerRig {
     hud.set({ cuts: hud.getState().cuts + 1 });
   }
 
-  #isNotebookAt(x: number, y: number): boolean {
-    const { surface, camera } = this.#options;
-    const notebook = this.#options.notebook();
-    if (!notebook?.visible) {
-      return false;
-    }
+  #onDeskAt(x: number, y: number): OnDesk | undefined {
+    const { surface, camera, onDesk } = this.#options;
     pointer.set((x / surface.clientWidth) * 2 - 1, 1 - (y / surface.clientHeight) * 2);
     this.#raycaster.setFromCamera(pointer, camera as Camera);
-    return this.#raycaster.intersectObject(notebook, true).length > 0;
+    return (["duck", "notebook"] as const).find((item) => {
+      const thing = onDesk[item]();
+      return thing?.visible && this.#raycaster.intersectObject(thing, true).length > 0;
+    });
   }
 
   #click(at: { x: number; y: number } | null): "catch-mouse" | "done" {
@@ -171,8 +183,12 @@ export class PlayerRig {
     if (!isFree(state) || state.clock.paused || state.player.holding || this.#greeted) {
       return "done";
     }
-    if (at && state.player.place === "desk" && this.#isNotebookAt(at.x, at.y)) {
-      return takeOut(game, "notebook") ? "done" : "catch-mouse";
+    if (state.player.place === "desk") {
+      // With a caught mouse, the player aims with the dot in the middle.
+      const item = this.#onDeskAt(at?.x ?? surface.clientWidth / 2, at?.y ?? surface.clientHeight / 2);
+      if (item) {
+        return takeOut(game, item) ? "done" : "catch-mouse";
+      }
     }
     if (atMonitor(state)) {
       look(game, "room");
@@ -262,14 +278,14 @@ export class PlayerRig {
     }
     hud.set({ prompts: active ? this.#prompts(game.getState()) : [] });
 
-    const mode: Mode = atMonitor(state) ? "monitor" : this.pose.seat ? "seat" : "feet";
+    const mode: Mode = atMonitor(state) ? "monitor" : atDuck(state) ? "duck" : this.pose.seat ? "seat" : "feet";
     if (mode !== this.#mode) {
       if (this.#mode && !reduceMotion.matches) {
         this.#blend = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, part: 0 };
       }
       this.#mode = mode;
     }
-    this.#aimCamera(mode === "monitor" ? monitorView(width, height) : this.#ownView(), seconds);
+    this.#aimCamera(mode === "monitor" ? monitorView(width, height) : mode === "duck" ? duckView : this.#ownView(), seconds);
     if (drawn) {
       this.#pointToDesk(state, active, width, height); // Moving this sign makes the browser draw the whole page again.
     }
@@ -385,6 +401,7 @@ export class PlayerRig {
       return state.people.visitor?.arrived ? [] : [
         { key: "E", label: "Look at the monitor", run: () => look(game, "monitor") },
         { key: "N", label: "Open the notebook", run: () => takeOut(game, "notebook") },
+        { key: "T", label: "Talk to the duck", run: () => takeOut(game, "duck") },
         { key: "W", label: "Get up", run: () => this.#leaveSeat() },
       ];
     }

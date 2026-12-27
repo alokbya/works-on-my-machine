@@ -53,7 +53,7 @@ function TopBar({ onNewDay, saved }: ShellProps) {
 
 function InHands() {
   const game = useGame();
-  const { inventedWeb, phoneGame } = useParts();
+  const { inventedWeb, peopleAndTime, phoneGame } = useParts();
   const holding = useGameState((state) => state.player.holding);
   const paused = useGameState((state) => state.clock.paused);
   const bestScore = useGameState((state) => state.phone.bestScore);
@@ -61,6 +61,8 @@ function InHands() {
   switch (holding) {
     case "notebook":
       return <Guard name="The notebook"><inventedWeb.Notebook onClose={putDown} /></Guard>;
+    case "duck":
+      return <Guard name="The duck"><peopleAndTime.Duck onClose={putDown} /></Guard>;
     case "phone":
       return (
         <Guard name="The phone">

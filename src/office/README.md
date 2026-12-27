@@ -2,7 +2,7 @@
 
 **Owner:** the Office session (step 4).
 
-**Covers:** OFF-1 to OFF-6, DAY-9, and how coworkers look and move, including Diane's walk to the desk (PPL-2).
+**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, and how coworkers look and move, including Diane's walk to the desk (PPL-2).
 
 ## Receives
 
@@ -22,7 +22,7 @@ Another folder may also send `player/moved-to`. The player then stands at the st
 
 ## May not touch
 
-Every other folder. The phone game and the notebook appear by themselves after `player/picked-up`.
+Every other folder. The phone game, the notebook and the talk with the duck appear by themselves after `player/picked-up`.
 
 ## Keys
 
@@ -34,14 +34,14 @@ Every other folder. The phone game and the notebook appear by themselves after `
 | Arrow keys | Walk and turn, for a player without a mouse |
 | Escape | Gives the mouse back |
 | E, or a click | Uses the thing in front of the player |
-| T, or a click on someone | Talks to the coworker in front of the player |
+| T, or a click on someone | Talks to the coworker in front of the player, or to the rubber duck at the desk |
 | N | Opens the notebook, at the desk |
 | W | Gets up from the desk or the stall |
 | F9 | Looks up from the monitor. It works while the player types in the code editor. A click beside the monitor does the same. |
 
 ## Files
 
-- `layout.ts`: the floor plan. Walls, furniture that blocks the way, starting spots, coworkers' spots, the window loop, and `RESERVED_ON_DESK`, the three spots on the player's desk that stay empty for a plant, a photo and a rubber duck.
+- `layout.ts`: the floor plan. Walls, furniture that blocks the way, starting spots, coworkers' spots, the window loop, `DUCK`, and `RESERVED_ON_DESK`, the two spots on the player's desk that stay empty for a plant and a photo.
 - `player.ts`: what the player does, without 3D. The 3D scene and the plain buttons both use it, so the story hears the same events from both.
 - `daylight.ts`: sun, sky and lamps for each minute of the day.
 - `monitor-box.ts`, `monitor-view.ts`: where the monitor's page is, and the camera that puts the 3D monitor exactly behind it.
@@ -61,7 +61,7 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 
 ## Good to know
 
-- Pictures are drawn all the time only while the player looks around the room. At the monitor, and behind the phone or the notebook, a new one is drawn only when something changes.
+- Pictures are drawn all the time only while the player looks around the room. At the monitor, in front of the duck, and behind the phone or the notebook, a new one is drawn only when something changes.
 - There are three quality levels (`QUALITIES` in `scene/OfficeScene.tsx`). If the pictures take longer than `SLOW` on average, the scene goes down one level: fewer pixels and simpler shadows. At the lowest level, a new picture is drawn only when something moves or changes, at most 12 times per second (`SPARING`), and never while the monitor fills the view. Without a graphics card, which `graphics.ts` finds out, the scene starts at the lowest level. Otherwise the office takes every processor, and the rest of the game and the checks on GitHub stop. Walking, prompts and the saved spot do not depend on the pictures.
 - The browser checks of the other folders set `window.plainOffice` and get the plain buttons instead of the scene. Only the build for the checks listens to it.
 - The room is one mesh with colors in its corners. Add a thing to `build-floor.ts` and not as a new mesh, so that the number of draw calls stays low (about 20).

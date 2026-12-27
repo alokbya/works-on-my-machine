@@ -73,11 +73,12 @@ First-person 3D, with simple, blocky shapes and stylized people.
 |---|---|---|
 | OFF-1 | At the desk, the single monitor fills most of the view, with the desk, keyboard and mouse visible around its edges. | Owner |
 | OFF-2 | The monitor's contents are a flat web page over the 3D scene, not tilted in 3D. Text stays sharp and the code editor behaves normally. | Default |
-| OFF-3 | The desk has reserved spots for later decorations: a plant, a photo and a rubber duck. The items themselves are not in this version. | Owner |
+| OFF-3 | The desk has reserved spots for later decorations: a plant and a photo. The items themselves are not in this version. | Owner |
 | OFF-4 | One floor is walkable: the player's cubicle, coworkers' cubicles, a standup area, a coffee machine, a bathroom, and a loop past the windows. | Owner |
 | OFF-5 | The player can get coffee, walk the loop and look out of the windows. | Owner |
 | OFF-6 | In a bathroom stall, the player can sit and play *Pigeon Commute*, an original one-button flying game, on their phone. It copies no names, art or sounds from existing games. | Owner |
 | OFF-7 | A training notebook on the desk explains each tool in a page or two, written as the character's own notes. It replaces a tutorial. | Owner |
+| OFF-8 | A rubber duck stands on the desk, and the player can explain the current problem to it in their own words. The duck never answers. At the end, the character may notice a step of the work that they skipped, such as looking at the data. It is never a clue about the solution. | Owner; what the character notices is a Default |
 
 ---
 

@@ -393,6 +393,7 @@ export const reactions = {
   firstFailedBuild: { from: "sam", text: "Saw Build Mule go red. Read the log from the top, not the bottom. Everyone starts at the bottom." },
   secondFailedBuild: { from: "gwen", text: "Build Mule just emailed everyone about you. Don't worry, nobody opens those. I open those." },
   firstGoodBuild: { from: "marcus", text: "That was your first green build. There's no ceremony. But I noticed." },
+  duck: { from: "sam", text: "I can hear you explaining things over there. No judgment. Is the duck free later?" },
   conflict: { from: "sam", text: "That merge conflict is with me, isn't it? We both added something in the same spot. Neither of us is wrong. Keep yours and keep mine." },
 } as const satisfies Record<string, Remark | readonly Remark[]>;
 

@@ -15,7 +15,7 @@ import {
 import { noMoreClues, tryItFirst } from "./words/marcus.ts";
 import * as words from "./words/talks.ts";
 import type { Choice, Round } from "./words/types.ts";
-import { dropIns, givesUp, onHerWay, openings, topics, waited, waitedLong } from "./words/visits.ts";
+import { dropIns, duringDuck, givesUp, onHerWay, openings, topics, waited, waitedLong } from "./words/visits.ts";
 
 /** What the player says to Marcus for the next clue. */
 const ASK_MARCUS: Choice = { text: "I'm stuck. Do you have a minute?", opinion: 0, answer: "", stuck: true };
@@ -102,6 +102,7 @@ export function beginVisit(desk: Desk): void {
   const opening = visit.metOnTheWay ? pickText(desk, "on-her-way", onHerWay)
     : waitedFor > LONG_WAIT ? pickText(desk, "waited-long", waitedLong)
     : waitedFor > 0.5 ? pickText(desk, "waited", waited)
+    : desk.own.getState().duck ? pickText(desk, "during-duck", duringDuck)
     : pickText(desk, "opening", openings);
   if (waitedFor > LONG_WAIT) {
     desk.game.send({ type: "opinion/changed", by: OPINION.dianeWaitedLong, reason: "Diane waited at an empty desk for a long time" });

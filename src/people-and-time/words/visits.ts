@@ -16,6 +16,12 @@ export const openings = [
   "I was going to send another message, but that felt like a lot of messages.",
 ] as const;
 
+/** When the player is explaining something to the rubber duck. */
+export const duringDuck = [
+  "Oh! You're in a meeting. I can wait until the duck is finished.",
+  "Don't stop because of me. What does the duck think?",
+] as const;
+
 /** When she had to wait at an empty desk. */
 export const waited = [
   "Ah, there you are! I've only been here a minute. I've read all your sticky notes.",

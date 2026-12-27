@@ -1,10 +1,10 @@
 // Lanternworks Studio: the code editor, with Build, Run tests and Git.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
-import { changedFiles, fingerprint, type StudioResult } from "../state.ts";
+import { changedFiles, fingerprint, type StudioResult, type StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { fileName, foldersAbove } from "../paths.ts";
 import { FileTree, FIRST_OPEN_FOLDERS } from "./FileTree.tsx";
@@ -15,6 +15,7 @@ import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, sho
 import { ResultPanel } from "./ResultPanel.tsx";
 import { SearchPanel } from "./SearchPanel.tsx";
 import styles from "./Studio.module.css";
+import { NO_VISITS, step, type Visit, visit } from "./visits.ts";
 import { Welcome } from "./Welcome.tsx";
 
 const PAUSE_BEFORE_CHECK_MS = 350;
@@ -34,8 +35,9 @@ function languageName(path: string): string {
   }[ending] ?? "Plain text";
 }
 
-/** The place to show in the editor. Without a line, the editor stays where it was and only gets the keyboard. */
-type Target = Pick<Place, "file"> & Partial<Place>;
+/** The buttons on the side of a mouse. */
+const BACK_BUTTON = 3;
+const FORWARD_BUTTON = 4;
 
 /**
  * The mistakes in the code as it is now, checked by the real compilers shortly after the player stops typing.
@@ -76,7 +78,7 @@ function useLiveProblems(files: SourceFiles): readonly Diagnostic[] | null {
 function Editor({ path, text, target, onArrived, onCursor, onTabKey }: {
   readonly path: string;
   readonly text: string;
-  readonly target: Target | null;
+  readonly target: Visit | null;
   readonly onArrived: () => void;
   readonly onCursor: (line: number, column: number) => void;
   readonly onTabKey: (leaves: boolean) => void;
@@ -119,7 +121,8 @@ export default function Studio() {
   const { files, committed, studio, ready } = state;
   const { tabs, active, side, compared, merging, folders: openFolders = FIRST_OPEN_FOLDERS } = studio;
   const [running, setRunning] = useState<StudioResult["kind"] | null>(null);
-  const [target, setTarget] = useState<Target | null>(null);
+  /** The place to show in the editor. Without a line, the editor stays where it was and only gets the keyboard. */
+  const [target, setTarget] = useState<Visit | null>(null);
   const [tabLeaves, setTabLeaves] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const found = useLiveProblems(files);
@@ -138,20 +141,35 @@ export default function Studio() {
     }
   }, [game, inFront, shown]);
   useEffect(() => showProblems(problems), [problems, tabs, active]);
-  const open = useCallback((path: string) => {
+  const lastCursor = useRef({ line: 1, column: 1 });
+  /** Where the player is in the code, unless something covers the editor. */
+  const whereNow = useCallback((): Visit | null => {
+    const { active: file, compared: comparing, merging: deciding } = tools.studioState();
+    return file && !comparing && !deciding && file in tools.workingFiles() ? { file, ...lastCursor.current } : null;
+  }, [tools]);
+  const show = useCallback((path: string, visits: StudioState["visits"]) => {
     const { tabs: before, folders = FIRST_OPEN_FOLDERS } = tools.studioState();
     const above = foldersAbove(path).filter((folder) => !folders.includes(folder));
     tools.updateStudio({
-      tabs: before.includes(path) ? before : [...before, path], active: path, compared: null, merging: null,
+      tabs: before.includes(path) ? before : [...before, path], active: path, compared: null, merging: null, visits,
       ...above.length > 0 && { folders: [...folders, ...above] },
     });
   }, [tools]);
-  const goTo = useCallback((place: Target) => {
+  const goTo = useCallback((place: Visit) => {
     if (place.file in tools.workingFiles()) {
-      open(place.file);
+      show(place.file, visit(tools.studioState().visits ?? NO_VISITS, whereNow(), place));
       setTarget({ ...place }); // A new object, so that a second click on the same place works too.
     }
-  }, [open, tools]);
+  }, [show, tools, whereNow]);
+  const open = useCallback((file: string) => show(file, visit(tools.studioState().visits ?? NO_VISITS, whereNow(), { file })), [show, tools, whereNow]);
+  const nextPlace = (by: -1 | 1) => step(tools.studioState().visits ?? NO_VISITS, by, whereNow(), (file) => file in tools.workingFiles());
+  const goBy = (by: -1 | 1) => {
+    const next = nextPlace(by);
+    if (next) {
+      show(next.to.file, next.visits);
+      setTarget({ ...next.to });
+    }
+  };
   useEffect(() => offerCodeHelp({
     complete: (path, line, column) => tools.csharp.complete(tools.workingFiles(), path, line, column),
     describeCall: (path, line, column) => tools.csharp.describeCall(tools.workingFiles(), path, line, column),
@@ -192,7 +210,19 @@ export default function Studio() {
     tools.updateStudio({ tabs: left, active: active === path ? left[Math.max(0, tabs.indexOf(path) - 1)] ?? null : active });
   };
   const onArrived = useCallback(() => setTarget(null), []);
-  const onCursor = useCallback((line: number, column: number) => setCursor({ line, column }), []);
+  const onCursor = useCallback((line: number, column: number) => {
+    lastCursor.current = { line, column };
+    setCursor({ line, column });
+  }, []);
+  /** Otherwise the browser would leave the game. It does that when the button comes up. */
+  const onSideButton = (event: MouseEvent) => {
+    if (event.button === BACK_BUTTON || event.button === FORWARD_BUTTON) {
+      event.preventDefault();
+      if (event.type === "mouseup") {
+        goBy(event.button === BACK_BUTTON ? -1 : 1);
+      }
+    }
+  };
   const run = async (kind: StudioResult["kind"]) => {
     setRunning(kind);
     try {
@@ -216,8 +246,10 @@ export default function Studio() {
   // While there are conflicts to decide, the results have nothing useful to say: Git's marks alone cause dozens of errors.
   const deciding = progress?.step === "decide";
   return (
-    <div className={styles.studio} data-deciding={merging !== null && deciding}>
+    <div className={styles.studio} data-deciding={merging !== null && deciding} onMouseDown={onSideButton} onMouseUp={onSideButton}>
       <div className={styles.toolbar}>
+        <StepButton label="Back" to={nextPlace(-1)?.to} onClick={() => goBy(-1)} />
+        <StepButton label="Forward" to={nextPlace(1)?.to} onClick={() => goBy(1)} />
         <button type="button" disabled={!ready || running !== null} onClick={() => void run("build")}>
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 5h8V2l4 4.500L10 11V8H2z" transform="translate(0 1.500)" fill="#8a5a12" /></svg>
           Build
@@ -302,6 +334,17 @@ export default function Studio() {
         <span>Branch: master</span>
       </footer>
     </div>
+  );
+}
+
+function StepButton({ label, to, onClick }: { readonly label: "Back" | "Forward"; readonly to: Visit | undefined; readonly onClick: () => void }) {
+  return (
+    <button
+      type="button" className={styles.step} aria-label={label} disabled={!to} onClick={onClick}
+      title={to ? `${label} to ${fileName(to.file)}${to.line ? `, line ${to.line}` : ""}` : label}
+    >
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d={label === "Back" ? "M9.500 3L4.500 8l5 5M5 8h8" : "M6.500 3l5 5-5 5M11 8H3"} fill="none" stroke="#5d4f8c" strokeWidth="2" /></svg>
+    </button>
   );
 }
 

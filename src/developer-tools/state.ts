@@ -6,6 +6,7 @@ import type { MissionId } from "../shared/missions.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import type { Decisions } from "./git/conflicts.ts";
 import type { GitAnswer } from "./repository.ts";
+import type { Visits } from "./studio/visits.ts";
 
 /** A build of one push in Build Mule. */
 export interface MuleBuild {
@@ -37,6 +38,8 @@ export interface StudioState {
   readonly tabs: readonly string[];
   readonly active: string | null;
   readonly side: "files" | "search" | "git";
+  /** Where the player has been in the code, for Back and Forward. Missing until the first file. */
+  readonly visits?: Visits;
   /** The folders that are open in the list of files. Missing until the player opens or closes one. */
   readonly folders?: readonly string[];
   /** What the player searched for last, in all files. */

@@ -253,6 +253,42 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await studio.getByRole("tab", { name: "Files" }).click();
     await see(BANK.controllerFactory).waitFor(); // Its folder opened by itself.
   });
+  await check("Back returns to the file and the line where the player was, and Forward goes there again", async () => {
+    const [back, forward] = [studio.getByRole("button", { name: "Back" }), studio.getByRole("button", { name: "Forward" })];
+    await back.click();
+    await openTab("Startup.cs");
+    const [, line] = /^Line (\d+),/.exec(await studio.getByText(/^Line \d+, column \d+$/).innerText())!;
+    assert.match((await workingFiles(page))[BANK.startup]!.split("\n")[Number(line) - 1]!, /ControllerFactory\(database\)/);
+    await back.click(); // The search had jumped inside this file.
+    await openTab("Startup.cs");
+    await back.click();
+    await openTab("Program.cs");
+    await forward.click();
+    await openTab("Startup.cs");
+    // The buttons on the side of a mouse do the same, and the browser stays in the game.
+    const mouse = await page.context().newCDPSession(page);
+    const { x, y } = (await studio.locator(".monaco-editor").first().boundingBox())!;
+    const press = async (button: "back" | "forward") => {
+      for (const type of ["mousePressed", "mouseReleased"] as const) {
+        await mouse.send("Input.dispatchMouseEvent", { type, button, x: x + 200, y: y + 60, clickCount: 1 });
+      }
+    };
+    await press("back");
+    await openTab("Program.cs");
+    await press("forward");
+    await openTab("Startup.cs");
+    await studio.getByRole("button", { name: `Close ${BANK.startup}` }).click();
+    await back.click();
+    await openTab("Startup.cs");
+    // Another file: from here, there is nothing in front anymore.
+    await openFile(page, BANK.controllerFactory);
+    assert.ok(await forward.isDisabled());
+    await page.reload();
+    await waitForGame(page);
+    await openTab("ControllerFactory.cs");
+    await back.click();
+    await openTab("Startup.cs");
+  });
   await check("Search finds a word in all files, and leads to the line", async () => {
     await page.keyboard.press("Control+Shift+F");
     const box = studio.getByRole("searchbox", { name: "Search in all files" });

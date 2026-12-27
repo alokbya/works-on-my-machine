@@ -7,6 +7,8 @@
 .toolbar { grid-area: toolbar; display: flex; gap: 6px; align-items: center; padding: 5px 8px; background: #dcd7e8; border-bottom: 1px solid #b9b1cc; }
 .toolbar button { display: flex; gap: 6px; align-items: center; padding: 4px 12px; font-weight: 600; background: #f8f6fc; border: 1px solid #b0a7c6; border-radius: 3px; }
 .toolbar button:hover:not(:disabled) { background: #fff; border-color: #5d4f8c; }
+.toolbar .step { padding: 4px 8px; }
+.toolbar .step + .step { margin-right: 8px; }
 .toolbar p { margin: 0; }
 .state { padding-left: 8px; }
 .good { font-weight: 600; color: #2f6b3e; }

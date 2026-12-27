@@ -178,12 +178,19 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onT
         editor.updateOptions({ wordBasedSuggestions: path.endsWith(".cs") ? "off" : "currentDocument" });
         editor.restoreViewState(views.get(path) ?? null);
         current = path;
+        const { lineNumber, column } = editor.getPosition()!; // Monaco does not report the cursor of another file by itself.
+        onCursor(lineNumber, column);
       }
       showing = false;
     },
     goTo(line, column) {
+      const before = editor.getPosition();
       editor.setPosition({ lineNumber: line, column });
-      editor.revealLineInCenter(line);
+      if (before?.lineNumber === line) {
+        editor.revealLineInCenterIfOutsideViewport(line); // Back in a file that still looks the way the player left it.
+      } else {
+        editor.revealLineInCenter(line);
+      }
       editor.focus();
     },
     focus: () => editor.focus(),

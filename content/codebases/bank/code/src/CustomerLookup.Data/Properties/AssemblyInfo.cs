@@ -1,5 +1,7 @@
 using System.Reflection;
 
+#warning The version is still written by hand. Marcus wants to automate this in 2013.
+
 [assembly: AssemblyTitle("CustomerLookup.Data")]
 [assembly: AssemblyDescription("Reads the customer database")]
 [assembly: AssemblyCompany("Third Prairie Savings Bank")]

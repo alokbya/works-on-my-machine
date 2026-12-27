@@ -44,6 +44,8 @@ export interface Choice {
   readonly opinion: number;
   readonly answer: string;
   readonly stuck?: true;
+  /** PPL-6: Marcus sends a command. */
+  readonly command?: true;
 }
 
 export interface Round {

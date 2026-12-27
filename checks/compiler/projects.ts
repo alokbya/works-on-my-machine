@@ -39,6 +39,9 @@ public class GreetingTests
 `,
 };
 
+/** The bank's only warning, which is there on purpose: the rebuild target shows it, and Build hides it (PPL-6). */
+const OLD_WARNING = ["src/CustomerLookup.Data/Properties/AssemblyInfo.cs", "CS1030"] as const;
+
 export async function checkProjects(page: Page, check: (name: string, action: () => unknown) => Promise<void>, files: SourceFiles): Promise<void> {
   const build = (all: SourceFiles) => page.evaluate((code) => window.compilerPage.build(code), all);
   const open = (all: SourceFiles, path: string): Promise<SiteResponse> =>
@@ -53,12 +56,12 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
     const result = await build(files);
     assert.equal(result.outcome, "passed", describeBuild(result));
     assert.deepEqual(result.projects, ["CustomerLookup.Core.dll", "CustomerLookup.Data.dll", "CustomerLookup.Server.exe", "CustomerLookup.Tests.dll"]);
-    assert.deepEqual(result.diagnostics, []);
+    assert.deepEqual(result.diagnostics.map(({ file, code, severity }) => [file, code, severity]), [[...OLD_WARNING, "warning"]]);
   });
   await check("A mistake in one project stops only the projects that use it", async () => {
     const result = await build(change(BANK.accountRepository, "_database = database;", "_database = databse;"));
     assert.deepEqual(result.projects, ["CustomerLookup.Core.dll"]);
-    assert.deepEqual(result.diagnostics.map(({ file, code }) => [file, code]), [[BANK.accountRepository, "CS0103"]]);
+    assert.deepEqual(result.diagnostics.map(({ file, code }) => [file, code]), [OLD_WARNING, [BANK.accountRepository, "CS0103"]]);
   });
   await check("A project only knows the projects that its .csproj file names", async () => {
     const result = await build(change(BANK.serverProject, "<ProjectReference Include=\"..\\CustomerLookup.Data\\CustomerLookup.Data.csproj\">", "<Forgotten>"));
@@ -96,7 +99,7 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
   });
   await check("A program without a Main method does not compile, and the message names the project", async () => {
     const result = await build(change(BANK.program, "void Main(", "void Start("));
-    assert.deepEqual(result.diagnostics.map(({ file, code }) => [file, code]), [[BANK.serverProject, "CS5001"]]);
+    assert.deepEqual(result.diagnostics.map(({ file, code }) => [file, code]), [OLD_WARNING, [BANK.serverProject, "CS5001"]]);
   });
   await check("A new address in Startup.cs opens a new page", async () => {
     const response = await open(change(BANK.startup, `app.Routes.Map("/",`, `app.Routes.Map("/everybody", controller: "Customers", action: "Index");\n            app.Routes.Map("/",`), "/everybody");

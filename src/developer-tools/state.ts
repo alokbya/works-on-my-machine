@@ -110,6 +110,11 @@ export interface DeveloperState {
   readonly rowkeeper: { readonly sql: string; readonly table: string | null };
   /** Missing until the player uses Rash. */
   readonly terminal?: TerminalState;
+  /**
+   * What the player has built, such as "src/CustomerLookup.Data/bin/Release/CustomerLookup.Data.dll", with the version of
+   * the code in it (`versionOf` in projects.ts). Rash shows these files, and Git ignores them. Missing until the first build.
+   */
+  readonly outputs?: Readonly<Record<string, string>>;
 }
 
 export const newDeveloperState = (): DeveloperState => ({

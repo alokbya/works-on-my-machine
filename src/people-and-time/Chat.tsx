@@ -1,15 +1,18 @@
 // Deskside: the chat window on the monitor. One conversation per coworker, and the player's own notes.
 
-import { type CSSProperties, Fragment, useEffect, useRef } from "react";
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
+import { copyText } from "../shared/clipboard.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { OwnData } from "../shared/parts.ts";
 import { PEOPLE, PERSON_IDS, type PersonId } from "../shared/people.ts";
 import { STAGES } from "../shared/story.ts";
 import { formatTime } from "../shared/time.ts";
 import styles from "./Chat.module.css";
+import { askForCommand, askWhichPart, canAsk, canAskWhichPart } from "./commands.ts";
 import { COLORS, firstName, presenceOf } from "./look.ts";
 import { markRead, mostUrgent, openConversation } from "./messages.ts";
 import type { ChatMessage, ConversationId, PeopleState } from "./state.ts";
+import * as commandWords from "./words/commands.ts";
 
 const MOTTOS: Readonly<Record<PersonId, string>> = {
   diane: "In a meeting, but do write",
@@ -59,13 +62,31 @@ function Entry({ conversation, messages, open, onOpen }: EntryProps) {
             {last && <time>{formatTime(last.at)}</time>}
           </span>
           {conversation === "notes" ? <span className={styles.presence}>Ideas you had</span> : <Light person={conversation} />}
-          {last && <span className={styles.preview}>{last.from === "player" && conversation !== "notes" && "You: "}{last.text}</span>}
+          {last && <span className={styles.preview}>{last.from === "player" && conversation !== "notes" && "You: "}{last.text.replace(/^\$ .+\n?/m, "")}</span>}
           {asks && <span className={styles.asks}>Waiting for your reply</span>}
         </span>
         {unread > 0 && <span className={styles.badge}><span className={styles.hidden}>Unread messages: </span>{unread}</span>}
       </button>
     </li>
   );
+}
+
+function Command({ command }: { readonly command: string }) {
+  const element = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={styles.command}>
+      <code ref={element} tabIndex={0}>{command}</code>
+      <button type="button" onClick={() => void copyText(command, element.current!).then(() => setCopied(true))} onBlur={() => setCopied(false)}>
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+/** A message. A line that starts with "$ " is a command from somebody's terminal, and can be copied. */
+function Text({ text }: { readonly text: string }) {
+  return text.split(/^\$ (.+)\n?/m).map((part, index) => index % 2 === 1 ? <Command key={index} command={part} /> : part && <p key={index}>{part.trimEnd()}</p>);
 }
 
 function Log({ conversation, messages }: { readonly conversation: ConversationId; readonly messages: readonly ChatMessage[] }) {
@@ -96,7 +117,7 @@ function Log({ conversation, messages }: { readonly conversation: ConversationId
                     <time>{formatTime(message.at)}</time>
                   </header>
                 )}
-                <p>{message.text}</p>
+                <Text text={message.text} />
               </div>
             </article>
             {message.note && <p className={styles.note}>{message.note}</p>}
@@ -120,19 +141,35 @@ function Typing({ person, own }: { readonly person: PersonId; readonly own: OwnD
 function ReplyTray({ person, question }: { readonly person: PersonId; readonly question: ChatMessage | undefined }) {
   const game = useGame();
   const free = useGameState((state) => STAGES[state.story.stage].free);
-  if (!question) {
+  const [, own] = useOwnData<PeopleState>("people-and-time");
+  const desk = { game, own };
+  const asks = useGameState(() => person === "marcus" && canAsk(desk));
+  if (!question && !asks) {
     return <div className={styles.tray}><p>Nothing to answer right now.</p></div>;
   }
   return (
-    <div className={styles.tray} role="group" aria-label={`Reply to ${firstName(person)}`}>
-      <p>Reply to {firstName(person)}:</p>
-      <div className={styles.replies}>
-        {question.replies.map(({ text }) => (
-          <button key={text} type="button" disabled={!free} onClick={() => game.send({ type: "chat/replied", id: question.id, reply: text })}>
-            {text}
-          </button>
-        ))}
-      </div>
+    <div className={styles.tray}>
+      {question && (
+        <div role="group" aria-label={`Reply to ${firstName(person)}`}>
+          <p>Reply to {firstName(person)}:</p>
+          <div className={styles.replies}>
+            {question.replies.map(({ text }) => (
+              <button key={text} type="button" disabled={!free} onClick={() => game.send({ type: "chat/replied", id: question.id, reply: text })}>
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {asks && (
+        <div role="group" aria-label={`Ask ${firstName(person)}`}>
+          <p>Ask {firstName(person)}:</p>
+          <div className={styles.replies}>
+            {canAskWhichPart(desk) && <button type="button" onClick={() => askWhichPart(desk)}>{commandWords.askWhichPart}</button>}
+            <button type="button" onClick={() => askForCommand(desk)}>{commandWords.ask}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

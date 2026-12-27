@@ -1,10 +1,8 @@
 // SPIKE. Rash, the Rebirthed Again Shell: Bash with another name, whose files, Git, builds and database are the ones that Studio, Build Mule and Rowkeeper use.
 
 import { Bash, defineCommand, InMemoryFs } from "just-bash/browser";
-import { describeBuild } from "../../shared/build-text.ts";
 import type { SourceFiles } from "../../shared/computer.ts";
 import type { Game, OwnData } from "../../shared/parts.ts";
-import { countProblems, countTests } from "../builds.ts";
 import { foldersAbove } from "../paths.ts";
 import { changedFiles, type DeveloperState, stagedFiles } from "../state.ts";
 import { describeSeconds, secondsNow } from "../story-date.ts";
@@ -12,6 +10,7 @@ import { FIRST_OPEN_FOLDERS } from "../studio/FileTree.tsx";
 import type { Tools } from "../tools.ts";
 import { type Choice, complete, type Completion, type Names } from "./complete.ts";
 import { COMMANDS, createGitCommand } from "./git-command.ts";
+import { createMuleCommand } from "./mule-command.ts";
 
 const HOME = "/home/dev";
 export const REPO = `${HOME}/customer-lookup`;
@@ -24,8 +23,11 @@ const inRash = (stderr: string) => stderr
 const ok = (stdout: string) => ({ stdout: stdout && !stdout.endsWith("\n") ? `${stdout}\n` : stdout, stderr: "", exitCode: 0 });
 const fail = (stderr: string, exitCode = 1) => ({ stdout: "", stderr: stderr.endsWith("\n") ? stderr : `${stderr}\n`, exitCode });
 
+/** What `cat` shows of a file that the build made. */
+const COMPILED = "MZ\u0090 This program cannot be run in DOS mode. It has tried.\n";
+
 /** What Rash uses of the player's tools. */
-export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "database" | "studioState" | "updateStudio" | "whenReady">;
+export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "studioState" | "updateStudio" | "whenReady">;
 
 export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, write: (files: SourceFiles) => void) {
   const fs = new InMemoryFs();
@@ -33,6 +35,8 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   let env: Record<string, string> = {};
   /** The game's files that the shell's copy was made from. */
   let copied: SourceFiles = {};
+  /** What the player's builds made, as far as the shell's copy has it. */
+  let built: readonly string[] = [];
 
   /** Everything in the shell's copy of the repository, without the repository itself. */
   const pathsInRepo = () => fs.getAllPaths().filter((path) => path.startsWith(`${REPO}/`));
@@ -41,7 +45,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   async function filesIn(): Promise<void> {
     // The game knows only files, so folders without files stay here.
     const before = pathsInRepo();
-    const empty = before.filter((path) => !before.some((other) => other.startsWith(`${path}/`)) && !(path.slice(REPO.length + 1) in copied));
+    const empty = before.filter((path) => !before.some((other) => other.startsWith(`${path}/`)) && !(path.slice(REPO.length + 1) in copied) && !built.includes(path.slice(REPO.length + 1)));
     if (await fs.exists(REPO)) {
       await fs.rm(REPO, { recursive: true, force: true });
     }
@@ -49,6 +53,10 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     copied = state().files;
     for (const [name, text] of Object.entries(copied)) {
       await fs.writeFile(`${REPO}/${name}`, text);
+    }
+    built = Object.keys(state().outputs ?? {}).filter((name) => !(name in copied));
+    for (const name of built) {
+      await fs.writeFile(`${REPO}/${name}`, COMPILED);
     }
     for (const folder of empty) {
       await fs.mkdir(folder, { recursive: true });
@@ -62,12 +70,21 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   /** What the shell changed goes back, unless the editor changed the files in the meantime. */
   async function filesOut(): Promise<void> {
     const before = copied;
+    const deleted: string[] = [];
+    for (const name of built) {
+      if (!await fs.exists(`${REPO}/${name}`)) {
+        deleted.push(name);
+      }
+    }
+    if (deleted.length > 0) {
+      tools.keepOutputs(Object.fromEntries(Object.entries(state().outputs ?? {}).filter(([name]) => !deleted.includes(name))));
+    }
     if (state().files !== before) {
       return; // The editor's version is newer than the shell's copy.
     }
     const now: Record<string, string> = {};
     for (const path of pathsInRepo()) {
-      if ((await fs.stat(path)).isFile) {
+      if ((await fs.stat(path)).isFile && !built.includes(path.slice(REPO.length + 1))) {
         now[path.slice(REPO.length + 1)] = await fs.readFile(path);
       }
     }
@@ -90,16 +107,17 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     return answer;
   });
 
-  const mule = defineCommand("mule", async ([command]) => {
-    if (command !== "build" && command !== "test") {
-      return fail("usage: mule build | mule test");
-    }
+  const runMule = createMuleCommand({ game, tools, state });
+
+  /** Builds the game's files. What it makes, or cleans up, is in the folders for the rest of the line. */
+  const mule = defineCommand("mule", async (args, ctx) => {
     await filesOut();
-    const build = await tools.build(command === "build" ? "build" : "tests");
-    const text = describeBuild(build)
-      .replace(/^PASS/gm, "\u001b[32mPASS\u001b[0m").replace(/^FAIL/gm, "\u001b[31mFAIL\u001b[0m");
-    const summary = command === "test" && build.outcome !== "did not compile" ? countTests(build) : countProblems(build.diagnostics);
-    return { stdout: `${text ? `${text}\n` : ""}${summary}\n`, stderr: "", exitCode: build.outcome === "passed" ? 0 : 1 };
+    const answer = await runMule(args, (name) => {
+      const path = `${ctx.fs.resolvePath(ctx.cwd, name)}/`;
+      return path.startsWith(`${REPO}/`) ? path.slice(REPO.length + 1, -1) : null;
+    });
+    await filesIn();
+    return answer;
   });
 
   const rowkeeper = defineCommand("rk", async (args, ctx) => {

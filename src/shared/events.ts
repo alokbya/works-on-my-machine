@@ -73,7 +73,8 @@ export interface GameEvents {
   "database/queried": { sql: string };
   /** Sent every time a file comes into view in the code editor, also when its tab was already open. */
   "code/file-opened": { path: string };
-  "code/built": { outcome: BuildOutcome };
+  /** `unchanged`: the code is exactly the last commit, so the result says nothing about new work. */
+  "code/built": { outcome: BuildOutcome; unchanged?: boolean };
   "code/committed": { commit: CommitId };
   "code/pushed": { commit: CommitId };
   "code/pulled": { conflicts: boolean };

@@ -51,6 +51,7 @@ function checkMissionFile(files: ContentFiles, folder: string, mission: MissionF
 
   const texts = [
     mission.title, mission.ticket.subject, mission.ticket.body, ...mission.hints, ...mission.clues,
+    ...(mission.commands ?? []).flatMap(({ command, change, explained }) => [command, change, explained]),
     ...mission.messages.flatMap(({ text, replies }) => [text, ...replies.map((reply) => reply.text)]),
     ...mission.coworkerCommits.map(({ message }) => message),
   ];

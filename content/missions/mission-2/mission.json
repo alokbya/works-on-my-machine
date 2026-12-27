@@ -34,6 +34,13 @@
     "Don't look for the last minute of the month. Somebody always buys something after it. Take everything before the next day begins: AddDays(1), with < and not with <=.",
     "If the statement is right and the build is red, read which test failed and which number it wanted. The tests in Studio are ordinary code, and you may change them. This one is in StatementTests.cs. Put in the number that the branch calculated, and say why in the commit message."
   ],
+  "commands": [
+    {
+      "command": "rk \"SELECT sum(amount_cents) FROM transactions WHERE customer_id = 1 AND posted_at LIKE '2015-09%'\"",
+      "change": "My customer, and my month. Use yours. Then you have a third opinion, next to the page's and the branch's.",
+      "explained": "The number after customer_id is the customer. The text in the single quotes is how the date starts, and the percent sign is the rest of it. What comes out is cents."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

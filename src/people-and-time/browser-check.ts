@@ -1,5 +1,5 @@
 // In Chrome: answer a message, ignore the next one until Diane arrives, finish the visit, get a hint after a break, and
-// explain the problem to the rubber duck.
+// explain the problem to the rubber duck. Then Marcus pastes a command, and explains it.
 //   npm run check -- folders people-and-time
 
 import assert from "node:assert/strict";
@@ -152,6 +152,34 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await talk.getByText("You: ").waitFor();
     await send(page, { type: "player/moved-to", place: "coffee-machine" });
     await talk.waitFor({ state: "detached" });
+  });
+
+  await check("Marcus pastes a command from his terminal, which can be copied, and explains it (PPL-6)", async () => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await send(page, { type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "marcus" });
+    const talk = page.getByRole("region", { name: "Talking to Marcus" });
+    await pass(page, 1);
+    await talk.getByRole("button", { name: "Is there a command for that?" }).waitFor();
+    await page.keyboard.press("2");
+    await talk.getByText("You: ").waitFor();
+    await pass(page, 5);
+    await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "chat" });
+    await deskside.getByRole("navigation").getByRole("button", { name: /Marcus/ }).click();
+    const command = log.locator("code").last();
+    const text = await command.innerText();
+    assert.match(text, /^rk "SELECT .+"$/);
+    await log.getByRole("button", { name: "Copy" }).last().click();
+    await log.getByRole("button", { name: "Copied" }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text);
+
+    const ask = deskside.getByRole("group", { name: "Ask Marcus" });
+    await ask.getByRole("button", { name: "Which part do I change?" }).click();
+    await ask.waitFor({ state: "detached" });
+    await deskside.getByText("Marcus is typing").waitFor();
+    await pass(page, 2);
+    await log.getByText(/^WHERE picks the rows/).waitFor();
+    await ask.getByRole("button", { name: "Is there a command for that?" }).waitFor();
+    assert.equal(await ask.getByRole("button").count(), 1);
   });
 };
 export default run;

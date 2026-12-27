@@ -1,6 +1,6 @@
 // Puts the developer tools together: the services for the other folders, and what Studio, Rowkeeper and Build Mule use.
 
-import type { CSharpBuild } from "../shared/computer.ts";
+import type { CSharpBuild, SourceFiles } from "../shared/computer.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { createBuildMule } from "./build-mule.ts";
@@ -9,8 +9,9 @@ import { CSharp } from "./csharp/client.ts";
 import { createDatabase } from "./database/client.ts";
 import { applyDecisions, type Decisions } from "./git/conflicts.ts";
 import { createRepository, type GitAnswer, MERGE_MESSAGE } from "./repository.ts";
+import { outputOf, type Project, projectsIn, versionOf } from "./projects.ts";
 import { writeHistory } from "./set-up.ts";
-import { type DeveloperState, fingerprint, type StudioResult, type StudioState } from "./state.ts";
+import { changedFiles, type DeveloperState, fingerprint, type StudioResult, type StudioState } from "./state.ts";
 
 function createTools(game: Game, own: OwnData<DeveloperState>) {
   const csharp = new CSharp();
@@ -36,6 +37,25 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   const builds = createBuilds(game, csharp, freshDatabase);
   const repository = createRepository({ game, own, whenReady, onPushed: (commit) => mule.add(commit) });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
+
+  const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
+
+  /**
+   * Compiles the code, and runs its tests with the player's own database, unlike Build Mule. Remembers which of the
+   * projects in `scope` are built now. `withPages`: checks the TypeScript too.
+   */
+  async function compileOrTest(kind: StudioResult["kind"], configuration: string, scope: readonly Project[], withPages: boolean): Promise<CSharpBuild> {
+    await whenReady();
+    const { files } = own.getState();
+    const compiler = withPages ? { compile: builds.compile, test: builds.test } : { compile: (code: SourceFiles) => csharp.compile(code), test: (code: SourceFiles, data: Uint8Array) => csharp.build(code, data) };
+    const build = kind === "build" ? await compiler.compile(files) : await compiler.test(files, await database.service.copy());
+    const all = projectsIn(files);
+    const finished = scope.filter(({ output }) => build.projects?.includes(output));
+    if (finished.length > 0) {
+      keepOutputs({ ...own.getState().outputs, ...Object.fromEntries(finished.map((project) => [outputOf(project, configuration), versionOf(files, project, all)])) });
+    }
+    return build;
+  }
 
   async function setUp(): Promise<void> {
     const missions = game.getState().today.flatMap((id) => game.missions[id] ?? []);
@@ -94,6 +114,8 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     rowkeeperState: () => own.getState().rowkeeper,
     workingFiles: () => own.getState().files,
     whenReady,
+    keepOutputs,
+    compileOrTest,
 
     start(): void {
       csharp.start().catch((error: unknown) => console.warn("The C# compiler did not start. The next build tries again.", error));
@@ -137,17 +159,17 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
       }
     },
 
-    /** The Build and Run tests buttons. Tests here use the player's own database, unlike in Build Mule. */
-    async build(kind: StudioResult["kind"]): Promise<CSharpBuild> {
+    /** The Build and Run tests buttons, and Rash when it builds the whole solution. */
+    async build(kind: StudioResult["kind"], configuration = "Debug"): Promise<CSharpBuild> {
       await whenReady();
       const { files } = own.getState();
-      const build = kind === "build" ? await builds.compile(files) : await builds.test(files, await database.service.copy());
+      const build = await compileOrTest(kind, configuration, projectsIn(files), true);
       const broken = build.outcome === "did not compile";
       updateStudio({
         result: { kind, at: game.getState().clock.minutes, build, code: fingerprint(files) },
         panel: broken ? "problems" : kind === "tests" && build.outcome !== "stopped" ? "tests" : "output",
       });
-      game.send({ type: "code/built", outcome: build.outcome });
+      game.send({ type: "code/built", outcome: build.outcome, unchanged: changedFiles({ ...own.getState(), files }).length === 0 });
       return build;
     },
 

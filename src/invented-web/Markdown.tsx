@@ -2,20 +2,11 @@
 
 import { isValidElement, type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import { copyText } from "../shared/clipboard.ts";
 import { useGameState } from "../shared/hooks.ts";
 import { colorCode } from "./highlight.ts";
 import css from "./Markdown.module.css";
 import { Link } from "./navigation.tsx";
-
-/** Puts text on the player's real clipboard. Older browsers and embedded pages refuse the first way. */
-async function copy(text: string, element: HTMLElement): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    getSelection()?.selectAllChildren(element);
-    document.execCommand("copy");
-  }
-}
 
 function CodeBlock({ code, language }: { readonly code: string; readonly language: string }) {
   const element = useRef<HTMLElement>(null);
@@ -35,7 +26,7 @@ function CodeBlock({ code, language }: { readonly code: string; readonly languag
           {colorCode(code, language).map(({ text, color }, index) => <span key={index} className={color ? css[color] : undefined}>{text}</span>)}
         </code>
       </pre>
-      <button type="button" className={css.copy} onClick={() => void copy(code, element.current!).then(() => setCopied(true))}>
+      <button type="button" className={css.copy} onClick={() => void copyText(code, element.current!).then(() => setCopied(true))}>
         {copied ? "Copied" : "Copy"}
       </button>
     </div>

@@ -238,6 +238,23 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | It keeps the newest 100,000 characters and 500 commands | The game saves the whole day after every change | `src/developer-tools/terminal/scrollback.ts` |
 | Variables and files outside of the repository are gone after a reload | A reload is like starting the computer again. Only the repository belongs to the game | `src/developer-tools/terminal/shell.ts` |
 
+## Commands from Marcus
+
+The owner's idea: Marcus never makes a mistake in a command. He pastes what he ran for his own work, does not adapt it, and says something like "just use the rebuild target".
+
+| Chosen | Why | To change it |
+|---|---|---|
+| "Is there a command for that?" is in Marcus's chat while a ticket is open, and at his desk. The command always arrives in the chat, with a Copy button | A command that is only spoken cannot be copied | `src/people-and-time/commands.ts` |
+| Which command he sends depends on the last thing that happened to the code, such as a build that failed or a commit. Each ticket also has one of its own | A command should fit what the player is doing. The ticket's own command only helps to look, and never says what is wrong | `src/people-and-time/words/commands.ts`, and `commands` in `mission.json` |
+| He sends each command once for each ticket. Before the player has seen the problem, he sends none | There is nothing to look for yet | `nextCommand` in `commands.ts` |
+| Asking costs nothing: no opinion, no clue, no score | Asking a colleague for a command is normal | `ASK_FOR_COMMAND` in `src/people-and-time/talks.ts` |
+| None of his commands throws away work. A check in Chrome runs every one of them, unchanged | The player should be able to paste without fear, and he is a senior engineer | `playCommands` in `checks/missions.ts` |
+| The build command is called `mule`, and takes a project or the solution, `/t:` for targets and `/p:` for properties | It works like the real tool of 2015, but firm rule 4 excludes product names | `src/developer-tools/terminal/mule-command.ts` |
+| `Build` skips projects that have not changed, and their warnings with them. `Rebuild` compiles everything and shows every warning | Otherwise there would be no reason to use the rebuild target. One harmless old warning in the bank's code makes the difference visible | `projects.ts` in `src/developer-tools`, and `AssemblyInfo.cs` in `CustomerLookup.Data` |
+| "Passed" counts as a step forward only if the code was changed. Otherwise Marcus and the duck act as if nothing had happened | A build of code that nobody touched says nothing, and Marcus would tell the player to read their changes | `unchanged` in `code/built`, in `src/shared/events.ts` |
+| A day that began before the bank's code was a solution gets the same commands, and some name projects that this day does not have | Such a day is only finished, never started again | |
+| Only a build of the whole solution shows up in Studio | Studio shows one result, and half a build would replace it | `mule-command.ts` |
+
 ## Six tickets, three for each day
 
 The owner asked for more tickets, picked by chance, with a difficulty that rises during the day and stays hidden. This section does not say what the new tickets are about, because the owner wants to solve them.

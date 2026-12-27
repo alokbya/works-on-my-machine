@@ -5,6 +5,7 @@
 
 import type { PersonId } from "../shared/people.ts";
 import type { StoryMinutes } from "../shared/time.ts";
+import { commandInPerson } from "./commands.ts";
 import { clueInPerson, closeQuestion, hasFreshClue, planClue } from "./messages.ts";
 import {
   change, type Desk, fill, isFree, type Line, needsHelp, now, once, openMission, pickText, pickUnused, roll, type Talk,
@@ -12,6 +13,7 @@ import {
 import {
   BETWEEN_TALKS, BETWEEN_UPDATES, LONG_WAIT, OPINION, PATIENCE, QUIET_AFTER_DIANE, timeToSay, WALK_TO_DESK,
 } from "./timing.ts";
+import { ask as askForCommand } from "./words/commands.ts";
 import { noMoreClues, tryItFirst } from "./words/marcus.ts";
 import * as words from "./words/talks.ts";
 import type { Choice, Round } from "./words/types.ts";
@@ -19,6 +21,7 @@ import { dropIns, duringDuck, givesUp, onHerWay, openings, topics, waited, waite
 
 /** What the player says to Marcus for the next clue. */
 const ASK_MARCUS: Choice = { text: "I'm stuck. Do you have a minute?", opinion: 0, answer: "", stuck: true };
+const ASK_FOR_COMMAND: Choice = { text: askForCommand, opinion: 0, answer: "", command: true };
 
 /** The coworker stays this long after the last words. */
 const GOODBYE = 0.25;
@@ -171,7 +174,7 @@ function choicesFor(desk: Desk, person: PersonId, helps: boolean): Choice[] {
   };
   switch (person) {
     case "marcus":
-      return [...(helps ? [ASK_MARCUS] : []), friendly(words.marcusTalks), words.marcusGoodbye];
+      return [...(helps ? [ASK_MARCUS, ASK_FOR_COMMAND] : []), friendly(words.marcusTalks), words.marcusGoodbye];
     case "gwen": {
       const useful = mission && game.getState().missions[mission].problemSeen ? words.gwenUseful[mission] : words.gwenNothingUseful;
       return [
@@ -212,7 +215,7 @@ export function choose(desk: Desk, index: number): boolean {
   const { person, kind } = talk;
   const said: Line = { who: "player", text: fill(desk, choice.text), at };
   const round = choice.stuck ? null : talk.next;
-  const says = choice.stuck && person === "marcus" ? marcusHelps(desk) : [choice.answer];
+  const says = choice.stuck && person === "marcus" ? marcusHelps(desk) : choice.command ? [commandInPerson(desk)] : [choice.answer];
   const { lines, until } = speak(desk, [...says, ...(round ? [round.ask] : [])], at + timeToSay(said.text) * 0.5);
   change(desk, {
     talk: { ...talk, lines: [...talk.lines, said, ...lines], choices: round?.choices ?? [], readyAt: round ? until : until + GOODBYE, next: null },

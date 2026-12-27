@@ -32,12 +32,13 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `set-up.ts` | The bank's history before today, and the first two builds |
 | `repository.ts`, `git/` | Commit, push, pull and merge, with real Git objects from isomorphic-git |
 | `paths.ts` | Folders, file names, and the search in all files |
+| `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
 | `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, and `FileTree.tsx` and `SearchPanel.tsx` find files |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
-| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
+| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, `mule-command.ts` is the build tool on the command line, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
 | `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
 
 ## Good to know
@@ -52,6 +53,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - The result of a build keeps a `fingerprint` of its code. When the code changes, Studio says that the result is from before the last change.
 - The compiler and the database run in workers, which Node does not have. So `index.tsx` gives tests of the rules the services that are "not built yet".
 - Rash's text, folder and earlier commands are saved with the day (`terminal` in `state.ts`). Its shell runs as long as the page is open, so variables and files outside of the repository end with a reload.
+- `mule` compiles a project together with the projects it refers to. `outputs` in `state.ts` remembers which version of the code each built file came from, so `Build` can skip it. The files in `bin/` only exist in Rash: Git, Studio and Build Mule never see them.
 
 ## Merge conflicts
 

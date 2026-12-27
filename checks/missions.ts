@@ -1,12 +1,14 @@
 // Plays the missions in Chrome like a person: from the open ticket to the closed one, with clicks and keys, and with the
 // mistakes that the missions expect. Missions 2 and 3 have a visitor each, who starts at the end of the mission before.
 // A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with the other three.
-// Mission 1 is played in src/computer/browser-check.ts.
+// Mission 1 is played in src/computer/browser-check.ts. The last visitor runs everything that Marcus pastes (PPL-6).
 //   npm run check -- missions
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
-import { FIRST_MISSIONS, type MissionId } from "../src/shared/missions.ts";
+import { FIRST_MISSIONS, MISSION_IDS, type MissionId } from "../src/shared/missions.ts";
+import * as marcus from "../src/people-and-time/words/commands.ts";
+import { readMission } from "../src/shared/formats/mission.ts";
 import { TEST_SITE } from "../src/shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
@@ -498,7 +500,58 @@ async function playNewerDay(page: Page): Promise<void> {
   });
 }
 
+async function playCommands(page: Page): Promise<void> {
+  const rash = await openTool(page, "Rash");
+  const input = rash.getByLabel("Command");
+  /** Runs a line, and returns what it printed. Fails if the line did. */
+  async function run(line: string): Promise<string> {
+    await input.waitFor();
+    const before = await rash.getByRole("log").locator("pre").count();
+    await input.fill(`${line} && echo "It worked."`);
+    await input.press("Enter");
+    await page.waitForFunction((count) => document.querySelectorAll('[aria-label="Terminal output"] pre').length > count, before, { timeout: BUILD_MS });
+    const text = await rash.getByRole("log").locator("pre").last().innerText();
+    assert.match(text, /\nIt worked\.\s*$/, line);
+    return text;
+  }
+  await step("Everything that Marcus pastes works exactly as it is", async () => {
+    const general = Object.values(marcus.general).flat().flatMap((entry) => entry === "ticket" ? [] : [entry[1]]);
+    const commands = [...new Set([...general, ...MISSION_IDS.flatMap((id) => readMission(content, id).commands ?? [])].map(({ command }) => command))];
+    assert.ok(commands.length >= 12);
+    for (const command of commands) {
+      const text = await run(command);
+      assert.ok(command.startsWith("git diff") || text.split("\n").length > 4, `${command} prints nothing`);
+    }
+  });
+  await step("Build skips what has not changed, and the rebuild target shows the old warning again", async () => {
+    const tests = "mule tests/CustomerLookup.Tests/CustomerLookup.Tests.csproj";
+    const build = await run(`${tests} /t:Build /p:Configuration=Release /v:minimal`);
+    assert.match(build, /CustomerLookup\.Data: nothing has changed, skipped/);
+    assert.match(build, /0 errors, 0 warnings/);
+    const rebuild = await run(`${tests} /t:Rebuild /p:Configuration=Release /v:minimal`);
+    assert.match(rebuild, /CustomerLookup\.Server -> src\/CustomerLookup\.Server\/bin\/Release\/CustomerLookup\.Server\.exe/);
+    assert.match(rebuild, /AssemblyInfo\.cs\(3,10\): warning CS1030: #warning: 'The version is still written by hand/);
+    assert.match(rebuild, /0 errors, 1 warning/);
+    assert.match(await run("ls src/CustomerLookup.Data/bin/Release && git status"), /CustomerLookup\.Data\.dll[^]+nothing to commit/);
+  });
+  await step("A command goes from Marcus's message into Rash, and works there", async () => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await (await openTool(page, "Tickets")).getByRole("link", { name: "Walter Lindqvist" }).click();
+    await page.getByRole("region", { name: "Browser", exact: true }).getByText("Nullable object must have a value").first().waitFor();
+    const chat = await openTool(page, "Deskside");
+    await chat.getByRole("navigation").getByRole("button", { name: /Marcus/ }).click();
+    await chat.getByRole("button", { name: "Is there a command for that?" }).click();
+    await chat.getByRole("button", { name: "Copy" }).click({ timeout: 4 * REAL_MS_PER_STORY_MINUTE });
+    await openTool(page, "Rash");
+    await input.click();
+    await page.keyboard.press("Control+v");
+    await page.keyboard.press("Enter");
+    await rash.getByRole("log").locator("pre").last().getByText("Savings").waitFor();
+  });
+}
+
 await Promise.all([
+  visitor("mission-1", playCommands, {}),
   visitor("mission-2", playMission2, { finished: ["mission-1"] }),
   visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
   visitor("mission-4", playNewerDay, { today: ["mission-4", "mission-5", "mission-6"] }),

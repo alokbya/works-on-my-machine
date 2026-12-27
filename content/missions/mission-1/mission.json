@@ -50,6 +50,13 @@
     "Compare a customer who works with one who doesn't. Rowkeeper, accounts table. One column will look different.",
     "A DateTime? is allowed to be empty, and .Value throws when it is. So check before you ask for the value. HasValue does it, and so do ?. and ??. And the ticket wants the word \"Open\", not whatever a stranger on the internet picked."
   ],
+  "commands": [
+    {
+      "command": "rk \"SELECT nickname, opened_on FROM accounts WHERE customer_id = 7\"",
+      "change": "That's a customer of mine. Do it for one of yours, with all the columns. Then do the same for somebody whose page works.",
+      "explained": "WHERE picks the rows, so the number at the end is the customer. The names after SELECT are the columns, and a star means all of them."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

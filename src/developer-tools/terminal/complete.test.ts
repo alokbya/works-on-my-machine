@@ -44,7 +44,10 @@ test.each([
   ["a Git command", "git sta^", "git status ^"],
   ["the server and the branch", "git push o^", "git push origin ^"],
   ["the branch", "git push origin ^", "git push origin master ^"],
-  ["what mule can do", "mule t^", "mule test ^"],
+  ["what mule can do", "mule bu^", "mule build ^"],
+  ["a solution for mule", "mule Ba^", "mule Bank.sln ^"],
+  ["a target of mule", "mule Bank.sln /t:R^", "mule Bank.sln /t:Rebuild ^"],
+  ["a property of mule after a hyphen", "mule Bank.sln -p:Configuration=r^", "mule Bank.sln -p:Configuration=Release ^"],
   ["any file for Git, if none has changed", "git diff REA^", "git diff README.md ^"],
 ])("Tab completes %s", async (_what, before, after) => {
   expect(await tab(openShell(), before)).toEqual([after]);
@@ -53,6 +56,8 @@ test.each([
 test("Tab names the possibilities, without hidden files", async () => {
   expect(await tab(openShell(), "ls ^")).toEqual(["ls ^", "Bank.sln", "Notes for Sam.txt", "README.md", "src/", "tests/"]);
   expect(await tab(openShell(), "cd ^")).toEqual(["cd ^", "src/", "tests/"]);
+  expect(await tab(openShell(), "mule ^")).toEqual(["mule ^", "Bank.sln", "build", "src/", "test", "tests/"]);
+  expect(await tab(openShell(), "mule src/Bank.Core/^")).toEqual(["mule src/Bank.Core/^"]);
   expect(await tab(openShell(), "ls src/b^")).toEqual(["ls src/Bank.^", "Bank.Core/", "Bank.Server/"]);
   expect(await tab(openShell(), "gre^")).toEqual(["grep ^"]);
   expect(await tab(openShell(), "g^")).toEqual(["g^", "getopts", "git", "grep", "gunzip", "gzip"]);

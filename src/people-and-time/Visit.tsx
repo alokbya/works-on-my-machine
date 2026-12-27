@@ -32,7 +32,7 @@ function TalkPanel({ talk }: { readonly talk: Talk }) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      const index = ["1", "2", "3"].indexOf(event.key);
+      const index = ["1", "2", "3", "4"].indexOf(event.key);
       const typing = isTextField(event.target);
       if (index >= 0 && !typing && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && choose({ game, own }, index)) {
         event.preventDefault();
@@ -53,7 +53,7 @@ function TalkPanel({ talk }: { readonly talk: Talk }) {
       <header>
         <strong>{PEOPLE[person].name}</strong>
         <span>{PEOPLE[person].role}{kind === "visit" && ", at your desk"}</span>
-        {canChoose && <span className={styles.keys}>Press {choices.length > 2 ? "1, 2 or 3" : choices.length > 1 ? "1 or 2" : "1"}, or click</span>}
+        {canChoose && <span className={styles.keys}>Press {choices.length > 3 ? "1, 2, 3 or 4" : choices.length > 2 ? "1, 2 or 3" : choices.length > 1 ? "1 or 2" : "1"}, or click</span>}
       </header>
       <div className={styles.lines} aria-live="polite">
         {said.slice(-LINES_SHOWN).map(({ who, text, at }) => (

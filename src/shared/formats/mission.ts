@@ -6,6 +6,7 @@ import type { SourceFiles } from "../computer.ts";
 import type { answersFileSchema, missionFileSchema } from "./mission-schema.ts";
 
 export type MissionFile = z.infer<typeof missionFileSchema>;
+export type PastedCommand = NonNullable<MissionFile["commands"]>[number];
 export type AnswersFile = z.infer<typeof answersFileSchema>;
 export type Answer = AnswersFile["answers"][number];
 

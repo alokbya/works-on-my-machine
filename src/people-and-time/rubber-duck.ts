@@ -98,6 +98,8 @@ function notice(desk: Desk): string {
 
 // What the player has done for the open ticket
 
+const isShared = (code: Work["code"]): boolean => ["committed", "pushed", "build failed", "on the test site"].includes(code);
+
 function remember(desk: Desk, part: Partial<Work>): void {
   const { work } = desk.own.getState();
   if (work) {
@@ -126,6 +128,10 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
     case "web/searched":
       return remember(desk, { searched: true });
     case "code/built":
+      if (event.outcome === "passed" && event.unchanged) {
+        // Nothing new works. After a commit, the commit is still the last thing that happened.
+        return remember(desk, { code: work && isShared(work.code) ? work.code : "untouched" });
+      }
       return remember(desk, { code: event.outcome });
     case "code/committed":
       return remember(desk, { code: "committed" });

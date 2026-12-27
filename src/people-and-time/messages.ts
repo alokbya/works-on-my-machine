@@ -11,7 +11,7 @@ import { BETWEEN_CLUES, DIANE_WAITS } from "./timing.ts";
 import { answers } from "./words/check-ins.ts";
 import { directLeadIns, inWriting, leadIns, noMoreClues } from "./words/marcus.ts";
 
-function add(desk: Desk, message: Omit<ChatMessage, "id">, id?: string): string {
+export function add(desk: Desk, message: Omit<ChatMessage, "id">, id?: string): string {
   const { messages } = desk.own.getState();
   const newId = id ?? `message-${messages.length + 1}`;
   change(desk, { messages: [...messages, { ...message, id: newId }] });

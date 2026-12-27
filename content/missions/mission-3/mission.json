@@ -42,6 +42,13 @@
     "In C#, GetNullableDateTime reads a date that may be missing, and DateTime? holds one. On the page it arrives as text or as null, so its type there is string | null. If you write \"any\", TypeScript stops asking questions, and the page will ask them instead.",
     "If Git reports a conflict, Studio shows both versions side by side: what you wrote and what somebody else wrote. If both should stay, choose \"Keep both\". Do that for every place in the file, and run the tests. You can also open the file and delete only the lines with <<<<<<<, ======= and >>>>>>>. Then look at the page, because the tests don't."
   ],
+  "commands": [
+    {
+      "command": "grep -rln \"Phone\" src",
+      "change": "Those are the files that know what a phone number is. Now do it with something that's already a column on your page. The list gets longer, and that's the list you want.",
+      "explained": "Only the word in quotes changes. It has to be the way the code writes it, with a capital letter."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

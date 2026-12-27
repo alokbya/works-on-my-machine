@@ -33,6 +33,15 @@ const message = z.strictObject({
   replies: z.union([z.tuple([]), z.tuple([reply, reply, reply])]),
 });
 
+/** A command that Marcus ran for his own work. It works as it is, but the player needs something else. */
+const pastedCommand = z.strictObject({
+  command: text.regex(/^[^\n]+$/, "must be one line"),
+  /** What has to change, as Marcus says it. */
+  change: text,
+  /** Which part of the command that is, when the player asks again. */
+  explained: text,
+});
+
 const coworkerCommit = z.strictObject({
   /** The folder in commits/ that holds the changed files. */
   folder: text,
@@ -67,6 +76,8 @@ export const missionFileSchema = z.strictObject({
   hints: z.array(text).length(HINTS_PER_MISSION),
   /** Marcus's clues for "I'm stuck", in order. */
   clues: z.array(text).min(1),
+  /** PPL-6: what Marcus pastes from his own terminal for "Is there a command for that?", in order. */
+  commands: z.array(pastedCommand).optional(),
   messages: z.array(message),
   coworkerCommits: z.array(coworkerCommit),
   /** Pages that must look right before the mission counts as solved. Hidden tests go in the hidden-tests/ folder. */

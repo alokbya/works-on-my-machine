@@ -12,11 +12,13 @@ import type { OwnData, Parts } from "../shared/parts.ts";
 import { type PersonId, THEY } from "../shared/people.ts";
 import type { Introduction } from "../shared/story.ts";
 import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
+import { askForCommand, askWhichPart, canAsk, canAskWhichPart } from "./commands.ts";
 import { nextCheckInAt, runDay } from "./day.ts";
 import { explain } from "./rubber-duck.ts";
 import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
 import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
+import * as commandWords from "./words/commands.ts";
 import * as duckWords from "./words/duck.ts";
 import { at } from "./words/types.ts";
 import { duringDuck } from "./words/visits.ts";
@@ -41,6 +43,7 @@ const question = (minutes: number, text: string): Mission["messages"][number] =>
 const missionLike = (name: string): Mission => ({
   ...example,
   clues: [`${name}: clue 1`, `${name}: clue 2`, `${name}: clue 3`],
+  commands: [{ command: `rk "${name}"`, change: `${name}: change`, explained: `${name}: explained` }],
   hints: [`${name}: hint 1`, `${name}: hint 2`, `${name}: hint 3`],
   messages: [
     question(15, `${name}: first question`),
@@ -592,6 +595,105 @@ describe("walking up to a coworker", () => {
     expect(day.own.getState().talk?.kind).toBe("visit");
     day.send({ type: "player/walked-away", person: "diane" });
     expect(day.own.getState().talk?.kind).toBe("visit");
+  });
+});
+
+describe("asking Marcus for a command (PPL-6)", () => {
+  const commandsIn = (day: Day) => day.own.getState().messages.filter(({ from }) => from === "marcus").flatMap(({ text }) => /^\$ (.+)$/m.exec(text)?.[1] ?? []);
+  const last = (day: Day) => day.own.getState().messages.filter(({ conversation }) => conversation === "marcus").at(-1)!;
+  function dayWithProblem(own?: Partial<PeopleState>): Day {
+    const day = new Day("confident", 1, own);
+    day.send({ type: "mission/problem-seen", mission: "mission-1" });
+    return day;
+  }
+  function ask(day: Day): string {
+    expect(askForCommand(day.desk)).toBe(true);
+    day.pass(2);
+    return last(day).text;
+  }
+
+  it("brings the ticket's own commands first, then general ones, and each once for every ticket", () => {
+    const day = dayWithProblem();
+    expect(ask(day)).toMatch(/^.+\n\$ rk "One"\nOne: change$/);
+    const [search, rebuild] = [ask(day), ask(day)];
+    expect(search).toContain('$ grep -rn "ConnectionStrings"');
+    expect(rebuild).toContain("/t:Build /p:Configuration=Release");
+    expect(rebuild).toContain("just use the rebuild target");
+    expect(commandWords.noCommand).toContain(ask(day));
+    expect(commandsIn(day)).toHaveLength(3);
+
+    day.send({ type: "site/deployed", commit: "a", solved: ["mission-1"] });
+    expect(canAsk(day.desk), "a solved ticket needs no command").toBe(false);
+    day.send({ type: "mission/ticket-closed", mission: "mission-1" }, { type: "mission/started", mission: "mission-2" });
+    expect(ask(day)).toBe(commandWords.notSeenYet);
+    day.send({ type: "mission/problem-seen", mission: "mission-2" });
+    expect(ask(day)).toContain('$ rk "Two"');
+    const [leadIn, command] = ask(day).split("\n");
+    expect(commandWords.again).toContain(leadIn);
+    expect(command).toBe(search!.split("\n")[1]);
+  });
+
+  it("follows what happened to the code last", () => {
+    const day = dayWithProblem();
+    const after = (event: GameEvent) => {
+      day.send(event);
+      return ask(day);
+    };
+    expect(after({ type: "code/built", outcome: "tests failed" })).toContain("/p:Filter=AddressTests");
+    expect(after({ type: "code/built", outcome: "passed" })).toContain("$ git diff");
+    expect(after({ type: "code/committed", commit: "a" })).toContain("$ git pull &&");
+    expect(after({ type: "code/built", outcome: "passed", unchanged: true }), "still committed").not.toContain("$ git diff");
+    expect(after({ type: "code/pushed", commit: "a" })).toContain('"/t:Clean;Build"');
+  });
+
+  it("does not call a build a success when nothing was changed", () => {
+    const day = dayWithProblem();
+    day.send({ type: "code/built", outcome: "passed", unchanged: true });
+    expect(ask(day)).toContain('$ rk "One"');
+    day.send({ type: "code/built", outcome: "tests failed", unchanged: true });
+    expect(ask(day)).toContain("/p:Filter=AddressTests");
+  });
+
+  it("explains the last command once, and only for its own ticket", () => {
+    const day = dayWithProblem();
+    expect(canAskWhichPart(day.desk)).toBe(false);
+    expect(askForCommand(day.desk)).toBe(true);
+    expect(canAsk(day.desk), "he is still writing").toBe(false);
+    expect(askForCommand(day.desk) || askWhichPart(day.desk)).toBe(false);
+    day.reload();
+    day.pass(2);
+    expect(askWhichPart(day.desk)).toBe(true);
+    day.pass(2);
+    expect(last(day).text).toBe("One: explained");
+    expect(askWhichPart(day.desk)).toBe(false);
+
+    ask(day);
+    day.send({ type: "site/deployed", commit: "a", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" }, { type: "mission/started", mission: "mission-2" });
+    expect(canAskWhichPart(day.desk)).toBe(false);
+  });
+
+  it("works at his desk too, and the command comes in the chat", () => {
+    const day = dayWithProblem();
+    const { opinion } = day.state.people;
+    day.send({ type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "marcus" });
+    day.pass(1);
+    const { choices } = day.own.getState().talk!;
+    expect(choices).toHaveLength(4);
+    expect(choose(day.desk, choices.findIndex(({ text }) => text === commandWords.ask))).toBe(true);
+    expect(commandWords.inPerson).toContain(day.own.getState().talk!.lines.at(-1)!.text);
+    day.pass(5);
+    expect(commandsIn(day)).toEqual(['rk "One"']);
+    expect(day.state.people.opinion).toBe(opinion);
+  });
+
+  it("works on a day from before the commands and the duck, and nobody answers after he went home", () => {
+    const { work: _work, ...older } = newPeopleState();
+    const day = dayWithProblem(older);
+    day.own.setState({ ...day.own.getState(), work: undefined! });
+    expect(ask(day)).toContain('$ rk "One"');
+    day.until(17 * 60 + 1);
+    day.send({ type: "story/stayed-late" });
+    expect(canAsk(day.desk)).toBe(false);
   });
 });
 

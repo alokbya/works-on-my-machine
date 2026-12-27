@@ -34,6 +34,13 @@
     "Look at the types in that line and not at the names. Both numbers are an int, and in C# an int divided by an int is an int again. 5 / 12 is 0. And 0 times 100 is still 0.",
     "One of the two has to be a decimal before the division happens. If you put (decimal) in front of a finished 0, you get a very precise 0. If you only multiply first, you get 41, because it still throws the rest away."
   ],
+  "commands": [
+    {
+      "command": "rk \"SELECT city, count(*) FROM customers GROUP BY city\"",
+      "change": "I wanted cities. You want branches. After that, work out the percentages with a pencil, so that you know what the page should say.",
+      "explained": "The column is in there twice: once after SELECT, and once at the end. Both have to change, or it counts one thing and shows you another."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

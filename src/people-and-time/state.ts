@@ -125,6 +125,9 @@ export interface PeopleState {
   /** When Marcus gives the modest player's free clue. */
   readonly freeClueAt: StoryMinutes | null;
 
+  /** Marcus's last command (PPL-6), until he has explained it. Days from an earlier version do not have this. */
+  readonly pasted?: { readonly mission: MissionId; readonly explained: string } | null;
+
   readonly thought: { readonly text: string; readonly until: StoryMinutes } | null;
   /** BRK-2: one hint per break. A break lasts until the player is back at the desk. */
   readonly hadIdeaOnThisBreak: boolean;

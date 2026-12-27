@@ -34,6 +34,13 @@
     "Now certificate 2002: on paper it's $4.275. A double can't hold 4.275. It holds 4.2749999999999995, which is less than half a cent, so it goes down, and that is correct. The number is wrong before anybody rounds it. A decimal can hold 4.275.",
     "Money belongs in a decimal from the first line to the last. Either convert the rate at the moment you calculate with it, or change YearlyRate in Certificate.cs and follow the compiler from file to file. The row in the repository has a GetDecimal. And a decimal number in C# ends with an m, such as 1.5m."
   ],
+  "commands": [
+    {
+      "command": "rk \"SELECT id, amount_cents, yearly_rate FROM certificates WHERE customer_id = 3\"",
+      "change": "I needed the certificates of one customer. You need one certificate, by its own number. Take one that the page gets wrong, and do that one on paper.",
+      "explained": "What comes after WHERE decides which rows you get. It's the name of a column and a value, and both are different for you."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

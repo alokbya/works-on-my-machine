@@ -38,6 +38,13 @@
     "WHERE comes after the join and asks every row for its date. NULL is never later than anything, so your customers are out again. Move the dates into the ON of the join. There they decide which transactions fit, and not who may stay.",
     "If the page says that total_cents is NULL, you are nearly done. The SUM of no rows isn't 0, it's NULL. COALESCE(SUM(...), 0) takes the first value that isn't NULL."
   ],
+  "commands": [
+    {
+      "command": "rk \"SELECT id, name FROM customers WHERE id NOT IN (1, 2, 3)\"",
+      "change": "I had a list with three people on it, and wanted everybody else. Put in the ones that your page has.",
+      "explained": "The numbers in the brackets are the customers it leaves out, with a comma between them. If you don't know a number, click on the name on your page. The address has it."
+    }
+  ],
   "messages": [
     {
       "from": "diane",

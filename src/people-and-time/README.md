@@ -7,7 +7,7 @@
 ## Receives
 
 - `clock/minute-passed`, to send messages and visits on time.
-- `game.missions`: the messages, clues and hints of each mission.
+- `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
@@ -34,6 +34,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `words/` | Everything that people say, and what the character thinks |
 | `day.ts` | Once per minute, decides what happens next. At most one message or visit |
 | `messages.ts` | The chat, the player's replies, Marcus's clues |
+| `commands.ts` | The commands that Marcus pastes. A line of a message that starts with `$ ` is a command, and gets a Copy button |
 | `talks.ts` | Talking in person |
 | `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |
 | `state.ts` | This folder's saved data |

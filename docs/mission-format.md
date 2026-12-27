@@ -32,6 +32,7 @@ The six real missions are called `mission-1` to `mission-6`, and share one codeb
 | `problemSeenWhen` | Opening one of these pages of the bank's app or files means that the player has seen the problem (BRK-3) |
 | `hints` | Exactly three, from vague to specific (BRK-2) |
 | `clues` | What Marcus says when the player is stuck, in order (PPL-5) |
+| `commands` | Optional. What Marcus pastes from his own terminal, in order (PPL-6): `command` is one line that works in Rash as it is, `change` says what has to change without writing it, and `explained` says which part that is. It should help to look, never to fix, and never throw away work. `npm run check -- missions` runs all of them |
 | `messages` | Chat messages. `when` is a number of story minutes after something happens. `clue: true` marks a useful one (PPL-4). `replies` holds three replies or none, each with its effect on the team's `opinion`. `stuck: true` asks Marcus for a clue |
 | `coworkerCommits` | Changes that a coworker pushes. `folder` names the folder in `commits/` |
 | `pageChecks` | Pages of the bank's app and the text they must show. For missions whose result is only visible on the page, such as mission 3 |

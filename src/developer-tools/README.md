@@ -37,7 +37,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, and `FileTree.tsx` and `SearchPanel.tsx` find files |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
-| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, and `scrollback.ts` says how much of the window is saved |
+| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts` and `git-words.ts` answer like a real Git, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
 | `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, refused pushes, conflicts, the database and the pause |
 
 ## Good to know

@@ -486,6 +486,34 @@ async function terminal({ page, check }: FolderCheck): Promise<void> {
   const rash = await openTool(page, "Rash");
   const input = rash.getByLabel("Command");
   const output = rash.getByRole("log");
+  const lineIs = (text: string) => page.waitForFunction((wanted) => document.querySelector<HTMLInputElement>('input[aria-label="Command"]')!.value === wanted, text);
+  await check("Tab completes a command and a path in Rash, and lists what is possible", async () => {
+    await input.press("Shift+Tab");
+    assert.ok(!await input.evaluate((field) => field === document.activeElement), "Shift+Tab does not leave Rash");
+    await input.click();
+    await page.keyboard.type("ca");
+    await page.keyboard.type("t rea");
+    await page.keyboard.press("Tab");
+    await lineIs("cat README.md ");
+    await page.keyboard.press("Enter");
+    await output.getByText("cat README.md").waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Command");
+
+    await page.keyboard.type("cd sr");
+    await page.keyboard.press("Tab");
+    await lineIs("cd src/");
+    await page.keyboard.type("customerlookup.s");
+    await page.keyboard.press("Tab");
+    await lineIs("cd src/CustomerLookup.Server/");
+    await input.fill("ls src/");
+    for (const _ of [1, 2, 3]) {
+      await page.keyboard.press("Tab"); // Without waiting, like a person in a hurry.
+    }
+    await output.getByText(/CustomerLookup\.Core\/ +CustomerLookup\.Pages\/\s+CustomerLookup\.Data\/ +CustomerLookup\.Server\//).first().waitFor();
+    await lineIs("ls src/CustomerLookup.");
+    assert.ok(await input.evaluate((field: HTMLInputElement) => field === document.activeElement && field.selectionStart === field.value.length));
+    await input.fill("");
+  });
   const type = async (line: string) => {
     await input.fill(line);
     await input.press("Enter");

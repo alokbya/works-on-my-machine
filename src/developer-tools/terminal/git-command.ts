@@ -18,6 +18,9 @@ const REAL = new Set("am apply archive bisect branch cherry-pick clean clone con
 const switchedOff = (what: string) =>
   fail(`git: '${what}' is switched off on this computer. IT has approved add, checkout, commit, diff, log, pull, push, reset and status.\n`);
 
+/** What the player may use. Tab offers these. */
+export const COMMANDS = ["add", "checkout", "commit", "diff", "log", "pull", "push", "reset", "status"];
+
 interface Options {
   readonly tools: ShellTools;
   readonly state: () => DeveloperState;
@@ -319,7 +322,7 @@ export function createGitCommand({ tools, state, write, repo }: Options) {
     if (command === "blame") {
       return fail("The bank has a blameless culture. It is mostly your name anyway.\n");
     }
-    if (!["add", "checkout", "commit", "diff", "log", "pull", "push", "reset", "rev-parse", "status"].includes(command)) {
+    if (![...COMMANDS, "rev-parse"].includes(command)) {
       return fail(`git: '${command}' is not a git command. See 'git --help'.\n`);
     }
     if (!`${ctx.cwd}/`.startsWith(`${repo}/`)) {

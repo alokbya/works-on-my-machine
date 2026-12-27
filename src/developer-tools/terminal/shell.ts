@@ -6,11 +6,12 @@ import type { SourceFiles } from "../../shared/computer.ts";
 import type { Game, OwnData } from "../../shared/parts.ts";
 import { countProblems, countTests } from "../builds.ts";
 import { foldersAbove } from "../paths.ts";
-import type { DeveloperState } from "../state.ts";
+import { changedFiles, type DeveloperState, stagedFiles } from "../state.ts";
 import { describeSeconds, secondsNow } from "../story-date.ts";
 import { FIRST_OPEN_FOLDERS } from "../studio/FileTree.tsx";
 import type { Tools } from "../tools.ts";
-import { createGitCommand } from "./git-command.ts";
+import { type Choice, complete, type Completion, type Names } from "./complete.ts";
+import { COMMANDS, createGitCommand } from "./git-command.ts";
 
 const HOME = "/home/dev";
 export const REPO = `${HOME}/customer-lookup`;
@@ -135,12 +136,16 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const date = defineCommand("date", async () => ok(describeSeconds(secondsNow(game.getState()))));
   const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, rowkeeper, open, date, rash] });
 
-  async function run(line: string): Promise<{ text: string; exitCode: number }> {
+  async function prepare(): Promise<void> {
     await tools.whenReady();
     await filesIn();
     if (!await fs.exists(cwd)) {
       cwd = REPO; // After a reload, the shell knows only the folders with the game's files.
     }
+  }
+
+  async function run(line: string): Promise<{ text: string; exitCode: number }> {
+    await prepare();
     const result = await bash.exec(line, { cwd, env });
     env = result.env;
     cwd = env["PWD"] ?? cwd;
@@ -148,16 +153,51 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     return { text: result.stdout + inRash(result.stderr), exitCode: result.exitCode };
   }
 
+  const pathOf = (folder: string) => fs.resolvePath(cwd, folder.replace(/^~(?=\/)/, HOME));
+  let commands: readonly Choice[] | undefined;
+  const names: Names = {
+    gitCommands: COMMANDS,
+    async commands() {
+      if (!commands) {
+        const { stdout } = await bash.exec("compgen -A command; compgen -A builtin; compgen -k");
+        // Without signs such as "[[", and without the library's own "html-to-markdown".
+        commands = [...new Set(stdout.split("\n"))].filter((name) => /^[a-z]\w*$/.test(name)).map((name) => ({ name }));
+      }
+      return commands;
+    },
+    async filesIn(folder) {
+      const path = pathOf(folder);
+      if (!await fs.exists(path) || !(await fs.stat(path)).isDirectory) {
+        return [];
+      }
+      return Promise.all((await fs.readdir(path)).map(async (name) => ({ name, folder: (await fs.stat(fs.resolvePath(path, name))).isDirectory })));
+    },
+    changedIn(folder, command) {
+      const { files, committed } = state();
+      const staged = stagedFiles(state());
+      const path = pathOf(folder);
+      const below = changedFiles(command === "reset" ? { files: staged, committed } : { files, committed: staged })
+        .map((change) => `${REPO}/${change.path}`).filter((file) => file.startsWith(`${path}/`)).map((file) => file.slice(path.length + 1).split("/"));
+      return [...new Map(below.map(([name, ...more]) => [name!, { name: name!, folder: more.length > 0 }])).values()];
+    },
+  };
+
   let last: Promise<unknown> = Promise.resolve();
+  /** One at a time, also when the player closes the window during a command and opens it again. */
+  function inTurn<T>(action: () => Promise<T>): Promise<T> {
+    const answer = last.then(action);
+    last = answer.catch(() => {});
+    return answer;
+  }
   return {
     folder: () => cwd,
     prompt: () => ({ path: cwd.replace(HOME, "~"), branch: cwd.startsWith(REPO) ? state().merge ? "master|MERGING" : "master" : null }),
-    /** One command at a time, also when the player closes the window during a command and opens it again. */
-    run(line: string): Promise<{ text: string; exitCode: number }> {
-      const answer = last.then(() => run(line));
-      last = answer.catch(() => {});
-      return answer;
-    },
+    run: (line: string) => inTurn(() => run(line)),
+    /** What the Tab key makes of the line. */
+    complete: (line: string, cursor: number): Promise<Completion> => inTurn(async () => {
+      await prepare();
+      return complete(line, cursor, names);
+    }),
   };
 }
 

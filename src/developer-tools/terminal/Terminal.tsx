@@ -1,10 +1,12 @@
 // SPIKE. The terminal window: ordinary HTML text, so that selecting, copying and screen readers work.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { useOwnData } from "../../shared/hooks.ts";
 import type { DeveloperState, TerminalEntry, TerminalState } from "../state.ts";
 import { toolsFor } from "../tools.ts";
+import { inColumns } from "./complete.ts";
 import { keepNewest, LINES_KEPT } from "./scrollback.ts";
 import { REPO, shellFor } from "./shell.ts";
 import styles from "./Terminal.module.css";
@@ -40,6 +42,10 @@ export default function Terminal() {
   const [back, setBack] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  /** The line that Tab left with several possibilities. The next Tab lists them. */
+  const open = useRef<string>(null);
+  /** A quick second Tab waits for what the first one changes. */
+  const tabs = useRef(Promise.resolve());
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); if (!busy) input.current?.focus(); }, [entries, busy]);
 
   /** Saved with the day, so the text is still there after the window closes or the page reloads. */
@@ -49,8 +55,30 @@ export default function Terminal() {
     own.setState({ ...state, terminal: { ...now, ...change(now) } });
   };
 
+  const onTab = async () => {
+    const field = input.current;
+    if (!field?.value.trim()) {
+      return;
+    }
+    const { value, selectionStart } = field;
+    const { line: next, cursor, choices } = await shell.complete(value, selectionStart ?? value.length);
+    if (field !== input.current || field.value !== value) {
+      return; // The player typed on.
+    }
+    if (next !== value) {
+      flushSync(() => setLine(next));
+      field.setSelectionRange(cursor, cursor);
+    } else if (choices.length > 0 && open.current === value) {
+      keep((now) => ({ entries: keepNewest([...now.entries, { prompt: shell.prompt(), line: value, text: inColumns(choices) }]) }));
+    }
+    open.current = choices.length > 0 ? next : null;
+  };
+
   const onKeyDown = async (event: KeyboardEvent) => {
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.altKey && line.trim()) {
+      event.preventDefault(); // On an empty line, and with Shift, Tab leaves the terminal as everywhere else.
+      tabs.current = tabs.current.then(onTab, onTab);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       const next = Math.min(lines.length, Math.max(0, back + (event.key === "ArrowUp" ? 1 : -1)));
       setBack(next);

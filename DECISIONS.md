@@ -219,6 +219,9 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | Chosen | Why | To change it |
 |---|---|---|
 | Rash keeps its text, its folder and the earlier commands when its window closes and when the page reloads. `clear` and Ctrl+L empty it, and so does a new day | The window can only be closed, not put away, so closing it should not lose anything | `TerminalState` in `src/developer-tools/state.ts` |
+| Tab completes commands, files, folders and Git's words. When there are several, it writes what they have in common, and the next Tab lists them | As in Bash. It only knows names that exist, so it is not the kind of help that firm rule 2 excludes | `src/developer-tools/terminal/complete.ts` |
+| Small and capital letters are the same for Tab. After `git add`, `checkout`, `diff` and `reset` it offers only changed files, as long as one fits | The bank's file names have many capital letters, and other files have nothing to add | The same file |
+| On an empty line, and with Shift, Tab leaves the terminal | Without this, a player without a mouse could not get out | `Terminal.tsx` in the same folder |
 | It keeps the newest 100,000 characters and 500 commands | The game saves the whole day after every change | `src/developer-tools/terminal/scrollback.ts` |
 | Variables and files outside of the repository are gone after a reload | A reload is like starting the computer again. Only the repository belongs to the game | `src/developer-tools/terminal/shell.ts` |
 

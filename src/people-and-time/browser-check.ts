@@ -112,6 +112,10 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await send(page, { type: "player/moved-to", place: "desk" }, { type: "computer/tool-opened", tool: "chat" });
     await deskside.getByRole("button", { name: "Notes to self" }).click();
     await log.getByText(hint).waitFor();
+    await send(page, { type: "player/picked-up", item: "duck" });
+    await thought.waitFor({ state: "detached" }); // The duck gives no hints, and must not seem to.
+    await send(page, { type: "player/put-down" });
+    await thought.waitFor();
     await pass(page, 4);
     assert.equal(await thought.count(), 0);
   });

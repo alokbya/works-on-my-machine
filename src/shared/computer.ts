@@ -60,6 +60,11 @@ export interface CSharpBuild {
   readonly diagnostics: readonly Diagnostic[];
   /** Empty unless the code compiled and its tests ran to the end. */
   readonly tests: readonly TestResult[];
+  /**
+   * How many tests did not run, because the player wanted only some of them. Then "passed" says nothing about the others.
+   * Missing after a run of all tests.
+   */
+  readonly skipped?: number;
   /** Why the build was stopped. */
   readonly reason: string | null;
   readonly milliseconds: number;

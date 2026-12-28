@@ -1,0 +1,12 @@
+/* Above the start menu. */
+.menu { position: absolute; top: 0; left: 0; z-index: 110; box-sizing: border-box; min-width: 190px; width: max-content; padding: 4px 0; overflow: auto; color: #2a2a26; background: #fbf9f3; border: 1px solid #2c4543; box-shadow: 0 6px 22px #0007; user-select: none; }
+.menu:focus { outline: none; }
+.menu button { display: flex; gap: 28px; justify-content: space-between; align-items: baseline; width: 100%; padding: 5px 14px 5px 12px; font: inherit; font-size: 13px; color: inherit; text-align: left; background: none; border: 0; border-left: 3px solid transparent; cursor: default; }
+.menu button:focus { color: #fff; background: #36524e; border-left-color: #d9a441; outline: none; }
+.menu button:disabled { opacity: 0.45; }
+.menu kbd { font: inherit; font-size: 12px; opacity: 0.65; }
+.menu p { max-width: 300px; margin: 0; padding: 6px 14px 8px; font-size: 13px; }
+.line { height: 1px; margin: 4px 0; background: #ddd6c2; }
+
+.hint { position: absolute; right: 12px; bottom: 52px; left: 12px; z-index: 109; width: fit-content; margin: 0 auto; padding: 8px 14px; font-size: 13px; color: #fff; background: #22383a; border-left: 4px solid #d9a441; box-shadow: 0 4px 16px #0006; pointer-events: none; }
+.noHint { position: absolute; width: 0; height: 0; margin: 0; overflow: hidden; }

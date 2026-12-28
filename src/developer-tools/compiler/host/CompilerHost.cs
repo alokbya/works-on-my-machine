@@ -243,21 +243,28 @@ public static partial class CompilerHost
         });
     }
 
-    /// <summary>Runs every [Test] method in the last successful build.</summary>
+    /// <summary>
+    /// Runs the [Test] methods in the last successful build: every one, or only these. A name in `only` is a test, such as
+    /// "DayTests.Adds", or a whole class, such as "DayTests".
+    /// </summary>
     [JSExport]
-    internal static string RunTests()
+    internal static string RunTests(string[] only)
     {
         var code = _tested = Load();
         var results = new List<TestResult>();
+        var skipped = 0;
         foreach (var (project, assembly) in _built.Zip(code.Assemblies))
         {
             ConfigurationManager.Read(project.File.Config); // Tests have the App.config of their own project.
-            results.AddRange(TestRunner.RunAll(assembly));
+            var (ran, others) = TestRunner.Run(assembly, only);
+            results.AddRange(ran);
+            skipped += others;
         }
 
         return WriteJson(json =>
         {
             json.WriteBoolean("success", results.Count > 0 && results.All(r => r.Failure is null));
+            json.WriteNumber("skipped", skipped);
             json.WriteStartArray("tests");
             foreach (var test in results)
             {

@@ -38,9 +38,12 @@ import "monaco-editor/languages/definitions/xml/register";
 // @ts-expect-error As above.
 import { IContextMenuService, IContextViewService } from "monaco-editor/platform/contextview/browser/contextView";
 // @ts-expect-error As above.
+import { IClipboardService } from "monaco-editor/platform/clipboard/common/clipboardService";
+// @ts-expect-error As above.
 import { IStorageService } from "monaco-editor/platform/storage/common/storage";
 import type { Completion, Diagnostic, NameDescription } from "../../shared/computer.ts";
 import type { CallDescription, CodePlace, CodeSearch } from "../csharp/client.ts";
+import { testsAt, testsIn } from "./tests-in-code.ts";
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -108,6 +111,59 @@ StandaloneServices.get(IContextMenuService).onDidShowContextMenu(() => {
   keepVisible(menu);
   submenus.observe(menu, { childList: true, subtree: true });
 });
+
+/** What the editor's own menu needs from the rest of the game. */
+export interface CodeMenu {
+  /** Runs one test, such as "DayTests.Adds", or all tests of a class, such as "DayTests". */
+  runTests(name: string): void;
+  /** The next right-click opens the browser's own menu. */
+  letBrowserNext(): void;
+  /** The browser does not let the page read the clipboard. */
+  onPasteRefused(): void;
+}
+let menu: CodeMenu | null = null;
+
+// By itself, Monaco says nothing at all when the browser refuses.
+const clipboard = StandaloneServices.get(IClipboardService);
+const readOwnClipboard = clipboard.readText.bind(clipboard);
+clipboard.readText = async (type?: string): Promise<string> => {
+  if (type) {
+    return readOwnClipboard(type);
+  }
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    menu?.onPasteRefused();
+    return "";
+  }
+};
+
+/** Whether the cursor is in a test, or in a class with tests. */
+const [IN_TEST, IN_TEST_CLASS] = ["lanternworksInTest", "lanternworksInTestClass"];
+
+/** Fills the menu of the editor. It is Monaco's own menu, so that there is only one. Returns how to take the entries out again. */
+export function offerMenu(offered: CodeMenu): () => void {
+  menu = offered;
+  const run = (what: "test" | "testClass") => (editor: monaco.editor.ICodeEditor) => {
+    const name = testsAt(testsIn(editor.getModel()!.getValue()), editor.getPosition()!.lineNumber)[what];
+    if (name) {
+      offered.runTests(name);
+    }
+  };
+  // Monaco puts "navigation" first, and then the other groups from A to Z.
+  const actions = [
+    monaco.editor.addEditorAction({ id: "lanternworks.run-test", label: "Run This Test", contextMenuGroupId: "0_tests", contextMenuOrder: 1, precondition: IN_TEST, run: run("test") }),
+    monaco.editor.addEditorAction({
+      id: "lanternworks.run-tests-in-class", label: "Run All Tests in This Class", contextMenuGroupId: "0_tests", contextMenuOrder: 2, precondition: IN_TEST_CLASS,
+      run: run("testClass"),
+    }),
+    monaco.editor.addEditorAction({ id: "lanternworks.browser-menu", label: "Browser's Own Menu", contextMenuGroupId: "z_browser", run: () => offered.letBrowserNext() }),
+  ];
+  return () => {
+    actions.forEach((action) => action.dispose());
+    menu = null;
+  };
+}
 
 const SMALL_TEXT = { fontSize: 14, lineHeight: 20 } as const;
 /** For an editor with room for about 25 lines or more. */
@@ -184,7 +240,22 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onT
       onEdit(current, editor.getModel()!.getValue());
     }
   });
-  editor.onDidChangeCursorPosition(({ position }) => onCursor(position.lineNumber, position.column));
+  const [inTest, inTestClass] = [editor.createContextKey<boolean>(IN_TEST!, false), editor.createContextKey<boolean>(IN_TEST_CLASS!, false)];
+  let tests: ReturnType<typeof testsIn> = [];
+  const noticeTest = () => {
+    const { test, testClass } = testsAt(tests, editor.getPosition()?.lineNumber ?? 0);
+    inTest.set(test !== null);
+    inTestClass.set(testClass !== null);
+  };
+  const readTests = () => {
+    tests = current?.endsWith(".cs") ? testsIn(editor.getModel()!.getValue()) : [];
+    noticeTest();
+  };
+  editor.onDidChangeModelContent(readTests);
+  editor.onDidChangeCursorPosition(({ position }) => {
+    onCursor(position.lineNumber, position.column);
+    noticeTest();
+  });
   const tabFocus = monaco.editor.EditorOption.tabFocusMode;
   onTabKey(editor.getOption(tabFocus));
   editor.onDidChangeConfiguration((event) => {
@@ -212,6 +283,7 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onT
         current = path;
         const { lineNumber, column } = editor.getPosition()!; // Monaco does not report the cursor of another file by itself.
         onCursor(lineNumber, column);
+        readTests();
       }
       showing = false;
     },

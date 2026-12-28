@@ -15,6 +15,7 @@ the bank's files ──► background worker: TypeScript ──► JavaScript �
 
 - The bank's files, the name of the TSX file to draw, and the page's data, as values. It does not read the state. [docs/mission-format.md](../../docs/mission-format.md) says how a page uses its data and what it may import.
 - `onNavigate` and `onError`, to tell the test site about a clicked link or a crash.
+- `onRightClick`, for the menu of a right-click (PC-10). The game cannot see the mouse inside the frame, so the frame reports the place and the selected text. When the player asked for the browser's own menu, `useContextMenu()` says so, and the frame lets the next right-click through.
 
 ## Provides
 

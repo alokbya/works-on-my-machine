@@ -422,6 +422,34 @@ on ──► Restart ───────────────────�
 | Rash forgets its variables. A build that is running in Studio or Rash still finishes, and its result is there afterwards | Work must not get lost | `shellFor` in `src/developer-tools/terminal/shell.ts` |
 | The light on the monitor is green, amber while asleep, and dark when it is off | It shows from the chair which of the two it is | `PlayerDesk.tsx` in `src/office/scene/` |
 
+### Right-click menus
+
+The owner right-clicked a test to run it alone, and nothing in the game answered (PC-10).
+
+```
+right-click ──► the innermost place that has a menu fills it ──► Fenestra adds text entries and "Browser's own menu", and draws it
+Shift + right-click ───────────────────────────────────────────► the browser's own menu
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| One menu for all applications. Each fills it through `useContextMenu` in `src/shared` | Folders may not import each other, and every menu should behave the same | `src/shared/context-menu.ts`, `src/computer/fenestra/ContextMenu.tsx` |
+| The code editor keeps its own menu, with the new entries in it | Two menus in one window would be confusing, and the old one knows the code | `offerMenu` in `src/developer-tools/studio/monaco.ts` |
+| The compiler really runs only the chosen test. It does not run all of them and hide the rest | An endless loop in another test would otherwise stop this one, too | `RunTests` in `src/developer-tools/compiler/host/CompilerHost.cs` |
+| After such a run, the result is amber instead of green, says how many tests did not run, and has a button for all tests | One green test looks a lot like all of them | `OnlySome` in `ResultPanel.tsx`, `Outcome` in `Studio.tsx` |
+| One test that passes changes nothing for Git's next step, a merge, Marcus's commands and the duck. One that fails counts as a failure. The same goes for Rash when it runs with a filter or builds only one project | Only a complete run says that everything works | `partial` in `code/built`, `passedCode` in `src/developer-tools/state.ts` |
+| Studio finds the test under the mouse in the text of the file, without the compiler | The menu opens at once, also while the code does not compile | `src/developer-tools/studio/tests-in-code.ts` |
+| Deleting and undoing ask inside the menu. The keyboard starts on the answer that changes nothing, and a double click is no answer | Nobody has a copy | `ask` in `src/shared/context-menu.ts` |
+| "Browser's own menu" lets one right-click through, for ten seconds | A web page may not open that menu itself | `letBrowserNext` in `ContextMenu.tsx` |
+| Paste asks the browser for the clipboard. If the browser refuses, a sentence names Ctrl+V | Chrome asks the player once, and other browsers have rules of their own | `src/computer/fenestra/text-items.ts` |
+| "Open in Rash" types a visible `cd` | The player can see how to do it without the menu | `goTo` in `src/developer-tools/terminal/Terminal.tsx` |
+| No entry for debugging | The owner decided against it for now | |
+
+What it does not do:
+
+- While the computer sleeps, is off, or shows the blue screen, a right-click opens the browser's own menu. There is nothing to choose on these screens.
+- In a text field on a page of the bank's app, the menu has no Cut and Paste, because that page is in a closed frame. The keys work there.
+
 For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
 
 ## Branches and a protected master

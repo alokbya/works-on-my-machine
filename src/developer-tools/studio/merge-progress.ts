@@ -1,7 +1,7 @@
 // How far the player is with a merge. The Git panel and the screen for conflicts show the same next step.
 
 import { findConflicts, hasMarks } from "../git/conflicts.ts";
-import { type DeveloperState, fingerprint } from "../state.ts";
+import { type DeveloperState, fingerprint, passedCode } from "../state.ts";
 
 export interface MergeProgress {
   readonly files: readonly {
@@ -15,7 +15,7 @@ export interface MergeProgress {
   readonly failed: boolean;
 }
 
-export function mergeProgress({ files, merge, studio: { result } }: Pick<DeveloperState, "files" | "merge" | "studio">): MergeProgress | null {
+export function mergeProgress({ files, merge, studio }: Pick<DeveloperState, "files" | "merge" | "studio">): MergeProgress | null {
   if (!merge) {
     return null;
   }
@@ -23,10 +23,10 @@ export function mergeProgress({ files, merge, studio: { result } }: Pick<Develop
     const text = files[path] ?? "";
     return { path, left: findConflicts(text).filter((piece) => typeof piece !== "string").length, finished: !hasMarks(text) };
   });
-  const tested = result?.code === fingerprint(files);
+  const code = fingerprint(files);
   return {
     files: progress,
-    step: progress.some(({ finished }) => !finished) ? "decide" : tested && result.build.outcome === "passed" ? "commit" : "test",
-    failed: tested && result.build.outcome !== "passed",
+    step: progress.some(({ finished }) => !finished) ? "decide" : passedCode(studio) === code ? "commit" : "test",
+    failed: studio.result?.code === code && studio.result.build.outcome !== "passed",
   };
 }

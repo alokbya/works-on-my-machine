@@ -11,7 +11,7 @@ async function render(files: SourceFiles, view: string, data: PageData) {
   // Next to the visible page, not `display: none`: only a page with a layout knows which text it shows.
   box.style.cssText = "position: fixed; top: 0; left: -2000px; width: 1024px; height: 768px";
   document.body.append(box);
-  const frame = openBankFrame(box, "Page check", { onNavigate() {}, onError() {} });
+  const frame = openBankFrame(box, "Page check", { onNavigate() {}, onError() {}, onRightClick() {} });
   try {
     return await frame.draw(files, view, data);
   } finally {

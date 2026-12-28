@@ -126,7 +126,7 @@ src/Bank.Core/Money.cs(1,7): warning CS0001: Old code.
 0 errors, 1 warning
 `);
   expect(studio).toEqual([]);
-  expect(events).toEqual([{ type: "code/build-started" }, { type: "code/built", outcome: "passed", unchanged: expect.any(Boolean) }]);
+  expect(events).toEqual([{ type: "code/build-started" }, { type: "code/built", outcome: "passed", unchanged: expect.any(Boolean), partial: true }]);
   const tests = await run("cd tests/Bank.Tests && mule /t:Test /v:minimal");
   expect(tests).toEqual({ exitCode: 1, text: `  Bank.Core: nothing has changed, skipped
   Bank.Server: nothing has changed, skipped
@@ -139,6 +139,7 @@ tests/Bank.Tests/MoneyTests.cs(1,7): error CS0001: Broken.
 test("Test builds first, and a filter picks the tests", async () => {
   const { run, studio, events } = openRash({ tests: [passed("MoneyTests.Adds"), failed("DateTests.Ends")] });
   expect(await run("mule tests/Bank.Tests/Bank.Tests.csproj /t:Test /p:Filter=moneytests /v:quiet")).toEqual({ exitCode: 0, text: "src/Bank.Core/Money.cs(1,7): warning CS0001: Old code.\n" });
+  expect(events.at(-1), "one test says nothing about the others").toMatchObject({ outcome: "passed", partial: true });
   const all = await run("mule Bank.sln /t:Test /v:minimal");
   expect(all.exitCode).toBe(1);
   expect(all.text).toMatch(/PASS MoneyTests\.Adds\nFAIL DateTests\.Ends\nAssertException: Expected 1\n1 passed, 1 failed\n$/);

@@ -7,10 +7,15 @@ import { BANK } from "../../checks/bank-files.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openRequest, openTool, replaceFile, ticketCloses } from "../../checks/play.ts";
 import { holdClock, send, startWork, state, waitForCrash, waitForGame, waitForStart } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
+import { checkMenus } from "./fenestra/browser-check.ts";
 
 const CRASH = "InvalidOperationException: Nullable object must have a value.";
 
-const run: RunFolderCheck = async ({ page, check, site }) => {
+const run: RunFolderCheck = async (first) => {
+  await Promise.all([wholeMission(first), checkMenus(first)]);
+};
+
+const wholeMission: RunFolderCheck = async ({ page, check, site }) => {
   const reload = async () => {
     await page.reload();
     await waitForGame(page);

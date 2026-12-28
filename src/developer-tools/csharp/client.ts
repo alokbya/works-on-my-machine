@@ -107,8 +107,9 @@ export class CSharp implements CSharpCompiler {
     return this.#build({ type: "compile", ...sources(files) });
   }
 
-  build(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild> {
-    return this.#build({ type: "build", ...sources(files), database });
+  /** `only` picks tests: one as "DayTests.Adds", or a whole class as "DayTests". An empty list runs all of them. */
+  build(files: SourceFiles, database: Uint8Array, only: readonly string[] = []): Promise<CSharpBuild> {
+    return this.#build({ type: "build", ...sources(files), database, only: [...only] });
   }
 
   async #build(request: CSharpRequest & { readonly type: "compile" | "build" }): Promise<CSharpBuild> {
@@ -123,8 +124,8 @@ export class CSharp implements CSharpCompiler {
       const outcome = request.type === "compile" && !diagnostics.some(({ severity }) => severity === "error") ? "passed" : "did not compile";
       return { outcome, projects, diagnostics, tests: [], reason: null, milliseconds };
     }
-    const { success, tests } = answer.ran as unknown as { success: boolean; tests: readonly TestResult[] };
-    return { outcome: success ? "passed" : "tests failed", projects, diagnostics, tests, reason: null, milliseconds };
+    const { success, skipped, tests } = answer.ran as unknown as { success: boolean; skipped: number; tests: readonly TestResult[] };
+    return { outcome: success ? "passed" : "tests failed", projects, diagnostics, tests, ...skipped > 0 && { skipped }, reason: null, milliseconds };
   }
 
   async openPage(files: SourceFiles, database: Uint8Array, path: string): Promise<SiteResponse> {

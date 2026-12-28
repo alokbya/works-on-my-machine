@@ -1,22 +1,26 @@
 // The monitor's contents: the desktop, its windows and the notices in the corner. The task bar has its own file.
 
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef, useState } from "react";
 import type { ToolId } from "../shared/computer.ts";
-import { DESKTOP, listFolder, nameOf } from "../shared/disk.ts";
+import { useContextMenu } from "../shared/context-menu.ts";
+import { DESKTOP, isFolder, listFolder, nameOf } from "../shared/disk.ts";
 import { useDisk, useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
 import { computerPhase } from "../shared/state.ts";
 import { Blotter } from "./blotter/Blotter.tsx";
+import { newSheets, turnToEmptySheet } from "./blotter/sheets.ts";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
+import { ContextMenus } from "./fenestra/ContextMenu.tsx";
 import { TaskBar } from "./fenestra/TaskBar.tsx";
+import { deletionQuestion, useFileChanges } from "./files/changes.ts";
 import { Files } from "./files/Files.tsx";
-import { kindOf } from "./files/FolderView.tsx";
+import { kindOf, NameField } from "./files/FolderView.tsx";
 import { FileIcon, ToolIcon, Wallpaper } from "./icons.tsx";
 import { Mail } from "./mail/Mail.tsx";
 import { BlueScreen, DarkScreen, StartScreen } from "./PowerScreens.tsx";
 import { type ComputerState, type Notice, TOOL_ORDER, TOOLS, type WindowPlace } from "./state.ts";
 import { Tickets } from "./Tickets.tsx";
-import { closeWindow, fromBackToFront, minimizeWindow, useOpen } from "./windows.ts";
+import { closeWindow, fromBackToFront, minimizeWindow, useOpen, useWindowItems } from "./windows.ts";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -47,6 +51,8 @@ function Window({ tool, level, front, minimized }: WindowProps) {
   const game = useGame();
   const open = useOpen();
   const [state, own] = useOwnData<ComputerState>("computer");
+  const menu = useContextMenu();
+  const windowItems = useWindowItems();
   const frame = useRef<HTMLElement>(null);
   const place = state.places[tool] ?? TOOLS[tool].place;
   const { name } = TOOLS[tool];
@@ -87,11 +93,12 @@ function Window({ tool, level, front, minimized }: WindowProps) {
       <header
         className={styles.titleBar}
         onPointerDown={(event) => {
-          if (!place.full && !(event.target instanceof Element && event.target.closest("button"))) {
+          if (event.button === 0 && !place.full && !(event.target instanceof Element && event.target.closest("button"))) {
             drag(event, (x, y) => ({ x: clamp(place.x + x, 0.1 - place.width, 0.95), y: clamp(place.y + y, 0, 0.94) }));
           }
         }}
         onDoubleClick={() => move({ full: !place.full })}
+        onContextMenu={(event) => menu.open(event, [{ label: place.full ? "Make smaller" : "Fill the screen", run: () => move({ full: !place.full }) }, ...windowItems(tool)])}
       >
         <ToolIcon tool={tool} size={16} />
         <h2>{name}</h2>
@@ -119,7 +126,7 @@ function Window({ tool, level, front, minimized }: WindowProps) {
       {!place.full && (
         <div
           className={styles.corner}
-          onPointerDown={(event) => drag(event, (x, y) => ({
+          onPointerDown={(event) => event.button === 0 && drag(event, (x, y) => ({
             width: clamp(place.width + x, 0.35, 1), height: clamp(place.height + y, 0.35, 1),
           }))}
         />
@@ -155,18 +162,103 @@ function NoticeCard({ notice }: { readonly notice: Notice }) {
 }
 
 /** What the player saved in the folder Desktop. */
-function DesktopFiles() {
+function DesktopFiles({ renaming, onRename }: { readonly renaming: string | null; readonly onRename: (path: string | null) => void }) {
   const game = useGame();
   const [contents] = useDisk();
+  const changes = useFileChanges();
+  const menu = useContextMenu();
   const { folders, files } = listFolder(contents, DESKTOP);
+  const say = (trouble: string | null) => trouble && menu.say(trouble);
+  const open = (path: string, inRash?: true) => game.send({ type: "disk/opened", path, ...inRash && { inRash } });
   return [...folders, ...files].map((path) => (
     <li key={path}>
-      <button type="button" aria-label={`Open ${nameOf(path)}`} onClick={() => game.send({ type: "disk/opened", path })}>
-        <FileIcon kind={kindOf(contents, path).icon} size={36} />
-        <span>{nameOf(path)}</span>
-      </button>
+      {path === renaming
+        ? (
+          <div className={styles.renaming}>
+            <FileIcon kind={kindOf(contents, path).icon} size={36} />
+            <NameField
+              name={nameOf(path)}
+              onDone={(name) => {
+                onRename(null);
+                say(name === null ? null : changes.rename(path, name));
+              }}
+            />
+          </div>
+        )
+        : (
+          <button
+            type="button"
+            aria-label={`Open ${nameOf(path)}`}
+            onClick={() => open(path)}
+            onContextMenu={(event) => menu.open(event, [
+              { label: "Open", run: () => open(path) },
+              isFolder(contents, path) && { label: "Open in Rash", run: () => open(path, true) },
+              "line",
+              { label: "Rename", run: () => onRename(path) },
+              { label: "Delete", ask: { question: deletionQuestion(contents, path), yes: "Delete", no: "Keep" }, run: () => say(changes.remove(path)) },
+            ])}
+          >
+            <FileIcon kind={kindOf(contents, path).icon} size={36} />
+            <span>{nameOf(path)}</span>
+          </button>
+        )}
     </li>
   ));
+}
+
+/** The icons, and the empty space around them. */
+function Icons() {
+  const open = useOpen();
+  const menu = useContextMenu();
+  const windowItems = useWindowItems();
+  const changes = useFileChanges();
+  const [state, own] = useOwnData<ComputerState>("computer");
+  const front = useGameState(({ computer }) => computer.openTool);
+  const [renaming, setRenaming] = useState<string | null>(null);
+
+  const newNote = () => {
+    const now = own.getState();
+    const blotter = turnToEmptySheet(now.blotter ?? newSheets);
+    if (typeof blotter === "string") {
+      menu.say(blotter);
+    } else {
+      own.setState({ ...now, blotter });
+    }
+    open("notepad");
+  };
+  const newFolder = () => {
+    const { path, trouble } = changes.makeFolder(DESKTOP);
+    trouble ? menu.say(trouble) : setRenaming(path);
+  };
+  return (
+    <div
+      className={styles.surface}
+      onContextMenu={(event) => menu.open(event, [
+        { label: "Open Files", run: () => open("files") },
+        { label: "New note in Blotter", run: newNote },
+        { label: "New folder", run: newFolder },
+      ])}
+    >
+      <Wallpaper />
+      <p className={styles.asset}>Third Prairie Savings Bank, IT asset 0417. Do not water.</p>
+      <ul className={styles.icons}>
+        {TOOL_ORDER.map((tool) => (
+          <li key={tool}>
+            <button
+              type="button"
+              aria-label={`Open ${TOOLS[tool].name}`}
+              onClick={() => open(tool)}
+              onContextMenu={(event) => menu.open(event, fromBackToFront(state, front).includes(tool) ? windowItems(tool) : [{ label: "Open", run: () => open(tool) }])}
+            >
+              <ToolIcon tool={tool} size={36} />
+              <span>{TOOLS[tool].name}</span>
+            </button>
+          </li>
+        ))}
+        <DesktopFiles renaming={renaming} onRename={setRenaming} />
+      </ul>
+    </div>
+  );
 }
 
 export function Screen() {
@@ -180,26 +272,13 @@ export function Screen() {
 }
 
 function Desktop() {
-  const open = useOpen();
   const [state] = useOwnData<ComputerState>("computer");
   const front = useGameState(({ computer }) => computer.openTool);
   const order = fromBackToFront(state, front);
   return (
-    <div className={styles.screen}>
+    <ContextMenus className={styles.screen}>
       <div className={styles.desktop}>
-        <Wallpaper />
-        <p className={styles.asset}>Third Prairie Savings Bank, IT asset 0417. Do not water.</p>
-        <ul className={styles.icons}>
-          {TOOL_ORDER.map((tool) => (
-            <li key={tool}>
-              <button type="button" aria-label={`Open ${TOOLS[tool].name}`} onClick={() => open(tool)}>
-                <ToolIcon tool={tool} size={36} />
-                <span>{TOOLS[tool].name}</span>
-              </button>
-            </li>
-          ))}
-          <DesktopFiles />
-        </ul>
+        <Icons />
         {/* Always in the same order, so that React keeps what is inside a window when another one comes to the front. */}
         {TOOL_ORDER.filter((tool) => order.includes(tool))
           // Deskside marks messages as read while it is on the screen, so it hides while another window is in front.
@@ -212,6 +291,6 @@ function Desktop() {
         </div>
       </div>
       <TaskBar />
-    </div>
+    </ContextMenus>
   );
 }

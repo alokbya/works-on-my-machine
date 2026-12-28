@@ -24,6 +24,7 @@ Each folder exports one part from its `index.tsx`. Now it holds placeholders. Re
 | Send an event | `useGame().send({ type: "player/moved-to", place: "desk" })` |
 | React to events | `game.listen((event) => …)` in your part's `start` |
 | Show another folder's component | `useParts().inventedWeb` |
+| Offer a menu for a right-click on the computer | `onContextMenu={(event) => menu.open(event, […])}` with `useContextMenu()` |
 | Keep your own data | `useOwnData("office")` in a component, or `own` in `start` |
 | Read a mission's text, hints or messages | `game.missions["mission-1"]` |
 | Put the player's name or pronouns in a text | `writeAbout(state.player, "{They} {is\|are} new.")` |

@@ -1,6 +1,7 @@
 // What this folder saves with the game, next to Git's objects and the database in its own files.
 
 import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import { HOME, REPO_FOLDER } from "../shared/disk.ts";
 import type { MissionFile } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { StoryMinutes } from "../shared/time.ts";
@@ -38,7 +39,16 @@ export interface StudioResult {
   readonly build: CSharpBuild;
   /** `fingerprint` of the code that was built, to see whether the result is still about the code on the screen. */
   readonly code: string;
+  /** The tests that the player wanted to run: one as "DayTests.Adds", or a whole class as "DayTests". Missing: all of them. */
+  readonly only?: readonly string[];
 }
+
+/**
+ * The `fingerprint` of the code that passed the last complete run. A test that runs alone and passes changes nothing
+ * about that, and one that fails takes it away.
+ */
+export const passedCode = ({ result, passed }: Pick<StudioState, "result" | "passed">): string | null =>
+  passed !== undefined ? passed : result?.build.outcome === "passed" && !result.build.skipped ? result.code : null;
 
 export interface StudioState {
   /** Open files, from left to right. */
@@ -63,6 +73,8 @@ export interface StudioState {
   /** What Git said last, in plain words. */
   readonly gitSaid: Pick<GitAnswer, "text" | "good" | "next"> | null;
   readonly result: StudioResult | null;
+  /** `passedCode` after the last run. Missing until the first one, and on days from before a test could run alone. */
+  readonly passed?: string | null;
 }
 
 /** One command in Rash, and what it printed. */
@@ -79,7 +91,11 @@ export interface TerminalState {
   readonly lines: readonly string[];
   /** The folder that the player is in. */
   readonly folder: string;
+  /** A folder below the home folder that the player opened in Rash from somewhere else. Rash goes there next. */
+  readonly goTo?: string;
 }
+
+export const NEW_TERMINAL: TerminalState = { entries: [], lines: [], folder: `${HOME}/${REPO_FOLDER}` };
 
 type Trigger = MissionFile["coworkerCommits"][number]["when"]["after"];
 

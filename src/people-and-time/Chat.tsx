@@ -2,6 +2,7 @@
 
 import { type CSSProperties, Fragment, useEffect, useRef, useState } from "react";
 import { copyText } from "../shared/clipboard.ts";
+import { useContextMenu } from "../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { OwnData } from "../shared/parts.ts";
 import { PEOPLE, PERSON_IDS, type PersonId } from "../shared/people.ts";
@@ -49,12 +50,23 @@ interface EntryProps {
 }
 
 function Entry({ conversation, messages, open, onOpen }: EntryProps) {
+  const menu = useContextMenu();
   const last = messages.at(-1);
   const unread = messages.filter(({ read }) => !read).length;
   const asks = messages.some(({ replies }) => replies.length > 0);
   return (
     <li>
-      <button type="button" className={styles.entry} aria-current={open} data-unread={unread > 0} onClick={onOpen}>
+      <button
+        type="button"
+        className={styles.entry}
+        aria-current={open}
+        data-unread={unread > 0}
+        onClick={onOpen}
+        onContextMenu={(event) => menu.open(event, [
+          { label: "Open", run: onOpen },
+          { label: "Copy the last message", disabled: !last, run: () => last && void copyText(last.text.replace(/^\$ /gm, "")) },
+        ])}
+      >
         <Tile conversation={conversation} />
         <span className={styles.entryText}>
           <span className={styles.entryTop}>
@@ -72,10 +84,11 @@ function Entry({ conversation, messages, open, onOpen }: EntryProps) {
 }
 
 function Command({ command }: { readonly command: string }) {
+  const menu = useContextMenu();
   const element = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   return (
-    <div className={styles.command}>
+    <div className={styles.command} onContextMenu={(event) => menu.open(event, [{ label: "Copy the command", run: () => void copyText(command) }])}>
       <code ref={element} tabIndex={0}>{command}</code>
       <button type="button" onClick={() => void copyText(command, element.current!).then(() => setCopied(true))} onBlur={() => setCopied(false)}>
         {copied ? "Copied" : "Copy"}
@@ -90,6 +103,7 @@ function Text({ text }: { readonly text: string }) {
 }
 
 function Log({ conversation, messages }: { readonly conversation: ConversationId; readonly messages: readonly ChatMessage[] }) {
+  const menu = useContextMenu();
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Only the log scrolls. scrollIntoView would also move the office around the monitor.
@@ -108,7 +122,12 @@ function Log({ conversation, messages }: { readonly conversation: ConversationId
         const continues = before?.from === message.from && message.at - before.at < 3;
         return (
           <Fragment key={message.id}>
-            <article className={styles.message} data-from={message.from === "player" ? "player" : "coworker"} data-continues={continues}>
+            <article
+              className={styles.message}
+              data-from={message.from === "player" ? "player" : "coworker"}
+              data-continues={continues}
+              onContextMenu={(event) => menu.open(event, [{ label: "Copy the message", run: () => void copyText(message.text.replace(/^\$ /gm, "")) }])}
+            >
               {!continues && <Tile conversation={conversation === "notes" ? "notes" : message.from} />}
               <div>
                 {!continues && (

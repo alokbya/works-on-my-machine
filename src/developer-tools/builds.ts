@@ -22,9 +22,9 @@ export function createBuilds(game: WithReact, csharp: CSharp, freshDatabase: (se
     return add(build, react);
   }
 
-  /** Compiles everything and runs the tests that the player can see. */
-  async function test(files: SourceFiles, database: Uint8Array): Promise<CSharpBuild> {
-    const [build, react] = await Promise.all([csharp.build(files, database), game.services.react.check(files)]);
+  /** Compiles everything and runs the tests that the player can see, or only some of them. */
+  async function test(files: SourceFiles, database: Uint8Array, only: readonly string[] = []): Promise<CSharpBuild> {
+    const [build, react] = await Promise.all([csharp.build(files, database, only), game.services.react.check(files)]);
     return add(build, react);
   }
 
@@ -68,10 +68,10 @@ export function countProblems(diagnostics: readonly Diagnostic[]): string {
   return `${errors} error${errors === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}`;
 }
 
-/** "3 passed, 1 failed" */
-export function countTests({ tests }: Pick<CSharpBuild, "tests">): string {
+/** "3 passed, 1 failed", and "9 did not run" if the player wanted only some of them. */
+export function countTests({ tests, skipped }: Pick<CSharpBuild, "tests" | "skipped">): string {
   const failed = tests.filter(({ crash }) => crash).length;
-  return `${tests.length - failed} passed, ${failed} failed`;
+  return `${tests.length - failed} passed, ${failed} failed${skipped ? `, ${skipped} did not run` : ""}`;
 }
 
 /**

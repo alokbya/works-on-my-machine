@@ -2,7 +2,7 @@
 
 **Owner:** step 3, then step 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
 
-**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), the start menu and the task bar (PC-7), Files (PC-8), sleep, restart and shutdown (PC-9), and the bank's app in the Browser window: on the test site, and on the player's own machine.
+**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), the start menu and the task bar (PC-7), Files (PC-8), sleep, restart and shutdown (PC-9), the menus of a right-click (PC-10), and the bank's app in the Browser window: on the test site, and on the player's own machine.
 
 ## Receives
 
@@ -30,7 +30,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 |---|---|
 | `Screen.tsx` | Desktop, windows, notices |
 | `windows.ts` | Opens, minimizes and closes windows, and knows their order |
-| `fenestra/` | The task bar and the start menu. `today.ts` has the news, the horoscope and the stocks |
+| `fenestra/` | The task bar, the start menu, and the menu of a right-click. `today.ts` has the news, the horoscope and the stocks |
 | `state.ts` | What this folder saves, and the size and place of each window |
 | `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
 | `PowerScreens.tsx` | The blue screen, the start, and the dark monitor. `start.ts` decides when a crash comes and when a start is finished |
@@ -40,6 +40,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 | `files/` | The file explorer, and `FilePicker.tsx`, which asks where to save |
 | `browser/` | The address bar, and the bank's app with its error pages |
 | `browser-check.ts` | Plays mission 1 like a person. `checks/play.ts` has the helpers, for example to paste code into the editor |
+| `fenestra/browser-check.ts` | The menus of a right-click, with mouse and keyboard. `browser-check.ts` runs it |
 
 ## Good to know
 
@@ -48,4 +49,6 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 - A minimized window is still there, but not visible. So nothing in it gets lost, and its frame does not load again.
 - Deskside is the exception: it is only on the screen while it is in front, because it marks messages as read while it is there.
 - The test site shows the commit from the moment when the page was opened. The player reloads to see a new one, as on a real site.
+- **Something new on the screen gets a menu** with `onContextMenu={(event) => menu.open(event, […])}` and `useContextMenu()` from `src/shared/context-menu.ts`. Copy, paste, the search and "Browser's own menu" come by themselves. Without it, the place has only those.
+- The menu is a part of the desktop, so it disappears together with the desktop: when the player looks away, or when the computer crashes, sleeps or is turned off. A pause closes it too.
 - An old page stays on the screen until the next one has arrived, so `Preview` keeps its frame.

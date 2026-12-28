@@ -4,7 +4,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MISSION_IDS } from "../shared/missions.ts";
-import { readSearch, searchAddress, tidyAddress } from "./addresses.ts";
+import { searchAddress } from "../shared/web-search.ts";
+import { readSearch, tidyAddress } from "./addresses.ts";
 import { type WebPage, pageAt, pages } from "./pages.ts";
 
 const files = readdirSync(join(import.meta.dirname, "pages")).filter((name) => name !== "example-greeting.md");

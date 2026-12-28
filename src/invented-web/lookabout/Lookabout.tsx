@@ -2,7 +2,8 @@
 
 import { type ReactNode, useMemo } from "react";
 import { BROWSER_HOME } from "../../shared/state.ts";
-import { hostOf, type Search, searchAddress } from "../addresses.ts";
+import { searchAddress } from "../../shared/web-search.ts";
+import { hostOf, type Search } from "../addresses.ts";
 import { count, numberFrom, shortDate } from "../format.ts";
 import { Link, useNavigation } from "../navigation.tsx";
 import { pages } from "../pages.ts";

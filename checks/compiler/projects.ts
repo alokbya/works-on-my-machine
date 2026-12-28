@@ -84,6 +84,20 @@ export async function checkProjects(page: Page, check: (name: string, action: ()
     assert.deepEqual([...new Set(await failed(renamed(BANK.serverConfig)))].sort(), ["AddressTests"]);
     assert.deepEqual([...new Set(await failed(renamed(BANK.testsConfig)))].sort(), ["BranchPageTests", "CustomerPageTests", "CustomerRepositoryTests", "MonthTests", "StatementTests"]);
   });
+  await check("One test or one class runs alone, and the result counts the others", async () => {
+    const buildOnly = (only: string[]) => page.evaluate(([code, names]) => window.compilerPage.build(code, names), [files, only] as const);
+    const all = await build(files);
+    assert.equal(all.skipped, undefined);
+    const { name } = all.tests[0]!;
+    const className = name.split(".")[0]!;
+    const inClass = all.tests.filter((test) => test.name.startsWith(`${className}.`)).map((test) => test.name);
+    const one = await buildOnly([name]);
+    assert.deepEqual([one.tests.map((test) => test.name), one.skipped, one.outcome], [[name], all.tests.length - 1, all.tests[0]!.crash ? "tests failed" : "passed"]);
+    const some = await buildOnly([className]);
+    assert.deepEqual([some.tests.map((test) => test.name), some.skipped], [inClass, all.tests.length - inClass.length || undefined]);
+    const none = await buildOnly(["NoTests.Here"]);
+    assert.deepEqual([none.tests, none.skipped, none.outcome], [[], all.tests.length, "tests failed"]);
+  });
   await check("The server uses its App.config", async () => {
     const { output } = await open(change(BANK.serverConfig, "localhost:5000", "localhost:8080"), "/customers");
     assert.match(output ?? "", /listening on http:\/\/localhost:8080\//);

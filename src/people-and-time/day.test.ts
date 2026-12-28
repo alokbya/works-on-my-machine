@@ -696,6 +696,15 @@ describe("asking Marcus for a command (PPL-6)", () => {
     expect(ask(day)).toContain("/p:Filter=AddressTests");
   });
 
+  it("does not call one test that passes a success", () => {
+    const day = dayWithProblem();
+    day.send({ type: "code/built", outcome: "tests failed" }, { type: "code/built", outcome: "passed", partial: true });
+    expect(ask(day), "the others still fail").toContain("/p:Filter=AddressTests");
+    const other = dayWithProblem();
+    other.send({ type: "code/built", outcome: "passed" }, { type: "code/built", outcome: "tests failed", partial: true });
+    expect(ask(other), "one that fails is enough").toContain("/p:Filter=AddressTests");
+  });
+
   it("explains the last command once, and only for its own ticket", () => {
     const day = dayWithProblem();
     expect(canAskWhichPart(day.desk)).toBe(false);

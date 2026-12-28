@@ -1,20 +1,12 @@
-// Reads and writes the addresses that the Browser window shows. A search is an address too:
-// lookabout.example/search?q=nullable+date&page=2
+// Reads the addresses that the Browser window shows. A search is an address too: src/shared/web-search.ts writes it.
 
-import { BROWSER_HOME } from "../shared/state.ts";
-
-const SEARCH = `${BROWSER_HOME}/search`;
+import { SEARCH } from "../shared/web-search.ts";
 
 /** What the player may have typed, in the form that pages use: no "http://", small letters, no slash at the end. */
 export function tidyAddress(typed: string): string {
   const [path = "", query] = typed.trim().replace(/^https?:\/\//i, "").split(/\?(.*)/s);
   const tidy = path.replace(/#.*$/, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase();
   return query === undefined ? tidy : `${tidy}?${query}`;
-}
-
-export function searchAddress(query: string, page = 1): string {
-  const words = encodeURIComponent(query.trim()).replaceAll("%20", "+");
-  return `${SEARCH}?q=${words}${page > 1 ? `&page=${page}` : ""}`;
 }
 
 export interface Search {

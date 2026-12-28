@@ -2,6 +2,7 @@
 // player's code does not come back.
 
 import type { PageData, RenderedPage, SourceFiles } from "../shared/computer.ts";
+import type { MenuPlace } from "../shared/context-menu.ts";
 import { ask } from "./compiler/client.ts";
 import { describeThrown } from "./crash.ts";
 import { type CompiledPage, isFromFrame, type ToFrame } from "./frame/messages.ts";
@@ -30,6 +31,8 @@ async function untilFramesWork(): Promise<void> {
 export interface BankFrame {
   /** Compiles and draws a page. The page before it stays on the screen until then. */
   draw(files: SourceFiles, view: string, data: PageData): Promise<RenderedPage>;
+  /** Whether the next right-click in the page opens the browser's own menu. */
+  setBrowserNext(browserNext: boolean): void;
   close(): void;
 }
 
@@ -38,6 +41,8 @@ export interface BankFrameEvents {
   onNavigate(path: string): void;
   /** The page crashed or got stuck after it was drawn, such as in a click. */
   onError(message: string): void;
+  /** The player right-clicked in the page. */
+  onRightClick(place: MenuPlace): void;
 }
 
 export function openBankFrame(parent: HTMLElement, title: string, events: BankFrameEvents): BankFrame {
@@ -144,6 +149,11 @@ export function openBankFrame(parent: HTMLElement, title: string, events: BankFr
       case "navigate":
         events.onNavigate(data.path);
         break;
+      case "menu": {
+        const { left, top } = element.getBoundingClientRect();
+        events.onRightClick({ x: left + data.x, y: top + data.y, selected: data.selected });
+        break;
+      }
       case "key": {
         // Function keys and Escape have the same name as a key and as a code.
         const pressed = new KeyboardEvent("keydown", { key: data.key, code: data.key, bubbles: true, cancelable: true });
@@ -176,6 +186,7 @@ export function openBankFrame(parent: HTMLElement, title: string, events: BankFr
         tell({ type: "draw", id, page, data });
       });
     },
+    setBrowserNext: (browserNext) => tell({ type: "right-click", browserNext }),
     close() {
       closed = true;
       removeEventListener("message", hear);

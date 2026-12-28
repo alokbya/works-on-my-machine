@@ -137,6 +137,9 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
     case "web/searched":
       return remember(desk, { searched: true });
     case "code/built":
+      if (event.outcome === "passed" && event.partial) {
+        return undefined; // One test that passes says nothing about the others.
+      }
       if (event.outcome === "passed" && event.unchanged) {
         // Nothing new works. After a commit, the commit is still the last thing that happened.
         return remember(desk, { code: work && isShared(work.code) ? work.code : "untouched" });

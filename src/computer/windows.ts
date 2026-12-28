@@ -2,7 +2,8 @@
 // `state.computer.openTool`. Everything else about windows is this folder's own data.
 
 import type { ToolId } from "../shared/computer.ts";
-import { useGame } from "../shared/hooks.ts";
+import type { MenuItem } from "../shared/context-menu.ts";
+import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { ComputerState } from "./state.ts";
 
@@ -53,6 +54,30 @@ export function minimizeWindow(game: Game, own: OwnData<ComputerState>, tool: To
     minimized: [...without(now.minimized, tool), tool],
   });
   leaveFront(game, own, tool);
+}
+
+/** Only the desktop is left. */
+export function minimizeAll(game: Game, own: OwnData<ComputerState>): void {
+  const now = own.getState();
+  const { openTool } = game.getState().computer;
+  const windows = fromBackToFront(now, openTool);
+  own.setState({ ...now, windows, minimized: windows });
+  if (openTool) {
+    game.send({ type: "computer/tool-closed" });
+  }
+}
+
+/** What a right-click offers on a button in the task bar and on the bar at the top of a window. */
+export function useWindowItems(): (tool: ToolId) => readonly MenuItem[] {
+  const game = useGame();
+  const open = useOpen();
+  const [{ minimized = [] }, own] = useOwnData<ComputerState>("computer");
+  return (tool) => [
+    game.getState().computer.openTool === tool
+      ? { label: "Minimize", run: () => minimizeWindow(game, own, tool) }
+      : { label: minimized.includes(tool) ? "Restore" : "Bring to the front", run: () => open(tool) },
+    { label: "Close", run: () => closeWindow(game, own, tool) },
+  ];
 }
 
 export function useOpen(): (tool: ToolId) => void {

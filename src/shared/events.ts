@@ -84,8 +84,11 @@ export interface GameEvents {
   /** After "off", or instead of it when the player chose "Restart". It takes as long as after a crash. */
   "power/starting": object;
   "power/on": object;
-  /** The player opened a file or a folder in Files, on the desktop, or in Rash. src/shared/disk.ts says which program gets it. */
-  "disk/opened": { path: string };
+  /**
+   * The player opened a file or a folder in Files, on the desktop, in Studio, or in Rash. src/shared/disk.ts says which
+   * program gets it. `inRash`: not that program, but Rash goes to this folder.
+   */
+  "disk/opened": { path: string; inRash?: boolean };
   "browser/navigated": { address: string };
   "web/searched": { query: string };
   /** Sent every time a page of the bank's app opens, also when it is the same page again. */
@@ -95,8 +98,11 @@ export interface GameEvents {
   "code/file-opened": { path: string };
   /** The player's own computer builds or runs tests now. "code/built" follows, unless the compiler itself fails. */
   "code/build-started": object;
-  /** `unchanged`: the code is exactly the last commit, so the result says nothing about new work. */
-  "code/built": { outcome: BuildOutcome; unchanged?: boolean };
+  /**
+   * `unchanged`: the code is exactly the last commit, so the result says nothing about new work. `partial`: only some of
+   * the tests ran, or only one project was built, so "passed" does not mean that everything passes.
+   */
+  "code/built": { outcome: BuildOutcome; unchanged?: boolean; partial?: boolean };
   /** `mission`, here and below: the ticket that the branch is for (PC-11). Missing on days from before branches. */
   "code/committed": { commit: CommitId; mission?: MissionId };
   /** The player's commits are on the server's master: after a pull request (PC-11), or after a push on days from before it. */

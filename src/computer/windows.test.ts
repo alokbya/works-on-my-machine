@@ -7,7 +7,7 @@ import type { OwnData, Parts } from "../shared/parts.ts";
 import { THEY } from "../shared/people.ts";
 import { startComputer } from "./start.ts";
 import { type ComputerState, newComputerState } from "./state.ts";
-import { closeWindow, inTaskBar, minimizeWindow } from "./windows.ts";
+import { closeWindow, inTaskBar, minimizeAll, minimizeWindow } from "./windows.ts";
 
 const part = (id: string, more: object = {}) => ({ id, stateVersion: 1, newState: () => null, createServices: () => ({}), ...more });
 const parts = {
@@ -52,6 +52,18 @@ it("keeps the order of the task bar when another window comes to the front", () 
   open("mail", "studio", "browser", "mail");
   expect(front()).toBe("mail");
   expect(taskBar()).toEqual(["mail", "studio", "browser"]);
+});
+
+it("shows the desktop, and keeps every window in the task bar", () => {
+  open("mail", "studio", "browser");
+  minimizeWindow(game, own, "mail");
+  minimizeAll(game, own);
+  expect(front()).toBeNull();
+  expect(taskBar()).toEqual(["mail", "studio", "browser"]);
+  minimizeAll(game, own);
+  expect(taskBar()).toEqual(["mail", "studio", "browser"]);
+  open("studio");
+  expect(front()).toBe("studio");
 });
 
 it("brings the next window to the front when the front one is minimized, and skips minimized ones", () => {

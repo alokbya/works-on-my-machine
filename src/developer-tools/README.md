@@ -2,7 +2,7 @@
 
 **Owner:** step 3 first, because it moves the C# compiler here and needs the first version of every tool. Then the Developer tools session (step 4).
 
-**Covers:** PC-1 to PC-4 for Lanternworks Studio, Rowkeeper, Git and Build Mule, branches and pull requests (PC-11), DAY-2, and "an infinite loop does not freeze the game" from section 11.
+**Covers:** PC-1 to PC-4 for Lanternworks Studio, Rowkeeper, Git and Build Mule, branches and pull requests (PC-11), DAY-2, what a right-click offers in these windows (PC-10), and "an infinite loop does not freeze the game" from section 11.
 
 ## Receives
 
@@ -42,11 +42,11 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
 | `review.ts` | Finds what Marcus will ask about a pull request, or, on a day without them, about the change that solved a ticket (PPL-7). `compiler/host/CodeReview.cs` reads the C#, and `Coverage.cs` finds lines that no test reaches |
-| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `BranchBar.tsx` has everything about branches, `RequestBox.tsx` has the pull request of the branch, `FileTree.tsx` and `SearchPanel.tsx` find files, `visits.ts` remembers the places for Back and Forward, and `code-search.ts` decides how to show references and implementations |
+| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `BranchBar.tsx` has everything about branches, `RequestBox.tsx` has the pull request of the branch, `FileTree.tsx` and `SearchPanel.tsx` find files, `visits.ts` remembers the places for Back and Forward, `code-search.ts` decides how to show references and implementations, and `tests-in-code.ts` finds the test under the mouse |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
 | `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts`, `git-branches.ts` and `git-words.ts` answer like a real Git, `hitch-command.ts` is Hitching Post on the command line, `mule-command.ts` is the build tool on the command line, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
-| `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, branches and a pull request, refused pushes and conflicts on an old day, the database and the pause |
+| `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, branches and a pull request, refused pushes and conflicts on an old day, the database, the pause, and the menus of a right-click |
 
 ## Good to know
 
@@ -63,6 +63,8 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - Studio saves every change at once. A pull is refused while changes are not committed.
 - Every answer from Git (`GitAnswer` in `repository.ts`) can name the button that goes on from there, and the Git panel highlights that button.
 - The result of a build keeps a `fingerprint` of its code. When the code changes, Studio says that the result is from before the last change.
+- **A run of only some tests is no complete run.** Then `build.skipped` counts the others, `code/built` has `partial`, and `passedCode` in `state.ts` still names the code of the last complete run that passed. Ask `passedCode`, and not `result`, whether the player may commit.
+- The code editor has a menu of its own, and `offerMenu` in `studio/monaco.ts` adds to it. Every other place uses `useContextMenu()`.
 - The compiler and the database run in workers, which Node does not have. So `index.tsx` gives tests of the rules the services that are "not built yet".
 - Rash's text, folder and earlier commands are saved with the day (`terminal` in `state.ts`). Its shell runs as long as the page is open, so variables and files outside of `/home/dev` end with a reload, and when the player turns off the computer.
 - `mule` compiles a project together with the projects it refers to. `outputs` in `state.ts` remembers which version of the code each built file came from, so `Build` can skip it. The files in `bin/` only exist in Rash and in Files: Git, Studio and Build Mule never see them.

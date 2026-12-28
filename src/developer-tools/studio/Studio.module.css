@@ -114,6 +114,14 @@
 .problems button { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 4px; text-align: left; user-select: text; background: none; border: 0; }
 .problems button:hover { background: #f3f0f9; }
 .problems small { flex: none; margin-left: auto; color: #6a6380; }
+.found { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; column-gap: 14px; margin: 0; padding: 0; list-style: none; }
+.found :is(li, button) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; }
+.found button { padding: 2px 4px; text-align: left; white-space: nowrap; background: none; border: 0; }
+.found button:hover { background: #f3f0f9; }
+.found :is(small, code) { overflow: hidden; text-overflow: ellipsis; }
+.found small { color: #6a6380; }
+.found code { font: 13px Consolas, Menlo, monospace; }
+.found mark { color: inherit; background: #fbd98c; }
 .error { font-weight: 700; color: #b3361b; }
 .warning { font-weight: 700; color: #8a5a12; }
 .passed { font-weight: 700; color: #2f6b3e; }

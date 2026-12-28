@@ -27,6 +27,8 @@ import "monaco-editor/features/toggleTabFocusMode/register";
 import "monaco-editor/features/wordHighlighter/register";
 import "monaco-editor/features/wordOperations/register";
 // @ts-expect-error Monaco has no types for its inner parts.
+import { MessageController } from "monaco-editor/editor/contrib/message/browser/messageController";
+// @ts-expect-error As above.
 import { StandaloneServices } from "monaco-editor/editor/standalone/browser/standaloneServices";
 import "monaco-editor/languages/definitions/csharp/register";
 import "monaco-editor/languages/definitions/markdown/register";
@@ -34,9 +36,11 @@ import "monaco-editor/languages/definitions/sql/register";
 import "monaco-editor/languages/definitions/typescript/register";
 import "monaco-editor/languages/definitions/xml/register";
 // @ts-expect-error As above.
+import { IContextMenuService, IContextViewService } from "monaco-editor/platform/contextview/browser/contextView";
+// @ts-expect-error As above.
 import { IStorageService } from "monaco-editor/platform/storage/common/storage";
 import type { Completion, Diagnostic, NameDescription } from "../../shared/computer.ts";
-import type { CallDescription, CodePlace } from "../csharp/client.ts";
+import type { CallDescription, CodePlace, CodeSearch } from "../csharp/client.ts";
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -76,6 +80,34 @@ monaco.editor.defineTheme(THEME, {
 // The declaration next to the list, such as "DateTime DateTime.AddDays(double value)". Monaco hides it until somebody
 // finds the key for it, and remembers that here.
 StandaloneServices.get(IStorageService).store("expandSuggestionDocs", true, 0, 0);
+
+/** Moves a menu to where the player can see all of it. Monaco only knows the size of the browser, and not the edge of the game's monitor. */
+function keepVisible(menu: HTMLElement): void {
+  menu.getAnimations({ subtree: true }).forEach((animation) => animation.finish()); // A menu that still grows has no size yet.
+  const { left, top, right, bottom } = menu.getBoundingClientRect();
+  let [across, down] = [0, 0];
+  for (let around = menu.closest(".context-view:not(.monaco-submenu)")?.parentElement; around; around = around.parentElement) {
+    if (getComputedStyle(around).overflow !== "visible") {
+      const edge = around.getBoundingClientRect();
+      across = Math.max(edge.left - left, Math.min(across, edge.right - right));
+      down = Math.max(edge.top - top, Math.min(down, edge.bottom - bottom));
+    }
+  }
+  menu.style.left = `${parseFloat(menu.style.left) + across}px`;
+  menu.style.top = `${parseFloat(menu.style.top) + down}px`;
+}
+const submenus = new MutationObserver((changes) => {
+  for (const added of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
+    if (added instanceof HTMLElement && added.classList.contains("monaco-submenu")) {
+      keepVisible(added);
+    }
+  }
+});
+StandaloneServices.get(IContextMenuService).onDidShowContextMenu(() => {
+  const menu = StandaloneServices.get(IContextViewService).getContextViewElement() as HTMLElement;
+  keepVisible(menu);
+  submenus.observe(menu, { childList: true, subtree: true });
+});
 
 const SMALL_TEXT = { fontSize: 14, lineHeight: 20 } as const;
 /** For an editor with room for about 25 lines or more. */
@@ -186,10 +218,12 @@ export function createCodeEditor(container: HTMLElement, { onEdit, onCursor, onT
     goTo(line, column) {
       const before = editor.getPosition();
       editor.setPosition({ lineNumber: line, column });
+      // The whole word, because in a long line it may be beyond the right edge.
+      const name = new monaco.Range(line, column, line, editor.getModel()?.getWordAtPosition({ lineNumber: line, column })?.endColumn ?? column);
       if (before?.lineNumber === line) {
-        editor.revealLineInCenterIfOutsideViewport(line); // Back in a file that still looks the way the player left it.
+        editor.revealRangeInCenterIfOutsideViewport(name); // Back in a file that still looks the way the player left it.
       } else {
-        editor.revealLineInCenter(line);
+        editor.revealRangeInCenter(name);
       }
       editor.focus();
     },
@@ -246,6 +280,8 @@ export interface CodeHelp {
   findDefinition(path: string, line: number, column: number): Promise<(CodePlace & { readonly text: string }) | null>;
   /** What the name under the mouse is, and its type. */
   describeName(path: string, line: number, column: number): Promise<NameDescription | null>;
+  /** Shows what belongs to the name at the cursor. Returns a text for the player if there is nothing to show. */
+  search(what: CodeSearch, path: string, line: number, column: number): Promise<string | null>;
   /** Opens another file at a place in it. */
   open(path: string, line: number, column: number): void;
 }
@@ -258,14 +294,24 @@ const KINDS: Record<Completion["kind"], monaco.languages.CompletionItemKind> = {
   keyword: monaco.languages.CompletionItemKind.Keyword,
 };
 
+/** In the menu of a right click, below "Go to Definition". The keys are the ones that C# programmers know. */
+const SEARCHES: readonly { readonly what: CodeSearch; readonly label: string; readonly key: number }[] = [
+  { what: "implementations", label: "Go to Implementation", key: monaco.KeyMod.CtrlCmd | monaco.KeyCode.F12 },
+  { what: "bases", label: "Go to Base or Interface", key: monaco.KeyMod.Alt | monaco.KeyCode.Home },
+  { what: "references", label: "Find All References", key: monaco.KeyMod.Shift | monaco.KeyCode.F12 },
+];
+
+// In a browser, Monaco also gives this key to "Go to Definition", and the menu would show it there instead of F12.
+monaco.editor.addKeybindingRule({ keybinding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.F12, command: "-editor.action.revealDefinition" });
+
 /** Monaco reads the text of a hover as Markdown. */
 const asPlainText = (text: string) => ({ value: text.replaceAll(/[\\`*_{}[\]()<>#+\-.!|~&]/g, "\\$&") });
 
 /**
- * Suggests names while the player types C#, shows the parameters of a call, goes to definitions, and says what the name
- * under the mouse is. Returns how to stop.
+ * Suggests names while the player types C#, shows the parameters of a call, goes to definitions, says what the name
+ * under the mouse is, and searches for what belongs to a name. Returns how to stop.
  */
-export function offerCodeHelp({ complete, describeCall, findDefinition, describeName, open }: CodeHelp): () => void {
+export function offerCodeHelp({ complete, describeCall, findDefinition, describeName, search, open }: CodeHelp): () => void {
   const completion = monaco.languages.registerCompletionItemProvider("csharp", {
     triggerCharacters: ["."],
     async provideCompletionItems(model, position) {
@@ -319,6 +365,17 @@ export function offerCodeHelp({ complete, describeCall, findDefinition, describe
       };
     },
   }));
+  const searches = SEARCHES.map(({ what, label, key }, index) => monaco.editor.addEditorAction({
+    id: `lanternworks.${what}`, label, keybindings: [key], contextMenuGroupId: "navigation", contextMenuOrder: 1.2 + index / 10,
+    precondition: "editorLangId == csharp && !editorReadonly", // The two texts of a comparison are not the files as they are now.
+    async run(editor) {
+      const [model, position] = [editor.getModel()!, editor.getPosition()!];
+      const text = await search(what, pathOf(model), position.lineNumber, position.column);
+      if (text !== null && editor.getModel() === model) {
+        MessageController.get(editor).showMessage(text, position);
+      }
+    },
+  }));
   const opener = monaco.editor.registerEditorOpener({
     openCodeEditor(_from, { scheme, path }, selection) {
       if (scheme !== "bank") {
@@ -330,7 +387,7 @@ export function offerCodeHelp({ complete, describeCall, findDefinition, describe
     },
   });
   return () => {
-    for (const offered of [completion, call, definition, ...hovers, opener]) {
+    for (const offered of [completion, call, definition, ...hovers, ...searches, opener]) {
       offered.dispose();
     }
   };

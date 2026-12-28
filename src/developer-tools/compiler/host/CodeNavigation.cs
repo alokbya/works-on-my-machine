@@ -9,12 +9,13 @@ internal static class CodeNavigation
 {
     public static Location? DefinitionAt(SemanticModel model, int position)
     {
-        var symbol = NameAt(model, position)?.Meaning;
-        symbol = symbol is IMethodSymbol { ReducedFrom: { } extension } ? extension : symbol;
-        return symbol is INamespaceSymbol or null || symbol.OriginalDefinition is not { IsImplicitlyDeclared: false } written
-            ? null
-            : written.Locations.FirstOrDefault(location => location.IsInSource);
+        return NameAt(model, position)?.Meaning is { } symbol and not INamespaceSymbol && Written(symbol) is { IsImplicitlyDeclared: false } written
+            ? written.Locations.FirstOrDefault(location => location.IsInSource)
+            : null;
     }
+
+    /// <summary>The symbol as somebody wrote it down: "Where" of any list, and not the one of a list of accounts.</summary>
+    public static ISymbol Written(ISymbol symbol) => (symbol is IMethodSymbol { ReducedFrom: { } extension } ? extension : symbol).OriginalDefinition;
 
     /// <summary>The name at a position or right before it, with what it stands for. Words such as "int" and "var" stand for a type.</summary>
     public static (SyntaxToken Name, ISymbol Meaning)? NameAt(SemanticModel model, int position)
@@ -25,7 +26,13 @@ internal static class CodeNavigation
             token = token.GetPreviousToken(); // The cursor is right behind the name.
         }
 
-        if (!IsName(token) || token.Parent is not { } node || position < token.SpanStart || position > token.Span.End)
+        return IsName(token) && position >= token.SpanStart && position <= token.Span.End && MeaningOf(model, token) is { } symbol ? (token, symbol) : null;
+    }
+
+    /// <summary>What a name stands for. The "base" and "this" in front of a constructor's body stand for another constructor.</summary>
+    public static ISymbol? MeaningOf(SemanticModel model, SyntaxToken token)
+    {
+        if (token.Parent is not { } node)
         {
             return null;
         }
@@ -39,8 +46,7 @@ internal static class CodeNavigation
                 { CandidateSymbols: [var candidate, ..] } => candidate,
                 _ => null,
             };
-        symbol = symbol is IAliasSymbol alias ? alias.Target : symbol;
-        return symbol is null ? null : (token, symbol);
+        return symbol is IAliasSymbol alias ? alias.Target : symbol;
     }
 
     private static bool IsName(SyntaxToken token) => token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is PredefinedTypeSyntax;

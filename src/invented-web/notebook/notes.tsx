@@ -196,7 +196,7 @@ export const notes: readonly Note[] = [
           <li><span className={css.code}>Core</span> does the thinking</li>
           <li><span className={css.code}>Pages</span> React (<span className={css.code}>.tsx</span>): draws the page</li>
         </ul>
-        <p>and <span className={css.code}>tests/</span> checks all of it. <Marked>I do not read it from top to bottom. Nobody does.</Marked> I <b>search</b> for a word that I saw on the page. <b>F12</b> on a name goes to where it comes from.</p>
+        <p>and <span className={css.code}>tests/</span> checks all of it. <Marked>I do not read it from top to bottom. Nobody does.</Marked> I <b>search</b> for a word that I saw on the page. <b>F12</b> on a name goes to where it comes from, <b>Shift+F12</b> shows who uses it.</p>
         <p>Red line under a word = the compiler does not understand it. Read the message. It is usually right, and it knows the line.</p>
         <p>C#: every line ends in <b>;</b> &nbsp;<s>total</s> is not Total. "Double quotes" for text. A <b>?</b> after a type = may be empty.</p>
         <Aside>An error message is an address with a complaint. Go to the address.</Aside>

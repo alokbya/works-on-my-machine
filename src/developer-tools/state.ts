@@ -6,6 +6,7 @@ import type { MissionId } from "../shared/missions.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import type { Decisions } from "./git/conflicts.ts";
 import type { GitAnswer } from "./repository.ts";
+import type { FoundList } from "./studio/code-search.ts";
 import type { Visits } from "./studio/visits.ts";
 
 /** A build of one push in Build Mule. */
@@ -48,7 +49,9 @@ export interface StudioState {
   readonly compared: string | null;
   /** The file whose conflicts are shown next to each other, instead of the editor. */
   readonly merging: string | null;
-  readonly panel: "output" | "problems" | "tests";
+  readonly panel: "output" | "problems" | "tests" | "found";
+  /** What the last search for a name in the code found, such as all references. Missing until the first one. */
+  readonly found?: FoundList;
   /** The commit message that the player is writing. */
   readonly message: string;
   /** What Git said last, in plain words. */

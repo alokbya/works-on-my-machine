@@ -2,7 +2,7 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Ten visitors run at the same time, each with its own compiler.
+// Eleven visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
@@ -21,6 +21,7 @@ import type {} from "./main.ts";
 import { buildPage } from "./page.ts";
 import { checkProjects } from "./projects.ts";
 import { checkReview } from "./review.ts";
+import { checkSearch } from "./search.ts";
 
 const { check, finish } = createReport();
 const site = await openSite(await buildPage());
@@ -267,6 +268,7 @@ await Promise.all([
 
   group("Projects", {}, (page) => checkProjects(page, check, fixed)),
   group("Review", {}, (page) => checkReview(page, check, content)),
+  group("Search", {}, (page) => checkSearch(page, check, fixed)),
 
   group("Limits", { breaksRuntime: true }, async (page) => {
     for (const [label, code, expected] of limits) {

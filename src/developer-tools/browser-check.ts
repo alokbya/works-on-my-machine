@@ -176,9 +176,24 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
       return see(element);
     });
     assert.equal(await colorOf(menu), "rgb(251, 250, 246)");
+    const keys = (await menu.getByRole("menuitem").allInnerTexts()).slice(0, 4).map((entry) => entry.split("\n").join(": "));
+    assert.deepEqual(keys, ["Go to Definition: F12", "Go to Implementation: Ctrl+F12", "Go to Base or Interface: Alt+Home", "Find All References: Shift+F12"]);
     assert.equal(await colorOf(menu.locator(".focused .action-menu-item")), "rgb(220, 212, 238)");
     await page.keyboard.press("Escape");
     await menu.waitFor({ state: "detached" });
+
+    // In a corner of the monitor, all of it can still be seen, and also the menu that opens from it.
+    const [code, window] = [(await studio.locator(".monaco-editor").first().boundingBox())!, (await studio.boundingBox())!];
+    await page.mouse.click(code.x + code.width - 25, code.y + code.height - 25, { button: "right" });
+    await menu.getByText("Peek", { exact: true }).hover();
+    await menu.getByText("Peek Definition", { exact: true }).waitFor();
+    assert.equal(await menu.count(), 2);
+    for (const { x, y, width, height } of await Promise.all([menu.first(), menu.last()].map(async (one) => (await one.boundingBox())!))) {
+      assert.ok(x >= window.x && y >= window.y && x + width <= window.x + window.width && y + height <= window.y + window.height);
+    }
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await menu.first().waitFor({ state: "detached" });
   });
   await check("Typing very fast gives exactly what was typed, and the page keeps up", async () => {
     await openFile(page, REPOSITORY);
@@ -221,6 +236,21 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
   const see = (path: string) => files.getByTitle(path, { exact: true });
   const openTab = (name: string) => studio.getByRole("tab", { name, selected: true }).waitFor();
   const seeLine = (line: number) => studio.getByText(new RegExp(`^Line ${line}, column \\d+$`)).waitFor();
+  /** The middle of a word in the first visible line with a text. The editor often puts several words into one element. */
+  const pointAt = (line: string, word: string) =>
+    studio.locator(".view-line").filter({ hasText: new RegExp(line.replaceAll(/[.*()]/g, "\\$&").replaceAll(" ", "\\s")) }).first().evaluate((element, [text, wanted]) => {
+      const code = element.textContent.replaceAll("\u00a0", " ");
+      let start = code.indexOf(wanted, code.indexOf(text));
+      const pieces = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (pieces.nextNode() && start >= pieces.currentNode.textContent!.length) {
+        start -= pieces.currentNode.textContent!.length;
+      }
+      const range = document.createRange();
+      range.setStart(pieces.currentNode, start);
+      range.setEnd(pieces.currentNode, start + 1);
+      const { left, top, width, height } = range.getBoundingClientRect();
+      return [left + width / 2, top + height / 2] as const;
+    }, [line, word] as const);
 
   await check("The bank's code is in folders, which open, close, and stay that way after a reload", async () => {
     await see("CustomerLookup.sln").waitFor();
@@ -289,6 +319,59 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await back.click();
     await openTab("Startup.cs");
   });
+  await check("The menu and the keys find all references, the implementation, and the interface", async () => {
+    const results = studio.getByRole("region", { name: "Results" });
+    const message = page.locator(".monaco-editor-overlaymessage");
+    const code = await workingFiles(page);
+    const lineOf = (path: string, text: string) => code[path]!.split("\n").findIndex((line) => line.includes(text)) + 1;
+    const choose = async (line: string, word: string, entry: string) => {
+      await page.keyboard.press("Control+Shift+F");
+      await page.keyboard.type(line);
+      await studio.getByRole("region", { name: `Lines in ${BANK.customersController}` }).getByRole("button").first().click(); // Scrolls to the line.
+      await openTab("CustomersController.cs");
+      await page.mouse.click(...await pointAt(line, word), { button: "right" });
+      await page.locator(".monaco-menu").getByText(entry, { exact: true }).click({ delay: 150 }); // A new menu ignores a faster click.
+    };
+    await choose("_accounts.ForCustomer", "ForCustomer", "Find All References");
+    await results.getByText("3 references to ForCustomer", { exact: true }).waitFor();
+    assert.ok(await results.getByRole("tab", { name: "Find results", selected: true }).isVisible());
+    assert.deepEqual((await results.getByRole("listitem").allInnerTexts()).map((row) => /^(\w+)\.cs, line (\d+)/.exec(row)?.slice(1).join(" ") + (row.endsWith("definition") ? "*" : "")), [
+      `CustomersController ${lineOf(BANK.customersController, "ForCustomer")}`,
+      `CustomerPageTests ${lineOf(BANK.customerPageTests, "ForCustomer(1)")}`,
+      `CustomerPageTests ${lineOf(BANK.customerPageTests, "ForCustomer(2)")}`,
+      `IAccountRepository ${lineOf("src/CustomerLookup.Core/Accounts/IAccountRepository.cs", "ForCustomer")}*`,
+      `AccountRepository ${lineOf(BANK.accountRepository, "ForCustomer")}*`,
+    ]);
+    await results.getByRole("button", { name: "IAccountRepository.cs" }).click();
+    await openTab("IAccountRepository.cs");
+    await seeLine(lineOf("src/CustomerLookup.Core/Accounts/IAccountRepository.cs", "ForCustomer"));
+
+    // The cursor is on the interface's method now. From there to the class, and back again.
+    await page.keyboard.press("Control+F12");
+    await openTab("AccountRepository.cs");
+    await seeLine(lineOf(BANK.accountRepository, "ForCustomer"));
+    await page.keyboard.press("Alt+Home");
+    await openTab("IAccountRepository.cs");
+    await studio.getByRole("button", { name: "Back" }).click();
+    await openTab("AccountRepository.cs");
+    await page.keyboard.press("Control+F12");
+    await message.getByText("This is the only implementation of 'ForCustomer'").waitFor();
+
+    await choose(": Controller", "Controller", "Go to Implementation");
+    await results.getByText("5 implementations of Controller", { exact: true }).waitFor();
+    await choose("class CustomersController", "CustomersController", "Go to Base or Interface");
+    await message.getByText("'CustomersController' is based on 'Controller', which is not in the bank's code").waitFor();
+    await page.reload();
+    await waitForGame(page);
+    await results.getByText("5 implementations of Controller", { exact: true }).waitFor();
+
+    // Only C# has these. In a page of the site, the menu does not offer them.
+    await openFile(page, BANK.customerList);
+    await page.mouse.click(...await pointAt("customers", "customers"), { button: "right" });
+    await page.locator(".monaco-menu").getByText("Paste", { exact: true }).waitFor();
+    assert.equal(await page.locator(".monaco-menu").getByText("Find All References").count(), 0);
+    await page.keyboard.press("Escape");
+  });
   await check("Search finds a word in all files, and leads to the line", async () => {
     await page.keyboard.press("Control+Shift+F");
     const box = studio.getByRole("searchbox", { name: "Search in all files" });
@@ -316,18 +399,10 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
   });
   await check("The mouse over a name shows its type, in C# and in TypeScript", async () => {
     const popup = page.locator(".monaco-hover:visible");
-    /** Holds the mouse over a word in the first line that has it. The editor often puts several words into one element. */
+    /** Holds the mouse over a word in the first line that has it. */
     const hover = async (path: string, word: string) => {
       await openFile(page, path);
-      const { x, y } = await studio.locator(".view-line span span").filter({ hasText: new RegExp(word) }).first().evaluate((element, text) => {
-        const range = document.createRange();
-        const start = element.textContent.indexOf(text);
-        range.setStart(element.firstChild!, start);
-        range.setEnd(element.firstChild!, start + text.length);
-        const { left, top, width, height } = range.getBoundingClientRect();
-        return { x: left + width / 2, y: top + height / 2 };
-      }, word);
-      await page.mouse.move(x, y, { steps: 3 });
+      await page.mouse.move(...await pointAt(word, word), { steps: 3 });
     };
     const leave = async () => {
       await page.keyboard.press("Escape");

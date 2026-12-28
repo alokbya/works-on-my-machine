@@ -39,6 +39,7 @@ The build copies the C# files to a short temporary folder first, because long fo
 | `complete(files, file, line, column)` | Names that are valid at the cursor, with their declarations |
 | `describeCall(files, file, line, column)` | The parameters of the call around the cursor. Only Studio uses it |
 | `findDefinition(files, file, line, column)` | Where the name at the cursor is written down. Only Studio uses it |
+| `search(what, files, file, line, column)` | Every place that uses the name at the cursor, what implements it, or what it is based on. Only Studio uses it |
 | `compile(files)` | A build without tests, for the Build button |
 
 - Every call takes all files and a copy of the database. The test site runs an older commit than the code editor, so no call depends on an earlier one.
@@ -89,6 +90,17 @@ To add a case, write it into `checks/compiler/completion.ts`. The bar `|` marks 
 - For `.ts` and `.tsx` files, Studio asks `describeName` of the React preview, which has TypeScript.
 
 The cases are in `checks/compiler/projects.ts`.
+
+## References, implementations and bases
+
+`compiler/host/CodeSearch.cs` answers "Find All References", "Go to Implementation" and "Go to Base or Interface". Roslyn has a search of its own, but only in a package for editors that the game would have to download too.
+
+- It first looks for the word in all files, and asks the compiler only about those places. All references in the bank's code take about 40 milliseconds.
+- **Each project has its own symbols for the code of other projects**, so two symbols are the same if they have the same place in the code, or the same documentation ID if they come from .NET or the bank's framework.
+- A method belongs together with everything that it overrides or implements. A search for one of them finds the uses of all.
+- `studio/code-search.ts` decides what the player sees: another file, a list below the code, or a short text at the cursor.
+
+The cases are in `checks/compiler/search.ts`.
 
 ## Size and speed
 

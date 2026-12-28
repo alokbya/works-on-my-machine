@@ -7,6 +7,7 @@ import { useGame, useGameState } from "../../shared/hooks.ts";
 import { changedFiles, fingerprint, type StudioResult, type StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { fileName, foldersAbove } from "../paths.ts";
+import { resultOf } from "./code-search.ts";
 import { FileTree, FIRST_OPEN_FOLDERS } from "./FileTree.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { mergeProgress } from "./merge-progress.ts";
@@ -181,6 +182,20 @@ export default function Studio() {
       const compiler = path.endsWith(".cs") ? tools.csharp : /\.tsx?$/.test(path) ? game.services.react : null;
       return compiler && compiler.describeName(tools.workingFiles(), path, line, column);
     },
+    search: async (what, path, line, column) => {
+      const searched = tools.workingFiles();
+      const found = await tools.csharp.search(what, searched, path, line, column);
+      const result = found && resultOf(what, found, searched, { file: path, line });
+      if (!result || "say" in result) {
+        return result?.say ?? null;
+      }
+      if ("goTo" in result) {
+        goTo(result.goTo);
+      } else {
+        tools.updateStudio({ panel: "found", found: result.list });
+      }
+      return null;
+    },
     open: (file, line, column) => goTo({ file, line, column }),
   }), [game, tools, goTo]);
 
@@ -204,6 +219,8 @@ export default function Studio() {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "KeyF") {
         event.preventDefault();
         goToSearch();
+      } else if (event.altKey && event.code === "Home") {
+        event.preventDefault(); // A key of Studio. Without this, the browser would leave the game for its home page.
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -245,7 +262,8 @@ export default function Studio() {
     }
   };
 
-  const outdated = useMemo(() => studio.result !== null && studio.result.code !== fingerprint(files), [studio.result, files]);
+  const hasResults = studio.result !== null || studio.found !== undefined;
+  const code = useMemo(() => hasResults ? fingerprint(files) : null, [hasResults, files]);
   const errors = problems.filter(({ severity }) => severity === "error").length;
   // While there are conflicts to decide, the results have nothing useful to say: Git's marks alone cause dozens of errors.
   const deciding = progress?.step === "decide";
@@ -263,7 +281,7 @@ export default function Studio() {
           Run tests
         </button>
         <p role="status" className={styles.state}>
-          {!ready ? "Opening the project…" : running === "build" ? "Building…" : running === "tests" ? "Building and running tests…" : <Outcome result={studio.result} outdated={outdated} />}
+          {!ready ? "Opening the project…" : running === "build" ? "Building…" : running === "tests" ? "Building and running tests…" : <Outcome result={studio.result} outdated={studio.result?.code !== code} />}
         </p>
         <p className={styles.project}>CustomerLookup</p>
       </div>
@@ -327,7 +345,7 @@ export default function Studio() {
             : <Welcome />}
       </div>
 
-      {!(merging && deciding) && <ResultPanel problems={problems} checked={found !== null} outdated={outdated} onGoTo={goTo} />}
+      {!(merging && deciding) && <ResultPanel problems={problems} checked={found !== null} code={code} onGoTo={goTo} />}
 
       <footer className={styles.statusBar}>
         <span>{deciding ? "Git's marks are still in the code" : found === null ? "Checking the code…" : errors > 0 ? `${errors} error${errors === 1 ? "" : "s"} in the code` : "No errors in the code"}</span>

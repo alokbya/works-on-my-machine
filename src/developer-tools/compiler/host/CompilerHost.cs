@@ -104,15 +104,24 @@ public static partial class CompilerHost
     internal static string FindDefinition(string[] names, string[] texts, string file, int line, int column)
     {
         var (model, position) = FindPosition(names, texts, file, line, column);
-        var place = CodeNavigation.DefinitionAt(model, position)?.GetLineSpan();
-        return WriteJson(json =>
-        {
-            json.WriteString("file", place?.Path);
-            json.WriteNumber("line", (place?.StartLinePosition.Line ?? 0) + 1);
-            json.WriteNumber("column", (place?.StartLinePosition.Character ?? 0) + 1);
-            json.WriteNumber("endColumn", (place?.EndLinePosition.Character ?? 0) + 1);
-        });
+        var place = CodeNavigation.DefinitionAt(model, position);
+        return WriteJson(json => WritePlace(json, place));
     }
+
+    /// <summary>Every place in the solution that uses the name at a position. "name" is null if there is no name.</summary>
+    [JSExport]
+    internal static string FindReferences(string[] names, string[] texts, string file, int line, int column) =>
+        Search(names, texts, file, line, column, (search, name, meaning) => search.References(name, meaning));
+
+    /// <summary>The classes or methods that do the work behind the name at a position.</summary>
+    [JSExport]
+    internal static string FindImplementations(string[] names, string[] texts, string file, int line, int column) =>
+        Search(names, texts, file, line, column, (search, _, meaning) => search.Implementations(meaning));
+
+    /// <summary>The base classes and interfaces behind the name at a position.</summary>
+    [JSExport]
+    internal static string FindBases(string[] names, string[] texts, string file, int line, int column) =>
+        Search(names, texts, file, line, column, (search, _, meaning) => search.Bases(meaning));
 
     /// <summary>What the name at a position is, for the player who holds the mouse over it. "signature" is null if there is no name.</summary>
     [JSExport]
@@ -268,9 +277,46 @@ public static partial class CompilerHost
         return code;
     }
 
-    private static (SemanticModel Model, int Position) FindPosition(string[] names, string[] texts, string file, int line, int column)
+    private static string Search(
+        string[] names, string[] texts, string file, int line, int column, Func<CodeSearch, SyntaxToken, ISymbol, FoundNames> search)
     {
-        var (compilation, tree) = _solution.Open(names, texts)
+        var projects = _solution.Open(names, texts);
+        var (model, position) = FindPosition(projects, file, line, column);
+        var found = CodeNavigation.NameAt(model, position) is var (name, meaning) && meaning is not IErrorTypeSymbol
+            ? search(new CodeSearch(projects), name, meaning)
+            : null;
+        return WriteJson(json =>
+        {
+            json.WriteString("name", found?.Name);
+            json.WriteString("elsewhere", found?.Elsewhere);
+            json.WriteStartArray("places");
+            foreach (var (location, isDefinition) in found?.Places ?? [])
+            {
+                json.WriteStartObject();
+                WritePlace(json, location);
+                json.WriteBoolean("isDefinition", isDefinition);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        });
+    }
+
+    private static void WritePlace(Utf8JsonWriter json, Location? location)
+    {
+        var place = location?.GetLineSpan();
+        json.WriteString("file", place?.Path);
+        json.WriteNumber("line", (place?.StartLinePosition.Line ?? 0) + 1);
+        json.WriteNumber("column", (place?.StartLinePosition.Character ?? 0) + 1);
+        json.WriteNumber("endColumn", (place?.EndLinePosition.Character ?? 0) + 1);
+    }
+
+    private static (SemanticModel Model, int Position) FindPosition(string[] names, string[] texts, string file, int line, int column) =>
+        FindPosition(_solution.Open(names, texts), file, line, column);
+
+    private static (SemanticModel Model, int Position) FindPosition(IReadOnlyList<Project> projects, string file, int line, int column)
+    {
+        var (compilation, tree) = projects
             .SelectMany(project => project.Files.Select(source => (project.Compilation, source.Tree)))
             .Single(source => source.Tree.FilePath == file);
         var found = tree.GetText().Lines[line - 1];

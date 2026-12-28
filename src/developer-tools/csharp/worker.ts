@@ -10,10 +10,13 @@ export type CSharpRequest =
   /** "check" only looks for mistakes. "compile" does what a build does, and then runs nothing. */
   | { readonly type: "check"; readonly names: string[]; readonly texts: string[] }
   | { readonly type: "compile"; readonly names: string[]; readonly texts: string[] }
-  /** Names at the cursor, the parameters of the call around it, where the name at the cursor comes from, or what it is. */
+  /**
+   * Names at the cursor, the parameters of the call around it, or something about the name at the cursor: where it comes
+   * from, what it is, who uses it, what does its work, and what it is based on.
+   */
   | {
-    readonly type: "complete" | "describe call" | "find definition" | "describe name"; readonly names: string[]; readonly texts: string[];
-    readonly file: string; readonly line: number; readonly column: number;
+    readonly type: "complete" | "describe call" | "find definition" | "describe name" | "find references" | "find implementations" | "find bases";
+    readonly names: string[]; readonly texts: string[]; readonly file: string; readonly line: number; readonly column: number;
   }
   /** What a colleague would ask about the change from an older version, for Marcus. `lines` has the new lines of each changed file, as "0,4,5". */
   | {
@@ -39,6 +42,9 @@ interface Host {
   DescribeCall(names: string[], texts: string[], file: string, line: number, column: number): string;
   FindDefinition(names: string[], texts: string[], file: string, line: number, column: number): string;
   DescribeName(names: string[], texts: string[], file: string, line: number, column: number): string;
+  FindReferences(names: string[], texts: string[], file: string, line: number, column: number): string;
+  FindImplementations(names: string[], texts: string[], file: string, line: number, column: number): string;
+  FindBases(names: string[], texts: string[], file: string, line: number, column: number): string;
   Review(
     oldNames: string[], oldTexts: string[], names: string[], texts: string[], changed: string[], lines: string[], customers: string[], failingTests: string,
   ): string;
@@ -157,6 +163,7 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
   if ("file" in request) {
     const ask = {
       "complete": host.Complete, "describe call": host.DescribeCall, "find definition": host.FindDefinition, "describe name": host.DescribeName,
+      "find references": host.FindReferences, "find implementations": host.FindImplementations, "find bases": host.FindBases,
     }[request.type];
     say({ type: "done", compiled: null, ran: JSON.parse(ask(names, texts, request.file, request.line, request.column)) as Json });
     return;

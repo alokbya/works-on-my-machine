@@ -10,6 +10,7 @@ export function Welcome() {
         <div><dt>Run tests</dt><dd>compiles, and then runs every test with your own copy of the database.</dd></div>
         <div><dt>Search</dt><dd>finds a word in all files. Ctrl+Shift+F goes there from anywhere in Studio.</dd></div>
         <div><dt>F12</dt><dd>goes to the place where the C# name under the cursor is defined, in whichever file that is. Ctrl and a click does the same.</dd></div>
+        <div><dt>Shift+F12</dt><dd>lists every place that uses the name. Ctrl+F12 goes to the code behind an interface, and Alt+Home to the interface. A right click on a name offers all of these.</dd></div>
         <div><dt>Git</dt><dd>shows what you changed. Commit keeps it on this computer, and Push sends it to the server and to Build Mule.</dd></div>
         <div><dt>Ctrl+M</dt><dd>decides whether the Tab key indents the code or leaves the editor. For days without a mouse.</dd></div>
       </dl>

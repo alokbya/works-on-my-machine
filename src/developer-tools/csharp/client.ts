@@ -34,6 +34,16 @@ export interface CodePlace {
   readonly endColumn: number;
 }
 
+/** What the player can ask about a name: who uses it, what does its work, and what it overrides, implements or inherits from. */
+export type CodeSearch = "references" | "implementations" | "bases";
+
+export interface FoundNames {
+  readonly name: string;
+  readonly places: readonly (CodePlace & { readonly isDefinition: boolean })[];
+  /** A result that has no file in the bank's code, such as "Controller". */
+  readonly elsewhere: string | null;
+}
+
 /** Only the C# files and what belongs to their projects, in two lists, because that is what .NET can receive. */
 function sources(files: SourceFiles): { names: string[]; texts: string[] } {
   const code = Object.entries(files).filter(([name]) => /(\.cs|\.csproj|(^|\/)App\.config)$/.test(name));
@@ -56,7 +66,7 @@ export interface CodeChange {
   readonly failingTests: string;
 }
 
-type AtCursor = "complete" | "describe call" | "find definition" | "describe name";
+type AtCursor = "complete" | "describe call" | "find definition" | "describe name" | `find ${CodeSearch}`;
 
 export class CSharp implements CSharpCompiler {
   #worker: Worker | undefined;
@@ -136,6 +146,11 @@ export class CSharp implements CSharpCompiler {
   async describeName(files: SourceFiles, file: string, line: number, column: number): Promise<NameDescription | null> {
     const name = await this.#askAtCursor<NameDescription | { readonly signature: null }>("describe name", files, file, line, column);
     return name?.signature ? name : null;
+  }
+
+  /** Searches all projects for a name. `name` is null if there is none at the place. Null when a newer search replaced this one. */
+  search(what: CodeSearch, files: SourceFiles, file: string, line: number, column: number): Promise<FoundNames | { readonly name: null } | null> {
+    return this.#askAtCursor(`find ${what}`, files, file, line, column);
   }
 
   /** What a colleague would ask about the C# in a change. Runs nothing. */

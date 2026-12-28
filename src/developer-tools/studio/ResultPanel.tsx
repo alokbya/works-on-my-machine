@@ -8,6 +8,7 @@ import { countProblems, countTests, describeProject, printedBy } from "../builds
 import { fileName } from "../paths.ts";
 import type { StudioResult, StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
+import { type FoundList, titleOf } from "./code-search.ts";
 import type { Place } from "./Studio.tsx";
 import styles from "./Studio.module.css";
 
@@ -92,19 +93,47 @@ function Tests({ result, outdated, onGoTo }: { readonly result: StudioResult | n
   );
 }
 
-export function ResultPanel({ problems, checked, outdated, onGoTo }: {
+function FoundPlaces({ found, code, onGoTo }: { readonly found: FoundList | undefined; readonly code: string | null; readonly onGoTo: GoTo }) {
+  if (!found) {
+    return <p className={styles.quiet}>Nothing was searched yet. Right-click a name in the C# code, and choose Find All References. Shift+F12 does the same.</p>;
+  }
+  return (
+    <>
+      <p className={styles.summary}>
+        {titleOf(found)}{found.code !== code && ", before your last change"}{found.count > found.places.length && `. These are the first ${found.places.length}`}
+      </p>
+      <ul className={styles.found}>
+        {found.places.map((place) => {
+          const { file, line, column, text: [before, name, after], isDefinition } = place;
+          return (
+            <li key={`${file}:${line}:${column}`}>
+              <button type="button" title={file} onClick={() => onGoTo(place)}>
+                <small>{fileName(file)}, line {line}</small>
+                <code>{before}<mark>{name}</mark>{after}</code>
+                {isDefinition && found.what === "references" && <small>definition</small>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+export function ResultPanel({ problems, checked, code, onGoTo }: {
   readonly problems: readonly Diagnostic[];
   readonly checked: boolean;
-  /** The code changed after the last result. */
-  readonly outdated: boolean;
+  /** `fingerprint` of the code as it is now, to see which results are older. Null if there are no results. */
+  readonly code: string | null;
   readonly onGoTo: GoTo;
 }) {
-  const [{ studio: { panel, result } }, tools] = useTools();
+  const [{ studio: { panel, result, found } }, tools] = useTools();
   const failed = result?.build.tests.filter(({ crash }) => crash).length ?? 0;
   const tabs: readonly { id: StudioState["panel"]; name: string; count: number }[] = [
     { id: "output", name: "Output", count: 0 },
     { id: "problems", name: "Problems", count: problems.length },
     { id: "tests", name: "Tests", count: failed },
+    { id: "found", name: "Find results", count: 0 },
   ];
   return (
     <section className={styles.results} aria-label="Results">
@@ -118,7 +147,8 @@ export function ResultPanel({ problems, checked, outdated, onGoTo }: {
       <div className={styles.resultBody} role="tabpanel">
         {panel === "output" && <Output result={result} />}
         {panel === "problems" && <Problems problems={problems} checked={checked} onGoTo={onGoTo} />}
-        {panel === "tests" && <Tests result={result} outdated={outdated} onGoTo={onGoTo} />}
+        {panel === "tests" && <Tests result={result} outdated={result?.code !== code} onGoTo={onGoTo} />}
+        {panel === "found" && <FoundPlaces found={found} code={code} onGoTo={onGoTo} />}
       </div>
     </section>
   );

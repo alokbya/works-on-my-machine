@@ -6,10 +6,16 @@ import type { Locator, Page } from "playwright-core";
 /** Waits longer than a build in Build Mule takes: about one story minute, or ten seconds. */
 export const BUILD_MS = 40_000;
 
-/** Opens a window from the task bar, and returns it. */
+/** Opens a window from the start menu, or brings it to the front from the task bar. Returns it. */
 export async function openTool(page: Page, name: string): Promise<Locator> {
-  await page.getByRole("navigation", { name: "Task bar" }).getByRole("button", { name }).click();
   const window = page.getByRole("region", { name, exact: true }).first(); // What is inside may have the same name.
+  const button = page.getByRole("list", { name: "Open windows" }).getByRole("button", { name, exact: true });
+  if (await button.count() === 0) {
+    await page.getByRole("button", { name: "Fenestra", exact: true }).click();
+    await page.getByRole("navigation", { name: "Applications" }).getByRole("button", { name, exact: true }).click();
+  } else if (await button.getAttribute("aria-pressed") === "false") { // Otherwise the click would put the window away.
+    await button.click();
+  }
   await window.waitFor();
   return window;
 }

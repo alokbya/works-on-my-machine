@@ -86,6 +86,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 
 | Tool | Name in the game | What it really is |
 |---|---|---|
+| Desktop | Fenestra | Windows, a task bar and a start menu |
 | Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, back and forward, completion, go to definition, implementation and interface, all references, the type of the name under the mouse, live errors, build, run tests |
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio | A real Git repository in the browser: see changes, commit, push, pull, resolve conflicts |
@@ -105,6 +106,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | PC-4 | Tool designs are original. They may feel like 2015 desktop software but do not imitate a specific product's layout, icons or colors. | Owner for Microsoft; every other product is a Default |
 | PC-5 | A plain notepad for notes, and for commands and code that the player wants to rearrange before using them. It has no colors, no suggestions and finds no mistakes. | Owner; the design is a Default |
 | PC-6 | On one day in ten, the computer stops with a blue screen and starts again, once. That costs about six story minutes and the open windows, but never any work. It does not happen in the first hour, in the last half hour, during a standup or a visit, or while code is building. Away from the desk, the player can see the blue screen, the restart, and when the computer is ready. "My computer crashed" is an honest answer to Diane and costs nothing. | Owner; the wording and the design are a Default |
+| PC-7 | The computer runs an invented system called Fenestra. Its start menu shows the applications from A to Z, the date and the time, a news story, a horoscope and stock prices. The last three lead to websites that the bank blocks. Every open window has a button in the task bar, and can be minimized or closed. Unread messages are counted next to the clock. | Owner; the wording and the design are a Default |
 
 ---
 

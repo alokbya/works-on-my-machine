@@ -7,6 +7,7 @@ import { PEOPLE } from "../shared/people.ts";
 import { canCrash } from "../shared/state.ts";
 import { BLUE_SCREEN_LASTS, LAST_CRASH, RESTART_LASTS, type StoryMinutes } from "../shared/time.ts";
 import type { ComputerState } from "./state.ts";
+import { opened } from "./windows.ts";
 
 /** In story minutes: 0.8 is about eight seconds. */
 const NOTICE_STAYS = 0.8;
@@ -51,13 +52,13 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
 
   function hear(event: GameEvent): void {
     const { clock, computer, player } = game.getState();
-    const { windows, browser, closedAt } = own.getState();
+    const { browser, closedAt } = own.getState();
     switch (event.type) {
       case "clock/minute-passed":
         crashOrRestart(event.minutes);
         break;
       case "computer/crashed":
-        update({ windows: [], notices: [] });
+        update({ windows: [], taskBar: [], minimized: [], notices: [] });
         break;
       case "computer/ready": {
         // What arrived in the meantime shows up now.
@@ -75,7 +76,7 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         building.set("build-mule", clock.minutes);
         break;
       case "computer/tool-opened":
-        update({ windows: [...windows.filter((tool) => tool !== event.tool), event.tool] });
+        update(opened(own.getState(), event.tool));
         break;
       case "browser/navigated":
         // The back button moves in the history first, so then the address is already the current one.
@@ -114,17 +115,4 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
   }
 
   game.listen(hear);
-}
-
-/** Closes the front window, and brings the one behind it to the front. */
-export function closeWindow(game: Game, own: OwnData<ComputerState>, tool: ToolId): void {
-  const windows = own.getState().windows.filter((other) => other !== tool);
-  own.setState({ ...own.getState(), windows });
-  if (game.getState().computer.openTool === tool) {
-    game.send({ type: "computer/tool-closed" });
-    const next = windows.at(-1);
-    if (next) {
-      game.send({ type: "computer/tool-opened", tool: next });
-    }
-  }
 }

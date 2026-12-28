@@ -2,6 +2,7 @@
 // lead nowhere.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type BlockedSite, blockedSite } from "../shared/blocked-sites.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { WebPageProps } from "../shared/parts.ts";
 import { BROWSER_HOME } from "../shared/state.ts";
@@ -34,6 +35,26 @@ function NoSuchSite({ address, typed }: { readonly address: string; readonly typ
   );
 }
 
+/** What the bank's network answers instead of a website that is not for work (PC-7). */
+function Blocked({ address, site: { name, category } }: { readonly address: string; readonly site: BlockedSite }) {
+  const { go } = useNavigation();
+  return (
+    <main className={css.blocked}>
+      <p className={css.department}>Third Prairie Savings Bank, Information Technology</p>
+      <h1>This website is not available on the work network</h1>
+      <dl>
+        <dt>Website</dt><dd>{name}</dd>
+        <dt>Address</dt><dd>{address}</dd>
+        <dt>Category</dt><dd>{category}</dd>
+        <dt>Computer</dt><dd>Asset 0417</dd>
+      </dl>
+      <p>If you need this website for your work, fill in form NW-12 and bring it to the IT desk. An answer takes nine business days. So far, the answer has been no.</p>
+      <p>If you typed the address by accident, no action is needed. It has been written down anyway.</p>
+      <button type="button" onClick={() => go(BROWSER_HOME)}>Go to Lookabout</button>
+    </main>
+  );
+}
+
 function Contents({ address, typed }: { readonly address: string; readonly typed: string }) {
   const search = readSearch(address);
   if (search?.query) {
@@ -42,6 +63,10 @@ function Contents({ address, typed }: { readonly address: string; readonly typed
   const host = hostOf(address.replace(/\?.*$/s, ""));
   if (host === BROWSER_HOME) {
     return <StartPage />;
+  }
+  const blocked = blockedSite(host);
+  if (blocked) {
+    return <Blocked address={address} site={blocked} />;
   }
   const Site = siteDesigns[host];
   if (!Site) {

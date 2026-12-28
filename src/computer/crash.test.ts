@@ -63,7 +63,7 @@ describe("a crash", () => {
     expect(phase(game)).toBe("planned");
     until(game, AT);
     expect(phase(game)).toBe("blue");
-    expect(own(game)).toEqual({ ...before, windows: [], notices: [] });
+    expect(own(game)).toEqual({ ...before, windows: [], taskBar: [], minimized: [], notices: [] });
     until(game, AT + 2);
     expect(phase(game)).toBe("restarting");
     const done = [0, 1, 2, 3].map((minute) => {

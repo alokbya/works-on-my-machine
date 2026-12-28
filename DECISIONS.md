@@ -367,6 +367,21 @@ The owner asked for a record of one good solution for each ticket: readable, sho
 
 The repository is public, so somebody who looks there can read the solutions, as they could always read the other answers.
 
+## Fenestra, the desktop
+
+The owner asked for a start menu, a task bar with open windows that can be minimized, and an invented name for the system.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The icon is an arched window with a field behind it, and the menu has two columns without tiles | Firm rule 4 and PC-4: it may not look like a real product | `FenestraIcon` in `src/computer/icons.tsx`, `src/computer/fenestra/` |
+| The task bar shows only open windows, in the order in which they were opened. A click on the one in front minimizes it | That is how task bars work | `src/computer/windows.ts` |
+| Mail and Deskside are always next to the clock, with a count | The task bar no longer has them while they are closed, and a missed message brings Diane to the desk | `TaskBar.tsx` |
+| The icons on the desktop stay | They are the second way to open an application | `Screen.tsx` |
+| News, horoscope and stocks are the same every day, because it is always the same Tuesday. Only the prices move, while the market is open | The owner wants to build these websites later | `src/computer/fenestra/today.ts` |
+| Three websites are blocked, each with a category. The rest of the invented web stays open, also its newspaper | Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts` |
+
+For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
+
 ## The blue screen
 
 The owner asked for blue screens that are rare enough to be forgotten: one day in ten. A crash costs time and never work (PC-6).

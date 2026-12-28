@@ -2,7 +2,7 @@
 
 **Owner:** step 3, then step 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
 
-**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), and the bank's app in the Browser window: on the test site, and on the player's own machine.
+**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), the start menu and the task bar (PC-7), and the bank's app in the Browser window: on the test site, and on the player's own machine.
 
 ## Receives
 
@@ -26,7 +26,9 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 
 | File | What it does |
 |---|---|
-| `Screen.tsx` | Desktop, windows, task bar, notices |
+| `Screen.tsx` | Desktop, windows, notices |
+| `windows.ts` | Opens, minimizes and closes windows, and knows their order |
+| `fenestra/` | The task bar and the start menu. `today.ts` has the news, the horoscope and the stocks |
 | `state.ts` | What this folder saves, and the size and place of each window |
 | `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
 | `CrashScreen.tsx` | The blue screen and the restart. `start.ts` decides when |
@@ -40,6 +42,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 
 - **A new mission needs no change here.** Its ticket appears when Story starts it. A link in a ticket is Markdown with an address such as `test.thirdprairie.example/customers/2`.
 - Several windows can be open. The front one is `state.computer.openTool`, and the others stay as they are behind it.
+- A minimized window is still there, but not visible. So nothing in it gets lost, and its frame does not load again.
 - Deskside is the exception: it is only on the screen while it is in front, because it marks messages as read while it is there.
 - The test site shows the commit from the moment when the page was opened. The player reloads to see a new one, as on a real site.
 - An old page stays on the screen until the next one has arrived, so `Preview` keeps its frame.

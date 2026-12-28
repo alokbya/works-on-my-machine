@@ -328,6 +328,7 @@ export const notes: readonly Note[] = [
           <li>The second stall has the good lock</li>
           <li>Around 4:40 the sun goes down behind the grain elevator. Best seen from the far windows</li>
           <li>Do not feed the goose on the way in</li>
+          <li>Stock prices are blocked on our network. We are a bank</li>
         </ul>
         <p>Questions I still have:</p>
         <ul>

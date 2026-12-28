@@ -1,31 +1,21 @@
-// The monitor's contents: the desktop, its windows, the task bar and the notices in the corner.
+// The monitor's contents: the desktop, its windows and the notices in the corner. The task bar has its own file.
 
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "react";
 import type { ToolId } from "../shared/computer.ts";
 import { useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
 import { isComputerDown } from "../shared/state.ts";
-import { formatTime } from "../shared/time.ts";
 import { Blotter } from "./blotter/Blotter.tsx";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
 import { CrashScreen } from "./CrashScreen.tsx";
+import { TaskBar } from "./fenestra/TaskBar.tsx";
 import { ToolIcon, Wallpaper } from "./icons.tsx";
 import { Mail } from "./mail/Mail.tsx";
-import { useUnreadMail } from "./mail/messages.ts";
-import { closeWindow } from "./start.ts";
 import { type ComputerState, type Notice, TOOL_ORDER, TOOLS, type WindowPlace } from "./state.ts";
 import { Tickets } from "./Tickets.tsx";
+import { closeWindow, fromBackToFront, minimizeWindow, useOpen } from "./windows.ts";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-
-function useOpen(): (tool: ToolId) => void {
-  const game = useGame();
-  return (tool) => {
-    if (game.getState().computer.openTool !== tool) {
-      game.send({ type: "computer/tool-opened", tool });
-    }
-  };
-}
 
 function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
   const { developerTools, peopleAndTime } = useParts();
@@ -42,7 +32,14 @@ function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
   }
 }
 
-function Window({ tool, level, front }: { readonly tool: ToolId; readonly level: number; readonly front: boolean }) {
+interface WindowProps {
+  readonly tool: ToolId;
+  readonly level: number;
+  readonly front: boolean;
+  readonly minimized: boolean;
+}
+
+function Window({ tool, level, front, minimized }: WindowProps) {
   const game = useGame();
   const open = useOpen();
   const [state, own] = useOwnData<ComputerState>("computer");
@@ -78,7 +75,7 @@ function Window({ tool, level, front }: { readonly tool: ToolId; readonly level:
   return (
     <section
       ref={frame}
-      className={`${styles.window} ${front ? styles.front : ""} ${place.full ? styles.full : ""}`}
+      className={`${styles.window} ${front ? styles.front : ""} ${place.full ? styles.full : ""} ${minimized ? styles.minimized : ""}`}
       style={{ ...box, zIndex: level }}
       aria-label={name}
       onPointerDownCapture={() => open(tool)}
@@ -94,6 +91,9 @@ function Window({ tool, level, front }: { readonly tool: ToolId; readonly level:
       >
         <ToolIcon tool={tool} size={16} />
         <h2>{name}</h2>
+        <button type="button" aria-label={`Minimize ${name}`} onClick={() => minimizeWindow(game, own, tool)}>
+          <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1.500 9.500h9" stroke="currentColor" strokeWidth="1.800" /></svg>
+        </button>
         <button type="button" aria-label={place.full ? `Make ${name} smaller` : `Make ${name} fill the screen`} onClick={() => move({ full: !place.full })}>
           <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
             {place.full
@@ -143,37 +143,6 @@ function NoticeCard({ notice }: { readonly notice: Notice }) {
   );
 }
 
-function TaskBar({ front, windows }: { readonly front: ToolId | null; readonly windows: readonly ToolId[] }) {
-  const open = useOpen();
-  const unreadChat = useGameState((state) => state.people.unreadMessages);
-  const unreadMail = useUnreadMail();
-  const time = useGameState((state) => formatTime(state.clock.minutes));
-  const day = useGameState((state) => state.clock.day);
-  const counts: Partial<Record<ToolId, number>> = { chat: unreadChat, mail: unreadMail };
-  return (
-    <nav className={styles.taskBar} aria-label="Task bar">
-      {TOOL_ORDER.map((tool) => (
-        <button
-          key={tool}
-          type="button"
-          className={windows.includes(tool) ? styles.running : ""}
-          aria-pressed={tool === front}
-          aria-label={counts[tool] ? `${TOOLS[tool].name}, ${counts[tool]} unread` : TOOLS[tool].name}
-          onClick={() => open(tool)}
-        >
-          <ToolIcon tool={tool} size={20} />
-          <span className={styles.toolName}>{TOOLS[tool].name}</span>
-          {Boolean(counts[tool]) && <span className={styles.count}>{counts[tool]}</span>}
-        </button>
-      ))}
-      <div className={styles.tray}>
-        <span>{time}</span>
-        <span>{day === "tuesday" ? "Tue 11/17/2015" : "Wed 11/18/2015"}</span>
-      </div>
-    </nav>
-  );
-}
-
 export function Screen() {
   const down = useGameState(isComputerDown);
   return down ? <CrashScreen /> : <Desktop />;
@@ -181,10 +150,9 @@ export function Screen() {
 
 function Desktop() {
   const open = useOpen();
-  const [{ windows, notices }] = useOwnData<ComputerState>("computer");
-  const front = useGameState((state) => state.computer.openTool);
-  // The story can open a window by itself, such as Mail for the signature.
-  const order = front ? [...windows.filter((tool) => tool !== front), front] : windows;
+  const [state] = useOwnData<ComputerState>("computer");
+  const front = useGameState(({ computer }) => computer.openTool);
+  const order = fromBackToFront(state, front);
   return (
     <div className={styles.screen}>
       <div className={styles.desktop}>
@@ -204,12 +172,14 @@ function Desktop() {
         {TOOL_ORDER.filter((tool) => order.includes(tool))
           // Deskside marks messages as read while it is on the screen, so it hides while another window is in front.
           .filter((tool) => tool !== "chat" || front === "chat")
-          .map((tool) => <Window key={tool} tool={tool} level={order.indexOf(tool) + 1} front={tool === front} />)}
+          .map((tool) => (
+            <Window key={tool} tool={tool} level={order.indexOf(tool) + 1} front={tool === front} minimized={tool !== front && state.minimized?.includes(tool) === true} />
+          ))}
         <div className={styles.notices} role="status">
-          {notices.map((notice) => <NoticeCard key={notice.id} notice={notice} />)}
+          {state.notices.map((notice) => <NoticeCard key={notice.id} notice={notice} />)}
         </div>
       </div>
-      <TaskBar front={front} windows={order} />
+      <TaskBar />
     </div>
   );
 }

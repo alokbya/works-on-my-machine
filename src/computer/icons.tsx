@@ -82,6 +82,20 @@ export function ToolIcon({ tool, size }: { readonly tool: ToolId; readonly size:
   return <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">{shapes[tool]}</svg>;
 }
 
+/** Fenestra, the system on the bank's computers, is Latin for "window": an arched one, with a field behind it. */
+export function FenestraIcon({ size }: { readonly size: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <path d="M6 27V13a10 10 0 0 1 20 0v14z" fill="#a9cbd2" />
+      <path d="M6 21q10-6 20-1v7H6z" fill="#d9a441" />
+      <circle cx="20.500" cy="13" r="2.600" fill="#fbeec4" />
+      <path d="M6 27V13a10 10 0 0 1 20 0v14z" fill="none" stroke="#f1ead8" strokeWidth="2.400" />
+      <path d="M13 3.800V27" stroke="#f1ead8" strokeWidth="1.800" />
+      <path d="M3 28h26" stroke="#f1ead8" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** A wheat field after the harvest, for the desktop. */
 export function Wallpaper() {
   return (

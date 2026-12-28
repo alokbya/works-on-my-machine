@@ -24,7 +24,7 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
   };
 
   await check("The desktop opens Mail, and a message counts as read", async () => {
-    await page.getByRole("button", { name: "Open Mail" }).click();
+    await page.getByRole("button", { name: "Open Mail" }).click(); // The icon on the desktop.
     const mail = page.getByRole("region", { name: "Mail", exact: true });
     const unread = page.getByRole("navigation", { name: "Task bar" }).getByRole("button", { name: /Mail, \d+ unread/ });
     const before = await unread.getAttribute("aria-label");
@@ -237,9 +237,65 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await mail.waitFor({ state: "detached" });
     assert.equal((await state(page)).computer.openTool, "rowkeeper");
   });
+  const bar = page.getByRole("navigation", { name: "Task bar" });
+  const inBar = page.getByRole("list", { name: "Open windows" }).getByRole("button");
+  await check("A minimized window waits in the task bar with everything in it, also after a reload (PC-7)", async () => {
+    const rowkeeper = await openTool(page, "Rowkeeper");
+    await rowkeeper.getByLabel("SQL").fill("SELECT 'half a thought'");
+    const names = await inBar.allTextContents();
+    await rowkeeper.getByRole("button", { name: "Minimize Rowkeeper" }).click();
+    await rowkeeper.waitFor({ state: "hidden" });
+    assert.notEqual((await state(page)).computer.openTool, "rowkeeper");
+    assert.deepEqual(await inBar.allTextContents(), names);
+    await reload();
+    assert.deepEqual(await inBar.allTextContents(), names);
+    assert.equal(await rowkeeper.isVisible(), false);
+    const button = inBar.filter({ hasText: "Rowkeeper" });
+    await button.click();
+    await rowkeeper.waitFor();
+    assert.equal(await rowkeeper.getByLabel("SQL").inputValue(), "SELECT 'half a thought'");
+    await button.click(); // The window is in front now, so this click puts it away again.
+    await rowkeeper.waitFor({ state: "hidden" });
+    await button.click();
+    await rowkeeper.getByRole("button", { name: "Close Rowkeeper" }).click();
+    await rowkeeper.waitFor({ state: "detached" });
+    assert.deepEqual(await inBar.allTextContents(), names.filter((name) => name !== "Rowkeeper"));
+  });
+  const menu = page.getByRole("dialog", { name: "Fenestra" });
+  await check("The start menu has the applications from A to Z and the date, and closes with Escape or a click outside (PC-7)", async () => {
+    const start = bar.getByRole("button", { name: "Fenestra" });
+    await start.click();
+    const names = await menu.getByRole("navigation", { name: "Applications" }).getByRole("button").allTextContents();
+    assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+    for (const name of ["Blotter", "Browser", "Build Mule", "Deskside", "Lanternworks Studio", "Mail", "Rash", "Rowkeeper", "Tickets"]) {
+      assert.ok(names.includes(name), `${name} is not in the start menu.`);
+    }
+    await menu.getByRole("heading", { name: "Tuesday" }).waitFor();
+    await menu.getByText(/^November 17, 2015 \d+:\d\d am$/).waitFor();
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await start.click();
+    await page.getByTestId("monitor").click({ position: { x: 700, y: 60 } });
+    await menu.waitFor({ state: "detached" });
+    await start.click();
+    await start.click();
+    await menu.waitFor({ state: "detached" });
+  });
+  await check("The news, the horoscope and the stocks are blocked on the work network (PC-7)", async () => {
+    for (const [link, category] of [[/water tower/, "News and current events"], [/Scorpio/, "Fortune telling"], [/LANTRN/, "Money and finance"]] as const) {
+      await bar.getByRole("button", { name: "Fenestra" }).click();
+      await menu.getByRole("button", { name: link }).click();
+      const browser = page.getByRole("region", { name: "Browser", exact: true });
+      await browser.getByRole("heading", { name: "This website is not available on the work network" }).waitFor();
+      await browser.getByText(category, { exact: true }).waitFor();
+      await menu.waitFor({ state: "detached" });
+    }
+  });
   await check("A chat message shows a notice while another window is open, and the notice opens Deskside", async () => {
     await send(page, { type: "chat/message-received", id: "check-1", from: "gwen", text: "Did you read the ticket?" });
+    await bar.getByRole("button", { name: /^Deskside, \d+ unread$/ }).waitFor();
     await page.getByRole("button", { name: /Gwen Larkin.*Did you read the ticket/ }).click();
+    await bar.getByRole("button", { name: "Deskside, nothing unread" }).waitFor();
     assert.equal((await state(page)).computer.openTool, "chat");
   });
 

@@ -27,6 +27,10 @@ export interface Notice {
 export interface ComputerState {
   /** Open windows, from back to front. */
   readonly windows: readonly ToolId[];
+  /** The same windows in the order in which the player opened them. Days from an earlier version do not have this. */
+  readonly taskBar?: readonly ToolId[];
+  /** Open windows that are only in the task bar right now. */
+  readonly minimized?: readonly ToolId[];
   /** Only windows that the player has moved. */
   readonly places: Readonly<Partial<Record<ToolId, WindowPlace>>>;
   readonly notices: readonly Notice[];
@@ -61,5 +65,5 @@ export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly pl
   "build-mule": { name: "Build Mule", place: { x: 0.18, y: 0.08, width: 0.74, height: 0.82, full: false } },
 };
 
-/** The order on the desktop and in the task bar. */
+/** The order on the desktop. */
 export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad"];

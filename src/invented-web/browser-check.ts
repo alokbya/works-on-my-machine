@@ -9,7 +9,24 @@ const run: RunFolderCheck = async ({ page, check }) => {
   const address = async () => (await state(page)).computer.browserAddress;
   const open = (next: string) => send(page, { type: "browser/navigated", address: next });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await send(page, { type: "computer/tool-opened", tool: "browser" });
+
+  await check("A start page that arrives late does not take the cursor out of the address bar", async () => {
+    // The game loads the web when the Browser opens for the first time.
+    const script = "**/assets/WebPage-*.js";
+    let arrive = () => {};
+    const slowConnection = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route(script, async (route) => {
+      await slowConnection;
+      await route.continue();
+    });
+    await send(page, { type: "computer/tool-opened", tool: "browser" });
+    await page.getByLabel("Address").fill("plainsql.example/nothing-in-it");
+    arrive();
+    await web.getByRole("searchbox").waitFor();
+    await page.keyboard.press("Enter");
+    await web.getByRole("heading", { name: "When there is nothing in it" }).waitFor();
+    await page.unroute(script);
+  });
 
   await check("Lookabout finds the page for a pasted error message (WEB-5)", async () => {
     await open("lookabout.example");

@@ -124,14 +124,15 @@ async function start(runtimeAddress: string): Promise<void> {
   // its own helper threads, and waits forever.
   Object.assign(globalThis, { dotnetSidecar: true });
   const { dotnet } = await import(/* @vite-ignore */ runtimeAddress) as {
-    dotnet: { withApplicationCulture(culture: string): { create(): Promise<{
+    dotnet: { withConfig(config: { disableNoCacheFetch: boolean }): { withApplicationCulture(culture: string): { create(): Promise<{
       setModuleImports(name: string, imports: object): void;
       getAssemblyExports(name: string): Promise<{ WorksOnMyMachine: { Compiler: { CompilerHost: Host } } }>;
-    }>; }; };
+    }>; }; }; };
   };
   const [runtime, loadedSqlite] = await Promise.all([
     // One fixed culture for every player. Otherwise a German browser formats a date as "Nov. 17, 2015".
-    dotnet.withApplicationCulture("en-US").create(),
+    // .NET would ask the web host about each of its files at every start, although their names change with their content.
+    dotnet.withConfig({ disableNoCacheFetch: true }).withApplicationCulture("en-US").create(),
     loadSqlite(),
   ]);
   sqlite = loadedSqlite;

@@ -11,7 +11,9 @@
     "prebuild": "node src/developer-tools/compiler/build.ts",
     "build": "vite build",
     "play": "npm run build && vite preview --port 5015 --strictPort --open",
-    "check": "node checks/all.ts"
+    "check": "node checks/all.ts",
+    "upload": "npx --yes netlify-cli@27.33.0 deploy --no-build --dir dist --site works-on-my-machine-game",
+    "check-published": "node checks/published.ts"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

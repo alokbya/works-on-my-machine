@@ -30,6 +30,24 @@ npm run check    runs every automated check
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
 | `compiler` | The C# compiler itself, then every mission answer in the real C# compiler. Takes about a minute the first time |
 
+## Put it on the web
+
+The game is at <https://works-on-my-machine-game.netlify.app>. The website is the folder `dist/`: only files, no server. It is on [Netlify](https://www.netlify.com), as the project `works-on-my-machine-game`. Netlify does not build anything, because its computers do not have the .NET 10 SDK. Build here and upload the result:
+
+```
+npm run check               everything has to pass first
+npm run build
+npm run upload -- --prod    puts dist/ on the public website
+npm run check-published -- https://works-on-my-machine-game.netlify.app/
+```
+
+- The last command visits the public website like a new player, and compares its files with `dist/`.
+- The first upload on a computer needs `npx netlify-cli login`, which opens a page to sign in.
+- `npm run upload` without `--prod` puts `dist/` at a separate address to try it out. The public website stays as it is.
+- To go back to an older version, open the project on Netlify, choose it under **Deploys**, and press **Publish deploy**.
+- A player who has the game open during an update keeps the old version, and may have to reload the page. The day is saved.
+- [public/_headers](public/_headers) says which files a browser may keep. A file whose name stays the same in a new version must not be in there.
+
 ## Folders
 
 | Folder | What it holds | Owner |

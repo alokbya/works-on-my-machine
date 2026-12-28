@@ -43,14 +43,13 @@ Each decision says what was chosen, why, and how to undo it.
 These are not being decided while the owner is away:
 
 - **Section 13 of `INTENT.md`:** whether the three safeguards become firm rules, the code license, sound, accessibility, and a trademark check of the names.
-- **Putting the game on a public website.** It runs on the owner's computer only.
 - **Installing machine-wide tools** or .NET workloads.
 
 ## What nobody has tested yet
 
 - **Difficulty and pace.** The automated player closes all three tickets in about 20 minutes of the story, because it does not read or think. Only a person can tell whether a ticket is too hard, or a day too long. A full day until 5 pm takes 80 real minutes, set by `REAL_MS_PER_STORY_MINUTE` in `src/shared/time.ts`.
 - **Browsers other than Chrome,** a Mac, a touch screen, screen readers, and a laptop with a weak graphics chip.
-- **A real web server.** The game has only run on the owner's computer and on GitHub's test computers.
+- **A slow connection.** The game runs on a real web host since 28 December 2026, but it was only checked over the owner's fast one.
 
 ## Choices made in each step
 
@@ -396,3 +395,25 @@ The owner asked for blue screens that are rare enough to be forgotten: one day i
 | Messages that arrive during the crash show their notices when the computer is back | Nothing is missed | `src/computer/start.ts` |
 | A message from Diane that is open during the crash gets the reply "My computer crashed. It's back now.". If she comes to the desk because of it, the opinion stays as it is | The silence was not the player's fault | `offerExcuse` in `src/people-and-time/messages.ts`, `words/crash.ts` |
 | Gwen or Sam writes about it a few minutes later, and whoever the player walks up to during the restart mentions it | It is something that happened in the office, and not only on a screen | `words/crash.ts` |
+
+## The public website
+
+The owner asked on 28 December 2026 for the game on the web, to play it on another device, and then at their own domain in place of the blog there. [README.md](README.md) says how to upload a new version.
+
+```
+npm run build on this computer ──► dist/ ──► Netlify project works-on-my-machine-game ──► players
+                                             Netlify project of the blog, unchanged
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| A second Netlify project, next to the blog's | The domain can move between the two projects, and back. Nothing of the blog is deleted | Domain management in each project on Netlify |
+| The finished `dist/` is uploaded. Netlify builds nothing | Its computers do not have the .NET 10 SDK, which the C# compiler needs | `upload` in `package.json` |
+| Browsers keep files with a hash in their name for one day, and ask about all others at each visit | A day is enough for a player who comes back. A year would be risky: a browser also remembers that a file was not there | `public/_headers` |
+| .NET does not ask the host about each of its files at every start | It would ask about more than 40 files each time, although their names change with their content | `disableNoCacheFetch` in `src/developer-tools/csharp/worker.ts` |
+| A separate check visits the published website | Some mistakes only exist on a real host. It is not part of `npm run check`, which must not depend on a website | `checks/published.ts` |
+| Each device has its own day | The day is saved in the browser, and there are no accounts (section 12 of `INTENT.md`). The `netlify.app` address and the owner's domain also count as two different websites | Needs a server, so it is not planned |
+
+- **Traffic:** a first visit downloads about 10 MB, and a reload almost nothing. The free plan of this account allows 100 GB a month, which is about 10,000 first visits. At the limit, Netlify pauses every project of the account, the blog too. It does not charge anything by itself.
+- **Netlify's badge:** Netlify adds a small "Hosted on Netlify" badge to the pages of new projects on the free plan. The game's security policy does not let it run, so nobody sees it. That policy was there before, and section 11 of `INTENT.md` wants no real brand on the screen. Netlify's agreement does not mention the badge.
+- **Found on the way:** over the internet, the start page of the game's browser arrives a moment late. Its search box then took the cursor out of the address bar while the player was typing. It no longer does that.

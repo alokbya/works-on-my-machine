@@ -27,6 +27,10 @@ function Logo({ small }: { readonly small?: boolean }) {
   );
 }
 
+/** Over a slow connection, this page can arrive while the player already types an address, or code in another window. */
+const isTypingElsewhere = () =>
+  document.activeElement?.closest("input, textarea, [contenteditable], [role='textbox']") != null;
+
 function SearchForm({ query = "", focus = false }: { readonly query?: string; readonly focus?: boolean }) {
   const { go } = useNavigation();
   return (
@@ -41,7 +45,7 @@ function SearchForm({ query = "", focus = false }: { readonly query?: string; re
         }
       }}
     >
-      <input name="q" type="search" aria-label="Search the web" defaultValue={query} autoFocus={focus} autoComplete="off" spellCheck={false} />
+      <input name="q" type="search" aria-label="Search the web" defaultValue={query} autoFocus={focus && !isTypingElsewhere()} autoComplete="off" spellCheck={false} />
       <button type="submit">Look</button>
     </form>
   );

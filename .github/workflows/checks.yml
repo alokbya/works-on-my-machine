@@ -1,4 +1,5 @@
-# Runs `npm run check` for every pull request and for main, in three jobs at the same time.
+# Runs `npm run check` for every pull request and for main, in three jobs at the same time. If all three pass on main, a
+# fourth job uploads the game to the public website.
 name: Checks
 
 on:
@@ -40,3 +41,31 @@ jobs:
           dotnet-version: 10.0.x
       - run: npm ci
       - run: npm run check -- ${{ matrix.checks }}
+
+  website:
+    name: Public website
+    needs: check
+    if: github.event_name == 'push'
+    # GitHub gives the token of this environment only to jobs on main. README.md says how to replace it.
+    environment:
+      name: website
+      url: https://works-on-my-machine-game.netlify.app/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - run: npm run build
+      # Netlify's tool prints the owner's domain, and everybody can read this log. With "bash", a failed upload still stops here.
+      - run: npm run upload -- --prod --message "$GITHUB_SHA" 2>&1 | sed -E 's|https?://[^ >]+|(address)|g'
+        shell: bash
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      - run: npm run check-published -- https://works-on-my-machine-game.netlify.app/

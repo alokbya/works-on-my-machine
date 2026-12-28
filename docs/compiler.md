@@ -115,6 +115,7 @@ the player's version ──► RememberLines: compiles once more, and each state
 - Roslyn can do this by itself (`InstrumentationKind.TestCoverage`). It calls a class with a fixed name, `Instrumentation`, which `Coverage.cs` adds to each project that needs it.
 - The places of all statements are in a table inside the assembly. Roslyn's reader for that table is only in its own tests, so `Coverage.cs` has a small one. It stops with an error if a new version of Roslyn writes another format.
 - Only the projects with the player's lines are compiled again. Everything else keeps its result.
+- `RememberLines` compiles them right away. The 3 seconds for the player's code only start after it, so a slow computer does not use them up with compiling.
 - `review.ts` then builds the old C# with the new tests, through the ordinary `build`. That needs nothing special from the compiler.
 
 The cases are in `checks/compiler/review.ts`.

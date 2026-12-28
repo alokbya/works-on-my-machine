@@ -32,19 +32,23 @@ npm run check    runs every automated check
 
 ## Put it on the web
 
-The game is at <https://works-on-my-machine-game.netlify.app>. The website is the folder `dist/`: only files, no server. It is on [Netlify](https://www.netlify.com), as the project `works-on-my-machine-game`. Netlify does not build anything, because its computers do not have the .NET 10 SDK. Build here and upload the result:
+The game is at <https://works-on-my-machine-game.netlify.app>. The website is the folder `dist/`: only files, no server. It is on [Netlify](https://www.netlify.com), as the project `works-on-my-machine-game`.
 
-```
-npm run check               everything has to pass first
-npm run build
-npm run upload -- --prod    puts dist/ on the public website
-npm run check-published -- https://works-on-my-machine-game.netlify.app/
-```
+**Every push to `main` goes online by itself** if all checks pass on GitHub. The last job in [checks.yml](.github/workflows/checks.yml) builds the game, uploads it, and visits the public website like a new player. If a check fails, the website stays as it is.
 
-- The last command visits the public website like a new player, and compares its files with `dist/`.
-- The first upload on a computer needs `npx netlify-cli login`, which opens a page to sign in.
+- The upload needs a Netlify access token. It is the secret `NETLIFY_AUTH_TOKEN` of the environment `website`, in the repository's settings on GitHub under **Environments**. If the token has expired, the upload fails: create a new one on Netlify under **User settings > Applications > Personal access tokens**, and replace the secret.
+- To upload from this computer instead, sign in once with `npx netlify-cli login`. Then:
+
+  ```
+  npm run check               everything has to pass first
+  npm run build
+  npm run upload -- --prod    puts dist/ on the public website
+  npm run check-published -- https://works-on-my-machine-game.netlify.app/
+  ```
+
+- `npm run check-published` compares the website with your own `dist/`. After an upload by GitHub, it reports the files in `compiler/` as missing, because their names depend on the computer that built them.
 - `npm run upload` without `--prod` puts `dist/` at a separate address to try it out. The public website stays as it is.
-- To go back to an older version, open the project on Netlify, choose it under **Deploys**, and press **Publish deploy**.
+- To go back to an older version, open the project on Netlify, choose it under **Deploys**, and press **Publish deploy**. The next push to `main` that passes the checks replaces it.
 - A player who has the game open during an update keeps the old version, and may have to reload the page. The day is saved.
 - [public/_headers](public/_headers) says which files a browser may keep. A file whose name stays the same in a new version must not be in there.
 

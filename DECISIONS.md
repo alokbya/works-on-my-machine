@@ -487,8 +487,8 @@ The owner asked for blue screens that are rare enough to be forgotten: one day i
 The owner asked on 28 December 2026 for the game on the web, to play it on another device, and then at their own domain in place of the blog there. [README.md](README.md) says how to upload a new version.
 
 ```
-npm run build on this computer ──► dist/ ──► Netlify project works-on-my-machine-game ──► players
-                                             Netlify project of the blog, unchanged
+push to main ──► all checks pass on GitHub ──► build ──► Netlify project works-on-my-machine-game ──► players
+                                                         Netlify project of the blog, unchanged
 ```
 
 | Chosen | Why | To change it |
@@ -497,9 +497,12 @@ npm run build on this computer ──► dist/ ──► Netlify project works-o
 | The finished `dist/` is uploaded. Netlify builds nothing | Its computers do not have the .NET 10 SDK, which the C# compiler needs | `upload` in `package.json` |
 | Browsers keep files with a hash in their name for one day, and ask about all others at each visit | A day is enough for a player who comes back. A year would be risky: a browser also remembers that a file was not there | `public/_headers` |
 | .NET does not ask the host about each of its files at every start | It would ask about more than 40 files each time, although their names change with their content | `disableNoCacheFetch` in `src/developer-tools/csharp/worker.ts` |
+| GitHub uploads each version of `main` that passes all checks | The owner asked for it on 28 December 2026. The website follows `main`, and a version with a failed check does not get there | The job `website` in `.github/workflows/checks.yml` |
+| The Netlify token is in a GitHub environment that only `main` can use | The repository is public, and the token opens the whole Netlify account. No pull request and no other branch gets it. Only the upload step sees it | The environment `website` in the repository's settings |
 | A separate check visits the published website | Some mistakes only exist on a real host. It is not part of `npm run check`, which must not depend on a website | `checks/published.ts` |
 | Each device has its own day | The day is saved in the browser, and there are no accounts (section 12 of `INTENT.md`). The `netlify.app` address and the owner's domain also count as two different websites | Needs a server, so it is not planned |
 
+- **Moving the domain:** Netlify allows three changes of the domain per hour on this plan, and one move is two changes: away from one project, and to the other. After the third one, it refuses even the way back for an hour, and the domain leads nowhere. A request with the new domain and "force HTTPS" together was refused. The domain alone went through, and forcing HTTPS worked after that.
 - **Traffic:** a first visit downloads about 10 MB, and a reload almost nothing. The free plan of this account allows 100 GB a month, which is about 10,000 first visits. At the limit, Netlify pauses every project of the account, the blog too. It does not charge anything by itself.
 - **Netlify's badge:** Netlify adds a small "Hosted on Netlify" badge to the pages of new projects on the free plan. The game's security policy does not let it run, so nobody sees it. That policy was there before, and section 11 of `INTENT.md` wants no real brand on the screen. Netlify's agreement does not mention the badge.
 - **Found on the way:** over the internet, the start page of the game's browser arrives a moment late. Its search box then took the cursor out of the address bar while the player was typing. It no longer does that.

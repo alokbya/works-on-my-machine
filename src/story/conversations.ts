@@ -5,7 +5,7 @@ import type { PersonId } from "../shared/people.ts";
 import type { GameState } from "../shared/state.ts";
 import type { Introduction, Update } from "../shared/story.ts";
 import { type DayResult, isLiked, type Outcome } from "./score.ts";
-import type { DayFacts } from "./state.ts";
+import type { DayFacts, Morning } from "./state.ts";
 
 export interface Line {
   /** Null: nobody speaks. The text describes what happens. */
@@ -73,8 +73,10 @@ export const reactionsTo = (introduction: Introduction): readonly Line[] => [
 
 /** How far the player is, in the words that the player would use. */
 export interface Progress extends DayResult {
-  /** The ticket that is open now, if there is one. */
+  /** The ticket that the player works on now, if there is one. */
   readonly open: { readonly problemSeen: boolean } | null;
+  /** How many tickets are open. Since PC-11, it can be more than one. */
+  readonly started: number;
 }
 
 const SIX_PM = 18 * 60;
@@ -90,7 +92,29 @@ function gwensNews({ leftAt }: DayFacts): Line {
   return { speaker: "gwen", text: "The printer on two has stopped making the noise. It has also stopped printing." };
 }
 
-export function finalStandup(state: GameState, progress: Progress, facts: DayFacts): readonly Line[] {
+/** PC-11: Marcus likes to be here before everybody else. */
+export function marcusMorning(state: GameState, { merged, left }: Morning): readonly Line[] {
+  const lines: Line[] = [];
+  const say = (text: string) => lines.push({ speaker: "marcus", text });
+  const [one, several] = [merged.length === 1, inWords(merged.length)];
+  if (merged.length > 0) {
+    const isDone = merged.every((ticket) => ticket === null || state.missions[ticket].status === "closed");
+    say(`I came in at seven, when it's quiet here. {name} had left ${one ? "a pull request" : `${several} pull requests`}, so I read ${one ? "it" : "them"} and merged ${one ? "it" : "them"}. ${isDone
+      ? "The test site is happy."
+      : `Build Mule was happy. The test site ${one ? "still has the problem" : "still has a problem"}, so not every merge closed a ticket.`}`);
+  }
+  if (left.length > 0) {
+    const others = merged.length > 0 ? "The other one" : left.length === 1 ? "{name}'s pull request" : "{name}'s pull requests";
+    const areOpen = left.length === 1 ? "is still open" : "are still open";
+    say(`${merged.length > 0 && left.length > 1 ? "The others" : others} ${areOpen}. ${left.includes("conflict")
+      ? "There's a conflict with master in there, and I don't decide what stays of somebody else's lines."
+      : left.includes("build") ? "The build is red, and I don't merge red. Not even at seven."
+        : "I ran out of quiet."}`);
+  }
+  return lines;
+}
+
+export function finalStandup(state: GameState, progress: Progress, facts: DayFacts, morning: Morning): readonly Line[] {
   return [
     {
       speaker: "diane",
@@ -100,6 +124,7 @@ export function finalStandup(state: GameState, progress: Progress, facts: DayFac
         : "Morning, everyone. {name}, I'd like to hear about your day in a minute. With details.",
     },
     { speaker: "marcus", text: "I found another cent. I'd rather not talk about it." },
+    ...marcusMorning(state, morning),
     gwensNews(facts),
     {
       speaker: "sam",
@@ -111,19 +136,19 @@ export function finalStandup(state: GameState, progress: Progress, facts: DayFac
   ];
 }
 
-function honestUpdate({ closed, total, open }: Progress): string {
+function honestUpdate({ closed, total, open, started }: Progress): string {
   if (closed === total) {
     return total === 1
       ? "The ticket is closed, and the fix is on the test site."
       : `${total === 2 ? "Both" : `All ${inWords(total)}`} tickets are closed, and the fixes are on the test site.`;
   }
-  const notStarted = total - closed - (open ? 1 : 0);
+  const notStarted = total - closed - started;
   const which = closed === 0 ? (total === 1 ? "it" : "the first one") : "the next one";
   return [
     closed === 0
       ? `I didn't close ${total === 1 ? "the ticket" : "any of the tickets"}.`
       : `I closed ${inWords(closed)} of the ${inWords(total)} tickets.`,
-    open && (open.problemSeen
+    started > 1 ? `I've started ${started === total ? "all of them" : started === total - closed ? "the others" : `${inWords(started)} ${closed > 0 ? "more" : "of them"}`}, but the problems aren't gone.` : open && (open.problemSeen
       ? `I've seen the problem in ${which}, but it isn't fixed.`
       : `I haven't found the problem in ${which} yet.`),
     notStarted > 0 && `I didn't get to the ${notStarted === 1 ? "last one" : "others"}.`,

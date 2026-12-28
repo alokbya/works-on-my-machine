@@ -1,7 +1,7 @@
 // Both standups. The player speaks once in each, and the team reacts.
 
 import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
-import type { GameState } from "../../shared/state.ts";
+import { currentMission, type GameState } from "../../shared/state.ts";
 import { answersTo, finalStandup, firstStandup, INTRODUCTIONS, type Progress, reactionsTo, updatesFor } from "../conversations.ts";
 import { outcomeOf, resultOf, scoreOf, writtenMissions } from "../score.ts";
 import type { StoryState } from "../state.ts";
@@ -61,18 +61,26 @@ export function FirstStandup() {
 }
 
 function progressOf(state: GameState, missions: Parameters<typeof resultOf>[1]): Progress {
-  const open = writtenMissions(missions).find((id) => state.missions[id].status === "open");
-  return { ...resultOf(state, missions), open: open ? state.missions[open] : null };
+  const open = currentMission(state);
+  const started = writtenMissions(missions).filter((id) => state.missions[id].status === "open").length;
+  return { ...resultOf(state, missions), open: open ? state.missions[open] : null, started };
 }
 
 /** STU-2. The update counts at once, and the score follows when the team has reacted. */
 export function FinalStandup() {
   const game = useGame();
-  const [{ facts }] = useOwnData<StoryState>("story");
+  const [{ facts, morning }] = useOwnData<StoryState>("story");
   const [myTurn, startMyTurn] = useMyTurn("final standup");
   const state = useGameState((current) => current);
   const { update } = state.story;
   const progress = progressOf(state, game.missions);
+  if (!morning) { // Builds take a few seconds. Marcus says at the standup what came out.
+    return (
+      <Panel label="Wednesday morning">
+        <p className={conversationStyles.ask}>Wednesday, 8:55 am. The others are getting coffee. Marcus has been here since seven, and he is reading your code.</p>
+      </Panel>
+    );
+  }
   if (update) {
     return (
       <Conversation
@@ -107,7 +115,7 @@ export function FinalStandup() {
       key="opening"
       id="final standup"
       label="Final standup"
-      lines={finalStandup(state, progress, facts)}
+      lines={finalStandup(state, progress, facts, morning)}
       last="Think about yesterday"
       onEnd={startMyTurn}
     />

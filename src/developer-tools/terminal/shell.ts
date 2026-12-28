@@ -10,6 +10,7 @@ import { branchesIn, currentBranch } from "../branches.ts";
 import type { Tools } from "../tools.ts";
 import { type Choice, complete, type Completion, type Names } from "./complete.ts";
 import { commandsIn, createGitCommand } from "./git-command.ts";
+import { createHitchCommand } from "./hitch-command.ts";
 import { createMuleCommand } from "./mule-command.ts";
 
 export const REPO = `${HOME}/${REPO_FOLDER}`;
@@ -114,7 +115,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     source = state();
   }
 
-  const runGit = createGitCommand({ tools, state, write: (files) => update({ files }), repo: REPO });
+  const runGit = createGitCommand({ tools, state, isLate: () => game.getState().story.stage === "late", write: (files) => update({ files }), repo: REPO });
 
   /** Git works on the game's files. What the same line changed before it has to arrive first, and Git's changes come back. */
   const git = defineCommand("git", async (args, ctx) => {
@@ -136,6 +137,9 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     await filesIn();
     return answer;
   });
+
+  const runHitch = createHitchCommand({ game, tools, state });
+  const hitch = defineCommand("hitch", (args, ctx) => runHitch(args, ctx));
 
   const rowkeeper = defineCommand("rk", async (args, ctx) => {
     try {
@@ -172,7 +176,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     : ctx.exec!("bash", { cwd: ctx.cwd, args }));
 
   const date = defineCommand("date", async () => ok(describeSeconds(secondsNow(game.getState()))));
-  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, rowkeeper, open, date, rash] });
+  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, hitch, rowkeeper, open, date, rash] });
 
   async function prepare(): Promise<void> {
     await tools.whenReady();
@@ -198,6 +202,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const names: Names = {
     gitCommands: () => commandsIn(state()),
     branch: () => currentBranch(state()),
+    requests: () => state().requests?.map(({ number }) => String(number)) ?? [],
     branches: () => state().refs ? [...branchesIn(state(), "local").map(([name]) => name), ...branchesIn(state(), "tracked").map(([name]) => `origin/${name}`)] : [],
     async commands() {
       if (!commands) {

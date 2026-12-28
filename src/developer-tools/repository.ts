@@ -3,6 +3,7 @@
 
 import type { CommitId, Repository, SourceFiles } from "../shared/computer.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
+import type { MissionId } from "../shared/missions.ts";
 import type { PersonId } from "../shared/people.ts";
 import {
   carryOver, commitOf, currentBranch, fetched, headOf, type InTheWay, isBranchName, MASTER, type Refs, upstreamOf, withBranch,
@@ -10,7 +11,7 @@ import {
 import { hasMarks } from "./git/conflicts.ts";
 import type { Author, CommitInfo, GitObjects } from "./git/objects.ts";
 import { fileName } from "./paths.ts";
-import { mergeMessageFor, nextNumber } from "./pull-requests.ts";
+import { mergeMessageFor, nextNumber, REPOSITORY, reviewersFor, whoReads } from "./pull-requests.ts";
 import { changedFiles, type DeveloperState, without } from "./state.ts";
 import { authorOf, coworker, secondsNow } from "./story-date.ts";
 
@@ -80,7 +81,13 @@ interface Options {
   readonly own: OwnData<DeveloperState>;
   whenReady(): Promise<void>;
   /** Runs after the server got a new commit. Without a branch, it is on master. */
-  onPushed(commit: CommitInfo, branch?: string): void;
+  onPushed(commit: CommitInfo, branch?: string, mission?: MissionId): void;
+  /** PC-11: runs after a push to a branch, before the event. `news`: the commits that master does not have, newest first. */
+  onBranchPushed(branch: string, head: CommitId, news: readonly CommitInfo[]): void;
+  /** PC-11: runs after a branch is gone from the server. */
+  onDeleted(branch: string): void;
+  /** PC-11: the ticket that a branch is for. */
+  ticketOf(branch: string): MissionId | undefined;
 }
 
 /**
@@ -99,7 +106,7 @@ export function fitToLayout(files: SourceFiles, changes: SourceFiles): SourceFil
 /** In seconds: how long a coworker's pull request was open before it was merged. */
 const COWORKER_WAITED = 6 * 60;
 
-export function createRepository({ game, own, whenReady, onPushed }: Options) {
+export function createRepository({ game, own, whenReady, onPushed, onBranchPushed, onDeleted, ticketOf }: Options) {
   let objects: Promise<GitObjects> | undefined;
   /** isomorphic-git is large, so it loads after the first screen. */
   const git = () => objects ??= import("./git/objects.ts").then(({ createGitObjects }) => createGitObjects(own.files));
@@ -147,11 +154,17 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     const id = await (await git()).commit(files, merge ? [head, merge.theirs] : [head], message, player());
     // The player may have typed while Git was writing. Those changes stay, and belong to the next commit.
     update({ committed: files, staged: null, merge: null, ...withBranch(own.getState(), "local", branch, id) });
-    game.send({ type: "code/committed", commit: id });
+    game.send({ type: "code/committed", commit: id, ...missionOf(branch) });
     return isProtected(branch)
       ? good("committed", `Committed ${id.slice(0, 7)} on your computer, on ${MASTER}. The server's ${MASTER} is protected, so make a branch before you push. This commit comes along.`, "branch")
       : good("committed", `Committed ${id.slice(0, 7)} on your computer. Push it to share it.`, "push");
   });
+
+  /** For an event. On a day without branches, nobody can say it. */
+  function missionOf(branch: string): { readonly mission?: MissionId } {
+    const mission = own.getState().refs && ticketOf(branch);
+    return mission ? { mission } : {};
+  }
 
   /** PC-11: whether the server refuses a push to this branch. */
   const isProtected = (branch: string) => branch === MASTER && own.getState().refs !== undefined;
@@ -196,16 +209,22 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
       return good("pushed", `Pushed ${count(sent.length, "commit")}. Build Mule takes over from here.`);
     }
     connect && remember(branch);
-    if (sent.length > 0) {
-      onPushed(latest!, branch);
-    }
+    const requestNow = () => own.getState().requests?.find((other) => other.branch === branch && other.status === "open");
+    const had = requestNow();
     if (sent.length > 0 || theirs !== undefined) { // A new branch without a commit has nothing in it yet.
-      game.send({ type: "code/branch-pushed", branch, commit: mine });
+      onBranchPushed(branch, mine, await commitsSince(own.getState().branches.server, mine));
+      const request = requestNow();
+      const mission = request ? request.ticket : ticketOf(branch);
+      if (sent.length > 0) {
+        onPushed(latest!, branch, mission);
+      }
+      game.send({ type: "code/branch-pushed", branch, commit: mine, ...mission && { mission } });
     }
-    const request = own.getState().requests?.find((other) => other.branch === branch && other.status === "open");
-    return request
-      ? good("pushed", `Pushed ${count(sent.length, "commit")}. Pull request #${request.number} has the new version, and Build Mule tests it.`)
-      : good("pushed", `Pushed ${count(sent.length, "commit")} to ${branch}. Build Mule tests the branch. A pull request gets it into ${MASTER}.`, "request");
+    const request = requestNow();
+    const pushed = `Pushed ${count(sent.length, "commit")}`;
+    return !request ? good("pushed", `${pushed} to ${branch}.`)
+      : had ? good("pushed", `${pushed}. Pull request #${request.number} has the new version, and Build Mule tests it.`, "request")
+        : good("pushed", `${pushed}, and pull request #${request.number} is open. ${whoReads(game.getState().story.stage === "late")}.`, "request");
   });
 
   /** PC-11: remembers the branch on the server that has the same name. */
@@ -389,11 +408,8 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     if (name === MASTER || commitOf(state, "server", name) === undefined) {
       return bad(name === MASTER ? "protected" : "failed", name === MASTER ? `${MASTER} is protected.` : `The server has no branch ${name}.`);
     }
-    update({
-      ...withBranch(withBranch(own.getState(), "server", name, null), "tracked", name, null),
-      // Nobody can merge what is gone.
-      requests: own.getState().requests?.map((request) => request.branch === name && request.status === "open" ? { ...request, status: "closed" as const } : request) ?? [],
-    });
+    update(withBranch(withBranch(own.getState(), "server", name, null), "tracked", name, null));
+    onDeleted(name);
     return good("deleted", `${name} is gone from the server.`);
   });
 
@@ -451,14 +467,14 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
     }),
 
     /** PC-11: the server merges a commit into its master. Null when there are conflicts. */
-    mergeOnServer: (commit: CommitId, message: string) => oneAtATime(async (): Promise<CommitInfo | null> => {
+    mergeOnServer: (commit: CommitId, message: string, by: Author = player()) => oneAtATime(async (): Promise<CommitInfo | null> => {
       const { server } = own.getState().branches;
       const { merge: tryMerge, commit: write, log } = await git();
-      const result = await tryMerge(server, commit, player());
+      const result = await tryMerge(server, commit, by);
       if (result.kind === "conflicts") {
         return null;
       }
-      const id = await write(result.files, [server, commit], message, player());
+      const id = await write(result.files, [server, commit], message, by);
       update(withBranch(own.getState(), "server", MASTER, id));
       const [merged] = await log(id, 1);
       return merged!;
@@ -493,9 +509,12 @@ export function createRepository({ game, own, whenReady, onPushed }: Options) {
         const title = message.split("\n")[0]!;
         const head = commitId;
         commitId = await write(files, [branches.server, head], mergeMessageFor({ number, branch, title }), coworker(person, seconds));
+        const author = theirs!.author.name;
+        const reviewers = reviewersFor(author);
         update({ requests: [...requests, {
-          number, branch, title, text: "", author: theirs!.author.name, openedAt: seconds - COWORKER_WAITED, head,
-          status: "merged", merged: { commit: commitId, at: seconds }, approved: true, comments: [],
+          number, repository: REPOSITORY, branch, title, text: "", author, reviewers, openedAt: seconds - COWORKER_WAITED, head,
+          status: "merged", merged: { commit: commitId, at: seconds },
+          comments: [{ from: reviewers[0]!, at: seconds - COWORKER_WAITED / 2, text: "Approved.", approves: true }],
         }] });
       }
       const [latest] = await log(commitId, 1);

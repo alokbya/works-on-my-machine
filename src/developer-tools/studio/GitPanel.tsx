@@ -31,13 +31,15 @@ function useHistory(state: DeveloperState): { commits: readonly CommitInfo[]; to
 }
 
 /** A merge from the conflicts to the push, and where the player is. */
-function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts, onTest }: {
+function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts, onTest, onStop }: {
   readonly progress: MergeProgress;
   /** The file whose conflicts are on the screen. */
   readonly shown: string | null;
   readonly onOpenConflicts: (path: string) => void;
   readonly onTest: () => void;
+  readonly onStop: () => void;
 }) {
+  const [sure, setSure] = useState(false);
   const mark = (name: MergeProgress["step"]) => ({ "aria-current": step === name && "step" as const });
   return (
     <div className={styles.merge}>
@@ -58,6 +60,7 @@ function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts,
         <li {...mark("commit")}>Commit</li>
         <li>Push</li>
       </ol>
+      <button type="button" title="Your files go back to how they were before the merge" onBlur={() => setSure(false)} onClick={() => sure ? onStop() : setSure(true)}><span>{sure ? "Really? What you decided is lost" : "Stop the merge"}</span></button>
     </div>
   );
 }
@@ -83,8 +86,7 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
   const passed = result?.build.outcome === "passed" && result.code === fingerprint(files);
   const branch = currentBranch(state);
   const isOnMaster = branch === MASTER;
-  // The push asks for a pull request, until there is one.
-  const said = gitSaid?.next === "request" && state.requests?.some((request) => request.branch === branch && request.head === headOf(state)) ? null : gitSaid?.next;
+  const said = gitSaid?.next === "request" ? null : gitSaid?.next; // The pull request says itself what it needs.
   const next = progress ? (progress.step === "commit" ? "commit" : null)
     : said ?? (state.refs && (isOnMaster || isDone) && (toPush > 0 || changes.length > 0) ? "branch" : toPush > 0 ? "push" : passed && changes.length > 0 ? "commit" : null);
   const wanted = (button: typeof next) => button === next ? styles.wanted : "";
@@ -113,7 +115,7 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
         </button>
       </div>
       {gitSaid && !(gitSaid.next === "decide" && progress?.step !== "decide") && <p role="status" className={gitSaid.good ? styles.gitGood : styles.gitBad}>{gitSaid.text}</p>}
-      {progress && <MergeSteps progress={progress} shown={merging} onOpenConflicts={onOpenConflicts} onTest={onTest} />}
+      {progress && <MergeSteps progress={progress} shown={merging} onOpenConflicts={onOpenConflicts} onTest={onTest} onStop={() => void run(repository.abortMerge)} />}
 
       <h3>Changes</h3>
       {changes.length === 0 && <p className={styles.quiet}>Nothing changed since the last commit.</p>}

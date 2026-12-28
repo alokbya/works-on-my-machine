@@ -39,9 +39,9 @@ To push the current branch and set the remote as upstream, use
 [128]
 $ git push -u origin TP-1
 remote: 
-remote: Build Mule tests TP-1. To get it into master, open a pull request:
+remote: Pull request #1 is open. Build Mule tests it, and Marcus reads it:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-1
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
  * [new branch]      TP-1 -> TP-1
@@ -112,9 +112,9 @@ index 79fa15d..5b945eb 100644
 [0]
 $ git push
 remote: 
-remote: Build Mule tests TP-1. To get it into master, open a pull request:
+remote: Pull request #1 has the new version. Build Mule tests it again:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-1
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
    0778ceb..78ebaa5  TP-1 -> TP-1
@@ -212,9 +212,9 @@ error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git
 [1]
 $ git push origin TP-2
 remote: 
-remote: Build Mule tests TP-2. To get it into master, open a pull request:
+remote: Pull request #1 is open. Build Mule tests it, and Marcus reads it:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-2
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
  * [new branch]      TP-2 -> TP-2
@@ -315,9 +315,9 @@ $ sed -i 's/one/1/' B.cs && git commit -am "Mine"
 [0]
 $ git push -u origin TP-4
 remote: 
-remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: Pull request #1 is open. Build Mule tests it, and Marcus reads it:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-4
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
  * [new branch]      TP-4 -> TP-4
@@ -358,9 +358,9 @@ nothing to commit, working directory clean
 [0]
 $ git push
 remote: 
-remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: Pull request #1 has the new version. Build Mule tests it again:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-4
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
    bc265f5..25e5daa  TP-4 -> TP-4
@@ -393,9 +393,9 @@ Already up-to-date.
 [0]
 $ git push
 remote: 
-remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: Pull request #1 has the new version. Build Mule tests it again:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-4
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
    25e5daa..64392a7  TP-4 -> TP-4
@@ -501,9 +501,9 @@ Date:   Tue Nov 17 09:00:00 2015 -0600
 [0]
 $ git push -u origin TP-5
 remote: 
-remote: Build Mule tests TP-5. To get it into master, open a pull request:
+remote: Pull request #1 is open. Build Mule tests it, and Marcus reads it:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-5
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
  * [new branch]      TP-5 -> TP-5
@@ -549,9 +549,9 @@ If you are sure you want to delete it, run 'git branch -D TP-7'.
 [1]
 $ git push -u origin TP-7
 remote: 
-remote: Build Mule tests TP-7. To get it into master, open a pull request:
+remote: Pull request #1 is open. Build Mule tests it, and Marcus reads it:
 remote: 
-remote:     open git.thirdprairie.example/new/TP-7
+remote:     hitch show 1
 remote: 
 To git.thirdprairie.example:customer-lookup.git
  * [new branch]      TP-7 -> TP-7

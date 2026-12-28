@@ -108,9 +108,15 @@ function remember(desk: Desk, part: Partial<Work>): void {
   }
 }
 
+/** What is left of the player's work when a ticket comes back (PC-11). */
+const CAME_BACK = { "build": "build failed", "closed": "committed", "not solved": "on the test site" } as const satisfies Record<string, Work["code"]>;
+
 /** Runs after everything else that this folder does with an event, so that Diane still sees whom she interrupts. */
 export function onEventForDuck(desk: Desk, event: GameEvent): void {
   const { duck, work } = desk.own.getState();
+  if (/^(code|build-mule)\//.test(event.type) && "mission" in event && event.mission !== openMission(desk)) {
+    return; // PC-11: it belongs to a ticket that is in review.
+  }
   switch (event.type) {
     case "player/picked-up":
       return event.item === "duck" ? begin(desk) : undefined;
@@ -122,6 +128,8 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
     case "mission/started":
       // Rowkeeper may still be in front from the ticket before.
       return change(desk, { work: { lookedAtData: desk.game.getState().computer.openTool === "rowkeeper", searched: false, code: "untouched" } });
+    case "mission/needs-work":
+      return event.mission === openMission(desk) ? remember(desk, { code: CAME_BACK[event.because] }) : undefined;
     case "computer/tool-opened":
       return event.tool === "rowkeeper" ? remember(desk, { lookedAtData: true }) : undefined;
     case "database/queried":

@@ -58,6 +58,6 @@ git checkout -b my-change
 git push -u origin my-change
 ```
 
-The new branch begins where you are, so it has all of your commits. Then open a pull request, and let somebody press Merge. That may be you.
+The new branch begins where you are, so it has all of your commits. Then it needs a pull request, unless your server opens one by itself, and somebody has to press Merge. That may be you.
 
 Your own `master` still has the commits as well. They do no harm there. After the merge, `git checkout master` and `git pull` put everything back in order.

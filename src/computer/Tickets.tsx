@@ -4,6 +4,7 @@ import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { MissionId } from "../shared/missions.ts";
 import { PEOPLE } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
+import { currentMission } from "../shared/state.ts";
 import { formatTime } from "../shared/time.ts";
 import type { ComputerState } from "./state.ts";
 import styles from "./Tickets.module.css";
@@ -11,7 +12,7 @@ import styles from "./Tickets.module.css";
 function Ticket({ id }: { readonly id: MissionId }) {
   const game = useGame();
   const { ticket } = game.missions[id]!;
-  const { status } = useGameState((state) => state.missions[id]);
+  const { status, inReview } = useGameState((state) => state.missions[id]);
   const player = useGameState((state) => state.player);
   const deployed = useGameState((state) => state.computer.deployed);
   const [{ closedAt }] = useOwnData<ComputerState>("computer");
@@ -35,7 +36,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
         <p className={styles.number}>{ticket.number}</p>
         <h3>{ticket.subject}</h3>
         <dl>
-          <div><dt>Status</dt><dd><span className={status === "closed" ? styles.closed : styles.open}>{status === "closed" ? "Closed" : "Open"}</span></dd></div>
+          <div><dt>Status</dt><dd><span className={status === "closed" ? styles.closed : styles.open}>{status === "closed" ? "Closed" : inReview ? "In review" : "Open"}</span></dd></div>
           <div><dt>Reported by</dt><dd>{PEOPLE[ticket.from].name}</dd></div>
           <div><dt>Assigned to</dt><dd>{player.fullName}</dd></div>
         </dl>
@@ -58,6 +59,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
         ) : (
           <>
             <button type="button" onClick={close}>Close ticket</button>
+            {inReview && <p>This ticket has a pull request. After the merge, it closes by itself when the test site is right.</p>}
             <p>{deployed ? <>The test site runs commit <code>{deployed.slice(0, 7)}</code>.</> : "The test site is starting."}</p>
             {refused && <p role="alert" className={styles.refused} key={refused}>{refused}</p>}
           </>
@@ -73,15 +75,16 @@ export function Tickets() {
   const missions = useGameState((state) => state.missions);
   const ids = today.filter((id) => game.missions[id] && missions[id].status !== "waiting");
   const [chosen, setChosen] = useState<MissionId | null>(null);
-  // The newest open ticket is on the screen at first, because that is the one to work on.
-  const shown = chosen ?? ids.findLast((id) => missions[id].status === "open") ?? ids.at(-1);
+  const current = useGameState(currentMission);
+  // The ticket to work on is on the screen at first.
+  const shown = chosen ?? current ?? ids.at(-1);
   return (
     <div className={styles.tickets}>
       <nav aria-label="Your tickets">
         <h3>Assigned to you</h3>
         {ids.map((id) => (
           <button key={id} type="button" aria-pressed={id === shown} onClick={() => setChosen(id)}>
-            <span className={missions[id].status === "closed" ? styles.closed : styles.open}>{missions[id].status === "closed" ? "Closed" : "Open"}</span>
+            <span className={missions[id].status === "closed" ? styles.closed : styles.open}>{missions[id].status === "closed" ? "Closed" : missions[id].inReview ? "In review" : "Open"}</span>
             <strong>{game.missions[id]!.ticket.number}</strong>
             <span>{game.missions[id]!.ticket.subject}</span>
           </button>

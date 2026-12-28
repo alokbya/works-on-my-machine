@@ -69,7 +69,7 @@ Commit as always. The first push has to say where the branch goes. After that, `
 git push -u origin phone-number
 ```
 
-Then open the pull request on your team's website. If `master` has moved on in the meantime, bring your branch up to date and push again:
+Then somebody reads the pull request on your team's website. In some teams, the first push opens it by itself. If `master` has moved on in the meantime, bring your branch up to date and push again:
 
 ```text
 git pull origin master

@@ -1,6 +1,7 @@
 // What Story remembers for itself, so that a reload returns the player to the same second of the commute, the same
 // letter of the signature and the same line of a conversation.
 
+import type { MissionId } from "../shared/missions.ts";
 import type { Pronouns } from "../shared/people.ts";
 import type { Introduction } from "../shared/story.ts";
 import type { StoryMinutes } from "../shared/time.ts";
@@ -28,6 +29,14 @@ export interface DayFacts {
   readonly visits: number;
 }
 
+/** What Marcus did with the pull requests that were still open when the player went home (PC-11). */
+export interface Morning {
+  /** The tickets of the ones that he merged. Null: a change without a ticket. */
+  readonly merged: readonly (MissionId | null)[];
+  /** Why the others are still open. */
+  readonly left: readonly ("build" | "conflict" | "no time")[];
+}
+
 export interface StoryState {
   readonly commuteMs: number;
   readonly signature: SignatureDraft;
@@ -36,6 +45,8 @@ export interface StoryState {
   /** The line on the screen. A different conversation starts at its first line. */
   readonly spoken: { readonly conversation: string; readonly line: number };
   readonly facts: DayFacts;
+  /** Missing until he is done. The final standup waits for it. */
+  readonly morning?: Morning;
 }
 
 export const newStoryState = (): StoryState => ({

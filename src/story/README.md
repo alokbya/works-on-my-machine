@@ -8,7 +8,8 @@
 
 - The stage of the day in `state.story`, and `story/stage-entered` when it changes.
 - `site/page-opened` and `code/file-opened`, to compare with a mission's `problemSeenWhen`.
-- `mission/ticket-closed`, to start the next mission.
+- `mission/ticket-closed` and `mission/in-review`, to start the next mission (`NEXT_WHILE_IN_REVIEW` in `day.ts`).
+- `pull-request/morning-over`: what Marcus did with open pull requests before Wednesday's standup. It comes on every day. The final standup waits for it, and Marcus says it there.
 - `game.services.csharp.start()`: resolves when the compiler is ready, which is when the player may skip the commute (DAY-1). It rejects if the download fails, and the next call tries again. Until step 3 has built the compiler, it resolves at once.
 - `canLeaveOffice` from `src/shared/state.ts`: whether the player can go home now.
 

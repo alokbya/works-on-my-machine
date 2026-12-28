@@ -10,7 +10,8 @@
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
 - `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later. A computer that the player turned off (PC-9) is no excuse, and Diane asks about it.
-- `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
+- `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. He writes nothing after 5 pm. What he merges on Wednesday morning is in Developer tools. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
+- `mission/needs-work`: when merged code does not solve its ticket, whoever reported the ticket says so in the chat.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 

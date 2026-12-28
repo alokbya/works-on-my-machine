@@ -63,4 +63,6 @@ export interface MissionProgress {
   readonly hintsGiven: number;
   /** Whether the code on the test site passes the checks that the player cannot see or edit. */
   readonly solved: boolean;
+  /** PC-11: a pull request for this ticket waits for its review, its merge or the test site. */
+  readonly inReview?: boolean;
 }

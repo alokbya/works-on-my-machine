@@ -57,9 +57,9 @@ export const notes: readonly Note[] = [
           <li><b>Studio</b>: new branch, then a <u>small</u> change</li>
           <li><b>Build</b>, <b>run the tests</b>, look at it. Back to 5 until good</li>
           <li><b>Commit</b>, then <b>push</b> the branch</li>
-          <li><b>Pull request</b>: wait for two OKs, then <b>merge</b></li>
+          <li><b>Pull request</b>: opens by itself. Wait for two OKs, then <b>merge</b></li>
           <li><b>Test site</b> again: is it <u>really</u> fixed?</li>
-          <li><b>Tickets</b>: close it. Breathe.</li>
+          <li><b>Tickets</b>: closed? Breathe. Still open? Back to 2</li>
         </ol>
         <Aside>I asked what happens if you skip number 2. "Then you fix something else."</Aside>
       </>
@@ -277,6 +277,8 @@ export const notes: readonly Note[] = [
         </ul>
         <p>The same in Rash:</p>
         <p className={css.code}>git checkout -b TP-1234<br />git push -u origin TP-1234<br />git pull origin master</p>
+        <p>Next ticket, and the old one is still in review? Start from master again:</p>
+        <p className={css.code}>git checkout master && git pull</p>
         <Aside>Committed on master by accident? Make the branch now. The commits come along, and nobody ever knows.</Aside>
       </>
     ),
@@ -285,17 +287,18 @@ export const notes: readonly Note[] = [
     title: "Pull requests",
     body: (
       <>
-        <p>A page that says: please take this. It is in the Browser:</p>
+        <p>A page that says: please take this. <Marked>It opens by itself</Marked> when I push a branch:</p>
         <p className={css.code}>git.thirdprairie.example</p>
         <p>It wants three things before I can merge:</p>
         <ol>
           <li><b>Build Mule</b> has tested the branch</li>
-          <li><b>Marcus</b> has approved it. He always does. His questions are only questions</li>
+          <li><b>one other developer</b> has approved it. That is Marcus. He always does, but only until 5</li>
           <li>no conflicts with master</li>
         </ol>
-        <p>Then <u>I</u> press <b>Merge</b>. Nobody does it for me.</p>
-        <p>Something to change? Push to the same branch. It goes into the same pull request by itself.</p>
-        <Aside><Marked>Open is not merged.</Marked> It is only on the test site after the merge, when Build Mule is done with master.</Aside>
+        <p>Then <u>I</u> press <b>Merge</b>. The ticket closes when the test site is right. Not right? It stays open.</p>
+        <p>Something to change? Push to the same branch.</p>
+        <p>In Rash: <b>hitch show</b>, <b>hitch merge</b>. <b>hitch help</b> knows the rest.</p>
+        <Aside>Still open when I go home? Marcus reads it at seven and merges it. Red ones and conflicts stay mine.</Aside>
       </>
     ),
   },
@@ -344,11 +347,11 @@ export const notes: readonly Note[] = [
           <li>ran the tests. All of them</li>
           <li>committed</li>
           <li>PUSHED</li>
-          <li>pull request open, and MERGED</li>
+          <li>pull request MERGED</li>
           <li>Build Mule is green</li>
           <li>looked at the page on the test site</li>
           <li>looked at another customer too</li>
-          <li>closed the ticket</li>
+          <li>the ticket is closed</li>
         </ul>
         <p>Then, and only then, tell Diane.</p>
         <Aside>Marcus on being stuck: "Get up. The answer is never on the screen, or you would have seen it." He means coffee, a walk past the windows, or the bathroom. I thought it was an excuse. It works. So does telling the duck. I don't know what to do with that information.</Aside>

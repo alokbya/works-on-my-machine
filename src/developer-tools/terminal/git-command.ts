@@ -10,7 +10,7 @@ import { BRANCH_COMMANDS, createBranchCommands, fail, ok } from "./git-branches.
 import * as say from "./git-words.ts";
 import type { ShellTools } from "./shell.ts";
 
-type Context = Parameters<Parameters<typeof defineCommand>[1]>[1];
+export type Context = Parameters<Parameters<typeof defineCommand>[1]>[1];
 
 /** Real commands that this game does not have. The words are ours, because Git would simply do them. */
 const REAL = new Set("am apply archive bisect branch cherry-pick clean clone config describe fetch format-patch gc grep init merge mv rebase reflog remote revert rm show stash submodule tag".split(" "));
@@ -22,12 +22,14 @@ export const commandsIn = ({ refs }: Pick<DeveloperState, "refs">): readonly str
 interface Options {
   readonly tools: ShellTools;
   readonly state: () => DeveloperState;
+  /** After 5 pm. */
+  readonly isLate: () => boolean;
   /** Changes the player's files. */
   readonly write: (files: SourceFiles) => void;
   readonly repo: string;
 }
 
-export function createGitCommand({ tools, state, write, repo }: Options) {
+export function createGitCommand({ tools, state, isLate, write, repo }: Options) {
   const { repository } = tools;
   const hasBranches = () => state().refs !== undefined;
   const switchedOff = (what: string) => {
@@ -81,7 +83,7 @@ export function createGitCommand({ tools, state, write, repo }: Options) {
   }
 
   const branches = createBranchCommands({
-    tools, state, switchedOff, distanceOf, unmerged: () => unmergedIn(stagedFiles(state())),
+    tools, state, isLate, switchedOff, distanceOf, unmerged: () => unmergedIn(stagedFiles(state())),
   });
 
   /** The words for the ends of a push and a pull that have none of their own here. */
@@ -375,32 +377,6 @@ export function createGitCommand({ tools, state, write, repo }: Options) {
     return ok(parts.join(""));
   }
 
-  /** How one file changed. */
-  async function writeDiff(ctx: Context, path: string, change: "changed" | "new" | "deleted", old: string, now: string): Promise<string> {
-    await ctx.fs.writeFile("/tmp/.old", old);
-    await ctx.fs.writeFile("/tmp/.new", now);
-    const { stdout } = await ctx.exec!("diff -u /tmp/.old /tmp/.new", { cwd: "/" });
-    await ctx.fs.rm("/tmp/.old");
-    await ctx.fs.rm("/tmp/.new");
-    const oldLines = old.split("\n");
-    const body = stdout.replace(/\n$/, "").split("\n").slice(2).map((line) => {
-      const hunk = /^@@ -(\d+)/.exec(line);
-      if (hunk) {
-        // After the numbers, Git names the last line above that starts at the left edge, such as the class.
-        const above = oldLines.slice(0, Math.max(0, Number(hunk[1]) - 1)).findLast((text) => /^[A-Za-z_$]/.test(text));
-        return say.cyan(line) + (above ? ` ${above.trimEnd()}` : "");
-      }
-      return line.startsWith("+") ? say.green(line) : line.startsWith("-") ? say.red(line) : line;
-    });
-    const none = "0000000";
-    const index = `index ${change === "new" ? none : await blobId(old)}..${change === "deleted" ? none : await blobId(now)}`;
-    return [
-      `diff --git a/${path} b/${path}`,
-      ...change === "changed" ? [`${index} 100644`] : [`${change === "new" ? "new" : "deleted"} file mode 100644`, index],
-      ...stdout ? [`--- ${change === "new" ? "/dev/null" : `a/${path}`}`, `+++ ${change === "deleted" ? "/dev/null" : `b/${path}`}`] : [],
-    ].map((line) => `${say.bold(line)}\n`).join("") + (stdout ? `${body.join("\n")}\n` : "");
-  }
-
   /** `git log`, also of another branch, or as "master..HEAD" (PC-11). */
   async function log(rest: readonly string[]) {
     const [, limit] = /(?:^| )-(?:n ?)?(\d+)/.exec(rest.join(" ")) ?? [];
@@ -516,6 +492,32 @@ export function createGitCommand({ tools, state, write, repo }: Options) {
         return ok(say.statusWords(await situation(), folder));
     }
   };
+}
+
+/** How one file changed, in the words of `git diff`. */
+export async function writeDiff(ctx: Context, path: string, change: "changed" | "new" | "deleted", old: string, now: string): Promise<string> {
+  await ctx.fs.writeFile("/tmp/.old", old);
+  await ctx.fs.writeFile("/tmp/.new", now);
+  const { stdout } = await ctx.exec!("diff -u /tmp/.old /tmp/.new", { cwd: "/" });
+  await ctx.fs.rm("/tmp/.old");
+  await ctx.fs.rm("/tmp/.new");
+  const oldLines = old.split("\n");
+  const body = stdout.replace(/\n$/, "").split("\n").slice(2).map((line) => {
+    const hunk = /^@@ -(\d+)/.exec(line);
+    if (hunk) {
+      // After the numbers, Git names the last line above that starts at the left edge, such as the class.
+      const above = oldLines.slice(0, Math.max(0, Number(hunk[1]) - 1)).findLast((text) => /^[A-Za-z_$]/.test(text));
+      return say.cyan(line) + (above ? ` ${above.trimEnd()}` : "");
+    }
+    return line.startsWith("+") ? say.green(line) : line.startsWith("-") ? say.red(line) : line;
+  });
+  const none = "0000000";
+  const index = `index ${change === "new" ? none : await blobId(old)}..${change === "deleted" ? none : await blobId(now)}`;
+  return [
+    `diff --git a/${path} b/${path}`,
+    ...change === "changed" ? [`${index} 100644`] : [`${change === "new" ? "new" : "deleted"} file mode 100644`, index],
+    ...stdout ? [`--- ${change === "new" ? "/dev/null" : `a/${path}`}`, `+++ ${change === "deleted" ? "/dev/null" : `b/${path}`}`] : [],
+  ].map((line) => `${say.bold(line)}\n`).join("") + (stdout ? `${body.join("\n")}\n` : "");
 }
 
 /** Stands for a path that is not in the repository. No file has this name. */

@@ -14,3 +14,7 @@
 .bar form { display: flex; gap: 6px; }
 .bar input { flex: 1; min-width: 0; padding: 4px 7px; font: inherit; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
 .bar p { margin: 0; color: #6a6380; }
+.request { display: grid; gap: 4px; padding: 6px 8px; background: #f7f5fb; border-left: 4px solid #8a7cb8; }
+.request > div { display: flex; gap: 6px; }
+.request button:first-child { flex: 1; font-weight: 400; text-align: left; }
+.request p { font-size: 12px; }

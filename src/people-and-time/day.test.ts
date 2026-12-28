@@ -869,7 +869,7 @@ describe("Marcus and a pull request (PC-11)", () => {
     expect(day.own.getState().messages.filter(({ text }) => text.includes("InOctober"))).toEqual([]);
   });
 
-  it("approves in any case: without a question, without a ticket, without a comparison, and at home", () => {
+  it("approves in any case: without a question, without a ticket, and without a comparison. Nobody approves after 5 pm", () => {
     const day = newDay();
     day.send(reviewed([], 1), reviewed([], 2, null), reviewed(null, 3));
     day.pass(1);
@@ -879,7 +879,15 @@ describe("Marcus and a pull request (PC-11)", () => {
     day.until(17 * 60 + 1);
     day.send({ type: "story/stayed-late" }, reviewed([], 4));
     day.pass(1);
-    expect(comments(day).at(-1)!.text).toBe(forTicket(requestWords.cleanAtHome));
+    expect(comments(day)).toHaveLength(3);
+  });
+
+  it("hears from whoever reported the ticket when the merged code does not solve it", () => {
+    const day = newDay();
+    day.send({ type: "mission/in-review", mission: "mission-1" }, { type: "mission/needs-work", mission: "mission-1", because: "not solved" });
+    day.pass(10);
+    const said = day.own.getState().messages.filter(({ from, text }) => from === example.ticket.from && requestWords.notSolved.map(forTicket).includes(text));
+    expect(said).toHaveLength(1);
   });
 
   it("reads the newer version when the player was faster, also after a reload", () => {

@@ -1,5 +1,6 @@
 // The Tab key in Rash: the rest of a command, a file or a Git word, as in Bash. It offers only names that exist.
 
+import { HITCH_COMMANDS } from "./hitch-command.ts";
 import { SWITCHES } from "./mule-command.ts";
 
 export interface Completion {
@@ -24,6 +25,8 @@ export interface Names {
   /** The branch that the player is on, and all that Git knows, such as "master" and "origin/master" (PC-11). None on an older day. */
   branch(): string;
   branches(): readonly string[];
+  /** The numbers of the pull requests (PC-11). */
+  requests(): readonly string[];
 }
 
 /** Words that stand in front of a command, such as "then" or "NAME=value". */
@@ -85,6 +88,9 @@ async function choicesFor({ before: [command, ...args], text, afterArrow }: Retu
     }
     const projects = (await names.filesIn(folder)).filter(({ name, folder: isFolder }) => isFolder || /\.(sln|csproj)$/.test(name));
     return args.length === 0 && !folder ? [...words("build", "test"), ...projects] : projects;
+  }
+  if (command === "hitch") {
+    return args.length === 0 ? words(...HITCH_COMMANDS) : args.length === 1 ? words(...names.requests()) : [];
   }
   if (command === "git") {
     /** The branches, from the last slash on, like the files. */

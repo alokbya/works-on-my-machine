@@ -18,7 +18,7 @@ const START: SourceFiles = {
 const LONG = Array.from({ length: 120 }, (_, index) => `line ${index}\n`).join("");
 
 const game = {
-  getState: () => ({ player: { fullName: "Alex Doe" }, clock: { day: "tuesday", minutes: 9 * 60 } }),
+  getState: () => ({ player: { fullName: "Alex Doe" }, clock: { day: "tuesday", minutes: 9 * 60 }, story: { stage: "work" } }),
   send: () => {},
 } as unknown as Game;
 
@@ -37,11 +37,15 @@ async function openShell(start: DeveloperState = oldState()) {
     files: { names: () => [...bytes.keys()], read: (name: string) => bytes.get(name), write: (name: string, data: Uint8Array) => void bytes.set(name, data), remove: (name: string) => void bytes.delete(name) },
   } as unknown as OwnData<DeveloperState>;
   const whenReady = async () => {};
-  const repository = createRepository({ game, own, whenReady, onPushed: () => {} });
+  const repository = createRepository({
+    game, own, whenReady, onPushed: () => {}, onDeleted: () => {}, ticketOf: () => undefined,
+    onBranchPushed: (branch) => { pushed.add(branch); },
+  });
+  const pushed = new Set<string>();
   const first = await (await repository.git()).commit(START, [], "Start", coworker("sam", secondsNow(game.getState())));
   own.setState({ ...state, files: START, committed: START, branches: { master: first, origin: first, server: first } });
   const tools = {
-    repository, whenReady, git: (command: () => Promise<GitAnswer>) => command(), requests: { openFor: () => undefined }, ticketNumber: () => null,
+    repository, whenReady, git: (command: () => Promise<GitAnswer>) => command(), requests: { openFor: (branch: string) => pushed.has(branch) ? { number: 1 } : undefined }, ticketNumber: () => null,
   } as unknown as ShellTools;
   const newShell = () => createShell(game, tools, own.getState, (change) => own.setState({ ...state, ...change }));
   return { own, repository, newShell, shell: newShell() };

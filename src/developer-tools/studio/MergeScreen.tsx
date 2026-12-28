@@ -20,7 +20,7 @@ const count = (number: number, noun: string) => `${number} ${noun}${number === 1
 /** Removes the spaces that every line starts with, so that long lines have more room. */
 function withoutIndent(text: string, ...others: readonly string[]): string {
   const indents = [text, ...others].flatMap(linesOf).filter((line) => line.trim()).map((line) => line.search(/\S/));
-  return indents.length > 0 ? text.replace(new RegExp(`^ {1,${Math.min(...indents)}}`, "gm"), "") : text;
+  return indents.length > 0 ? text.replace(new RegExp(`^ {0,${Math.min(...indents)}}`, "gm"), "") : text;
 }
 
 /** "Sam", or "Sam and Gwen". */

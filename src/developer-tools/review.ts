@@ -18,6 +18,7 @@ import type { Builds } from "./builds.ts";
 import { type CodeChange, type CSharp, isCSharp } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
 import { fileName } from "./paths.ts";
+import type { PullRequest } from "./pull-requests.ts";
 import type { BankRepository } from "./repository.ts";
 import type { DeveloperState } from "./state.ts";
 
@@ -133,7 +134,7 @@ export const ownLines = (before: SourceFiles, after: SourceFiles): CodeChange["l
 interface Options extends ReviewTools {
   readonly game: Game;
   readonly own: OwnData<DeveloperState>;
-  readonly repository: Pick<BankRepository, "service" | "commitsSince">;
+  readonly repository: Pick<BankRepository, "service" | "commitsSince" | "git">;
   whenReady(): Promise<void>;
 }
 
@@ -175,17 +176,27 @@ export function createReviewer({ game, own, repository, whenReady, ...tools }: O
     game.send({ type: "code/reviewed", mission: id, remarks, again });
   }
 
+  /**
+   * The commit to compare a pull request with: where its branch left master. A second one for the same ticket is compared
+   * with the code before the first one, because only there a test can fail without the fix.
+   */
+  async function commitBeforeRequest({ number, head, ticket }: PullRequest): Promise<CommitId> {
+    const { requests = [], branches } = own.getState();
+    const { log, mergeBase } = await repository.git();
+    const first = requests.find((other) => other.ticket === ticket && other.status === "merged" && other.number < number);
+    return first ? (await log(first.merged!.commit, 1))[0]!.parents[0]! : await mergeBase(branches.server, head) ?? branches.server;
+  }
+
   /** PC-11. A review that fails must not stop the merge, so the event comes in any case. */
   async function readRequest(number: number): Promise<void> {
     await whenReady();
     const find = () => own.getState().requests?.find((request) => request.number === number && request.status === "open");
-    const head = find()?.head;
-    const { today, missions } = game.getState();
-    const id = today.find((mission) => missions[mission].status === "open");
+    const request = find();
+    const head = request?.head;
+    const id = request?.ticket;
     const mission = id && game.missions[id];
-    const older = id && commitBefore(id);
-    const remarks = head && mission && older
-      ? await changeSince(older, head, mission).then((change) => reviewChange(tools, change, mission)).catch((error: unknown) => {
+    const remarks = mission
+      ? await commitBeforeRequest(request).then((older) => changeSince(older, request.head, mission)).then((change) => reviewChange(tools, change, mission)).catch((error: unknown) => {
         console.warn("Marcus could not read the change.", error);
         return null;
       })

@@ -9,7 +9,7 @@ import { filesWithAnswer, readAnswers } from "../../checks/answers.ts";
 import { readFolder } from "../../checks/files.ts";
 import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, seeFile } from "../../checks/play.ts";
+import { BUILD_MS, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, runInRash, seeFile, ticketCloses } from "../../checks/play.ts";
 import { makeOldDay, send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { TEST_SITE } from "../shared/state.ts";
@@ -637,16 +637,18 @@ async function branches({ page, check }: FolderCheck): Promise<void> {
     await say("You are on TP-1042 now, a new branch. Your commits came along.");
     assert.equal(await branch(), "TP-1042");
     await click(/^Push/);
-    await say(/^Pushed 1 commit to TP-1042\. Build Mule tests the branch\./);
+    await say(/^Pushed 1 commit, and pull request #1 is open\. Build Mule tests it, and Marcus reads it\./);
     await picture("3-pushed");
   });
   await check("The pull request shows the change, and cannot be merged after a failed build", async () => {
     await openRequest(page);
     await browser.getByRole("heading", { name: "Show N/A #1" }).waitFor();
     await browser.getByText("Build Mule is testing the branch.").waitFor();
+    await browser.getByRole("button", { name: "TP-1042", exact: true }).waitFor(); // The ticket
+    await browser.getByText("Marcus Obi, Sam Whitfield").waitFor(); // Who may approve
     await picture("4-waiting");
     await browser.getByText(/^Build #\d+ failed\. Build Mule has the log\.$/).waitFor({ timeout: BUILD_MS });
-    await browser.getByText("Marcus approved the change.").waitFor({ timeout: BUILD_MS });
+    await browser.getByText("Marcus Obi approved the change.").waitFor({ timeout: BUILD_MS });
     assert.ok(await browser.getByRole("button", { name: "Merge into master" }).isDisabled());
     await browser.getByText(/N\/A/).last().waitFor();
     await picture("5-failed");
@@ -662,10 +664,15 @@ async function branches({ page, check }: FolderCheck): Promise<void> {
     await browser.getByText("Everything is ready. After the merge, Build Mule puts master on the test site.").waitFor({ timeout: BUILD_MS });
     await picture("6-ready");
   });
-  await check("After the merge, the change is on the test site, and Studio asks for a new branch", async () => {
-    await mergeAndDeploy(browser);
+  await check("After the merge in Studio, the change is on the test site, the ticket closes, and Studio asks for a new branch", async () => {
+    await goToGit();
+    await studio.getByRole("region", { name: "Pull request #1" }).getByText("Ready to merge.").waitFor();
+    await picture("6-ready-in-studio");
+    await studio.getByRole("region", { name: "Pull request #1" }).getByRole("button", { name: "Merge", exact: true }).click();
+    await openTool(page, "Browser");
+    await browser.getByRole("region", { name: "After the merge" }).getByText("TP-1042 is closed.").waitFor({ timeout: BUILD_MS });
+    await ticketCloses(page, "mission-1");
     await picture("7-merged");
-    assert.equal((await state(page)).missions["mission-1"].solved, true);
     await browser.getByRole("button", { name: "Delete TP-1042 on the server" }).click();
     await browser.getByRole("button", { name: "Delete TP-1042 on the server" }).waitFor({ state: "detached" });
     await goToGit();
@@ -690,6 +697,25 @@ async function branches({ page, check }: FolderCheck): Promise<void> {
     await browser.getByRole("button", { name: "Pull requests", exact: true }).first().click();
     await browser.getByRole("button", { name: "#1 Show N/A" }).waitFor();
     await picture("10-list");
+  });
+  await check("Studio gets a branch from the server, opens its closed pull request again, merges a branch, and stops a merge", async () => {
+    await runInRash(page, 'git checkout -b side && echo side >> README.md && git commit -am "Side" && git push -u origin side && hitch close && git checkout -b other master && git branch -D side && echo other >> README.md && git commit -am "Other"');
+    await goToGit();
+    await studio.getByRole("button", { name: "Branch other, show all", expanded: true }).waitFor(); // The list is still open.
+    await click("origin/side");
+    await say("You are on side now, as it is on the server.");
+    await picture("11-closed");
+    await click("Open pull request #2 again");
+    await studio.getByRole("region", { name: "Pull request #2" }).getByRole("button", { name: "Show pull request #2" }).waitFor();
+    await studio.getByRole("button", { name: "Branch side, show all" }).click();
+    await click("Merge other into side");
+    await say("Merge in progress");
+    await picture("12-merge");
+    await click("Stop the merge");
+    await click("Really? What you decided is lost");
+    await studio.getByText("Merge in progress").waitFor({ state: "detached" });
+    assert.ok((await workingFiles(page))["README.md"]!.endsWith("side\n"));
+    assert.equal((await state(page)).missions["mission-2"].inReview, true);
   });
 }
 

@@ -57,7 +57,7 @@ bike ride → lock bike → elevator → desk: create email signature → standu
 | DAY-5 | After the signature, the player goes straight to standup. No other activity is available until standup ends. | Owner |
 | DAY-6 | The clock runs from 9 am to 5 pm. One game hour lasts about 10 real minutes, so a full day is about 80 minutes. Tune this after playtesting. | Default |
 | DAY-7 | The player can pause at any time. Progress saves in the browser. | Default |
-| DAY-8 | At 5 pm the player can stay late and finish, or leave with tickets open. There is no game over. | Owner |
+| DAY-8 | At 5 pm the player can stay late and finish, or leave with tickets open. There is no game over. Marcus reads pull requests that are still open on Wednesday, before the standup (PC-11). | Owner |
 | DAY-9 | Staying late changes the office: dark windows, dimmed lights, coworkers gone. | Default |
 | DAY-10 | If all three tickets are closed before 5 pm, the player can leave early. | Default |
 | DAY-11 | A new day has three tickets out of six: one easy, one medium and one hard, in that order. Chance picks them, and tickets that the player has not had yet come first. | Owner; two tickets per difficulty and the order of repeats are Defaults |
@@ -90,7 +90,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, back and forward, completion, go to definition, implementation and interface, all references, the type of the name under the mouse, live errors, build, run tests |
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio and Rash | A real Git repository in the browser: see changes, branches, commit, push, pull, resolve conflicts |
-| Pull requests | Hitching Post, in the Browser window | One page for each pull request: the change, the build, what Marcus says, and the button for the merge |
+| Pull requests | Hitching Post, in the Browser window, and the command `hitch` in Rash | One page for each pull request: its ticket, the change, the build, what the reviewers say, and the button for the merge |
 | Build and deployment | Build Mule | Runs the real compile and the real tests after each push, and deploys `master` to the test site |
 | Web browser | Browser window | The search engine, the invented web, the bank's test site, and the bank's app on the player's own machine, which runs the code in the editor |
 | Search engine | Lookabout | Keyword search over the invented web |
@@ -111,7 +111,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | PC-7 | The computer runs an invented system called Fenestra. Its start menu shows the applications from A to Z, the date and the time, a news story, a horoscope and stock prices. The last three lead to websites that the bank blocks. Every open window has a button in the task bar, and can be minimized or closed. Unread messages are counted next to the clock. | Owner; the wording and the design are a Default |
 | PC-8 | The computer has one set of folders and files, and Files, Blotter, Lanternworks Studio, Git and Rash all use it. The player can save a note from Blotter in any folder, also in the bank's code, where Git finds it as a new file. Files opens code in Studio and notes in Blotter, and can make, rename and delete. Everything stays until the day is over. | Owner; the wording and the design are a Default |
 | PC-9 | From the start menu, the player can put the computer to sleep, restart it, or shut it down. Sleep keeps the windows. Restart and shutdown close them, but never lose any work. The player can sit at a dark desk, and turn the computer on there. Meanwhile the clock and Build Mule go on and messages wait, so Diane may come in person. | Owner; the wording and the design are a Default |
-| PC-11 | The server protects `master`, and refuses a push to it with a message that says what to do instead. The player makes a branch, pushes it, and opens a pull request. It can be merged when Build Mule has passed the branch, Marcus has approved it, and nothing conflicts with `master`. Only `master` goes to the test site. Branches can be made, listed, changed, deleted and brought up to date with `master`, with the buttons of Studio and with the commands of Rash. A day that began before this rule keeps the old way. | Owner; the wording and the design are a Default |
+| PC-11 | The server protects `master`, and refuses a push to it with a message that says what to do instead. The player makes a branch and pushes it. The first push opens a pull request that is linked to the ticket, and every further push updates it. It can be merged when Build Mule has passed the branch, one developer other than its author has approved it, and nothing conflicts with `master`. Only `master` goes to the test site. When the merged code solves the ticket there, the ticket closes by itself. The player can still close a ticket by hand. After 5 pm nobody approves. On Wednesday, before the standup, Marcus approves and merges what is still open, unless the build failed or there is a conflict, and says so at the standup. A ticket that closes that way counts like any other. The next ticket arrives as soon as there is a pull request for the last one, so that nobody has to wait for a review. Everything about branches can be done with the buttons of Studio and with the commands of Rash. A day that began before this rule keeps the old way. | Owner; the wording, the design and the moment of the next ticket are Defaults |
 
 ---
 
@@ -122,8 +122,8 @@ There are six missions, and each day has three of them (DAY-11). All tickets con
 ```
 read ticket → see the problem in the app → check the database → search the web
 → new branch → edit code → build and test → commit → push the branch
-→ pull request: Build Mule tests it, Marcus reads it → merge into master
-→ Build Mule deploys to test site → close ticket
+→ a pull request opens: Build Mule tests it, Marcus reads it → merge into master
+→ Build Mule deploys to test site → the ticket closes, if the problem is gone
 ```
 
 | Difficulty | Missions |
@@ -231,7 +231,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | PPL-4 | A few messages contain a real clue, so ignoring every message is a bad strategy. | Default |
 | PPL-5 | "I'm stuck" is one of the replies. Marcus then sends a clue. | Default |
 | PPL-6 | The player can ask Marcus for a command. He pastes one from his own terminal: it works as it is, but it does his job, not the player's. He says what has to change, and the player changes it. When asked again, he explains which part. Some problems have no command, and then he says so. | Owner; when he has which command is a Default |
-| PPL-7 | Marcus reads the change in the pull request and asks about at most two things in it, before the merge. He always approves it. He asks about things such as a method that only a test calls, a new test that also passes without the fix, a new line that no test runs, or a note that was pushed along with the code. If he finds nothing, he says that. The player can answer, and change the code or not. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
+| PPL-7 | Marcus reads the change in the pull request and asks about at most two things in it, before the merge. He always approves it, but not after 5 pm. He asks about things such as a method that only a test calls, a new test that also passes without the fix, a new line that no test runs, or a note that was pushed along with the code. If he finds nothing, he says that. The player can answer, and change the code or not. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
 
 ### Breaks
 

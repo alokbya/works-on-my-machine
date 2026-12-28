@@ -142,7 +142,7 @@
         "after": "code/pushed",
         "minutes": 2
       },
-      "text": "Build Mule has your change. If it goes green, look at Walter's page on the test site before you close the ticket. If it goes red, read the log from the top.",
+      "text": "Build Mule has your change. If it goes green, look at Walter's page on the test site. The ticket is about that page, not about a color. If it goes red, read the log from the top.",
       "clue": true,
       "replies": []
     }

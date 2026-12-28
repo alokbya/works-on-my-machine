@@ -83,10 +83,10 @@ These addresses are agreed:
 
 A coworker's commit replaces whole files. Two rules keep it from deleting the player's work, and the check enforces both:
 
-- A commit that changes an existing file must have `"when": { "after": "mission/started", "minutes": 0 }`. The commit is then always older than the player's work on `master`. Since PC-11, a branch begins at the newest `master`, so such a commit waits until the player has committed something for that mission. The pull request then shows the conflict, and the player meets it while bringing the branch up to date. That is the conflict that mission 3 needs. On a day from before PC-11, it is due at once, and Git refuses the player's push until the player pulls. A commit with only new files may come later.
+- A commit that changes an existing file must have `"when": { "after": "mission/started", "minutes": 0 }`. The commit is then always older than the player's work on `master`. Since PC-11, a branch begins at the newest `master`, so such a commit waits until the player has committed something for that mission. The pull request then shows the conflict, and the player meets it while bringing the branch up to date. The mission may start while the pull request for the one before is still open. That is the conflict that mission 3 needs. On a day from before PC-11, it is due at once, and Git refuses the player's push until the player pulls. A commit with only new files may come later.
 - It may not change a file that another mission of the same day changes, because that file may already hold the player's fix.
 
-A coworker's commit gets onto `master` the same way as the player's: through a pull request of its own, which is already merged. Messages have to be true on both kinds of days. So in mission 3, Sam can say that they work on the same page, but not that they have pushed something already.
+A coworker's commit gets onto `master` the same way as the player's: through a pull request of its own, which is already merged. Messages have to be true on both kinds of days. The same is true for closing: a ticket closes by itself after a pull request, and with a button on an older day, so no message should tell the player to close it. In mission 3, Sam can say that they work on the same page, but not that they have pushed something already.
 
 ## When is a mission solved?
 

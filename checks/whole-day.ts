@@ -11,7 +11,7 @@ import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
-import { BUILD_MS, commitAndPush, mergeAndDeploy, openRequest, openTool, replaceFile } from "./play.ts";
+import { commitAndPush, mergeAndDeploy, openRequest, openTool, replaceFile, ticketCloses } from "./play.ts";
 import { createReport } from "./report.ts";
 import { pose, turnTo, walkTo } from "./walk.ts";
 import { state, waitForGame } from "./window-game.ts";
@@ -77,10 +77,8 @@ async function openTicketLink(link: string): Promise<void> {
 }
 
 async function finishTicket(mission: MissionId): Promise<void> {
-  await page.waitForFunction((id) => window.game!.getState().missions[id].solved, mission, { timeout: BUILD_MS });
-  const tickets = await openTool(page, "Tickets");
-  await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
-  await page.waitForFunction((id) => window.game!.getState().missions[id].status === "closed", mission);
+  await ticketCloses(page, mission);
+  await openTool(page, "Tickets");
 }
 
 await step("The commute can be skipped as soon as the compiler is ready, and the signature form opens", async () => {

@@ -73,6 +73,9 @@ export const BETWEEN_CLUES = 10;
 /** When someone mentions that a solved ticket can be closed. */
 export const REMIND_TO_CLOSE = 8;
 
+/** PC-11: until somebody has tried a merged change that does not solve its ticket, and says so. */
+export const TRIES_THE_FIX = 2;
+
 /** PPL-7: Marcus writes this long after a solved ticket reached the test site, and after the player changed what he asked about. */
 export const READS_CHANGE = 4;
 export const READS_CHANGE_AGAIN = 2;

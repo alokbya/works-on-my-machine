@@ -5,6 +5,7 @@ import type { MissionId } from "../shared/missions.ts";
 import { isInside, programFor, REPO_FOLDER } from "../shared/disk.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
+import { currentMission } from "../shared/state.ts";
 import { createBuildMule } from "./build-mule.ts";
 import { createBuilds } from "./builds.ts";
 import { CSharp } from "./csharp/client.ts";
@@ -42,11 +43,27 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   }
 
   const builds = createBuilds(game, csharp, freshDatabase);
-  const repository = createRepository({ game, own, whenReady, onPushed: (commit, branch) => mule.add(commit, branch) });
+  const repository = createRepository({
+    game, own, whenReady,
+    onPushed: (...news) => mule.add(...news),
+    onBranchPushed: (...news) => requests.pushed(...news),
+    onDeleted(branch) {
+      const request = requests.openFor(branch);
+      if (request) {
+        requests.close(request.number); // Nobody can merge what is gone.
+      }
+    },
+    ticketOf: (branch) => requests.ticketOf(branch),
+  });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
 
   const reviewer = createReviewer({ game, own, csharp, solves: builds.solves, freshDatabase, repository, whenReady });
-  const requests = createPullRequests({ game, own, repository, whenReady, onPushed: (commit) => mule.add(commit), onChanged: reviewer.addRequest });
+  const requests = createPullRequests({
+    game, own, repository, whenReady,
+    onPushed: (commit, mission) => mule.add(commit, undefined, mission),
+    onChanged: reviewer.addRequest,
+    finishBuilds: mule.finishAll,
+  });
 
   const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
 
@@ -145,10 +162,9 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     rowkeeperState: () => own.getState().rowkeeper,
     workingFiles: () => own.getState().files,
 
-    /** PC-11: what a new branch should be called: the number of the open ticket. */
+    /** PC-11: what a new branch should be called: the number of the ticket that the player works on. */
     ticketNumber(): string | null {
-      const { today, missions } = game.getState();
-      const open = today.find((id) => missions[id].status === "open");
+      const open = currentMission(game.getState());
       return open ? game.missions[open]?.ticket.number ?? null : null;
     },
 
@@ -170,7 +186,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
           case "code/pushed": {
             const { today, missions, clock } = game.getState();
             const { heard } = own.getState();
-            const open = "mission" in event ? [event.mission] : today.filter((id) => missions[id].status === "open");
+            const open = event.mission ? [event.mission] : today.filter((id) => missions[id].status === "open");
             const news = open.filter((id) => heard[id]?.[event.type] === undefined);
             if (news.length > 0) {
               update({ heard: { ...heard, ...Object.fromEntries(news.map((id) => [id, { ...heard[id], [event.type]: clock.minutes }])) } });

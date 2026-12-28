@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import type { Locator, Page } from "playwright-core";
+import type { MissionId } from "../src/shared/missions.ts";
 
 /** Waits longer than a build in Build Mule takes: about one story minute, or ten seconds. */
 export const BUILD_MS = 40_000;
@@ -81,26 +82,19 @@ export async function commitAndPush(page: Page, message: string): Promise<string
   return await answer.textContent() ?? "";
 }
 
-/** Goes from Studio to the page of the branch's pull request, and opens one if there is none. Returns the Browser. */
+/** Goes from Studio to the page of the branch's pull request, which the push has opened. Returns the Browser. */
 export async function openRequest(page: Page): Promise<Locator> {
   const studio = await openTool(page, "Lanternworks Studio");
   await studio.getByRole("tab", { name: "Git" }).click();
-  await studio.getByRole("button", { name: /^(Open|Show) pull request/ }).click();
-  return submitRequest(page);
-}
-
-/** Opens the pull request whose form is in the Browser. Does nothing if it is open already. */
-export async function submitRequest(page: Page): Promise<Locator> {
+  await studio.getByRole("button", { name: /^Show pull request/ }).click();
   const browser = page.getByRole("region", { name: "Browser", exact: true }).first();
-  const form = browser.getByRole("button", { name: "Open pull request", exact: true });
-  const checks = browser.getByRole("region", { name: "Before the merge" });
-  await form.or(checks).first().waitFor();
-  if (await form.isVisible()) {
-    await form.click();
-  }
-  await checks.waitFor();
+  await browser.getByRole("region", { name: "Before the merge" }).waitFor();
   return browser;
 }
+
+/** Waits until a merged pull request has closed its ticket. */
+export const ticketCloses = (page: Page, mission: MissionId) =>
+  page.waitForFunction((id) => window.game!.getState().missions[id].status === "closed", mission, { timeout: BUILD_MS });
 
 /** Merges the pull request in the Browser as soon as Build Mule and Marcus are done, and waits for the test site. */
 export async function mergeAndDeploy(browser: Locator): Promise<void> {

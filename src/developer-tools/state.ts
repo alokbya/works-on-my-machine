@@ -17,6 +17,8 @@ export interface MuleBuild {
   readonly commit: CommitId;
   /** PC-11: the branch that was pushed. Missing for master, the only one that goes to the test site. */
   readonly branch?: string;
+  /** PC-11: the ticket that the change is for. Missing when it is a coworker's, and on days from before branches. */
+  readonly mission?: MissionId;
   readonly author: string;
   readonly message: string;
   /** When it was pushed, as text: "Tue 10:42 am". */
@@ -108,6 +110,8 @@ export interface DeveloperState {
   readonly refs?: BranchRefs;
   /** PC-11: the oldest one first (pull-requests.ts). */
   readonly requests?: readonly PullRequest[];
+  /** PC-11: Wednesday's standup can begin, because Marcus has read what was left. */
+  readonly morningIsOver?: boolean;
   /**
    * A pull that left conflicts. `theirs` is the server's commit, and the player's files hold Git's marks until every
    * conflict is decided. The next commit ends the merge. `decisions` is what the player chose on the screen for

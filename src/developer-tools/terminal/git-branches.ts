@@ -3,7 +3,7 @@
 
 import type { CommitId } from "../../shared/computer.ts";
 import { branchesIn, commitOf, currentBranch, headOf, isBranchName, MASTER, type Refs, upstreamOf } from "../branches.ts";
-import { requestAddress } from "../pull-requests.ts";
+import { whoReads } from "../pull-requests.ts";
 import { changedFiles, type DeveloperState } from "../state.ts";
 import * as say from "./git-words.ts";
 import type { ShellTools } from "./shell.ts";
@@ -20,6 +20,8 @@ const COMMIT = /^[0-9a-f]{4,40}$/;
 interface Options {
   readonly tools: ShellTools;
   readonly state: () => DeveloperState;
+  /** After 5 pm. */
+  readonly isLate: () => boolean;
   switchedOff(what: string): Answer;
   /** How far one of the player's branches is from its branch on the server. */
   distanceOf(branch: string): Promise<say.Distance>;
@@ -27,7 +29,7 @@ interface Options {
   unmerged(): readonly string[];
 }
 
-export function createBranchCommands({ tools, state, switchedOff, distanceOf, unmerged }: Options) {
+export function createBranchCommands({ tools, state, isLate, switchedOff, distanceOf, unmerged }: Options) {
   const { repository } = tools;
 
   /** The commit that a name stands for: "master", "origin/master", "HEAD~2" or "0778ceb". */
@@ -226,12 +228,12 @@ export function createBranchCommands({ tools, state, switchedOff, distanceOf, un
     return ok(say.fetchedWords(before, state(), name));
   }
 
-  /** The server's own lines after a push to a branch. */
-  function serverSays(name: string): string {
+  /** The server's own lines after a push to a branch. `known`: it had a pull request before. */
+  function serverSays(name: string, known: boolean): string {
     const request = tools.requests.openFor(name);
-    return say.remote("", ...request
-      ? [`Pull request #${request.number} has the new version:`, "", `    open ${requestAddress(request.number)}`]
-      : [`Build Mule tests ${name}. To get it into ${MASTER}, open a pull request:`, "", `    open ${requestAddress(name)}`], "");
+    return request ? say.remote("", known
+      ? `Pull request #${request.number} has the new version. Build Mule tests it again:`
+      : `Pull request #${request.number} is open. ${whoReads(isLate())}:`, "", `    hitch show ${request.number}`, "") : "";
   }
 
   async function push(rest: readonly string[]): Promise<Answer> {
@@ -265,6 +267,7 @@ export function createBranchCommands({ tools, state, switchedOff, distanceOf, un
       return switchedOff("push to a branch with another name");
     }
     const before: Refs = state();
+    const known = tools.requests.openFor(branchName) !== undefined;
     const old = commitOf(before, "server", to);
     const connect = has("-u", "--set-upstream");
     const force = has("-f", "--force");
@@ -274,7 +277,7 @@ export function createBranchCommands({ tools, state, switchedOff, distanceOf, un
       case "pushed": {
         const now = commitOf(state(), "server", to)!;
         const isForced = old !== undefined && !await (await repository.git()).contains(now, old);
-        return ok(serverSays(branchName) + say.pushedBranchWords(from, to, old, now, isForced) + connected);
+        return ok(serverSays(branchName, known) + say.pushedBranchWords(from, to, old, now, isForced) + connected);
       }
       case "nothing new":
         return ok(`Everything up-to-date\n${connected}`);

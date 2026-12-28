@@ -19,20 +19,19 @@
 .merged { color: #fff; background: #4b6a3f; }
 .closed { color: #fff; background: #6c685d; }
 
-.hint { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 10px 14px; background: #f7edcc; border: 1px solid #dfcd94; border-radius: 3px; }
 .list, .commits, .comments, .checks ul { margin: 0; padding: 0; list-style: none; }
 .list li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #dedaca; }
 .site main .list button { padding: 0; font-weight: 700; text-align: left; color: #275a78; background: none; border: 0; }
 .site main .list button:hover { text-decoration: underline; }
 .list small, .commits small, .comment small { color: #615d52; font-size: 13px; }
 
-.way { margin: 0 0 14px; }
+.way { margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 14px; }
+.facts div { display: flex; gap: 8px; align-items: baseline; }
+.facts button { padding: 1px 7px; }
+.facts dt { font-weight: 700; }
+.facts dd { margin: 0; }
 .text { white-space: pre-wrap; }
-.form { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; background: #f1eee3; border: 1px solid #d6d1be; border-radius: 3px; }
-.form label { display: grid; gap: 3px; width: 100%; font-weight: 700; }
-.form label small { font-weight: 400; color: #615d52; }
-.form :is(input, textarea) { box-sizing: border-box; width: 100%; padding: 6px 9px; font-family: inherit; font-size: 14px; line-height: 1.4; color: #22221e; background: #fff; border: 1px solid #a9a491; border-radius: 3px; resize: vertical; }
-.form p { margin: 0; }
 
 .checks { padding: 12px 16px; background: #f1eee3; border: 1px solid #d6d1be; border-radius: 3px; }
 .checks li { display: flex; gap: 9px; padding: 2px 0; }

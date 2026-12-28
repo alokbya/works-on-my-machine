@@ -70,7 +70,7 @@ interface Options {
 
 export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: Options) {
   /** The build that is being worked on. After a reload it starts again, because its result was not saved. */
-  let current: { readonly number: number; finished?: Finished } | undefined;
+  let current: { readonly number: number; readonly running: Promise<Finished>; finished?: Finished } | undefined;
 
   function change(number: number, change: Partial<MuleBuild>): void {
     const state = own.getState();
@@ -99,9 +99,10 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
   }
 
   function work(build: MuleBuild): void {
-    const mine = { number: build.number } as { number: number; finished?: Finished };
+    const running = run(build);
+    const mine: typeof current = { number: build.number, running };
     current = mine;
-    run(build).then(
+    running.then(
       (finished) => { mine.finished = finished; },
       (error: unknown) => {
         // Not the player's fault, such as a compiler that did not download. Try again a little later.
@@ -112,6 +113,18 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     );
   }
 
+  const about = ({ commit, branch, mission }: MuleBuild) => ({ commit, ...branch && { branch }, ...mission && { mission } });
+
+  function finish(build: MuleBuild, { outcome, log, solved }: Finished): void {
+    current = undefined;
+    const deployed = outcome === "passed" && !build.branch;
+    change(build.number, { status: outcome, log, deployed });
+    game.send({ type: "build-mule/finished", ...about(build), outcome });
+    if (deployed) {
+      game.send({ type: "site/deployed", commit: build.commit, solved });
+    }
+  }
+
   /** Runs several times per second while the clock runs, so builds wait while the game is paused. */
   function tick(): void {
     const build = own.getState().builds.find(({ status }) => status === "waiting" || status === "running");
@@ -119,40 +132,46 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     if (!build || minutes < build.startsAt) {
       return;
     }
-    const about = { commit: build.commit, ...build.branch && { branch: build.branch } };
     if (build.status === "waiting") {
       change(build.number, { status: "running" });
       work(build);
-      game.send({ type: "build-mule/started", ...about });
+      game.send({ type: "build-mule/started", ...about(build) });
       return;
     }
     if (current?.number !== build.number) {
       work(build);
     } else if (current.finished && minutes >= build.endsAt) {
-      const { outcome, log, solved } = current.finished;
-      current = undefined;
-      const deployed = outcome === "passed" && !build.branch;
-      change(build.number, { status: outcome, log, deployed });
-      game.send({ type: "build-mule/finished", ...about, outcome });
-      if (deployed) {
-        game.send({ type: "site/deployed", commit: build.commit, solved });
-      }
+      finish(build, current.finished);
     }
   }
 
   return {
     /** Adds a build for a new commit on the server. Without a branch, it is on master. */
-    add({ commit, author, message }: CommitInfo, branch?: string): void {
+    add({ commit, author, message }: CommitInfo, branch?: string, mission?: MissionId): void {
       const state = own.getState();
       const last = state.builds.at(-1);
       const now = game.getState();
       const pace = clockPace(now);
       const startsAt = Math.min(LATEST, Math.max(now.clock.minutes, last?.endsAt ?? 0) + WAITS * pace);
       const build: MuleBuild = {
-        number: (last?.number ?? 0) + 1, commit, ...branch && { branch }, author: author.name, message, pushed: describeSeconds(author.timestamp),
+        number: (last?.number ?? 0) + 1, commit, ...branch && { branch }, ...mission && { mission }, author: author.name, message, pushed: describeSeconds(author.timestamp),
         startsAt, endsAt: Math.min(LATEST, startsAt + TAKES * pace), status: "waiting", deployed: false, log: null,
       };
       own.setState({ ...state, builds: [...state.builds, build] });
+    },
+
+    /**
+     * PC-11: finishes every build without the clock, which stands still from the moment when the player goes home. Build
+     * Mule worked through the night.
+     */
+    async finishAll(): Promise<void> {
+      const next = () => own.getState().builds.find(({ status }) => status === "waiting" || status === "running");
+      for (let build = next(); build; build = next()) {
+        const finished = await (current?.number === build.number ? current.running : run(build));
+        if (next()?.number === build.number) {
+          finish(build, finished);
+        }
+      }
     },
 
     /** Writes the logs of builds from before today, by really building them. */

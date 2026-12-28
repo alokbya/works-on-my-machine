@@ -39,8 +39,9 @@ because the branches already have customers and would like to keep them.
 
 ## House rules
 
-- Nobody pushes to `master`. Make a branch with the number of the ticket, push it, and open a pull request on git.thirdprairie.example.
-- Merge it yourself once Build Mule has passed it and Marcus has approved it. Only `master` goes to the test site.
+- Nobody pushes to `master`. Make a branch with the number of the ticket and push it. That opens a pull request on git.thirdprairie.example.
+- Merge it yourself once Build Mule has passed it and one other developer has approved it. Only `master` goes to the test site.
+- A merged pull request closes its ticket when the test site is right. `hitch` in Rash does what the website does.
 - Build and run the tests before you push. Build Mule will do it anyway, but it tells everybody.
 - One ticket, one branch. The ticket's number goes first in the commit message, too.
 - If the tests are red, that is today's work.

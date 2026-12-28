@@ -7,7 +7,7 @@ import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { PersonId } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
-import { clockPace } from "../shared/state.ts";
+import { clockPace, currentMission } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import type { Choice, Replies, Reply, Round } from "./words/types.ts";
@@ -123,9 +123,9 @@ export interface PeopleState {
   readonly dianeHeardAt: StoryMinutes | null;
   /**
    * Diane's unanswered message, and when she stands up because of it (PPL-2). `excused`: the player's computer was down
-   * in the meantime, so the silence costs nothing (PC-6).
+   * in the meantime, so the silence costs nothing (PC-6). `mission`: the ticket that she asked about.
    */
-  readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean } | null;
+  readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean; readonly mission?: MissionId } | null;
   /** The player said "nearly done" about this mission. */
   readonly promise: MissionId | null;
   /** When the player first saw the problem of the open mission. */
@@ -222,11 +222,8 @@ export const wait = ({ game }: Desk, minutes: StoryMinutes): StoryMinutes => min
 
 export const isFree = ({ game }: Desk): boolean => STAGES[game.getState().story.stage].free;
 
-/** The mission whose ticket is open, or undefined. */
-export function openMission({ game }: Desk): MissionId | undefined {
-  const { missions } = game.getState();
-  return (Object.keys(missions) as MissionId[]).find((id) => missions[id].status === "open");
-}
+/** The mission whose ticket the player works on, or undefined. */
+export const openMission = ({ game }: Desk): MissionId | undefined => currentMission(game.getState());
 
 /** Whether a mission still needs ideas and clues. */
 export const needsHelp = ({ status, solved }: MissionProgress): boolean => status === "open" && !solved;

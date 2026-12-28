@@ -120,7 +120,7 @@ After the confident introduction, each unfinished ticket costs 2 more.
 | Chosen | Why | To change it |
 |---|---|---|
 | The introduction changes the opinion: confident +5, joking +3, modest +2 | STU-1 asks for an effect | `INTRODUCTION_OPINION` in `src/story/day.ts` |
-| The next ticket arrives as soon as the last one is closed | No empty time. The player decides when to rest | `startNextMission` in `src/story/day.ts` |
+| The next ticket arrives as soon as the last one is closed, or in review (see "Branches and a protected master") | No empty time. The player decides when to rest | `startNextMission` in `src/story/day.ts` |
 | Diane's first sentence on Wednesday is the only hint of the hidden opinion before the update | The choice should not be a blind guess | `src/story/conversations.ts` |
 | If the C# compiler is still loading, the elevator stops between floors and says why | It is honest, and the player can still go on | `src/story/commute/Commute.tsx` |
 | The signature, commits, tickets, the player's own lines at standup and automatic emails show the full name. Coworkers use the preferred name, or the first name when that is blank | The owner asked for both names. Machines and forms are the ones that would use the full name | `{fullName}` and `{name}` in `src/shared/player-text.ts` |
@@ -429,10 +429,12 @@ For later, set aside by the owner: more applications on the player's own phone, 
 The owner is used to branches, because the main branch of most teams takes no pushes. The game now works like that, too (PC-11).
 
 ```
-new branch ─► commit ─► push the branch ─► pull request ─┬─► Build Mule tests the branch ─┐
-                             ▲                           ├─► Marcus reads the change ─────┼─► merge ─► master ─► Build Mule
-                             │                           └─► no conflicts with master ────┘                       deploys it
-                             └── update from master ◄── a coworker was faster
+new branch ─► commit ─► push the branch ─► a pull request opens ─┬─► Build Mule tests the branch ─┐
+                          ▲                 │                    ├─► Marcus reads the change ─────┼─► merge
+                          │                 │                    └─► no conflicts with master ────┘     │
+                          │                 └─► the next ticket arrives                                 │
+                          └── update from master ◄── a coworker was faster                              ▼
+                                  the ticket closes, if the problem is gone ◄── Build Mule deploys master
 ```
 
 | Chosen | Why | To change it |
@@ -440,7 +442,14 @@ new branch ─► commit ─► push the branch ─► pull request ─┬─►
 | A day that began before this change keeps the old way: a push goes to `master`, and there are no branches. The new way starts with the next day | Nobody should lose half a day to a new rule. In the story, IT protects `master` overnight | `refs` and `requests` in `newDeveloperState()`, and `requests` in `newPeopleState()`. Without them, a day is an old one |
 | The branch is called `master` | It is 2015 | `MASTER` in `src/developer-tools/branches.ts` |
 | Everybody is stopped by the rule, coworkers too. Sam's changes arrive as pull requests that are already merged | One rule for all is easier to believe | `pushByCoworker` in `src/developer-tools/repository.ts` |
-| A merge needs a passed build of the branch, Marcus's approval, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` in `src/developer-tools/pull-requests.ts` |
+| A merge needs a passed build of the branch, one approval by another developer, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` and `APPROVALS_NEEDED` in `src/developer-tools/pull-requests.ts` |
+| The push opens the pull request. Its title is the message of the first commit | The owner's wish, and one form less to fill in | `openWith` in the same file |
+| The ticket of a pull request is the one whose number is in the branch's name, or in a commit message, or else the one that the player works on | The player never has to link anything, and can still say it | `ticketFor` in the same file |
+| A merged pull request closes its ticket when the test site is right. Otherwise the ticket stays open, and whoever reported it says so in the chat. The button "Close ticket" stays, with its old rule | The hidden checks decide, as always (firm rule 3) | `closeTickets` in the same file, `onNotSolved` in `src/people-and-time/day.ts` |
+| The next ticket arrives when the pull request for the last one opens. When a build fails, the older ticket comes first again. **The owner has not confirmed this** | Otherwise the player waits for the review with nothing to do | `NEXT_WHILE_IN_REVIEW` in `src/story/day.ts`: with `false`, the next ticket waits until the last one is closed |
+| After 5 pm nobody approves. On Wednesday Marcus reads and merges what is open, before the standup, the oldest first. He leaves a failed build and a conflict alone. His ticket counts | The owner's wish. Going home with an open pull request is no loss, so nobody has to stay late for a review | `morning` in `src/developer-tools/pull-requests.ts`, `marcusMorning` in `src/story/conversations.ts` |
+| The standup waits for his builds, which takes a few seconds, and for a minute at most | A compiler that did not load must not stop the day | `MORNING_ENDS_MS` in `src/developer-tools/pull-requests.ts` |
+| `hitch` in Rash does everything that the website does | The owner's wish: everything works on the command line, too. Git itself has no pull requests, so the bank has a command of its own, named after its website | `src/developer-tools/terminal/hitch-command.ts` |
 | Marcus reads while Build Mule builds, and needs about as long | Two waits, one after the other, would make every ticket longer for nothing | `READS_REQUEST` in `src/people-and-time/timing.ts` |
 | His questions are in the pull request, before the merge, and no longer in the chat after the deployment | That is where a person would ask, and the player can still change something | `src/people-and-time/pull-requests.ts` |
 | A new push keeps his approval | A second wait would punish those who listen to him | `start` in `src/developer-tools/pull-requests.ts` |
@@ -452,7 +461,9 @@ new branch ─► commit ─► push the branch ─► pull request ─┬─►
 | Rash answers like Git 2.7, without `git switch` and `git restore` | They came in 2019 | `src/developer-tools/terminal/git-branches.ts`, `git-words.ts` |
 | Rash cannot rebase, and says so | A merge does the same job here, and a half-finished rebase is hard to explain | `git-command.ts` |
 
-A ticket takes about one story minute longer than before, which is eleven real seconds: from the commit to a ticket that can be closed, it was 1.1 story minutes and is 2.2 now. That is the second build, the one of `master`. The clicks for the branch and the pull request come on top.
+From the commit to the closed ticket, a ticket takes 2.2 story minutes, which is about 22 real seconds. On a day from before branches it is 1.1 story minutes. The difference is the second build, the one of `master`. The player does not have to wait for it, because the next ticket is there right after the push, 0.1 story minutes after the commit.
+
+A pull request already has what later ideas need: its repository, an author, reviewers, and comments. Not built: a reviewer who asks for a change before approving, a ticket that can be closed by hand before the merge, and pull requests by coworkers that the player reviews. For the last one, a comment also needs a file and a line.
 
 How the words of Rash were checked: a real Git 2.45 played the same 111 commands, with the same exit codes and the same commit IDs. Where Git 2.7 worded something differently, the words follow its source, because it did not run here.
 

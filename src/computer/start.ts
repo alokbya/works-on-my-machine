@@ -135,6 +135,9 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
       }
       case "mission/ticket-closed":
         update({ closedAt: { ...closedAt, [event.mission]: clock.minutes } });
+        if (computer.openTool !== "tickets" || player.view !== "monitor") { // PC-11: it closed by itself.
+          notify(`${game.missions[event.mission]?.ticket.number} is closed`, "The test site has your fix.", "tickets");
+        }
         break;
       case "chat/message-received":
         if (computer.openTool !== "chat" || player.view !== "monitor" || isComputerDown(game.getState())) {

@@ -9,10 +9,17 @@ import type { DayFacts, StoryState } from "./state.ts";
 /** STU-1: the introduction affects what the team thinks. The larger effects are in People and time. */
 export const INTRODUCTION_OPINION: Readonly<Record<Introduction, number>> = { confident: 5, modest: 2, joking: 3 };
 
-/** One ticket at a time. The next one arrives as soon as the last one is closed. */
+/**
+ * PC-11: whether the next ticket arrives as soon as there is a pull request for the last one, so that nobody has to wait
+ * for a review. With false, it arrives when the last ticket is closed, as on days without pull requests.
+ */
+const NEXT_WHILE_IN_REVIEW = true;
+
+/** One ticket to work on at a time. */
 function startNextMission(game: Game): void {
   const { today, missions, story: { stage } } = game.getState();
-  if (STAGES[stage].free && today.every((id) => missions[id].status !== "open")) {
+  const needsPlayer = (id: MissionId) => missions[id].status === "open" && !(NEXT_WHILE_IN_REVIEW && missions[id].inReview);
+  if (STAGES[stage].free && !today.some(needsPlayer)) {
     // A mission that nobody has written yet has no ticket, so it cannot start.
     const next = today.find((id) => missions[id].status === "waiting" && game.missions[id]);
     if (next) {
@@ -50,6 +57,7 @@ export function runTheDay(game: Game, own: OwnData<StoryState>): void {
   game.listen((event) => {
     switch (event.type) {
       case "story/stage-entered":
+      case "mission/in-review":
       case "mission/ticket-closed":
         startNextMission(game);
         break;
@@ -69,6 +77,12 @@ export function runTheDay(game: Game, own: OwnData<StoryState>): void {
         own.setState({ ...state, facts: { ...state.facts, leftAt: tuesday } });
         break;
       }
+      case "pull-request/morning-over":
+        own.setState({
+          ...own.getState(),
+          morning: { merged: event.merged.map(({ mission }) => mission), left: event.left.map(({ because }) => because) },
+        });
+        break;
       case "code/built":
         count("builds", ...(event.outcome === "passed" ? [] : ["failedBuilds" as const]));
         break;

@@ -58,6 +58,18 @@ describe("the order of the missions", () => {
     expect(statuses(game)).toEqual(["closed", "closed", "closed"]);
   });
 
+  it("starts the next one while a pull request for the last one waits, and never two for one push (PC-11)", () => {
+    const game = startWork();
+    send(game, { type: "mission/in-review", mission: "mission-1" });
+    expect(statuses(game)).toEqual(["open", "open", "waiting"]);
+    send(game, { type: "mission/needs-work", mission: "mission-1", because: "build" }, { type: "mission/in-review", mission: "mission-1" });
+    expect(statuses(game)).toEqual(["open", "open", "waiting"]);
+    solve(game, "mission-1");
+    expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
+    send(game, { type: "mission/in-review", mission: "mission-2" });
+    expect(statuses(game)).toEqual(["closed", "open", "open"]);
+  });
+
   it("goes on after 5 pm for a player who stays late", () => {
     const game = startWork();
     pass(game, 480);
@@ -128,5 +140,38 @@ describe("the facts of the day", () => {
       { type: "visit/arrived", person: "diane" },
     );
     expect(facts(game)).toMatchObject({ builds: 2, failedBuilds: 1, searches: 1, breaks: 1, visits: 1 });
+  });
+});
+
+describe("Wednesday morning (PC-11)", () => {
+  const morning = (game: RunningGame) => (game.ownData("story").getState() as StoryState).morning;
+  const goHome = () => {
+    const game = startWork();
+    send(game, { type: "mission/in-review", mission: "mission-1" });
+    pass(game, 480);
+    send(game, { type: "story/left-office" });
+    return game;
+  };
+
+  it("waits until Marcus has read what was left, and counts a ticket that his merge closes", () => {
+    const game = goHome();
+    expect(morning(game)).toBeUndefined();
+    send(
+      game,
+      { type: "site/deployed", commit: "abc", solved: ["mission-1"] },
+      { type: "mission/ticket-closed", mission: "mission-1" },
+      { type: "pull-request/morning-over", merged: [{ number: 1, mission: "mission-1" }], left: [{ number: 2, mission: null, because: "build" }] },
+    );
+    expect(morning(game)).toEqual({ merged: ["mission-1"], left: ["build"] });
+    expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
+    send(game, { type: "story/update-given", update: "straightforward" });
+  });
+
+  it("closes no ticket after the player's update", () => {
+    const game = goHome();
+    send(game, { type: "site/deployed", commit: "abc", solved: ["mission-1"] }, { type: "story/update-given", update: "straightforward" });
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(game.send({ type: "mission/ticket-closed", mission: "mission-1" })).toBe(false);
+    warning.mockRestore();
   });
 });

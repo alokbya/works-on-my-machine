@@ -60,7 +60,7 @@ it("fills in only words that Marcus's questions have (PPL-7)", () => {
   }
   for (const text of [
     ...leadIns, leadInAtHome, ...clean, cleanAtHome,
-    ...requests.leadIns, requests.leadInAtHome, ...requests.clean, requests.cleanAtHome, requests.askedBefore,
+    ...requests.leadIns, ...requests.clean, requests.askedBefore, ...requests.notSolved,
   ]) {
     expect(known(text), text).toEqual(["ticket"]);
   }

@@ -4,7 +4,7 @@ import type * as z from "zod";
 import { type AnswersFile, type ContentFiles, filesIn, type MissionFile } from "../src/shared/formats/mission.ts";
 import { answersFileSchema, missionFileSchema } from "../src/shared/formats/mission-schema.ts";
 import { ANSWER_IDS, isMissionId } from "../src/shared/missions.ts";
-import { filesTouchedBy } from "./answers.ts";
+import { filesTouchedBy, SOLUTION } from "./answers.ts";
 import { textProblems } from "./content-text.ts";
 
 function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, schema: Schema, problems: string[]) {
@@ -119,6 +119,10 @@ function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile)
   }
   if (count("correct") === 0) {
     problems.push(`${path}: needs at least one answer of kind "correct"`);
+  }
+
+  if (isMissionId(id) && !answers.some((answer) => answer.id === SOLUTION && answer.kind === "correct")) {
+    problems.push(`${path}: needs a correct answer "${SOLUTION}", with tests`);
   }
 
   const ids = answers.map((answer) => answer.id);

@@ -20,6 +20,17 @@
       }
     },
     {
+      "id": "solution",
+      "label": "The reference solution, with its tests",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
       "id": "fix",
       "label": "The fix from INTENT.md: ?. and ??",
       "kind": "correct",

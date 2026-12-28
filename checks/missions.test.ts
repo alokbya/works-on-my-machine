@@ -1,6 +1,7 @@
 // What missions 2 and 3 promise, as far as it can be checked without a browser: the merge conflict with Sam, and the
 // messages that arrive during the day. checks/missions.ts plays both missions in Chrome.
 
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { createGame } from "../src/core/game.ts";
 import { createGitObjects } from "../src/developer-tools/git/objects.ts";
@@ -13,7 +14,7 @@ import { MISSION_IDS, type MissionId } from "../src/shared/missions.ts";
 import type { OwnData, Parts } from "../src/shared/parts.ts";
 import { type PersonId, THEY } from "../src/shared/people.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
-import { filesWithAnswer, readAnswers } from "./answers.ts";
+import { filesOfAnswer, filesWithAnswer, readAnswers, SOLUTION } from "./answers.ts";
 import { BANK } from "./bank-files.ts";
 import { readContent } from "./files.ts";
 
@@ -77,6 +78,25 @@ it.each(readAnswers(content, "mission-3").answers.filter(({ kind }) => kind === 
     }
   },
 );
+
+// The reference solutions
+
+it("explains every solution in docs/solutions.md with lines that are really in it", () => {
+  const sections = readFileSync("docs/solutions.md", "utf8").split(/^## /m).slice(1);
+  expect(sections.length).toBe(MISSION_IDS.length);
+  for (const [index, id] of MISSION_IDS.entries()) {
+    const section = sections[index]!;
+    const { subject, number } = missions[id].ticket;
+    expect(section.split("\n")[0]).toBe(`Mission ${index + 1}: ${subject} (${number})`);
+    const code = Object.values(filesOfAnswer(content, id, SOLUTION)).join("\n");
+    const known = code.split("\n").map((line) => line.trim()).flatMap((line) => [line, line.replace(/";$/, "")]); // A query ends in C#.
+    const shown = [...section.matchAll(/```\w+\n([^]*?)```/g)].flatMap(([, block]) => block!.trim().split("\n").map((line) => line.trim()));
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.filter((line) => !known.includes(line))).toEqual([]);
+    const tests = [...section.matchAll(/^- `(\w+)`/gm)].map(([, name]) => name!);
+    expect(tests.filter((name) => !code.includes(`public void ${name}()`))).toEqual([]);
+  }
+});
 
 // The messages
 

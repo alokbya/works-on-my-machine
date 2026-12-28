@@ -111,6 +111,8 @@ healthy code → problem/ → coworkerCommits → files in answers/<id>
 
 The pages of the invented web refer to these answers. So the real missions must use the ids in `ANSWER_IDS` in [src/shared/missions.ts](../src/shared/missions.ts), such as `pasted-na`. They may have more answers.
 
+Each real mission also has the answer `solution`: what a senior engineer would push, with its tests. [solutions.md](solutions.md) explains all of them. `fix` is often shorter, because it is what the invented web's pages lead to. The check also runs the tests of `solution` against the start and every `wrong` answer, and they must not pass.
+
 `build` is what the player sees after building. `hiddenTests` is what the hidden tests and the page checks say, and is left out when the code does not run. A failed page check reads like a failed test, for example `The page /customers does not show "Never"`. Both have an `outcome` (`passed`, `tests failed`, `did not compile` or `stopped`) and an optional list `shows`.
 
 Page checks only compare text. They cannot see that a value stands under the wrong heading.

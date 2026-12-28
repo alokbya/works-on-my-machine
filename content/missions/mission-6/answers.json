@@ -17,6 +17,17 @@
       }
     },
     {
+      "id": "solution",
+      "label": "The reference solution, with its tests",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
       "id": "fix",
       "label": "The fix: decimal from the database to the page, and half a cent goes up",
       "kind": "correct",

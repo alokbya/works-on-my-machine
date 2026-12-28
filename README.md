@@ -53,6 +53,7 @@ npm run check    runs every automated check
 
 - [How the folders work together](docs/how-it-fits-together.md): read this before you build a part
 - [Mission files](docs/mission-format.md)
+- [Solutions](docs/solutions.md): one for each mission, folded up. Do not open it if you still want to play
 - [Web page files](docs/web-page-format.md)
 - [Where the C# compiler belongs](docs/compiler.md)
 - [Credits](CREDITS.md)

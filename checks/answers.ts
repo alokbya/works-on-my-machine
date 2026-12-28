@@ -19,6 +19,15 @@ export function filesWithAnswer(files: ContentFiles, missionId: string, answerId
   return { ...startingFiles([readMission(files, missionId)]), ...filesOfAnswer(files, missionId, answerId) };
 }
 
+/** The name of the answer that a senior engineer would write. docs/solutions.md explains all of them. */
+export const SOLUTION = "solution";
+
+/** The bank's code with an answer, and with the tests that the reference solution brings along. */
+export function filesWithTestsOfSolution(files: ContentFiles, missionId: string, answerId: string): SourceFiles {
+  const tests = Object.entries(filesOfAnswer(files, missionId, SOLUTION)).filter(([path]) => path.startsWith("tests/"));
+  return { ...filesWithAnswer(files, missionId, answerId), ...Object.fromEntries(tests) };
+}
+
 /** The files that some answer, the problem or a coworker's commit of a mission changes. */
 export function filesTouchedBy(files: ContentFiles, missionId: string): Set<string> {
   const folder = filesIn(`missions/${missionId}`, files);

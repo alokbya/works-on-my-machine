@@ -318,3 +318,17 @@ The owner asked for more tickets, picked by chance, with a difficulty that rises
 | A day that began before this change keeps its three tickets, its files and its code, and can still be finished | The owner was in the middle of a day | `upToDate` in `src/core/save.ts` |
 
 Nobody has judged the difficulty yet. The levels are an estimate from how many ideas a ticket needs, and whether an error message points at the mistake.
+
+## One solution for each ticket
+
+The owner asked for a record of one good solution for each ticket: readable, short, efficient and tested. Players do not get to see it, at least for now. This section does not say what is in it.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Each solution is a real answer, `answers/solution` in the mission's folder, and [docs/solutions.md](docs/solutions.md) explains it | Text alone would go out of date without anybody noticing. The checks compile an answer, run it and let Marcus read it | The files in that folder |
+| It stands next to `fix`, and does not replace it | Pages of the invented web lead to `fix`, and most of those bring no new test | `ANSWER_IDS` in `src/shared/missions.ts` |
+| Its tests must fail for the original code and for every wrong answer that the game knows | A test that cannot fail proves nothing. This found a gap in one solution on the first day | `checks/compiler/check.ts` |
+| A check looks for the solutions in the finished website | One wrong pattern in the build would give them to every player | `checks/browser.ts` |
+| The explanations are folded up, one for each mission | The owner is still playing | `docs/solutions.md` |
+
+The repository is public, so somebody who looks there can read the solutions, as they could always read the other answers.

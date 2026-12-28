@@ -9,8 +9,8 @@ import type { Page } from "playwright-core";
 import { describeBuild, describeCrash } from "../../src/shared/build-text.ts";
 import type { CSharpBuild, SiteResponse, SourceFiles } from "../../src/shared/computer.ts";
 import { type Answer, type Mission, readMission, startingFiles, withHiddenTests } from "../../src/shared/formats/mission.ts";
-import { DIFFICULTIES, FIRST_MISSIONS, MISSION_IDS } from "../../src/shared/missions.ts";
-import { filesOfAnswer, filesWithAnswer, readAnswers } from "../answers.ts";
+import { DIFFICULTIES, FIRST_MISSIONS, isMissionId, MISSION_IDS } from "../../src/shared/missions.ts";
+import { filesOfAnswer, filesWithAnswer, filesWithTestsOfSolution, readAnswers, SOLUTION } from "../answers.ts";
 import { BANK } from "../bank-files.ts";
 import { openSite } from "../browser-page.ts";
 import { readContent } from "../files.ts";
@@ -156,6 +156,19 @@ await Promise.all([
             const solved = built.outcome === "passed" && await solves(page, files, mission);
             assert.equal(solved, answer.kind === "correct", solved ? "The ticket could be closed" : "The ticket could not be closed");
           }
+        });
+      }
+      if (isMissionId(id)) {
+        await check(`${id}: the tests of the reference solution fail for the original code and for every wrong answer`, async () => {
+          const build = (answer: string) => page.evaluate((all) => window.compilerPage.test(all), filesWithTestsOfSolution(content, id, answer));
+          expectResult("The solution", await build(SOLUTION), { outcome: "passed" });
+          const unnoticed = [];
+          for (const answer of readAnswers(content, id).answers.filter(({ kind }) => kind === "start" || kind === "wrong")) {
+            if ((await build(answer.id)).outcome === "passed") {
+              unnoticed.push(answer.id);
+            }
+          }
+          assert.deepEqual(unnoticed, []);
         });
       }
     }

@@ -6,10 +6,14 @@
 // a player further into the day uses a build with `window.game`. Each folder checks its own screens in browser-check.ts.
 
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
+import { MISSION_IDS } from "../src/shared/missions.ts";
 import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
+import { filesOfAnswer, SOLUTION } from "./answers.ts";
 import { openSite, withPlainOffice } from "./browser-page.ts";
 import { findBrands } from "./content-text.ts";
+import { readContent, readWebPages } from "./files.ts";
 import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
 
@@ -57,6 +61,17 @@ await Promise.all([
     });
     await check("It does not contain window.game", async () => {
       assert.equal(await page.evaluate(() => typeof window.game), "undefined");
+    });
+    await check("It does not contain the reference solutions", () => {
+      const content = readContent();
+      // What the player may read anyway, in the bank's code and in the invented web
+      const known = [...Object.entries(content).filter(([path]) => !path.includes("/answers/")).map(([, text]) => text), ...Object.values(readWebPages())].join("\n");
+      const names = MISSION_IDS.flatMap((id) => Object.values(filesOfAnswer(content, id, SOLUTION)))
+        .flatMap((text) => text.match(/\w{12,}/g) ?? []).filter((name) => !known.includes(name));
+      assert.ok(names.length > 10, "The solutions have no names of their own, so this check cannot see them.");
+      const built = readdirSync("dist", { recursive: true, encoding: "utf8" }).filter((path) => /\.(js|html)$/.test(path))
+        .map((path) => readFileSync(`dist/${path}`, "utf8")).join("\n");
+      assert.deepEqual(names.filter((name) => built.includes(name)), []);
     });
     await check("A second tab waits, and takes over when the first one closes", async () => {
       const second = await page.context().newPage();

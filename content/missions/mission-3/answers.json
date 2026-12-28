@@ -30,6 +30,17 @@
       }
     },
     {
+      "id": "solution",
+      "label": "The reference solution, with its tests",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
       "id": "fix",
       "label": "The blog's function with the missing type, and a date from C#",
       "kind": "correct",

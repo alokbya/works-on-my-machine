@@ -17,6 +17,17 @@
       }
     },
     {
+      "id": "solution",
+      "label": "The reference solution, with its tests",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
       "id": "fix",
       "label": "The fix: LEFT JOIN, the dates in ON, and 0 for nothing",
       "kind": "correct",

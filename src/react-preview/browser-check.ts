@@ -91,6 +91,7 @@ async function openOtherSite() {
 
 /** On a very busy computer, a page can be read before it has a layout. Then nothing separates the cells. No ticket needs it. */
 const INEZ_NEVER = /Inez Calloway\s*Bismarck\s*Never/;
+const EVERYONE = /Customer\s*City\s*Last contacted\s*Ruth Adeyemi\s*Fargo\s*2015-11-03\s*Walter Lindqvist\s*Minot\s*2015-10-19/;
 const LOOP = "  while (true) {}\n  return <p>Never</p>;";
 /** Each round is slow, so this loop reaches the time limit long before the limit on rounds. */
 const SLOW_LOOP = "  while (true) { \"x\".repeat(1000000).split(\"\"); }";
@@ -130,7 +131,7 @@ const run: RunFolderCheck = async ({ page: game, check }) => {
     assert.deepEqual(await typeCheck(page, crashNeverContacted), []);
     const { text, error } = await render(page, crashNeverContacted, LIST, everyoneContacted);
     assert.equal(error, null);
-    assert.match(text, /Customer\s+City\s+Last contacted\s+Ruth Adeyemi\s+Fargo\s+2015-11-03\s+Walter Lindqvist\s+Minot\s+2015-10-19/);
+    assert.match(text, EVERYONE);
   });
 
   await check("Mission 3: a customer who was never contacted crashes the forgetful fix, on the player's own line", async () => {

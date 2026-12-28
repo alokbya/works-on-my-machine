@@ -236,12 +236,12 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
   const see = (path: string) => files.getByTitle(path, { exact: true });
   const openTab = (name: string) => studio.getByRole("tab", { name, selected: true }).waitFor();
   const seeLine = (line: number) => studio.getByText(new RegExp(`^Line ${line}, column \\d+$`)).waitFor();
-  /** The middle of a word in the first visible line with a text. The editor often puts several words into one element. */
-  const pointAt = (line: string, word: string) =>
+  /** The first letter of a word in the first line with a text. Null while the editor is drawing that line. */
+  const find = (line: string, word: string) =>
     studio.locator(".view-line").filter({ hasText: new RegExp(line.replaceAll(/[.*()]/g, "\\$&").replaceAll(" ", "\\s")) }).first().evaluate((element, [text, wanted]) => {
       const code = element.textContent.replaceAll("\u00a0", " ");
       let start = code.indexOf(wanted, code.indexOf(text));
-      const pieces = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const pieces = document.createTreeWalker(element, NodeFilter.SHOW_TEXT); // The editor often puts several words into one element.
       while (pieces.nextNode() && start >= pieces.currentNode.textContent!.length) {
         start -= pieces.currentNode.textContent!.length;
       }
@@ -249,8 +249,22 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
       range.setStart(pieces.currentNode, start);
       range.setEnd(pieces.currentNode, start + 1);
       const { left, top, width, height } = range.getBoundingClientRect();
-      return [left + width / 2, top + height / 2] as const;
+      const [x, y] = [left + width / 2, top + height / 2];
+      return document.elementFromPoint(x, y)?.closest(".view-line") === element ? [x, y] as const : null;
     }, [line, word] as const);
+  /** Where the mouse finds a word. An editor that has just opened a file replaces its lines and scrolls, so the word has to stay in its place first. */
+  const pointAt = async (line: string, word: string) => {
+    let before = await find(line, word);
+    for (let tries = 0; tries < 100; tries++) {
+      await page.waitForTimeout(100);
+      const now = await find(line, word);
+      if (now && before && now[0] === before[0] && now[1] === before[1]) {
+        return now;
+      }
+      before = now;
+    }
+    return assert.fail(`The mouse cannot reach ${word}`);
+  };
 
   await check("The bank's code is in folders, which open, close, and stay that way after a reload", async () => {
     await see("CustomerLookup.sln").waitFor();
@@ -330,7 +344,10 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
       await studio.getByRole("region", { name: `Lines in ${BANK.customersController}` }).getByRole("button").first().click(); // Scrolls to the line.
       await openTab("CustomersController.cs");
       await page.mouse.click(...await pointAt(line, word), { button: "right" });
-      await page.locator(".monaco-menu").getByText(entry, { exact: true }).click({ delay: 150 }); // A new menu ignores a faster click.
+      const chosen = page.locator(".monaco-menu").getByText(entry, { exact: true });
+      await chosen.hover();
+      await page.waitForTimeout(300); // A new menu ignores a click that comes at once.
+      await chosen.click();
     };
     await choose("_accounts.ForCustomer", "ForCustomer", "Find All References");
     await results.getByText("3 references to ForCustomer", { exact: true }).waitFor();
@@ -354,6 +371,7 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await openTab("IAccountRepository.cs");
     await studio.getByRole("button", { name: "Back" }).click();
     await openTab("AccountRepository.cs");
+    await seeLine(lineOf(BANK.accountRepository, "ForCustomer"));
     await page.keyboard.press("Control+F12");
     await message.getByText("This is the only implementation of 'ForCustomer'").waitFor();
 

@@ -535,7 +535,7 @@ function commandsOfMarcus(withRequests: boolean, missions: readonly MissionId[])
   return [...new Set([...general, ...missions.flatMap((id) => readMission(content, id).commands ?? [])].map(({ command }) => command))];
 }
 
-const hands: Hands = { step, goTo, find, paste, runTests, buildLog, ticketStaysOpen };
+const hands: Hands = { step, goTo, showTicket, find, paste, runTests, buildLog, ticketStaysOpen };
 const playMission7 = (page: Page) => playPackageInStudio(page, hands);
 const playMission7InRash = (page: Page) => playPackageInRash(page, hands);
 

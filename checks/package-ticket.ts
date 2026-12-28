@@ -21,6 +21,7 @@ const answer = (id: string, path: string) => filesWithAnswer(content, MISSION, i
 export interface Hands {
   step(name: string, action: () => Promise<void>): Promise<void>;
   goTo(page: Page, address: string): ReturnType<typeof openTool>;
+  showTicket(page: Page, mission: MissionId): ReturnType<typeof openTool>;
   find(page: Page, text: string): Promise<void>;
   paste(page: Page, text: string): Promise<void>;
   runTests(page: Page, result: "All tests passed" | "Tests failed"): Promise<void>;
@@ -39,8 +40,8 @@ async function hasFilesOf(page: Page, id: string, ...paths: readonly string[]): 
 }
 
 /** The ticket stays open, and says that only the test is missing. */
-async function onlyTheTestIsMissing(page: Page): Promise<void> {
-  const tickets = await openTool(page, "Tickets");
+async function onlyTheTestIsMissing(page: Page, { showTicket }: Hands): Promise<void> {
+  const tickets = await showTicket(page, MISSION);
   await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
   await tickets.getByText(refused).waitFor();
   const [text, frame] = await Promise.all([tickets.getByText(refused).boundingBox(), tickets.boundingBox()]);
@@ -67,7 +68,7 @@ export async function playPackageInStudio(page: Page, hands: Hands): Promise<voi
   };
 
   await step("Mission 7: the ticket asks for a test, and its link opens a page that is right so far", async () => {
-    const tickets = await openTool(page, "Tickets");
+    const tickets = await hands.showTicket(page, MISSION);
     await tickets.getByRole("heading", { name: readMission(content, MISSION).ticket.subject }).waitFor();
     assert.ok((await tickets.getByRole("article").innerText()).includes("add a test for the new limit"));
     await tickets.getByRole("link", { name: "the fee for a wire of $1,000" }).click();
@@ -160,7 +161,7 @@ export async function playPackageInStudio(page: Page, hands: Hands): Promise<voi
     await deliver("TP-1056: Update Rungs, and end the price list");
     await page.getByRole("region", { name: "After the merge" }).getByText("TP-1056 is still open. The test site is right, but the test that the ticket asks for is missing.").waitFor();
     await fee("50000", "Ask the wire desk");
-    await onlyTheTestIsMissing(page);
+    await onlyTheTestIsMissing(page, hands);
     await page.screenshot({ path: "dist-checks/only-the-test-is-missing.png" });
   });
   await step("Mission 7: a test on one side of the limit is not enough, and one on both sides closes the ticket", async () => {
@@ -175,7 +176,7 @@ export async function playPackageInStudio(page: Page, hands: Hands): Promise<voi
       await deliver(`TP-1056: ${name}`);
     };
     await addTest("FiftyThousandHasNoFee", "Assert.AreEqual(null, WireFee.For(50000m));");
-    await onlyTheTestIsMissing(page);
+    await onlyTheTestIsMissing(page, hands);
     await addTest("OneCentLessHasAFee", "Assert.AreEqual(40m, WireFee.For(49999.99m));");
     await ticketCloses(page, MISSION);
     await fee("49999.99", "$40.00");

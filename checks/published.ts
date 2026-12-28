@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import type { ConsoleMessage, Locator, Page } from "playwright-core";
 import { TEST_SITE } from "../src/shared/state.ts";
 import { openAddress } from "./browser-page.ts";
@@ -20,8 +21,24 @@ if (!address?.startsWith("https://")) {
   console.error("Say which website to check, for example: npm run check-published -- https://works-on-my-machine-game.netlify.app/");
   process.exit(1);
 }
+/** Asks again if the connection breaks, like a browser. A wrong answer counts at once. */
+async function ask(target: string, options?: RequestInit) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(target, options);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { url: response.url, status: response.status, bytes, header: (name: string) => response.headers.get(name) ?? "" };
+    } catch (error) {
+      if (attempt === 3) {
+        throw new Error(`No answer from ${target}`, { cause: error });
+      }
+      await wait(attempt * 1000);
+    }
+  }
+}
+
 /** Where a player arrives. A domain can lead to the same domain with www. */
-const url = new URL("/", (await fetch(address)).url).href;
+const url = new URL("/", (await ask(address)).url).href;
 const { check, finish } = createReport();
 /** A check that needs the page. If it fails, a picture shows what was on the screen. */
 const checkPage = (page: Page, name: string, action: () => Promise<void>) => check(name, async () => {
@@ -55,15 +72,13 @@ const megabytes = (bytes: number) => `${(bytes / 1000 / 1000).toFixed(1)} MB`;
 
 const wrong: Record<"content" | "cache" | "type" | "compression", string[]> = { content: [], cache: [], type: [], compression: [] };
 await Promise.all(published.map(async (path) => {
-  const response = await fetch(url + path);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const header = (name: string) => response.headers.get(name) ?? "";
+  const { status, bytes, header } = await ask(url + path);
   const expected = readFileSync(join(projectFolder, "dist", path));
   const same = path.endsWith(".html")
     ? withoutBadge(new TextDecoder().decode(bytes)).trim() === expected.toString().trim()
     : hash(bytes) === hash(expected);
-  if (response.status !== 200 || !same) {
-    wrong.content.push(`${path} (${response.status})`);
+  if (status !== 200 || !same) {
+    wrong.content.push(`${path} (${status})`);
   }
   if (HASHED.test(path) !== /max-age=86400$/.test(header("cache-control"))) {
     wrong.cache.push(`${path}: ${header("cache-control")}`);
@@ -82,13 +97,13 @@ await check("WebAssembly has its own content type", () => assert.deepEqual(wrong
 await check("Large files are compressed", () => assert.deepEqual(wrong.compression, []));
 await check("The solutions and other files of the project are not there", async () => {
   for (const path of ["docs/solutions.md", "content/", "package.json", "does-not-exist"]) {
-    assert.equal((await fetch(url + path)).status, 404, path);
+    assert.equal((await ask(url + path)).status, 404, path);
   }
 });
 await check("http leads to https", async () => {
-  const response = await fetch(url.replace("https:", "http:"), { redirect: "manual" });
-  assert.equal(response.status, 301);
-  assert.match(response.headers.get("location") ?? "", /^https:/);
+  const { status, header } = await ask(url.replace("https:", "http:"), { redirect: "manual" });
+  assert.equal(status, 301);
+  assert.match(header("location"), /^https:/);
 });
 
 /** Counts what arrives over the network. A file from the browser's own memory counts as nothing. */

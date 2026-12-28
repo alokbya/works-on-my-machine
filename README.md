@@ -46,6 +46,7 @@ The game is at <https://works-on-my-machine-game.netlify.app>. The website is th
   npm run check-published -- https://works-on-my-machine-game.netlify.app/
   ```
 
+- `npm run check-published` compares the website with your own `dist/`. After an upload by GitHub, it reports the files in `compiler/` as missing, because their names depend on the computer that built them.
 - `npm run upload` without `--prod` puts `dist/` at a separate address to try it out. The public website stays as it is.
 - To go back to an older version, open the project on Netlify, choose it under **Deploys**, and press **Publish deploy**. The next push to `main` that passes the checks replaces it.
 - A player who has the game open during an update keeps the old version, and may have to reload the page. The day is saved.

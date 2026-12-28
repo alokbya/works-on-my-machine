@@ -13,6 +13,7 @@ import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
 import { BUILD_MS, commitAndPush, openTool, replaceFile } from "./play.ts";
 import { createReport } from "./report.ts";
+import { pose, turnTo, walkTo } from "./walk.ts";
 import { state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
@@ -201,61 +202,11 @@ async function sitDown(): Promise<void> {
     await plain.click();
     return;
   }
-  await walkTo({ x: 9.9, z: 5.5 }); // The opening of the player's cubicle
-  await walkTo({ x: 9.4, z: 4.4 });
-  await turnTo({ x: 8.6, z: 3.7 }); // The chair. Its button only shows while the player more or less looks at it.
+  await walkTo(page, { x: 9.9, z: 5.5 }); // The opening of the player's cubicle
+  await walkTo(page, { x: 9.4, z: 4.4 });
+  await turnTo(page, { x: 8.6, z: 3.7 }); // The chair. Its button only shows while the player more or less looks at it.
   await page.getByRole("button", { name: "Sit down at your desk" }).waitFor().catch(async (error: Error) => {
-    throw new Error(`${error.message}\nThe player stands at ${JSON.stringify(await pose())}`);
+    throw new Error(`${error.message}\nThe player stands at ${JSON.stringify(await pose(page))}`);
   });
   await page.keyboard.press("KeyE");
-}
-
-type Point = { x: number; z: number };
-
-function pose(): Promise<Point & { yaw: number }> {
-  return page.evaluate(() => (document.querySelector("[data-scene] canvas") as HTMLCanvasElement & { officePose(): { x: number; z: number; yaw: number } }).officePose());
-}
-
-/** How far the player has to turn to look at something. Without a turn, the player looks towards smaller z. */
-async function turnLeftTo(target: Point): Promise<number> {
-  const { x, z, yaw } = await pose();
-  const turn = Math.atan2(x - target.x, z - target.z) - yaw;
-  return Math.atan2(Math.sin(turn), Math.cos(turn));
-}
-
-/** Turns with short presses, because a slow computer notices the end of a long one late. */
-async function turnTo(target: Point): Promise<void> {
-  const end = Date.now() + 30_000;
-  for (let left = await turnLeftTo(target); Math.abs(left) > 0.5; left = await turnLeftTo(target)) {
-    assert.ok(Date.now() < end, `The player does not look at ${JSON.stringify(target)}`);
-    const key = left > 0 ? "ArrowLeft" : "ArrowRight";
-    await page.keyboard.down(key);
-    await page.waitForTimeout(Math.abs(left) * 300);
-    await page.keyboard.up(key);
-    await page.waitForTimeout(300);
-  }
-}
-
-/** Walks with real keys: turns with the arrows, and holds W while the view points the right way. */
-async function walkTo(target: Point): Promise<void> {
-  const end = Date.now() + 60_000;
-  const held = new Set<string>();
-  const hold = async (key: string, wanted: boolean) => {
-    if (wanted && !held.has(key)) {
-      held.add(key);
-      await page.keyboard.down(key);
-    } else if (!wanted && held.delete(key)) {
-      await page.keyboard.up(key);
-    }
-  };
-  for (let there = false; !there;) {
-    assert.ok(Date.now() < end, `The player did not get to ${JSON.stringify(target)}`);
-    const { x, z } = await pose();
-    const left = await turnLeftTo(target);
-    there = Math.hypot(target.x - x, target.z - z) < 0.3;
-    await hold("ArrowLeft", !there && left > 0.14);
-    await hold("ArrowRight", !there && left < -0.14);
-    await hold("KeyW", !there && Math.abs(left) < 0.5);
-    await page.waitForTimeout(40);
-  }
 }

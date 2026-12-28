@@ -2,13 +2,14 @@
 
 **Owner:** the Office session (step 4).
 
-**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, and how coworkers look and move, including Diane's walk to the desk (PPL-2).
+**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, the steam over the coffee (BRK-4), and how coworkers look and move, including Diane's walk to the desk (PPL-2).
 
 ## Receives
 
 - `screen`: the monitor's contents. They lie flat over the 3D monitor and are only on the page while the player looks at the monitor (OFF-1, OFF-2). Their box has whole pixels, no transform, and at least 900 by 560 pixels in a window of 1366 by 768. In a lower window the strips around the monitor get thinner first.
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
+- `state.player.coffee`: until when the coffee helps. The cup steams until then.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
 
 During the standups the player stands in the standup area with all four coworkers and cannot walk. The bottom third of the view stays free for Story's panel. Nothing is drawn during the commute and the score, because Story covers them.
@@ -48,6 +49,7 @@ Every other folder. The phone game, the notebook and the talk with the duck appe
 - `paths.ts`: how coworkers find their way. `walker.ts`: what stops the player (Rapier).
 - `Office.tsx`, `HudView.tsx`, `PlainOffice.tsx`: the page. `scene/`: everything that needs three.js, loaded after the first screen.
 - `scene/player-rig.ts`: keys, mouse and camera. `scene/coworker.ts`: one coworker. `scene/build-floor.ts`: the room as one mesh. `scene/signs.ts`: everything with writing on it.
+- `scene/steam.ts`: the steam over the player's cup, on the desk and in the hand.
 - `scene/flicker.test.ts`: finds surfaces in the same place, because they flicker while the player walks. Let one of them stick out by a centimeter or more.
 - `browser-check.ts`: plays the office with real keys.
 
@@ -61,7 +63,7 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 
 ## Good to know
 
-- Pictures are drawn all the time only while the player looks around the room. At the monitor, in front of the duck, and behind the phone or the notebook, a new one is drawn only when something changes.
+- Pictures are drawn all the time only while the player looks around the room. At the monitor, in front of the duck, and behind the phone or the notebook, a new one is drawn only when something changes. While the coffee helps, the best quality level also draws 10 pictures per second there, because the steam moves.
 - There are three quality levels (`QUALITIES` in `scene/OfficeScene.tsx`). If the pictures take longer than `SLOW` on average, the scene goes down one level: fewer pixels and simpler shadows. At the lowest level, a new picture is drawn only when something moves or changes, at most 12 times per second (`SPARING`), and never while the monitor fills the view. Without a graphics card, which `graphics.ts` finds out, the scene starts at the lowest level. Otherwise the office takes every processor, and the rest of the game and the checks on GitHub stop. Walking, prompts and the saved spot do not depend on the pictures.
 - The browser checks of the other folders set `window.plainOffice` and get the plain buttons instead of the scene. Only the build for the checks listens to it.
 - The room is one mesh with colors in its corners. Add a thing to `build-floor.ts` and not as a new mesh, so that the number of draw calls stays low (about 20).

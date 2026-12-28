@@ -4,7 +4,7 @@ import { describeCrash, describeDiagnostic } from "../shared/build-text.ts";
 import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
-import { TEST_SITE } from "../shared/state.ts";
+import { clockPace, TEST_SITE } from "../shared/state.ts";
 import { LATEST } from "../shared/time.ts";
 import { type Builds, countProblems, countTests, describeProject, printedBy } from "./builds.ts";
 import type { CommitInfo } from "./git/objects.ts";
@@ -143,10 +143,12 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     add({ commit, author, message }: CommitInfo): void {
       const state = own.getState();
       const last = state.builds.at(-1);
-      const startsAt = Math.min(LATEST, Math.max(game.getState().clock.minutes, last?.endsAt ?? 0) + WAITS);
+      const now = game.getState();
+      const pace = clockPace(now);
+      const startsAt = Math.min(LATEST, Math.max(now.clock.minutes, last?.endsAt ?? 0) + WAITS * pace);
       const build: MuleBuild = {
         number: (last?.number ?? 0) + 1, commit, author: author.name, message, pushed: describeSeconds(author.timestamp),
-        startsAt, endsAt: Math.min(LATEST, startsAt + TAKES), status: "waiting", deployed: false, log: null,
+        startsAt, endsAt: Math.min(LATEST, startsAt + TAKES * pace), status: "waiting", deployed: false, log: null,
       };
       own.setState({ ...state, builds: [...state.builds, build] });
     },

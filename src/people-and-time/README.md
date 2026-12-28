@@ -2,13 +2,13 @@
 
 **Owner:** the People and time session (step 4). The clock itself is in `src/core`.
 
-**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-3, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
+**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-4, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
 
 ## Receives
 
 - `clock/minute-passed`, to send messages and visits on time.
 - `game.missions`: the messages, clues, commands and hints of each mission.
-- `break/finished`, which may give a hint.
+- `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
 - `code/reviewed`, for Marcus's questions about a change.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
@@ -58,4 +58,4 @@ Every other folder. Office draws the people, and Story runs both standups.
 - After `visit/arrived`, the player cannot look at the monitor or open the notebook until `visit/ended`. A player who is away from the desk keeps their phone, and finds Diane waiting (PPL-3). Other visitors leave after 3 minutes.
 - After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.
 - To see a visit at once: `game.send({ type: "visit/started", person: "diane", arrivesAt: 545 })`.
-- Everything is measured in story time, and no timer is used. So a pause stops it and a reload continues it.
+- Everything is measured in story time, and no timer is used. So a pause stops it and a reload continues it. After a coffee the clock runs slower. Put a short wait of the player, such as the time to say a sentence, through `wait` in `state.ts`, so that it does not get longer.

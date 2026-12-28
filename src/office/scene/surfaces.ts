@@ -87,13 +87,19 @@ export function ceilingTexture(): CanvasTexture {
   return texture;
 }
 
-/** A round, soft shadow for a person's feet. */
-export function footShadowTexture(): CanvasTexture {
+/** A soft, round spot. The color is red, green and blue. */
+function spotTexture(color: string, strength: number): CanvasTexture {
   const draw = canvas(64, 64);
   const gradient = draw.createRadialGradient(32, 32, 4, 32, 32, 32);
-  gradient.addColorStop(0, "rgba(15, 17, 22, 0.55)");
-  gradient.addColorStop(1, "rgba(15, 17, 22, 0)");
+  gradient.addColorStop(0, `rgba(${color}, ${strength})`);
+  gradient.addColorStop(1, `rgba(${color}, 0)`);
   draw.fillStyle = gradient;
   draw.fillRect(0, 0, 64, 64);
   return asTexture(draw);
 }
+
+/** A round, soft shadow for a person's feet. */
+export const footShadowTexture = (): CanvasTexture => spotTexture("15, 17, 22", 0.55);
+
+/** One puff of steam. */
+export const steamTexture = (): CanvasTexture => spotTexture("255, 255, 255", 1);

@@ -7,8 +7,9 @@
 import type { GameEvent, GameEventType } from "../shared/events.ts";
 import { HINTS_PER_MISSION, type MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
+import type { BreakKind } from "../shared/office.ts";
 import type { Stage } from "../shared/story.ts";
-import { type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
+import { COFFEE_HELPS, type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
 import {
   closeQuestion, deliver, deliverQuestion, keepForeignMessage, onReplied, plan, planClue, takeFromPlan, writeNote,
 } from "./messages.ts";
@@ -24,7 +25,7 @@ import {
 import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import { freeClue } from "./words/marcus.ts";
-import { thoughts } from "./words/thoughts.ts";
+import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
 
 const isBetween = (at: StoryMinutes, [from, to]: readonly [StoryMinutes, StoryMinutes]): boolean => at >= from && at < to;
@@ -96,7 +97,7 @@ function onEvent(desk: Desk, event: GameEvent): void {
     case "player/looked-at":
       return event.view === "monitor" ? endWalkUp(desk) : undefined;
     case "break/finished":
-      return onBreakFinished(desk);
+      return onBreakFinished(desk, event.kind);
   }
 }
 
@@ -443,14 +444,21 @@ function backAtTheDesk(desk: Desk): void {
   change(desk, { hadIdeaOnThisBreak: false, thought: thought && { ...thought, until: Math.min(thought.until, until) } });
 }
 
-function onBreakFinished(desk: Desk): void {
+function onBreakFinished(desk: Desk, kind: BreakKind): void {
   const { game, own } = desk;
+  if (own.getState().hadIdeaOnThisBreak) {
+    return;
+  }
+  const think = (text: string) => change(desk, { thought: { text, until: now(desk) + timing.THOUGHT_STAYS } });
+  if (kind === "coffee" && game.getState().player.coffee.cups > COFFEE_HELPS.length) {
+    // The next idea is not lost. It comes in the bathroom, also on the same trip.
+    return think(once(desk, "too-much-coffee") ? tooMuchCoffee[0] : tooMuchCoffee[1]);
+  }
   const id = openMission(desk);
-  if (!id || own.getState().hadIdeaOnThisBreak) {
+  if (!id) {
     return;
   }
   const { problemSeen, solved, hintsGiven } = game.getState().missions[id];
-  const think = (text: string) => change(desk, { thought: { text, until: now(desk) + timing.THOUGHT_STAYS } });
   const hint = game.missions[id]?.hints[hintsGiven];
   if (problemSeen && !solved && hintsGiven < HINTS_PER_MISSION && hint !== undefined) {
     const text = fill(desk, hint);

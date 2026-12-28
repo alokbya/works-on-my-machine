@@ -319,6 +319,19 @@ The owner asked for more tickets, picked by chance, with a difficulty that rises
 
 Nobody has judged the difficulty yet. The levels are an estimate from how many ideas a ticket needs, and whether an error message points at the mistake.
 
+## The coffee boost
+
+The owner asked what a boost from a cup of coffee could be, and agreed to a slower clock (BRK-4). Time is what a break costs, so a coffee gives time back.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The clock runs at 75% of its speed, for 30 story minutes after the first cup and 15 after the second | That gives back about 10 and 5 story minutes. Nobody has played with these numbers yet | `COFFEE_PACE` and `COFFEE_HELPS` in `src/shared/time.ts` |
+| A second cup adds its minutes to what is left of the first one | A player should not have to work out when to drink it | `drinkCoffee` in `src/core/rules.ts` |
+| From the third cup on, the character only thinks about the bathroom. The next hint comes there, also on the same trip | Coffee all day would otherwise be the best plan. No hint is lost | `onBreakFinished` in `src/people-and-time/day.ts` |
+| Everyone talks and walks as fast as before, and Build Mule and the coffee machine take as long as before | These are measured on the story's clock, so a slower clock would make the player wait longer | `clockPace` in `src/shared/state.ts` |
+| Steam over the cup is the only sign. It moves beside the monitor too, at 10 pictures per second, but stands still on a slow computer | The owner wanted no meter on the screen. A slow computer needs its time for the code editor | `src/office/scene/steam.ts`, and `STEAM` in `OfficeScene.tsx` |
+| The boost ends with the day, and the cups are counted from zero the next day | It belongs to one Tuesday | `story/left-office` in `src/core/rules.ts` |
+
 ## One solution for each ticket
 
 The owner asked for a record of one good solution for each ticket: readable, short, efficient and tested. Players do not get to see it, at least for now. This section does not say what is in it.

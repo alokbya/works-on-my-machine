@@ -430,6 +430,15 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await send(other, { type: "person/went-to", person: "gwen", place: "coffee-machine", arrivesAt: minutes + 0.2 });
     await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(20_000));
     assert.ok(await isStill(), "Something was drawn behind the monitor.");
+    // The steam is the only sign of a coffee that helps, so it has to go away beside the monitor too (BRK-4).
+    await send(other, { type: "break/finished", kind: "coffee" });
+    await until("the picture with the coffee", isStill);
+    const withSteam = await drawn();
+    await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(390_000));
+    assert.equal(await drawn(), withSteam, "Something was drawn while the coffee still helps.");
+    await other.evaluate(() => (window.game as unknown as { advance(ms: number): void }).advance(20_000));
+    await until("a picture without steam", async () => await drawn() > withSteam);
+    await until("the last picture without steam", isStill);
     await send(other, { type: "player/looked-at", view: "room" });
     assert.ok(!await isStill(), "Nothing was drawn after looking up.");
     await other.context().close();
@@ -462,6 +471,7 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await click("Back to your desk");
     await other.getByTestId("monitor").waitFor();
     await other.getByRole("button", { name: "Look around" }).click();
+    await other.getByText("Your coffee is steaming.").waitFor();
     await click("Look at the monitor");
     await other.getByTestId("monitor").waitFor();
     await other.context().close();

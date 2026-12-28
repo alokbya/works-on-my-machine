@@ -3,6 +3,7 @@
 
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import { PEOPLE, PERSON_IDS } from "../shared/people.ts";
+import { coffeeHelps } from "../shared/state.ts";
 import styles from "./Office.module.css";
 import { approach, coffeeStep, hasAttention, look, type OfficeState, sitDown, standUp, takeOut, useCoffeeMachine } from "./player.ts";
 
@@ -24,6 +25,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
   const talking = useGameState((state) => state.people.visitor?.arrived === true && state.player.place === "desk");
   const step = useGameState((state) => coffeeStep(ownState, state.clock.minutes));
   const people = useGameState((state) => state.people.whereabouts);
+  const steaming = useGameState(coffeeHelps);
   const button = (label: string, run: () => unknown) => <button key={label} type="button" onClick={run}>{label}</button>;
   const goTo = (to: "coffee-machine" | "window-loop") => {
     standUp(game, own);
@@ -35,6 +37,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
       <section>
         <p className={styles.note} role="status">{note}</p>
         <h2>{HERE[place]}</h2>
+        {steaming && ownState.cup === "desk" && place === "desk" && <p className={styles.note}>Your coffee is steaming.</p>}
         {active && !talking && (
           <>
             <div className={styles.choices}>

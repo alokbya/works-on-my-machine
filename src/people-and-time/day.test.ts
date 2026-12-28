@@ -490,6 +490,7 @@ describe("the introductions (section 8)", () => {
 
 describe("hints after breaks (BRK-1 to BRK-3)", () => {
   const coffee: readonly GameEvent[] = [{ type: "player/moved-to", place: "coffee-machine" }, { type: "break/finished", kind: "coffee" }];
+  const loop: readonly GameEvent[] = [{ type: "player/moved-to", place: "window-loop" }, { type: "break/finished", kind: "window-loop" }];
   const thought = (day: Day) => day.own.getState().thought?.text;
 
   it("come one per break, from vague to specific, and never before the player has seen the problem", () => {
@@ -499,17 +500,17 @@ describe("hints after breaks (BRK-1 to BRK-3)", () => {
     expect(day.state.missions["mission-1"].hintsGiven).toBe(0);
     day.send({ type: "player/moved-to", place: "desk" }, { type: "mission/problem-seen", mission: "mission-1" });
 
-    day.send(...coffee, { type: "player/moved-to", place: "window-loop" }, { type: "break/finished", kind: "window-loop" });
+    day.send(...coffee, ...loop);
     expect(thought(day)).toBe("One: hint 1");
     expect(day.state.missions["mission-1"].hintsGiven).toBe(1);
 
     for (const hint of ["One: hint 2", "One: hint 3"]) {
       day.send({ type: "player/moved-to", place: "desk" });
       day.pass(3);
-      day.send(...coffee);
+      day.send(...loop);
       expect(thought(day)).toBe(hint);
     }
-    day.send({ type: "player/moved-to", place: "desk" }, ...coffee);
+    day.send({ type: "player/moved-to", place: "desk" }, ...loop);
     expect(thought(day)).toContain("every idea I'm going to have");
     expect(day.messages.filter(({ conversation }) => conversation === "notes").map(({ text }) => text))
       .toEqual(["One: hint 1", "One: hint 2", "One: hint 3"]);
@@ -520,6 +521,40 @@ describe("hints after breaks (BRK-1 to BRK-3)", () => {
     day.send({ type: "mission/problem-seen", mission: "mission-1" }, { type: "site/deployed", commit: "c", solved: ["mission-1"] }, ...coffee);
     expect(thought(day)).toContain("close that ticket");
     expect(day.state.missions["mission-1"].hintsGiven).toBe(0);
+  });
+});
+
+describe("a coffee (BRK-4)", () => {
+  const desk: GameEvent = { type: "player/moved-to", place: "desk" };
+  const coffee: GameEvent = { type: "break/finished", kind: "coffee" };
+  const thought = (day: Day) => day.own.getState().thought?.text;
+
+  it("sends the player to the bathroom from the third cup on, where the idea comes instead", () => {
+    const day = new Day("joking");
+    day.send({ type: "mission/problem-seen", mission: "mission-1" }, coffee, desk, coffee, desk);
+    expect(day.state.missions["mission-1"].hintsGiven).toBe(2);
+    day.send(coffee);
+    expect(thought(day)).toContain("Third cup");
+    day.send(coffee);
+    expect(thought(day)).toContain("More coffee");
+    expect(day.state.missions["mission-1"].hintsGiven).toBe(2);
+    day.send({ type: "break/finished", kind: "bathroom" });
+    expect(thought(day)).toBe("One: hint 3");
+  });
+
+  it("does not make coworkers talk slower", () => {
+    const seconds = (cups: number) => {
+      const day = new Day("joking");
+      day.send(...Array.from({ length: cups }, () => coffee), { type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "gwen" });
+      const { readyAt } = day.own.getState().talk!;
+      let ticks = 0;
+      for (; day.minutes < readyAt; ticks++) {
+        day.game.advance(50);
+      }
+      return ticks / 20;
+    };
+    expect(seconds(0)).toBeGreaterThan(1);
+    expect(Math.abs(seconds(1) - seconds(0))).toBeLessThan(0.11);
   });
 });
 

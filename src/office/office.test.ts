@@ -11,7 +11,7 @@ import { lightAt } from "./daylight.ts";
 import { BLOCKS, COWORKER_SPOTS, distance, FLOOR, inside, LOOP, placeAt, placeOf, type Point, PLAYER_RADIUS, STAND_UP, START, VISITOR, WAY_OUT } from "./layout.ts";
 import { monitorBox } from "./monitor-box.ts";
 import { alongPath, blockedCells, findPath, pathLength, reachableCells } from "./paths.ts";
-import { atMonitor, hasAttention, type Own, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "./player.ts";
+import { atMonitor, coffeeStep, hasAttention, type Own, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "./player.ts";
 import { createWalker, type Walker } from "./walker.ts";
 
 const spots = Object.values(COWORKER_SPOTS).flatMap((places) => Object.values(places));
@@ -156,6 +156,19 @@ describe("places and breaks", () => {
     expect(own.getState().cup).toBe("hand");
     sitDown(game, own, "desk");
     expect(own.getState().cup).toBe("desk");
+  });
+
+  it("does not let a coffee slow the coffee machine down", () => {
+    const { game, own, stand, breaks } = startWork();
+    stand(START["coffee-machine"]);
+    for (let cup = 0; cup < 2; cup++) {
+      useCoffeeMachine(game, own);
+      game.advance(4500);
+      expect(coffeeStep(own.getState(), game.getState().clock.minutes)).toBe("wait");
+      game.advance(500);
+      useCoffeeMachine(game, own);
+    }
+    expect(breaks()).toEqual(["coffee", "coffee"]);
   });
 
   it("ends the bathroom break when the player leaves the stall", () => {

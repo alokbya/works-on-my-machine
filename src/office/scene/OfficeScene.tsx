@@ -3,11 +3,11 @@
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Physics, useRapier } from "@react-three/rapier";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, DirectionalLight as Sun, type Group, HemisphereLight, type Mesh, MeshBasicMaterial, MeshLambertMaterial, NeutralToneMapping, type Object3D, type PerspectiveCamera, PlaneGeometry, PointLight } from "three";
+import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, DirectionalLight as Sun, type Group, HemisphereLight, type Mesh, MeshBasicMaterial, MeshLambertMaterial, NeutralToneMapping, type Object3D, type PerspectiveCamera, PlaneGeometry, PointLight, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
 import { PERSON_IDS } from "../../shared/people.ts";
-import type { GameState } from "../../shared/state.ts";
+import { coffeeHelps, type GameState } from "../../shared/state.ts";
 import { type Light, lightAt } from "../daylight.ts";
 import type { Hud } from "../hud.ts";
 import { FLOOR, NEAREST } from "../layout.ts";
@@ -23,11 +23,12 @@ import samUrl from "../models/sam.glb?url";
 import { buildFloor, type Furniture } from "./build-floor.ts";
 import { Coworker } from "./coworker.ts";
 import { Outside, OutsideView } from "./Outside.tsx";
-import { PlayerDesk } from "./PlayerDesk.tsx";
+import { COFFEE_IN_HAND, coffeeOnDesk, PlayerDesk } from "./PlayerDesk.tsx";
 import { PlayerRig } from "./player-rig.ts";
 import { printScreens, printSigns } from "./signs.ts";
+import { Steam } from "./steam.ts";
 import { SmoothClock } from "./story-clock.ts";
-import { ceilingTexture, floorTexture, footShadowTexture } from "./surfaces.ts";
+import { ceilingTexture, floorTexture, footShadowTexture, steamTexture } from "./surfaces.ts";
 
 const PEOPLE_URLS = [dianeUrl, marcusUrl, gwenUrl, samUrl]; // In the order of PERSON_IDS
 
@@ -63,6 +64,11 @@ const SPARING = {
   /** After the last movement, people still turn their heads. Then they stand still until something happens. */
   settling: 1.2,
 };
+
+/** While the coffee helps, its steam also moves beside the monitor. That is seconds between two pictures. */
+const STEAM = 1 / 10;
+/** The steam gets thinner in the last story minutes. */
+const STEAM_FADES = 3;
 
 /** Too slow: on average more than this many seconds per picture. Some browsers draw only 30 per second to save power. */
 const SLOW = 1 / 22;
@@ -132,6 +138,8 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   const minute = useGameState((state) => Math.floor(state.clock.minutes));
   const late = story.stage === "late";
   const paused = useGameState((state) => state.clock.paused);
+  const steaming = useGameState(coffeeHelps);
+  const moving = useGameState(moves);
   const [ownState, own] = useOwnData<OfficeState>("office");
   const { camera, gl, scene, size, invalidate } = useThree();
   const { rapier, world } = useRapier();
@@ -165,6 +173,10 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   );
   const rig = useRef<PlayerRig | null>(null);
   const clock = useMemo(() => new SmoothClock(), []);
+  const steam = useMemo(() => new Steam(steamTexture()), []);
+  const coffee = useMemo(() => new Vector3(), []);
+  const shape = screenShape(monitorBox(size.width, size.height));
+  const onDesk = useMemo(() => coffeeOnDesk(shape), [shape]);
   const pictures = useRef({ prepared: false, any: false, at: -1, waiting: 0, sinceLast: 0, changed: true, viewChanged: true, settling: 0, measured: 0, took: 0 });
   /** Asks for one new picture. */
   const refresh = useCallback(() => {
@@ -197,6 +209,13 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   // Everything else that can change while the player looks at the monitor
   useEffect(() => refresh(), [paused, ownState, refresh]);
   useEffect(() => {
+    // Only the best quality has time for this. Otherwise the steam stands still, and is still a sign.
+    if (steaming && !moving && !paused && quality === 0) {
+      const timer = setInterval(refresh, STEAM * 1000);
+      return () => clearInterval(timer);
+    }
+  }, [steaming, moving, paused, quality, refresh]);
+  useEffect(() => {
     pictures.current.settling = SPARING.settling;
     refresh();
   }, [people, story, refresh]);
@@ -204,7 +223,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
     pictures.current.settling = SPARING.settling;
     pictures.current.viewChanged = true;
     refresh();
-  }, [player, size, sparing, refresh]);
+  }, [player, steaming, size, sparing, refresh]);
   useEffect(() => {
     // Another kind of shadow is another program for the graphics card.
     scene.traverse((child) => {
@@ -312,7 +331,14 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       hand.current.position.copy(camera.position);
       hand.current.quaternion.copy(camera.quaternion);
       hand.current.translateY(Math.sin(view.step * 3.7) * 0.004);
+      hand.current.updateMatrixWorld();
+      hand.current.localToWorld(coffee.copy(COFFEE_IN_HAND));
+    } else {
+      coffee.copy(onDesk);
     }
+    const cupIsSeen = hand.current?.visible || own.getState().cup === "desk";
+    const helps = cupIsSeen ? current.player.coffee.helpsUntil - minutes : 0;
+    steam.show(Math.min(1, Math.max(0, helps / STEAM_FADES)), coffee, camera, last.sinceLast);
     gl.render(scene, camera);
     last.changed = false;
     last.viewChanged = false;
@@ -344,7 +370,8 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       <mesh geometry={surfaces.signs.geometry} material={surfaces.signs.material} receiveShadow />
       {!late && <mesh geometry={surfaces.screens} material={lighting.screens} />}
       {coworkers.map(({ id, root }) => <primitive key={id} object={root} />)}
-      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} shape={screenShape(monitorBox(size.width, size.height))} notebook={notebook} duck={duck} hand={hand} />
+      <primitive object={steam} />
+      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} shape={shape} notebook={notebook} duck={duck} hand={hand} />
     </>
   );
 }

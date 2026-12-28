@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PERSON_IDS, type PersonId } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
 import type { Whereabouts } from "../../shared/office.ts";
+import { COFFEE_PACE } from "../../shared/time.ts";
 import { COWORKER_SPOTS, distance, type Point, VISITOR } from "../layout.ts";
 import { Coworker } from "./coworker.ts";
 import { SmoothClock } from "./story-clock.ts";
@@ -28,6 +29,8 @@ class Office {
   #whereabouts: Whereabouts;
   player: Point = FAR_AWAY;
   paused = false;
+  /** A coffee slows the clock, but nobody walks slower because of it (BRK-4). */
+  coffee = false;
 
   constructor(person: Coworker, place: Whereabouts["place"]) {
     this.#person = person;
@@ -35,7 +38,7 @@ class Office {
   }
 
   get minutes(): number {
-    return 600 + Math.floor(this.#seconds * 4) / 40;
+    return 600 + (Math.floor(this.#seconds * 4) / 40) * (this.coffee ? COFFEE_PACE : 1);
   }
 
   goTo(place: Whereabouts["place"], minutes: number): void {
@@ -48,6 +51,7 @@ class Office {
       this.#seconds += this.paused ? 0 : passed;
       const state = {
         clock: { minutes: this.minutes, paused: this.paused },
+        player: { coffee: { cups: 1, helpsUntil: this.coffee ? 1000 : 0 } },
         story: { stage: "work" },
         people: { whereabouts: { [this.#person.id]: this.#whereabouts } },
       } as unknown as GameState;
@@ -89,9 +93,10 @@ describe.each(PERSON_IDS)("%s", (id) => {
     expect(headTurn(person)).toBeCloseTo(before, 5);
   });
 
-  it("leaves the player's desk at once, and walks evenly", async () => {
+  it.each([false, true])("leaves the player's desk at once, and walks evenly (after a coffee: %s)", async (coffee) => {
     const person = await load(id);
     const office = new Office(person, "player-desk");
+    office.coffee = coffee;
     office.play(2);
     expect(distance(person.at, VISITOR)).toBeLessThan(0.01);
     office.goTo("own-desk", 1);
@@ -110,6 +115,8 @@ describe.each(PERSON_IDS)("%s", (id) => {
     // Someone who jumps back and forth between two pictures looks blurred. A sharp corner on the way counts as one.
     expect(turnedBack).toBeLessThan(3);
     expect(Math.max(...steps)).toBeLessThan(0.025);
+    const walking = steps.filter((length) => length > 0);
+    expect(walking.reduce((sum, length) => sum + length, 0) / walking.length * PICTURES_PER_SECOND).toBeCloseTo(1.35, 1);
     expect(person.isOnTheWay).toBe(false);
   });
 });

@@ -4,9 +4,9 @@ import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts"
 import { HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
-import { canLeaveOffice, type GameState } from "../shared/state.ts";
+import { canLeaveOffice, type GameState, NO_COFFEE } from "../shared/state.ts";
 import { type Stage, STAGES } from "../shared/story.ts";
-import { WORKDAY_START } from "../shared/time.ts";
+import { COFFEE_HELPS, WORKDAY_START } from "../shared/time.ts";
 
 type Rule<Type extends GameEventType> = (state: GameState, event: GameEventOf<Type>) => GameState | null;
 
@@ -43,6 +43,13 @@ function sendPerson(state: GameState, person: PersonId, place: PersonPlace, arri
       whereabouts: { ...state.people.whereabouts, [person]: { place, from, arrivesAt } },
     },
   };
+}
+
+/** BRK-4: a second cup adds its minutes to what is left of the first one. */
+function drinkCoffee(state: GameState): GameState {
+  const { cups, helpsUntil } = state.player.coffee;
+  const coffee = { cups: cups + 1, helpsUntil: Math.max(helpsUntil, state.clock.minutes) + (COFFEE_HELPS[cups] ?? 0) };
+  return { ...state, player: { ...state.player, coffee } };
 }
 
 const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
@@ -88,7 +95,11 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     return { ...next, story: { ...next.story, stayedLate: true } };
   },
   "story/left-office": (state) => canLeaveOffice(state)
-    ? enterStage({ ...state, clock: { ...state.clock, day: "wednesday", minutes: WORKDAY_START } }, "final-standup")
+    ? enterStage({
+      ...state,
+      clock: { ...state.clock, day: "wednesday", minutes: WORKDAY_START },
+      player: { ...state.player, coffee: NO_COFFEE },
+    }, "final-standup")
     : null,
   "story/update-given": (state, { update }) => state.story.stage === "final-standup" && !state.story.update
     ? { ...state, story: { ...state.story, update } }
@@ -145,7 +156,12 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     : null,
   "player/approached": (state) => isFree(state) ? state : null,
   "player/walked-away": changesNothing,
-  "break/finished": (state) => isFree(state) ? state : null,
+  "break/finished": (state, { kind }) => {
+    if (!isFree(state)) {
+      return null;
+    }
+    return kind === "coffee" ? drinkCoffee(state) : state;
+  },
 
   "chat/message-received": (state) => isFree(state)
     ? { ...state, people: { ...state.people, unreadMessages: state.people.unreadMessages + 1 } }

@@ -5,7 +5,7 @@ import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } fro
 import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
 import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
 import type { Introduction, Score, Stage, Update } from "./story.ts";
-import { type Day, type StoryMinutes, WORKDAY_START } from "./time.ts";
+import { COFFEE_PACE, type Day, type StoryMinutes, WORKDAY_START } from "./time.ts";
 
 export interface GameState {
   readonly clock: {
@@ -29,6 +29,8 @@ export interface GameState {
     readonly place: Place;
     readonly view: View;
     readonly holding: HandheldItem | null;
+    /** BRK-4: how many cups the player has had today, and until when they help. */
+    readonly coffee: { readonly cups: number; readonly helpsUntil: StoryMinutes };
   };
   /** The tickets of this day, in the order in which they arrive. */
   readonly today: readonly MissionId[];
@@ -67,11 +69,13 @@ function forEach<Key extends string, Value>(keys: readonly Key[], value: Value):
 
 export const NEW_MISSION: MissionProgress = { status: "waiting", problemSeen: false, hintsGiven: 0, solved: false };
 
+export const NO_COFFEE: GameState["player"]["coffee"] = { cups: 0, helpsUntil: 0 };
+
 export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS): GameState {
   return {
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
-    player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null },
+    player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null, coffee: NO_COFFEE },
     today,
     missions: forEach(MISSION_IDS, NEW_MISSION),
     people: {
@@ -84,6 +88,16 @@ export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS): Game
     phone: { bestScore: 0 },
   };
 }
+
+/** Whether a coffee helps right now, so that the clock runs slower (BRK-4). */
+export const coffeeHelps = ({ clock, player }: GameState): boolean => clock.minutes < player.coffee.helpsUntil;
+
+/**
+ * How fast the story's clock runs, compared with a time without coffee. Short waits, such as for a coworker's next
+ * sentence or for Build Mule, are measured in story minutes too. Multiply them by this, so that a coffee does not make
+ * the player wait longer.
+ */
+export const clockPace = (state: GameState): number => coffeeHelps(state) ? COFFEE_PACE : 1;
 
 /** Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). */
 export function canLeaveOffice(state: GameState): boolean {

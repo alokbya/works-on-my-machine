@@ -60,9 +60,17 @@ function buildDeskThings(furniture: Furniture): BufferGeometry {
   return shapes.toGeometry();
 }
 
+/** As seen from the player's eyes. */
+const CUP_IN_HAND = { x: 0.2, y: -0.27, z: -0.42 } as const;
+const COFFEE_HEIGHT = 0.086;
+/** Where the coffee is when the cup is on the desk: right beside the monitor, so that its steam is in view there. */
+export const coffeeOnDesk = (shape: number): Vector3 =>
+  new Vector3(MONITOR.x + (MONITOR.height * shape) / 2 + 0.058, DESK.height + COFFEE_HEIGHT, desk.z - 0.2);
+export const COFFEE_IN_HAND = new Vector3(CUP_IN_HAND.x, CUP_IN_HAND.y + COFFEE_HEIGHT, CUP_IN_HAND.z);
+
 /** A paper cup with the bank's green band. */
 function buildCup(): BufferGeometry {
-  const profile = [[0, 0.004, PAINT.cup], [0.027, 0.004, PAINT.cup], [0.03, 0.034, PAINT.cup], [0.03, 0.034, PAINT.bank], [0.0345, 0.07, PAINT.bank], [0.0345, 0.07, PAINT.cup], [0.037, 0.095, PAINT.cup], [0.039, 0.097, PAINT.cup], [0.036, 0.097, PAINT.cup], [0.035, 0.086, PAINT.cup], [0.035, 0.086, PAINT.coffee], [0, 0.086, PAINT.coffee]] as const;
+  const profile = [[0, 0.004, PAINT.cup], [0.027, 0.004, PAINT.cup], [0.03, 0.034, PAINT.cup], [0.03, 0.034, PAINT.bank], [0.0345, 0.07, PAINT.bank], [0.0345, 0.07, PAINT.cup], [0.037, 0.095, PAINT.cup], [0.039, 0.097, PAINT.cup], [0.036, 0.097, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.coffee], [0, COFFEE_HEIGHT, PAINT.coffee]] as const;
   const geometry = new LatheGeometry(profile.map(([radius, height]) => new Vector2(radius, height)), 14);
   // The corners come in columns, one for each step around the cup.
   const colors = new Float32Array(geometry.getAttribute("position").count * 3);
@@ -137,6 +145,7 @@ export function PlayerDesk({ player, own, furniture, material, shape, notebook, 
   const monitor = useMemo(() => buildMonitor(shape), [shape]);
   const things = useMemo(() => buildDeskThings(furniture), [furniture]);
   const cup = useMemo(buildCup, []);
+  const onDesk = useMemo(() => coffeeOnDesk(shape), [shape]);
   const duckShape = useMemo(buildDuck, []);
   const picture = useMemo(() => new MeshBasicMaterial({ map: printOne(1024, 576, playersDesktop) }), []);
   const cover = useMemo(() => {
@@ -166,11 +175,11 @@ export function PlayerDesk({ player, own, furniture, material, shape, notebook, 
       {!seated && (
         <mesh geometry={(furniture["chair"] as unknown as { geometry: BufferGeometry }).geometry} material={material} position={[seat.x, 0, seat.z]} rotation={[0, -0.4, 0]} />
       )}
-      {own.cup === "desk" && <mesh geometry={cup} material={material} position={[desk.x + 0.365, DESK.height, desk.z - 0.2]} rotation={[0, 0.5, 0]} />}
+      {own.cup === "desk" && <mesh geometry={cup} material={material} position={[onDesk.x, DESK.height, onDesk.z]} rotation={[0, 0.5, 0]} />}
       {brewing && <mesh geometry={cup} material={material} position={[KITCHEN.machine.x, 1.0, KITCHEN.machine.z - 0.07]} rotation={[0, 2.2, 0]} />}
       <StallDoor closed={player.place === "bathroom-stall"} material={material} />
       <group ref={hand as React.Ref<never>} visible={own.cup === "hand" && !seated}>
-        <mesh geometry={cup} material={material} position={[0.2, -0.27, -0.42]} rotation={[0.12, 0, -0.04]} frustumCulled={false} />
+        <mesh geometry={cup} material={material} position={[CUP_IN_HAND.x, CUP_IN_HAND.y, CUP_IN_HAND.z]} rotation={[0.12, 0, -0.04]} frustumCulled={false} />
       </group>
     </>
   );

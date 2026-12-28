@@ -4,6 +4,7 @@ import type { GameEvent } from "../shared/events.ts";
 import { FIRST_MISSIONS } from "../shared/missions.ts";
 import type { Parts } from "../shared/parts.ts";
 import { THEY } from "../shared/people.ts";
+import { coffeeHelps } from "../shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import { createGame, type RunningGame } from "./game.ts";
 
@@ -88,6 +89,62 @@ describe("the clock (DAY-6, DAY-7)", () => {
     expect(game.getState().story.stage).toBe("five-pm");
     game.advance(minutes(10));
     expect(game.getState().clock.minutes).toBe(17 * 60);
+  });
+});
+
+describe("a coffee (BRK-4)", () => {
+  const drink = (game: RunningGame) => expect(game.send({ type: "break/finished", kind: "coffee" })).toBe(true);
+  const time = (game: RunningGame) => game.getState().clock.minutes - 9 * 60;
+
+  it("makes the next 30 story minutes last 40 normal ones", () => {
+    const game = startWork();
+    drink(game);
+    game.advance(minutes(20));
+    expect(time(game)).toBe(15);
+    game.advance(minutes(20));
+    expect(time(game)).toBe(30);
+    game.advance(minutes(10));
+    expect(time(game)).toBe(40);
+  });
+
+  it("ends at the same moment in one large step and in many small ones", () => {
+    const [large, small] = [startWork(), startWork()];
+    [large, small].forEach(drink);
+    large.advance(minutes(50));
+    for (let step = 0; step < 50 * 40; step++) {
+      small.advance(250);
+    }
+    expect(time(large)).toBe(40);
+    expect(time(small)).toBeCloseTo(40, 3);
+  });
+
+  it("helps half as long the second time, and not at all after that", () => {
+    const game = startWork();
+    const helpsFor = () => game.getState().player.coffee.helpsUntil - game.getState().clock.minutes;
+    drink(game);
+    game.advance(minutes(20));
+    expect(helpsFor()).toBe(15);
+    drink(game);
+    expect(helpsFor()).toBe(30); // Nothing of the first cup is lost.
+    game.advance(minutes(40));
+    expect(helpsFor()).toBe(0);
+    drink(game);
+    game.advance(minutes(10));
+    expect(time(game)).toBe(55);
+    expect(game.getState().player.coffee.cups).toBe(3);
+  });
+
+  it("comes only from coffee, and is over the next morning", () => {
+    const game = startWork();
+    game.send({ type: "break/finished", kind: "window-loop" });
+    game.send({ type: "break/finished", kind: "bathroom" });
+    expect(coffeeHelps(game.getState())).toBe(false);
+    game.advance(minutes(480));
+    game.send({ type: "story/stayed-late" });
+    drink(game);
+    expect(coffeeHelps(game.getState())).toBe(true);
+    game.send({ type: "story/left-office" });
+    expect(coffeeHelps(game.getState())).toBe(false);
   });
 });
 

@@ -6,7 +6,7 @@ import type { GameEvent } from "../shared/events.ts";
 import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { PersonId } from "../shared/people.ts";
-import type { GameState } from "../shared/state.ts";
+import { clockPace, type GameState } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import { LATEST, type StoryMinutes } from "../shared/time.ts";
 import { distance, LOOP, LOOP_REACH, placeAt, placeOf, type Pose, STAND_UP, START } from "./layout.ts";
@@ -152,7 +152,7 @@ export function useCoffeeMachine(game: Game, own: Own): void {
   const { minutes } = game.getState().clock;
   switch (coffeeStep(own.getState(), minutes)) {
     case "start":
-      change(own, { coffeeReadyAt: minutes + BREWING_MINUTES });
+      change(own, { coffeeReadyAt: minutes + BREWING_MINUTES * clockPace(game.getState()) });
       break;
     case "take":
       change(own, { coffeeReadyAt: null, cup: "hand" });

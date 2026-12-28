@@ -8,7 +8,7 @@ import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData, Part, PartId, Parts } from "../shared/parts.ts";
 import { type GameState, newGameState } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
-import { LATEST, REAL_MS_PER_STORY_MINUTE, WORKDAY_END } from "../shared/time.ts";
+import { COFFEE_PACE, LATEST, REAL_MS_PER_STORY_MINUTE, type StoryMinutes, WORKDAY_END } from "../shared/time.ts";
 import { applyEvent } from "./rules.ts";
 import { type PartSave, type Save, SAVE_FORMAT, upToDate } from "./save.ts";
 
@@ -39,6 +39,13 @@ function createCallbacks<Value>() {
       }
     },
   };
+}
+
+/** Where the clock is after some real time. It runs slower until the coffee stops helping, also in the middle of a step. */
+function clockAfter({ clock, player }: GameState, realMs: number): StoryMinutes {
+  const normal = realMs / REAL_MS_PER_STORY_MINUTE;
+  const slow = Math.max(0, player.coffee.helpsUntil - clock.minutes);
+  return clock.minutes + Math.min(normal * COFFEE_PACE, slow) + Math.max(0, normal - slow / COFFEE_PACE);
 }
 
 interface Options {
@@ -113,9 +120,8 @@ export function createGame({ parts, missions = {}, today, save }: Options): Runn
       return;
     }
     const before = state.clock.minutes;
-    const moved = before + realMs / REAL_MS_PER_STORY_MINUTE;
     // Rounded, because thousands of small steps would otherwise add up to a visible error.
-    const after = Math.min(Math.round(moved * 1e6) / 1e6, stage === "late" ? LATEST : WORKDAY_END);
+    const after = Math.min(Math.round(clockAfter(state, realMs) * 1e6) / 1e6, stage === "late" ? LATEST : WORKDAY_END);
     if (after > before) {
       setState({ ...state, clock: { ...state.clock, minutes: after } });
     }

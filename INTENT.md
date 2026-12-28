@@ -230,6 +230,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | BRK-1 | A break (coffee, the window loop, or the bathroom) can give the character an idea about the current ticket. | Owner |
 | BRK-2 | A break gives at most one hint, in order from vague to specific. There are three per mission. | Default |
 | BRK-3 | No hint appears until the player has seen the problem in the app or the code. | Default |
+| BRK-4 | A coffee also gives a boost: the clock runs a quarter slower for 30 story minutes. The second cup of the day helps for 15, and later cups not at all. After those, the character needs the bathroom, and the next hint comes there. The cup steams for as long as the coffee helps, and no meter shows it. | Owner; the numbers are a Default |
 
 ### The team's opinion
 

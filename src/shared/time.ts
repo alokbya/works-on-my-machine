@@ -14,6 +14,12 @@ export const LATEST: StoryMinutes = 23 * 60 + 59;
 /** Tune this after playtesting (DAY-6). */
 export const REAL_MS_PER_STORY_MINUTE = 10_000;
 
+/** BRK-4: while a coffee helps, the clock runs at this share of its normal speed. */
+export const COFFEE_PACE = 0.75;
+
+/** BRK-4: for how many story minutes the first cup of the day helps, and the second. Later cups do not help at all. */
+export const COFFEE_HELPS: readonly StoryMinutes[] = [30, 15];
+
 /** Writes 545 as "9:05 am". */
 export function formatTime(minutes: StoryMinutes): string {
   const whole = Math.floor(minutes);

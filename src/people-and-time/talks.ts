@@ -8,7 +8,7 @@ import type { StoryMinutes } from "../shared/time.ts";
 import { commandInPerson } from "./commands.ts";
 import { clueInPerson, closeQuestion, hasFreshClue, planClue } from "./messages.ts";
 import {
-  change, type Desk, fill, isFree, type Line, needsHelp, now, once, openMission, pickText, pickUnused, roll, type Talk,
+  change, type Desk, fill, isFree, type Line, needsHelp, now, once, openMission, pickText, pickUnused, roll, type Talk, wait,
 } from "./state.ts";
 import {
   BETWEEN_TALKS, BETWEEN_UPDATES, LONG_WAIT, OPINION, PATIENCE, QUIET_AFTER_DIANE, timeToSay, WALK_TO_DESK,
@@ -31,7 +31,7 @@ function speak(desk: Desk, texts: readonly string[], from: StoryMinutes): { line
   let until = from;
   const lines = texts.map((text): Line => {
     const line = { who: "coworker" as const, text: fill(desk, text), at: until };
-    until += timeToSay(line.text);
+    until += wait(desk, timeToSay(line.text));
     return line;
   });
   return { lines, until };
@@ -39,7 +39,7 @@ function speak(desk: Desk, texts: readonly string[], from: StoryMinutes): { line
 
 function begin(desk: Desk, kind: Talk["kind"], person: PersonId, says: readonly string[], choices: readonly Choice[], next: Round | null): void {
   const { lines, until } = speak(desk, says, now(desk));
-  const readyAt = choices.length > 0 ? until : until + GOODBYE;
+  const readyAt = choices.length > 0 ? until : until + wait(desk, GOODBYE);
   change(desk, {
     talk: { kind, person, place: desk.game.getState().player.place, away: false, lines, choices, readyAt, next },
     talkedAt: { ...desk.own.getState().talkedAt, [person]: now(desk) },
@@ -51,7 +51,7 @@ function endWith(desk: Desk, text: string): void {
   const { talk } = desk.own.getState();
   if (talk) {
     const { lines, until } = speak(desk, [text], now(desk));
-    change(desk, { talk: { ...talk, lines: [...talk.lines, ...lines], choices: [], readyAt: until + GOODBYE, next: null } });
+    change(desk, { talk: { ...talk, lines: [...talk.lines, ...lines], choices: [], readyAt: until + wait(desk, GOODBYE), next: null } });
   }
 }
 
@@ -216,9 +216,9 @@ export function choose(desk: Desk, index: number): boolean {
   const said: Line = { who: "player", text: fill(desk, choice.text), at };
   const round = choice.stuck ? null : talk.next;
   const says = choice.stuck && person === "marcus" ? marcusHelps(desk) : choice.command ? [commandInPerson(desk)] : [choice.answer];
-  const { lines, until } = speak(desk, [...says, ...(round ? [round.ask] : [])], at + timeToSay(said.text) * 0.5);
+  const { lines, until } = speak(desk, [...says, ...(round ? [round.ask] : [])], at + wait(desk, timeToSay(said.text) * 0.5));
   change(desk, {
-    talk: { ...talk, lines: [...talk.lines, said, ...lines], choices: round?.choices ?? [], readyAt: round ? until : until + GOODBYE, next: null },
+    talk: { ...talk, lines: [...talk.lines, said, ...lines], choices: round?.choices ?? [], readyAt: round ? until : until + wait(desk, GOODBYE), next: null },
   });
 
   const { opinion } = choice;

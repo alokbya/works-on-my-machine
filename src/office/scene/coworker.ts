@@ -6,7 +6,7 @@ import { AnimationClip, AnimationMixer, type AnimationAction, type Bone, type Bu
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PersonPlace, Whereabouts } from "../../shared/office.ts";
 import type { PersonId } from "../../shared/people.ts";
-import type { GameState } from "../../shared/state.ts";
+import { clockPace, type GameState } from "../../shared/state.ts";
 import { STAGES } from "../../shared/story.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../../shared/time.ts";
 import { COWORKER_SPOTS, DESK, distance, direction, type Point, type Spot, turnBetween, VISITOR, WAY_OUT } from "../layout.ts";
@@ -15,7 +15,8 @@ import { alongPath, findPath, pathLength } from "../paths.ts";
 /** Meters per second */
 const WALKING = 1.35;
 const HURRYING = 2.3;
-const SECONDS_PER_MINUTE = REAL_MS_PER_STORY_MINUTE / 1000;
+/** Real seconds in one story minute. More than usual while a coffee helps the player, so everyone walks as always. */
+const secondsPerMinute = (state: GameState): number => REAL_MS_PER_STORY_MINUTE / 1000 / clockPace(state);
 /** Everyone has their own height. The original figures are all 1.83 meters. */
 const SIZE: Readonly<Record<PersonId, number>> = { diane: 0.935, marcus: 1.0, gwen: 0.9, sam: 0.945 };
 /** How far one step of the walking animation goes, compared with its speed. */
@@ -233,7 +234,7 @@ export class Coworker {
         this.at.z = at.z;
         motion = "Walk";
         yaw = direction(from, to);
-        this.#actions.Walk.timeScale = length / ((end - start) * SECONDS_PER_MINUTE) / STRIDE;
+        this.#actions.Walk.timeScale = length / ((end - start) * secondsPerMinute(state)) / STRIDE;
       } else {
         motion = this.#motion ?? motion;
         yaw = this.at.yaw;
@@ -282,11 +283,11 @@ export class Coworker {
     }
     const path = findPath(start, target);
     const length = pathLength(path);
-    const natural = length / WALKING / SECONDS_PER_MINUTE;
+    const natural = length / WALKING / secondsPerMinute(state);
     if (known) {
       // Someone who has said goodbye at the player's desk goes at once, and does not stand there for a while.
       const atOnce = place === from || from === "player-desk";
-      const end = atOnce ? minutes + natural : Math.max(arrivesAt, minutes + length / HURRYING / SECONDS_PER_MINUTE);
+      const end = atOnce ? minutes + natural : Math.max(arrivesAt, minutes + length / HURRYING / secondsPerMinute(state));
       this.#walk = { path, length, start: Math.max(minutes, end - natural), end };
     } else {
       this.at.x = start.x;

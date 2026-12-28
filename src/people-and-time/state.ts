@@ -7,6 +7,7 @@ import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { PersonId } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
+import { clockPace } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import type { Choice, Replies, Reply, Round } from "./words/types.ts";
@@ -185,6 +186,9 @@ export function change({ own }: Desk, next: Partial<PeopleState>): void {
 }
 
 export const now = ({ game }: Desk): StoryMinutes => game.getState().clock.minutes;
+
+/** How long a short wait is on the clock. A coffee slows the clock, but nobody talks slower because of it (BRK-4). */
+export const wait = ({ game }: Desk, minutes: StoryMinutes): StoryMinutes => minutes * clockPace(game.getState());
 
 export const isFree = ({ game }: Desk): boolean => STAGES[game.getState().story.stage].free;
 

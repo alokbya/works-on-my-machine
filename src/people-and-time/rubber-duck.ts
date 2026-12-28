@@ -7,7 +7,7 @@
 import type { GameEvent } from "../shared/events.ts";
 import { LATEST } from "../shared/time.ts";
 import { plan } from "./messages.ts";
-import { change, type Desk, type DuckLine, isFree, now, once, openMission, pickText, type PeopleState, type Work } from "./state.ts";
+import { change, type Desk, type DuckLine, isFree, now, once, openMission, pickText, type PeopleState, wait, type Work } from "./state.ts";
 import { DUCK_SILENCE, DUCK_THOUGHT } from "./timing.ts";
 import { reactions } from "./words/chatter.ts";
 import * as words from "./words/duck.ts";
@@ -18,7 +18,7 @@ export const LONGEST_SENTENCE = 400;
 export type Duck = NonNullable<PeopleState["duck"]>;
 
 /** Moments near midnight, where the clock stops, still come. */
-const later = (desk: Desk, minutes: number): number => Math.min(now(desk) + minutes, LATEST);
+const later = (desk: Desk, minutes: number): number => Math.min(now(desk) + wait(desk, minutes), LATEST);
 
 function begin(desk: Desk): void {
   const text = once(desk, "duck/met") ? words.firstMeeting : pickText(desk, "duck-meeting", words.meetings);

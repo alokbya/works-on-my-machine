@@ -67,6 +67,16 @@ describe("saving (DAY-7)", () => {
     expect(createGame({ parts, save: older as Save }).getState()).toEqual(first.getState());
   });
 
+  it("opens a day from before a coffee did anything", () => {
+    const first = createGame({ parts });
+    first.send({ type: "story/commute-finished" });
+    const save = first.toSave();
+    const { coffee: _, ...player } = save.state.player;
+    const older = { ...save, state: { ...save.state, player } };
+    expect(canOpen(older, parts)).toBe(true);
+    expect(createGame({ parts, save: older as Save }).getState()).toEqual(first.getState());
+  });
+
   it("opens a day from before there were tickets to choose from, with the three that it had", () => {
     const first = createGame({ parts });
     const save = first.toSave();

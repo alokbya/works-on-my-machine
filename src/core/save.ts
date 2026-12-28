@@ -3,7 +3,7 @@
 import type { Played } from "./todays-missions.ts";
 import { PART_IDS, type PartId, type Parts } from "../shared/parts.ts";
 import { FIRST_MISSIONS, MISSION_IDS } from "../shared/missions.ts";
-import { type GameState, NEW_MISSION } from "../shared/state.ts";
+import { type GameState, NEW_MISSION, NO_COFFEE } from "../shared/state.ts";
 
 /** Raise this when the shape of GameState or Save changes. Saves from before the change no longer open. */
 export const SAVE_FORMAT = 1;
@@ -45,7 +45,7 @@ export function upToDate(state: GameState): GameState {
   const { player, missions, today } = state;
   return {
     ...state,
-    player: { ...player, fullName: player.fullName ?? player.name },
+    player: { ...player, fullName: player.fullName ?? player.name, coffee: player.coffee ?? NO_COFFEE },
     today: today ?? FIRST_MISSIONS,
     missions: Object.fromEntries(MISSION_IDS.map((id) => [id, missions[id] ?? NEW_MISSION])) as GameState["missions"],
   };

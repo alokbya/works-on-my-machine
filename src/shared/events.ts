@@ -38,8 +38,8 @@ export interface GameEvents {
   "mission/hint-given": { mission: MissionId };
   /** PC-11: there is a pull request for the ticket. The player can go on with the next one. */
   "mission/in-review": { mission: MissionId };
-  /** PC-11: the ticket needs the player again. "not solved": the merged code is on the test site, and the problem is still there. */
-  "mission/needs-work": { mission: MissionId; because: "build" | "closed" | "not solved" };
+  /** PC-11: the ticket needs the player again. "not solved": the merged code is on the test site, and the problem is still there. "no test": it is right, but not the test that the ticket asks for (PC-13). */
+  "mission/needs-work": { mission: MissionId; because: "build" | "closed" | "not solved" | "no test" };
   /**
    * Possible only when the code on the test site solves the mission, and not during the choice at 5 pm. On Wednesday it is
    * possible until the player's update, because Marcus merges what is left in the morning (PC-11).
@@ -115,9 +115,10 @@ export interface GameEvents {
   "build-mule/finished": { commit: CommitId; outcome: BuildOutcome; branch?: string; mission?: MissionId };
   /**
    * The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit.
-   * Build Mule sends this after a build that passes, and Developer tools once for the starting code.
+   * Build Mule sends this after a build that passes, and Developer tools once for the starting code. `untested` lists those
+   * whose checks pass too, but whose ticket asks for a test that is not there.
    */
-  "site/deployed": { commit: CommitId; solved: readonly MissionId[] };
+  "site/deployed": { commit: CommitId; solved: readonly MissionId[]; untested?: readonly MissionId[] };
 
   /**
    * The change that solved a mission has been compared with the code before it, for Marcus (PPL-7). `remarks` begins with

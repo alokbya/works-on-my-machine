@@ -23,6 +23,8 @@ export type CSharpRequest =
     readonly type: "review"; readonly names: string[]; readonly texts: string[]; readonly oldNames: string[]; readonly oldTexts: string[];
     readonly changed: string[]; readonly lines: string[]; readonly customers: string[]; readonly failingTests: string;
   }
+  /** Another version of the code, in which a limit is a step too high or too low. */
+  | { readonly type: "move limit"; readonly names: string[]; readonly texts: string[]; readonly inTests: boolean; readonly limit: string; readonly step: string }
   /** `only` picks tests: one as "DayTests.Adds", or a whole class as "DayTests". An empty list runs all of them. */
   | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array; readonly only: string[] }
   /** A build that also says which of the player's lines its tests reach. `changed` and `lines` are the same as for a review. */
@@ -54,6 +56,7 @@ interface Host {
   Review(
     oldNames: string[], oldTexts: string[], names: string[], texts: string[], changed: string[], lines: string[], customers: string[], failingTests: string,
   ): string;
+  MoveLimit(names: string[], texts: string[], inTests: boolean, limit: string, step: string): string;
   Compile(names: string[], texts: string[]): string;
   RememberLines(changed: string[]): void;
   RunTests(only: string[]): string;
@@ -167,6 +170,10 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
     const { oldNames, oldTexts, changed, lines, customers, failingTests } = request;
     const review = host.Review(oldNames, oldTexts, names, texts, changed, lines, customers, failingTests);
     say({ type: "done", compiled: null, ran: JSON.parse(review) as Json });
+    return;
+  }
+  if (request.type === "move limit") {
+    say({ type: "done", compiled: null, ran: JSON.parse(host.MoveLimit(names, texts, request.inTests, request.limit, request.step)) as Json });
     return;
   }
   if ("file" in request) {

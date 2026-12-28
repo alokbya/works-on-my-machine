@@ -17,17 +17,18 @@ const FILE = join(import.meta.dirname, "csharp-results.json");
 type Stored = Readonly<Record<string, CSharpResult & { readonly code: string }>>;
 const fingerprint = (code: string) => createHash("sha256").update(code).digest("hex").slice(0, 16);
 
-/** The result of each program. The keys are names for the programs. */
-export function runCSharp(programs: Readonly<Record<string, string>>): Readonly<Record<string, CSharpResult>> {
+/** The result of each program. The keys are names for the programs. `libraries` has the code of a package for those that use one. */
+export function runCSharp(programs: Readonly<Record<string, string>>, libraries: Readonly<Record<string, string>> = {}): Readonly<Record<string, CSharpResult>> {
   const stored: Stored = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) as Stored : {};
   const names = Object.keys(programs);
-  if (names.every((name) => stored[name]?.code === fingerprint(programs[name]!)) && Object.keys(stored).length === names.length) {
+  const fingerprintOf = (name: string) => fingerprint(programs[name]! + (libraries[name] ?? ""));
+  if (names.every((name) => stored[name]?.code === fingerprintOf(name)) && Object.keys(stored).length === names.length) {
     return stored;
   }
   if (process.env["CI"]) {
     throw new Error("C# on the pages has changed. Run `npm run check -- tests` on a computer with the .NET SDK, and commit csharp-results.json.");
   }
-  const input = JSON.stringify(names.map((name) => ({ name, code: programs[name] })));
+  const input = JSON.stringify(names.map((name) => ({ name, code: programs[name], library: libraries[name] ?? null })));
   const { stdout, stderr } = spawnSync("dotnet", ["run", join(import.meta.dirname, "run-csharp.cs")], { input, encoding: "utf8", timeout: 170_000 });
   const line = stdout?.split("\n").find((text) => text.startsWith("RESULT"));
   if (!line) {
@@ -36,7 +37,7 @@ export function runCSharp(programs: Readonly<Record<string, string>>): Readonly<
   const results = JSON.parse(line.slice("RESULT".length)) as (CSharpResult & { name: string })[];
   // .NET writes 12:00 AM with a narrow space that nobody can see.
   const fresh = Object.fromEntries(results.map(({ name, errors, output }) =>
-    [name, { code: fingerprint(programs[name]!), errors, output: output.replaceAll("\u202f", " ") }]));
+    [name, { code: fingerprintOf(name), errors, output: output.replaceAll("\u202f", " ") }]));
   writeFileSync(FILE, `${JSON.stringify(fresh, null, 2)}\n`);
   return fresh;
 }

@@ -1,5 +1,6 @@
-// Compiles and runs C# 6 programs with the compiler that the game also uses. Input: a JSON list of {name, code}.
-// Output: "RESULT" and a JSON list of {name, errors, output}. Only csharp.test.ts uses this file.
+// Compiles and runs C# 6 programs with the compiler that the game also uses. Input: a JSON list of {name, code, library}.
+// The library is the code of a package that the program uses, or null. Output: "RESULT" and a JSON list of
+// {name, errors, output}. Only csharp.test.ts uses this file.
 #:package Microsoft.CodeAnalysis.CSharp@5.13.0
 #:property PublishAot=false
 #:property InvariantGlobalization=false
@@ -17,10 +18,20 @@ var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Sp
     .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
 var programs = JsonDocument.Parse(Console.OpenStandardInput()).RootElement;
 var results = new List<Dictionary<string, object?>>();
+byte[] Library(string code)
+{
+    var compilation = CSharpCompilation.Create("Library", [CSharpSyntaxTree.ParseText($"global using System; global using System.Collections.Generic; global using System.Linq; {code}")],
+        references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    using var bytes = new MemoryStream();
+    var emitted = compilation.Emit(bytes);
+    return emitted.Success ? bytes.ToArray() : throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics));
+}
 foreach (var program in programs.EnumerateArray())
 {
+    var library = program.GetProperty("library").GetString() is { } code ? Library(code) : null;
     var tree = CSharpSyntaxTree.ParseText(program.GetProperty("code").GetString()!, new CSharpParseOptions(LanguageVersion.CSharp6), "Page.cs");
-    var compilation = CSharpCompilation.Create("Page", [tree], references, new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+    var compilation = CSharpCompilation.Create("Page", [tree], library is null ? references : [.. references, MetadataReference.CreateFromImage(library)],
+        new CSharpCompilationOptions(OutputKind.ConsoleApplication));
     using var bytes = new MemoryStream();
     var emitted = compilation.Emit(bytes);
     var errors = emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)
@@ -31,7 +42,11 @@ foreach (var program in programs.EnumerateArray())
         var real = Console.Out;
         using var writer = new StringWriter { NewLine = "\n" };
         Console.SetOut(writer);
-        try { Assembly.Load(bytes.ToArray()).EntryPoint!.Invoke(null, null); }
+        // Each program has a place of its own, because two of them can use different versions of a package.
+        var place = new AssemblyLoadContext(null);
+        if (library is not null) { place.LoadFromStream(new MemoryStream(library)); }
+        bytes.Position = 0;
+        try { place.LoadFromStream(bytes).EntryPoint!.Invoke(null, null); }
         catch (TargetInvocationException e) { writer.WriteLine($"{e.InnerException!.GetType().Name}: {e.InnerException.Message}"); }
         finally { Console.SetOut(real); }
         output = writer.ToString();

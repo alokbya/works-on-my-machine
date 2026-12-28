@@ -295,6 +295,12 @@ export const chatter: readonly Chatter[] = [
     mission: "mission-6",
     text: "0.1 + 0.2 is 0.30000000000000004. I had that on a mug once. The number didn't fit on the mug.",
   },
+  {
+    id: "marcus-useful-7",
+    from: "marcus",
+    mission: "mission-7",
+    text: "\"Up to ten\" and \"under ten\" are two different numbers. I've been in a meeting about that. It lasted up to an hour, or under one.",
+  },
 
   // Diane
   {

@@ -17,7 +17,7 @@ content/
     answers/<id>/         only the files that this answer changes
 ```
 
-The six real missions are called `mission-1` to `mission-6`, and share one codebase. The website never contains the example or any answers.
+The seven real missions are called `mission-1` to `mission-7`, and share one codebase. The website never contains the example or any answers.
 
 ## mission.json
 
@@ -36,6 +36,7 @@ The six real missions are called `mission-1` to `mission-6`, and share one codeb
 | `messages` | Chat messages. `when` is a number of story minutes after something happens. `clue: true` marks a useful one (PPL-4). `replies` holds three replies or none, each with its effect on the team's `opinion`. `stuck: true` asks Marcus for a clue |
 | `coworkerCommits` | Changes that a coworker pushes. `folder` names the folder in `commits/` |
 | `pageChecks` | Pages of the bank's app and the text they must show. For missions whose result is only visible on the page, such as mission 3 |
+| `limitTest` | Optional. For a ticket that also asks for a test of a new limit. `limit` is the number, `step` is the smallest distance that must make a test fail, and `refused` is what the ticket says when everything is right except for that test |
 
 Text can use the player's name and pronouns: `{name}` for what coworkers say, `{fullName}` for what a form or a machine writes, `{they}`, `{them}`, `{their}`, and `{is|are}` for a verb. A capital letter starts a sentence: `{They} {is|are} new.`
 
@@ -55,7 +56,8 @@ In the check build, `window.todaysMissions = ["mission-4", "mission-5", "mission
 - **`Main` in the program starts the server.** There is no network in the browser, so the game runs `Main` once for each page and hands the request to the server that `Main` starts. [docs/compiler.md](compiler.md) says how.
 - **`App.config`** is what `ConfigurationManager` reads. The game's database is always the same one, whatever the connection string says.
 - **`.cs` files outside of every project** form a project of their own that knows all others. The hidden tests get there, and so does all code of a codebase without `.csproj` files, such as the example.
-- `.sln`, `packages.config`, `database/` and `README.md` are only there to be read.
+- **`packages.config`** names the packages of a project and their versions, and the `.csproj` file names the folder that each one comes from. The compiler takes that version, and says so if the two files disagree. Which packages exist is in [src/developer-tools/packages.ts](../src/developer-tools/packages.ts).
+- `.sln`, `database/` and `README.md` are only there to be read.
 
 The checks find the bank's files through `BANK` in [checks/bank-files.ts](../checks/bank-files.ts).
 
@@ -78,6 +80,7 @@ These addresses are agreed:
 | `/branches` | All branches |
 | `/months/2015-10` | All customers in one month |
 | `/certificates` | All certificates |
+| `/wires/1000` | The fee for a wire of that many dollars. Cents work too |
 
 ## Commits by coworkers
 
@@ -94,6 +97,26 @@ A coworker's commit gets onto `master` the same way as the player's: through a p
 
 For the hidden tests, the game takes the player's code, removes everything in `tests/`, and adds `hidden-tests/`. It uses a new database, so changing data in Rowkeeper cannot solve a ticket. A mission needs hidden tests, page checks, or both.
 
+### When the ticket asks for a test
+
+With `limitTest`, the player's own tests must also know the new limit. Nobody reads them for that, because a test can look like anything. Instead, the game moves the limit by one `step` and runs the player's tests, once up and once down:
+
+```
+the limit in the code moves ──► a test fails, both times ──► there is a test
+        │ no
+        ▼
+the numbers in the tests move ► a test fails, both times ──► there is a test
+        │ no
+        ▼
+the ticket stays open and shows `refused`
+```
+
+- The compiler finds the limit, so `65`, `60 + 5` and a constant with a name all count. So does the last number before it, and the same number in the smallest unit, such as cents.
+- The second way is for code that writes its limit in another form, such as a text, and for tests that use the code's own constant.
+- `site/deployed` lists such a ticket under `untested`, and not under `solved`.
+
+The code is in `src/developer-tools/limit-test.ts` and `compiler/host/MovedLimit.cs`.
+
 ## answers.json
 
 The check compiles every answer with the real C# compiler and compares the results. The bank's code for an answer is built up in this order:
@@ -106,7 +129,8 @@ healthy code → problem/ → coworkerCommits → files in answers/<id>
 |---|---|
 | `start` | Be the code as the player finds it. Exactly one, without files |
 | `step` | Be right so far but not finished, such as a correct fix with the old test |
-| `correct` | Pass the build, the hidden tests and the page checks. At least one |
+| `correct` | Pass the build, the hidden tests and the page checks, and `limitTest` if there is one. At least one |
+| `untested` | Be correct, without the test that `limitTest` wants. At least one if the mission has `limitTest`, otherwise none |
 | `wrong` | Fail, and say in `shows` which text the player sees |
 
 The pages of the invented web refer to these answers. So the real missions must use the ids in `ANSWER_IDS` in [src/shared/missions.ts](../src/shared/missions.ts), such as `pasted-na`. They may have more answers.
@@ -117,4 +141,4 @@ Each real mission also has the answer `solution`: what a senior engineer would p
 
 Page checks only compare text. They cannot see that a value stands under the wrong heading.
 
-`npm run check -- missions` plays missions 2 to 6 in Chrome, from the open ticket to the closed one. `src/computer/browser-check.ts` plays mission 1.
+`npm run check -- missions` plays missions 2 to 7 in Chrome, from the open ticket to the closed one. `src/computer/browser-check.ts` plays mission 1.

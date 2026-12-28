@@ -3,6 +3,7 @@
 import type { CSharpBuild, Diagnostic, ReactCompiler, SourceFiles, TestResult } from "../shared/computer.ts";
 import { type Mission, withHiddenTests } from "../shared/formats/mission.ts";
 import type { CSharp } from "./csharp/client.ts";
+import { testsLimit } from "./limit-test.ts";
 
 /** Where to find the React compiler. It is asked for late, because services exist only after every part has started. */
 interface WithReact {
@@ -53,7 +54,7 @@ export function createBuilds(game: WithReact, csharp: CSharp, freshDatabase: (se
     return true;
   }
 
-  return { compile, test, solves };
+  return { compile, test, solves, testsLimit: (files: SourceFiles, mission: Mission) => testsLimit({ csharp, freshDatabase }, files, mission) };
 }
 
 export type Builds = ReturnType<typeof createBuilds>;

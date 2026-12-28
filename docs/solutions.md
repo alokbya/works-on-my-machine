@@ -187,3 +187,51 @@ return Math.Round(interest, 2, MidpointRounding.AwayFromZero);
 **Also right.** Converting the rate to `decimal` only inside `Interest`. That changes one file, but leaves the wrong type for the next person.
 
 </details>
+
+## Mission 7: Update Rungs to version 2, and end the wire prices at $50,000 (TP-1056)
+
+<details>
+<summary>Show the solution</summary>
+
+**What is wrong.** Nothing, until the update. In version 1 of `Rungs`, a limit belonged to the rung below it. In version 2, it belongs to the rung above. `UpTo` still compiles, with a warning, and now a wire of exactly $1,000.00 costs $25.00. Two tests notice, because they ask for a number that is exactly on a limit. Those tests are right, and the code has to change.
+
+**The update** is `pack update Rungs`, or the Packages tab in Studio. It changes the version in [packages.config](../content/missions/mission-7/answers/solution/src/CustomerLookup.Core/packages.config) and [CustomerLookup.Core.csproj](../content/missions/mission-7/answers/solution/src/CustomerLookup.Core/CustomerLookup.Core.csproj).
+
+**The solution**, in [WireFee.cs](../content/missions/mission-7/answers/solution/src/CustomerLookup.Core/Wires/WireFee.cs):
+
+```csharp
+private static readonly Ladder<decimal> PriceList = new Ladder<decimal>()
+    .From(0m, 15m)
+    .Above(1000m, 25m)
+    .Above(10000m, 40m)
+    .Until(50000m);
+```
+
+```csharp
+public static decimal? For(decimal amount)
+{
+    decimal fee;
+    return PriceList.TryFind(amount, out fee) ? fee : (decimal?)null;
+}
+```
+
+[WireModel.cs](../content/missions/mission-7/answers/solution/src/CustomerLookup.Server/Models/WireModel.cs):
+
+```csharp
+Fee = WireFee.For(amount)?.ToString("C") ?? "Ask the wire desk";
+```
+
+**Why this way.** The ladder now reads like the printed list: from 0, above 1,000, above 10,000, until 50,000. A missing fee is `null` and not 0, so nobody can mistake it for a price, and the compiler makes every caller think about it. The words for the page are in the model, next to the formatting of the fee.
+
+**Tests**, in [WireFeeTests.cs](../content/missions/mission-7/answers/solution/tests/CustomerLookup.Tests/WireFeeTests.cs):
+
+- `UpToOneThousandDollarsItIsFifteen` and `UpToTenThousandDollarsItIsTwentyFive` stay as they are. They found the change.
+- `AboveTenThousandDollarsItIsForty` asked for a wire of $75,000, which has no fee anymore. It now asks for the last wire that has one, $49,999.99.
+- `FromFiftyThousandDollarsTheWireDeskDecides` is the test that the ticket asks for. Together with the one above, it stands on both sides of the new limit.
+- `ThePageSendsPeopleToTheWireDesk` checks the words, on both sides too.
+
+**Also right.** `From(1000.01m, 25m)` one cent later, an `if` in front of a ladder without an end, a ladder that counts cents, `Find` with a `catch` for `OffTheLadderException`, or the words in the React page.
+
+**How the game knows that there is a test.** It moves $50,000 by one cent, up and down, and runs the player's own tests each time. If all of them pass, the test is missing, and the ticket says so. A test that only asks for $75,000, or only for $50,000, isn't enough. See `limitTest` in [mission-format.md](mission-format.md).
+
+</details>

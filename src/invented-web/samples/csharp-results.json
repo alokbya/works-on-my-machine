@@ -327,6 +327,71 @@
     "errors": [],
     "output": "True\nTrue\n"
   },
+  "Rungs 1": {
+    "code": "dd7dc4b67c3aba62",
+    "errors": [],
+    "output": "4.50\n4.50\n7\n12\n"
+  },
+  "Rungs 1 without Otherwise": {
+    "code": "e6008843fa4e4687",
+    "errors": [],
+    "output": "InvalidOperationException: There is no rung for 3.\n"
+  },
+  "Rungs 1 counts": {
+    "code": "97fab8ff5c81d0cf",
+    "errors": [],
+    "output": "2\n"
+  },
+  "Rungs 2": {
+    "code": "7dbf345d59fdf959",
+    "errors": [],
+    "output": "4.50\n7\n12\nfree\nten dollars\nPlease talk to us\n"
+  },
+  "question 61520, before": {
+    "code": "f29e7127977b885a",
+    "errors": [],
+    "output": "0\n"
+  },
+  "question 61520, after": {
+    "code": "a152ee167c4e497a",
+    "errors": [],
+    "output": "5\n"
+  },
+  "question 61520, with a new name": {
+    "code": "b1195113dd7974db",
+    "errors": [],
+    "output": "5\n"
+  },
+  "question 61520, better": {
+    "code": "97dc2c9b407d6311",
+    "errors": [],
+    "output": "0\n5\n5\n10\n"
+  },
+  "question 40266, in 2013": {
+    "code": "d4162a09151c93a5",
+    "errors": [],
+    "output": "4.50\n12\nTrue\n"
+  },
+  "question 40266, today": {
+    "code": "a3812cc8d9152cd7",
+    "errors": [],
+    "output": "7\n"
+  },
+  "question 40266, better": {
+    "code": "5a0de60e4d6d7e10",
+    "errors": [],
+    "output": "4.50\n12\nTrue\n"
+  },
+  "question 61811": {
+    "code": "a842bcc1fcfe5422",
+    "errors": [],
+    "output": "35\nOffTheLadderException: There is no rung for 80.\n"
+  },
+  "question 61811, two answers": {
+    "code": "e3544d83c7e7eb70",
+    "errors": [],
+    "output": "0\nfree\n35 dollars\n"
+  },
   "CS0103": {
     "code": "a271235cdbf52773",
     "errors": [

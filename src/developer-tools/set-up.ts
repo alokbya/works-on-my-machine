@@ -69,6 +69,12 @@ const history: readonly OldCommit[] = [
     adds: (path) => /\/Month[^/]*(\/|$)/.test(path),
   },
   {
+    by: "sam",
+    message: "TP-1009: What a wire costs, for the branches",
+    when: storySeconds(15, 14 * 60 + 37, 9),
+    adds: (path) => /\/Wire[^/]*(\/|$)/.test(path),
+  },
+  {
     by: "marcus",
     message: "TP-1015: Certificates, and what they earn in a month",
     when: storySeconds(21, 10 * 60 + 14, 9),

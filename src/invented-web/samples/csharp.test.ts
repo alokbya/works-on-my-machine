@@ -1,6 +1,8 @@
 // Every piece of C# on the pages goes through the real compiler and then runs. What a page calls wrong must be wrong in
 // the way that it says.
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, expect, it } from "vitest";
 import { pageAt } from "../pages.ts";
 import { allText, readBlocks, untested } from "./blocks.ts";
@@ -17,6 +19,8 @@ const attempt = (...values: readonly string[]) =>
 const code = (address: string) => readBlocks(address, "csharp");
 const CRASH = "InvalidOperationException: Nullable object must have a value.";
 const programs: Record<string, string> = {};
+/** The code of the package that a program uses. */
+const libraries: Record<string, string> = {};
 const checks: { name: string; look: (result: CSharpResult) => void }[] = [];
 
 function prints(name: string, source: string, ...lines: readonly string[]): void {
@@ -278,6 +282,54 @@ const DATABASE = `class Row { public object Cell; public bool IsNull(string colu
   prints("question 20655, better", program("", `decimal price = 40m; { double discount = 0.15; ${cast}${print("saved == 6m")} } { ${born}${print("price * discount == 6m")} }`), "True", "True");
 }
 
+// Mission 7: a package, in both of its versions.
+
+const PACKAGES = join(import.meta.dirname, "../../developer-tools/compiler/packages");
+const versionOfRungs = (version: string) => {
+  const folder = join(PACKAGES, `Rungs.${version}`);
+  const sources = readdirSync(folder).filter((name) => name.endsWith(".cs")).map((name) => readFileSync(join(folder, name), "utf8").replace("namespace Rungs;", ""));
+  return `namespace Rungs { ${sources.join("\n")} }`;
+};
+const [RUNGS_1, RUNGS_2] = [versionOfRungs("1.4.2"), versionOfRungs("2.1.0")];
+const WITH_RUNGS = `${USING}using Rungs;\n`;
+function printsWith(library: string, name: string, source: string, ...lines: readonly string[]): void {
+  libraries[name] = library;
+  prints(name, source, ...lines);
+}
+/** What the comments of the page promise, one for each line that prints something. */
+const promised = (...blocks: readonly string[]) => blocks.flatMap((block) => [...block.matchAll(/Console\.WriteLine.*\/\/ (.*)$/gm)].map(([, result]) => result!));
+{
+  const [old] = code("rungs.example/docs/1");
+  printsWith(RUNGS_1, "Rungs 1", program("", old!, WITH_RUNGS), ...promised(old!));
+  printsWith(RUNGS_1, "Rungs 1 without Otherwise", program("", attempt("new Ladder<int>().UpTo(2m, 4).Find(3m)"), WITH_RUNGS), "InvalidOperationException: There is no rung for 3.");
+  printsWith(RUNGS_1, "Rungs 1 counts", program("", print("new Ladder<int>().UpTo(2m, 4).Otherwise(5).Count"), WITH_RUNGS), "2");
+}
+{
+  const blocks = code("rungs.example/docs/2");
+  printsWith(RUNGS_2, "Rungs 2", program("", blocks.join(""), WITH_RUNGS), ...promised(...blocks));
+}
+{
+  const [asked, renamed, above] = code("heapunderflow.example/questions/61520");
+  printsWith(RUNGS_1, "question 61520, before", program("", asked!, WITH_RUNGS), "0");
+  printsWith(RUNGS_2, "question 61520, after", program("", asked!, WITH_RUNGS), "5");
+  printsWith(RUNGS_2, "question 61520, with a new name", program("", `${renamed}${print("discounts.Find(100m)")}`, WITH_RUNGS), "5");
+  printsWith(RUNGS_2, "question 61520, better", program("", `${above}${print("discounts.Find(100m)", "discounts.Find(100.5m)", "discounts.Find(500m)", "discounts.Find(501m)")}`, WITH_RUNGS), "0", "5", "5", "10");
+}
+{
+  const [old, better] = code("heapunderflow.example/questions/40266");
+  const show = print("postage.Find(2m)", "postage.Find(30m)", "postage.Find(400m) == null");
+  printsWith(RUNGS_1, "question 40266, in 2013", program("", `${old}${show}`, WITH_RUNGS), "4.50", "12", "True");
+  printsWith(RUNGS_2, "question 40266, today", program("", `${old}${print("postage.Find(2m)")}`, WITH_RUNGS), "7");
+  printsWith(RUNGS_2, "question 40266, better", program(better!, print("PriceFor(2m)", "PriceFor(29.9m)", "PriceFor(30m) == null"), WITH_RUNGS), "4.50", "12", "True");
+}
+{
+  const page = "heapunderflow.example/questions/61811";
+  const [zero, better] = code(page);
+  const prices = "static readonly Ladder<int> prices = new Ladder<int>().From(0m, 20).From(18m, 35).Until(80m);";
+  printsWith(RUNGS_2, "question 61811", program(prices, attempt("prices.Find(79m)", "prices.Find(80m)"), WITH_RUNGS), "35", readBlocks(page, "text")[0]!.trim());
+  printsWith(RUNGS_2, "question 61811, two answers", program(`${prices}\nstatic int Zero(int age) { ${zero} }\nstatic string Better(int age) { ${better} }`, print("Zero(80)", "Better(80)", "Better(79)"), WITH_RUNGS), "0", "free", "35 dollars");
+}
+
 // The list of compiler errors.
 
 for (const [name, main, message] of [
@@ -300,7 +352,7 @@ fails("CS0161", program("static string Show(int? x) { if (x != null) { return \"
 fails("DateTime without using System", program("static DateTime Now;", "", ""), "CS0246: The type or namespace name 'DateTime' could not be found (are you missing a using directive or an assembly reference?)");
 
 let results: Readonly<Record<string, CSharpResult>> = {};
-beforeAll(() => { results = runCSharp(programs); }, 180_000);
+beforeAll(() => { results = runCSharp(programs, libraries); }, 180_000);
 
 it.each(checks)("C#: $name", ({ name, look }) => look(results[name]!));
 

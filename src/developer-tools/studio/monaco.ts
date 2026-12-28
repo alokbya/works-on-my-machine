@@ -392,12 +392,14 @@ export function offerCodeHelp({ complete, describeCall, findDefinition, describe
       const insert = new monaco.Range(position.lineNumber, model.getWordUntilPosition(position).startColumn, position.lineNumber, position.column);
       const range = { insert, replace: insert.setEndPosition(position.lineNumber, Math.max(position.column, word?.endColumn ?? 0)) };
       return {
-        suggestions: found.map(({ name, kind, signature }, index) => ({
+        suggestions: found.map(({ name, kind, signature, documentation, outdated }, index) => ({
           label: { label: name, description: kind },
           kind: KINDS[kind],
           insertText: name,
           sortText: String(index).padStart(5, "0"), // The compiler's order: variables first, and what every value has last.
           ...(kind !== "keyword" && { detail: signature }),
+          ...(documentation && { documentation: asPlainText(documentation) }),
+          ...(outdated && { tags: [monaco.languages.CompletionItemTag.Deprecated] }), // Crossed out in the list.
           range,
         })),
       };

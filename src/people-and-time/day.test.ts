@@ -891,13 +891,14 @@ describe("Marcus and a pull request (PC-11)", () => {
     expect(comments(day)).toHaveLength(3);
   });
 
-  it("hears from whoever reported the ticket when the merged code does not solve it", () => {
-    const day = newDay();
-    day.send({ type: "mission/in-review", mission: "mission-1" }, { type: "mission/needs-work", mission: "mission-1", because: "not solved" });
-    day.pass(10);
-    const said = day.own.getState().messages.filter(({ from, text }) => from === example.ticket.from && requestWords.notSolved.map(forTicket).includes(text));
-    expect(said).toHaveLength(1);
-  });
+  it.each([["does not solve it", "not solved", requestWords.notSolved], ["is right, but has no test for the limit", "no test", requestWords.noTest]] as const)(
+    "hears from whoever reported the ticket when the merged code %s", (_name, because, words) => {
+      const day = newDay();
+      day.send({ type: "mission/in-review", mission: "mission-1" }, { type: "mission/needs-work", mission: "mission-1", because });
+      day.pass(10);
+      const said = day.own.getState().messages.filter(({ from, text }) => from === example.ticket.from && words.map(forTicket).includes(text));
+      expect(said).toHaveLength(1);
+    });
 
   it("reads the newer version when the player was faster, also after a reload", () => {
     const day = newDay();

@@ -11,24 +11,39 @@ namespace WorksOnMyMachine.Compiler;
 internal sealed class RunningCode : AssemblyLoadContext
 {
     private readonly Dictionary<string, Output> _outputs;
+    private readonly Dictionary<string, Package> _packages;
     private readonly Dictionary<string, Assembly> _loaded = [];
     private readonly Dictionary<Assembly, MetadataReader> _symbols = [];
 
     public RunningCode(IReadOnlyList<Project> projects)
     {
         _outputs = projects.ToDictionary(project => project.File.Name, project => project.Build());
+        _packages = projects.SelectMany(project => project.Packages.All).Distinct().ToDictionary(package => package.Id);
         Assemblies = [.. projects.Select(project => LoadProject(project.File.Name))];
     }
 
     /// <summary>One for each project, in the same order.</summary>
     public new IReadOnlyList<Assembly> Assemblies { get; }
 
-    /// <summary>The debug symbols of the bank's own code. Null for the code of .NET and of the bank's framework.</summary>
+    /// <summary>The debug symbols of the bank's own code. Null for the code of .NET, of the bank's framework and of packages.</summary>
     public MetadataReader? SymbolsOf(Assembly assembly) => _symbols.GetValueOrDefault(assembly);
 
     /// <summary>.NET asks this when one assembly needs another.</summary>
     protected override Assembly? Load(AssemblyName assemblyName) =>
-        assemblyName.Name is { } name && _outputs.ContainsKey(name) ? LoadProject(name) : null;
+        assemblyName.Name is not { } name ? null
+        : _outputs.ContainsKey(name) ? LoadProject(name)
+        : _packages.TryGetValue(name, out var package) ? LoadPackage(package)
+        : null;
+
+    private Assembly LoadPackage(Package package)
+    {
+        if (!_loaded.TryGetValue(package.Id, out var assembly))
+        {
+            _loaded[package.Id] = assembly = LoadFromStream(new MemoryStream(package.Assembly));
+        }
+
+        return assembly;
+    }
 
     private Assembly LoadProject(string name)
     {

@@ -12,6 +12,7 @@ import { type Choice, complete, type Completion, type Names } from "./complete.t
 import { commandsIn, createGitCommand } from "./git-command.ts";
 import { createHitchCommand } from "./hitch-command.ts";
 import { createMuleCommand } from "./mule-command.ts";
+import { createPackCommand } from "./pack-command.ts";
 
 export const REPO = `${HOME}/${REPO_FOLDER}`;
 
@@ -141,6 +142,16 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const runHitch = createHitchCommand({ game, tools, state });
   const hitch = defineCommand("hitch", (args, ctx) => runHitch(args, ctx));
 
+  const runPack = createPackCommand({ files: () => state().files, write: (files) => update({ files }) });
+
+  /** Changes the game's files. The rest of the line, such as `&& mule test`, has them already. */
+  const pack = defineCommand("pack", async (args, ctx) => {
+    await filesOut();
+    const answer = runPack(args, `${ctx.cwd}/`.startsWith(`${REPO}/`));
+    await filesIn();
+    return answer;
+  });
+
   const rowkeeper = defineCommand("rk", async (args, ctx) => {
     try {
       const { columns, rows } = await tools.database.service.query(args.join(" ") || String(ctx.stdin));
@@ -176,7 +187,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     : ctx.exec!("bash", { cwd: ctx.cwd, args }));
 
   const date = defineCommand("date", async () => ok(describeSeconds(secondsNow(game.getState()))));
-  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, hitch, rowkeeper, open, date, rash] });
+  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, pack, hitch, rowkeeper, open, date, rash] });
 
   async function prepare(): Promise<void> {
     await tools.whenReady();

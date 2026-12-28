@@ -66,7 +66,7 @@ internal static class Coverage
 
     /// <summary>The same project, whose code remembers where the program was.</summary>
     public static Project AddTo(Project project) =>
-        new(project.File, project.Files, project.References, project.Compilation.AddSyntaxTrees(RecorderFile), EmitOptions);
+        new(project.File, project.Files, project.References, project.Packages, project.Compilation.AddSyntaxTrees(RecorderFile), EmitOptions);
 
     /// <summary>
     /// The first line in each method of the bank's code that no test reached. A line that ran only in part counts as reached, and so does one

@@ -18,6 +18,7 @@ import { useGitMenus } from "./git-menus.ts";
 import { mergeProgress } from "./merge-progress.ts";
 import { MarksNote, MergeScreen } from "./MergeScreen.tsx";
 import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, offerMenu, showProblems } from "./monaco.ts";
+import { PackagePanel } from "./PackagePanel.tsx";
 import { ResultPanel } from "./ResultPanel.tsx";
 import { SearchPanel } from "./SearchPanel.tsx";
 import styles from "./Studio.module.css";
@@ -343,6 +344,7 @@ export default function Studio() {
           <button type="button" role="tab" aria-selected={side === "git"} onClick={() => tools.updateStudio({ side: "git" })}>
             Git{changes.length > 0 && <span className={styles.badge}>{changes.length}</span>}
           </button>
+          <button type="button" role="tab" aria-selected={side === "packages"} onClick={() => tools.updateStudio({ side: "packages" })}>Packages</button>
         </div>
         {side === "files"
           ? (
@@ -362,6 +364,8 @@ export default function Studio() {
           )
           : side === "search"
           ? <SearchPanel files={files} text={studio.search ?? ""} box={searchBox} onText={(search) => tools.updateStudio({ search })} onOpen={goTo} onFileMenu={onFileMenu} />
+          : side === "packages"
+          ? <PackagePanel files={files} onEdit={tools.edit} onOpen={open} />
           : <GitPanel changes={changes} progress={progress} messageBox={messageBox} onOpenConflicts={openConflicts} onTest={() => void run("tests")} menus={gitMenus} />}
       </div>
 

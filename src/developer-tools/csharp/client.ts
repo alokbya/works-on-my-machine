@@ -45,7 +45,7 @@ export interface FoundNames {
 }
 
 /** Whether a file is C#, or belongs to a C# project. */
-export const isCSharp = (path: string): boolean => /(\.cs|\.csproj|(^|\/)App\.config)$/.test(path);
+export const isCSharp = (path: string): boolean => /(\.cs|\.csproj|(^|\/)(App|packages)\.config)$/.test(path);
 
 /** Only the C# files and what belongs to their projects, in two lists, because that is what .NET can receive. */
 function sources(files: SourceFiles): { names: string[]; texts: string[] } {
@@ -192,6 +192,16 @@ export class CSharp implements CSharpCompiler {
       throw new Error(answer.reason);
     }
     return answer.ran as unknown as TestedChange | null;
+  }
+
+  /** The code with a limit that is a step too high or too low, in its tests or everywhere else. Null if its C# does not have this limit there. */
+  async moveLimit(files: SourceFiles, where: "code" | "tests", limit: number, step: number): Promise<SourceFiles | null> {
+    const answer = await this.#ask({ type: "move limit", ...sources(files), inTests: where === "tests", limit: String(limit), step: String(step) });
+    if (answer.type === "stopped") {
+      throw new Error(answer.reason);
+    }
+    const changed = (answer.ran as unknown as { readonly files: SourceFiles }).files;
+    return Object.keys(changed).length > 0 ? { ...files, ...changed } : null;
   }
 
   /** Null when the question was replaced by a newer one of the same type, or when the compiler had to be stopped. */

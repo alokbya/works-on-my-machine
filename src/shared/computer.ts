@@ -122,6 +122,10 @@ export interface Completion {
   readonly kind: "type" | "method" | "property" | "variable" | "keyword";
   /** The declaration, such as "DateTime DateTime.AddDays(double value)". */
   readonly signature: string;
+  /** What the code or a library says about it, as plain text. Missing if nobody wrote anything. */
+  readonly documentation?: string;
+  /** Its library wants to get rid of this name, and `documentation` says what to use instead. */
+  readonly outdated?: true;
 }
 
 /**

@@ -23,6 +23,7 @@ it.each([
   ["mission-4", ["percentage is 0", "c# percent always 0", "every share shows 0%", "c# calculate percentage", "c# int division", "5 / 12 is 0", "c# percent of the total", "Expected: \"42%\"  But was: \"0%\""]],
   ["mission-5", ["customers missing from list", "sql customers without transactions", "sql join leaves out customers", "left join where date", "show 0 when there are no transactions", "sum is null", "Column 'total_cents' is NULL in this row.", "sql all customers for a month"]],
   ["mission-6", ["c# rounding one cent off", "interest is off by a few cents", "c# round half a cent up", "Math.Round wrong", "MidpointRounding.AwayFromZero", "double or decimal", "Operator '*' cannot be applied to operands of type 'decimal' and 'double'", "total does not match the rows"]],
+  ["mission-7", ["rungs", "rungs 2.1.0", "rungs version 2", "UpTo is obsolete", "Otherwise goes away in version 3", "tests fail after package update", "exactly on the limit wrong value", "end a price list", "OffTheLadderException", "how to test a limit", "Ladder Find"]],
 ] as const)("finds a way to the fix of %s in a player's own words", (mission, queries) => {
   const good = leadsToFix(mission);
   expect(queries.filter((query) => !firstPage(query).some((page) => good.includes(page)))).toEqual([]);
@@ -74,5 +75,5 @@ it("has a name and a design for every website, and at least one page on each", (
   expect(Object.keys(SITE_NAMES).sort()).toEqual(hosts);
   expect(Object.keys(siteDesigns).sort()).toEqual(hosts);
   expect(new Set(Object.values(siteDesigns)).size).toBe(hosts.length);
-  expect(MISSION_IDS).toHaveLength(6);
+  expect(MISSION_IDS).toHaveLength(7);
 });

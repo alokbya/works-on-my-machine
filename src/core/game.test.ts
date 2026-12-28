@@ -188,6 +188,19 @@ describe("the day", () => {
     expect(refuses(game, { type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
   });
 
+  it("remembers when only the test is missing that a ticket asks for, until a later build has it (PC-13)", () => {
+    const game = startWork();
+    const progress = () => game.getState().missions["mission-1"];
+    game.send({ type: "mission/started", mission: "mission-1" });
+    game.send({ type: "site/deployed", commit: "abc", solved: [], untested: ["mission-1"] });
+    expect(progress()).toMatchObject({ solved: false, untested: true });
+    expect(game.getState().missions["mission-2"]).toMatchObject({ solved: false, untested: false });
+    expect(refuses(game, { type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
+    game.send({ type: "site/deployed", commit: "abd", solved: ["mission-1"] });
+    expect(progress()).toMatchObject({ solved: true, untested: false });
+    expect(game.send({ type: "mission/ticket-closed", mission: "mission-1" })).toBe(true);
+  });
+
   it("closes no ticket during the choice at 5 pm (DAY-8)", () => {
     const game = startWork();
     game.send({ type: "mission/started", mission: "mission-1" });

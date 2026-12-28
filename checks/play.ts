@@ -102,6 +102,16 @@ export async function mergeAndDeploy(browser: Locator): Promise<void> {
   await browser.getByRole("region", { name: "After the merge" }).getByText(/^Build #\d+ is on the test site\.$/).waitFor({ timeout: BUILD_MS });
 }
 
+/** Merges the pull request of the current branch in Rash as soon as it is ready. Returns what `hitch` said. */
+export async function mergeInRash(page: Page): Promise<string> {
+  const end = Date.now() + BUILD_MS;
+  for (let shown = ""; !shown.includes("Ready: hitch merge"); shown = await runInRash(page, "hitch show")) {
+    assert.ok(Date.now() < end, shown);
+    await page.waitForTimeout(500);
+  }
+  return runInRash(page, "hitch merge");
+}
+
 /** Runs a line in Rash, and returns what it printed. Fails if the line did, or if it did not and should have. */
 export async function runInRash(page: Page, line: string, should: "work" | "fail" = "work"): Promise<string> {
   const rash = await openTool(page, "Rash");

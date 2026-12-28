@@ -34,6 +34,12 @@ export const notSolved = [
   "[ticket] is merged, and I still see the same thing on the test site. I looked twice. The ticket stays open for now.",
 ] as const;
 
+/** The same, when only the test is missing that the ticket asks for (PC-13). */
+export const noTest = [
+  "[ticket] is merged, and the test site is right now. The ticket stays open anyway, because it also asks for a test. I moved the limit by one step, and no test noticed.",
+  "I tried [ticket] on the test site, and every number is right. What's still missing is the test from the ticket. Without it, the next person can move that limit and never hear about it.",
+] as const;
+
 /** The second one gets what he would do instead. */
 export const replies: Replies = [
   { text: "Good point. I'll change it.", opinion: 0, answer: "No hurry. Push it to the same branch, and it's in here too. The approval stays." },

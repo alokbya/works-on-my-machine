@@ -11,6 +11,7 @@
 // and reads and merges what is left, before the standup.
 
 import type { CommitId, SourceFiles } from "../shared/computer.ts";
+import type { GameEventOf } from "../shared/events.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { DEVELOPERS, PEOPLE, type PersonId } from "../shared/people.ts";
@@ -234,7 +235,7 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
   }
 
   /** The ticket needs the player again, unless it has another pull request that is on its way. */
-  function giveBack({ number, ticket }: PullRequest, because: "build" | "closed" | "not solved"): void {
+  function giveBack({ number, ticket }: PullRequest, because: GameEventOf<"mission/needs-work">["because"]): void {
     if (ticket && !all().some((other) => other.ticket === ticket && other.status === "open" && other.number !== number)) {
       game.send({ type: "mission/needs-work", mission: ticket, because });
     }
@@ -395,7 +396,7 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
             closeTickets();
             const request = all().find(({ merged }) => merged?.commit === event.commit);
             if (request?.ticket && !event.solved.includes(request.ticket)) {
-              giveBack(request, "not solved");
+              giveBack(request, event.untested?.includes(request.ticket) ? "no test" : "not solved");
             }
             break;
           }

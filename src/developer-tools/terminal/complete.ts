@@ -1,7 +1,9 @@
 // The Tab key in Rash: the rest of a command, a file or a Git word, as in Bash. It offers only names that exist.
 
+import { findPackage, PACKAGES } from "../packages.ts";
 import { HITCH_COMMANDS } from "./hitch-command.ts";
 import { SWITCHES } from "./mule-command.ts";
+import { PACK_COMMANDS } from "./pack-command.ts";
 
 export interface Completion {
   readonly line: string;
@@ -91,6 +93,13 @@ async function choicesFor({ before: [command, ...args], text, afterArrow }: Retu
   }
   if (command === "hitch") {
     return args.length === 0 ? words(...HITCH_COMMANDS) : args.length === 1 ? words(...names.requests()) : [];
+  }
+  if (command === "pack") {
+    const [what, name] = args;
+    return words(...what === undefined ? PACK_COMMANDS
+      : !["show", "update"].includes(what) ? []
+      : name === undefined ? PACKAGES.map(({ id }) => id)
+      : what === "update" && args.length === 2 ? findPackage(name)?.versions.map(({ version }) => version) ?? [] : []);
   }
   if (command === "git") {
     /** The branches, from the last slash on, like the files. */

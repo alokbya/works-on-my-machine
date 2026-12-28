@@ -2,7 +2,7 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Twelve visitors run at the same time, each with its own compiler.
+// Fourteen visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
@@ -18,6 +18,7 @@ import { missionIds } from "../mission-format.ts";
 import { createReport } from "../report.ts";
 import { checkCompletion } from "./completion.ts";
 import type {} from "./main.ts";
+import { checkPackages } from "./packages.ts";
 import { buildPage } from "./page.ts";
 import { checkProjects } from "./projects.ts";
 import { checkReview, checkReviewOfAnswers } from "./review.ts";
@@ -101,11 +102,13 @@ const limits: readonly (readonly [label: string, code: string, expected: Answer[
 ];
 
 const newer = ["mission-4", "mission-5", "mission-6"];
+const newest = ["mission-7"];
 const answerGroups: readonly (readonly [name: string, missions: readonly string[], options: Parameters<typeof site.visit>[0] & object])[] = [
-  ["The first answers", missionIds(content).filter((id) => id !== "mission-3" && !newer.includes(id)), { locale: "de-DE", timezoneId: "Europe/Berlin" }],
+  ["The first answers", missionIds(content).filter((id) => id !== "mission-3" && ![...newer, ...newest].includes(id)), { locale: "de-DE", timezoneId: "Europe/Berlin" }],
   // Its dates must not move to another day, wherever the player lives.
   ["Mission 3's answers", ["mission-3"], { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
   ["The newer missions' answers", newer, { locale: "de-DE", timezoneId: "Pacific/Auckland" }],
+  ["The newest mission's answers", newest, { locale: "de-DE", timezoneId: "Europe/Berlin" }],
 ];
 
 const missions = MISSION_IDS.map((id) => ({ id, ...readMission(content, id) }));
@@ -138,7 +141,7 @@ async function checkDay(page: Page, day: readonly OneMission[]): Promise<void> {
 }
 
 await Promise.all([
-  // Three visitors, to save time. Their browsers are German, and must see the same dates and messages.
+  // Four visitors, to save time. Their browsers are German, and must see the same dates and messages.
   ...answerGroups.map(([name, ids, options]) => group(name, options, async (page) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(`${request.method()} ${request.url()}`));
@@ -155,7 +158,8 @@ await Promise.all([
           }
           if (answer.kind !== "step") {
             const solved = built.outcome === "passed" && await solves(page, files, mission);
-            assert.equal(solved, answer.kind === "correct", solved ? "The ticket could be closed" : "The ticket could not be closed");
+            assert.equal(solved, answer.kind === "untested" ? answer.kind : answer.kind === "correct",
+              solved === true ? "The ticket could be closed" : `The ticket could not be closed${solved ? ", because of its test" : ""}`);
           }
         });
       }
@@ -267,6 +271,7 @@ await Promise.all([
   }),
 
   group("Projects", {}, (page) => checkProjects(page, check, fixed)),
+  group("Packages", {}, (page) => checkPackages(page, check, fixed, content)),
   group("Review", {}, (page) => checkReview(page, check, content)),
   group("Review of the answers", {}, (page) => checkReviewOfAnswers(page, check, content)),
   group("Search", {}, (page) => checkSearch(page, check, fixed)),

@@ -108,7 +108,7 @@ export function sharedFileProblems(files: ContentFiles): string[] {
       .map((path) => `content/missions: ${one.id} and ${other.id} can be on the same day, and both change ${path}`)));
 }
 
-function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile): string[] {
+function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile, asksForTest: boolean): string[] {
   const folder = `missions/${id}`;
   const path = `${folder}/answers.json`;
   const problems: string[] = [];
@@ -119,6 +119,10 @@ function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile)
   }
   if (count("correct") === 0) {
     problems.push(`${path}: needs at least one answer of kind "correct"`);
+  }
+
+  if ((count("untested") > 0) !== asksForTest) {
+    problems.push(`${path}: ${asksForTest ? 'needs an answer of kind "untested", because' : 'cannot have an answer of kind "untested", unless'} mission.json has a limitTest`);
   }
 
   if (isMissionId(id) && !answers.some((answer) => answer.id === SOLUTION && answer.kind === "correct")) {
@@ -145,10 +149,11 @@ function checkAnswers(files: ContentFiles, id: string, { answers }: AnswersFile)
     if (ran !== (hiddenTests !== undefined)) {
       report(ran ? "needs hiddenTests, because the code runs" : "cannot have hiddenTests, because the code does not run");
     }
-    if (kind === "correct" && !solves) {
-      report("is a correct answer, so the build and the hidden tests must both pass");
+    const isRight = kind === "correct" || kind === "untested";
+    if (isRight && !solves) {
+      report("has the right code, so the build and the hidden tests must both pass");
     }
-    if (kind !== "correct" && solves) {
+    if (!isRight && solves) {
       report(`passes everything, so it cannot be of kind "${kind}"`);
     }
     if (kind === "wrong" && shown.length === 0) {
@@ -172,7 +177,7 @@ export function missionProblems(files: ContentFiles, id: string): string[] {
     problems.push(...checkCoworkerCommits(files, folder, mission), ...checkProblem(files, folder, mission));
   }
   if (answers) {
-    problems.push(...checkAnswers(files, id, answers));
+    problems.push(...checkAnswers(files, id, answers, mission?.limitTest !== undefined));
   }
   const known = /^(mission\.json|answers\.json|hidden-tests\/[^/]+\.cs|problem\/.+|commits\/[^/]+\/.+|answers\/[^/]+\/.+)$/;
   for (const path of Object.keys(filesIn(folder, files)).filter((name) => !known.test(name))) {

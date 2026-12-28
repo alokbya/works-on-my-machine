@@ -86,7 +86,12 @@ const tested: readonly (readonly [label: string, fix: string, changes: Changes, 
 ];
 
 /** What a correct answer may still give a reason to ask about. "No test" is only a question where the ticket brings none. */
-const EXPECTED: Readonly<Record<string, readonly ReviewKind[]>> = { "mission-3/fix-with-any": ["any"], "mission-6/fix": ["not run"] };
+const EXPECTED: Readonly<Record<string, readonly ReviewKind[]>> = {
+  "mission-3/fix-with-any": ["any"], "mission-6/fix": ["not run"],
+  // The words for the page are in a line that no test reaches.
+  ...Object.fromEntries(["fix", "fix-one-cent-later", "fix-half-moved", "fix-with-an-if", "fix-with-a-constant", "fix-in-cents", "fix-on-the-page"]
+    .map((answer) => [`mission-7/${answer}`, ["not run"] as const])),
+};
 
 function change(files: SourceFiles, changes: Changes): SourceFiles {
   return Object.entries(changes).reduce((all, [path, pieces]) => ({

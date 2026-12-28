@@ -30,7 +30,7 @@ async function openDay(more: Partial<DeveloperState> = {}) {
       case "mission/in-review": return { [event.mission]: { inReview: true } };
       case "mission/needs-work": return { [event.mission]: { inReview: false } };
       case "mission/ticket-closed": return { [event.mission]: { status: "closed", inReview: false } };
-      case "site/deployed": return Object.fromEntries(Object.keys(missions).map((id) => [id, { solved: event.solved.includes(id as MissionId) }]));
+      case "site/deployed": return Object.fromEntries(Object.keys(missions).map((id) => [id, { solved: event.solved.includes(id as MissionId), untested: event.untested?.includes(id as MissionId) }]));
       default: return {};
     }
   };
@@ -57,8 +57,9 @@ async function openDay(more: Partial<DeveloperState> = {}) {
   const outcome: { is: MuleBuild["status"] } = { is: "passed" };
   const onPushed = ({ commit }: CommitInfo, branch?: string) =>
     own.setState({ ...state, builds: [...state.builds, { number: state.builds.length + 1, commit, branch, status: outcome.is } as MuleBuild] });
-  /** Which tickets the merged code solves. */
+  /** Which tickets the merged code solves, and for which ones only the test is missing. */
   const solves: MissionId[] = [];
+  const untested: MissionId[] = [];
   /** Build Mule is done with everything, and tells the others. */
   const finishBuilds = async () => {
     for (const build of state.builds.filter(({ commit }) => !finished.has(commit))) {
@@ -66,7 +67,7 @@ async function openDay(more: Partial<DeveloperState> = {}) {
       const passed = build.status === "passed";
       send({ type: "build-mule/finished", commit: build.commit, outcome: passed ? "passed" : "tests failed", ...build.branch && { branch: build.branch } });
       if (passed && !build.branch) {
-        send({ type: "site/deployed", commit: build.commit, solved: solves });
+        send({ type: "site/deployed", commit: build.commit, solved: solves, ...untested.length > 0 && { untested } });
       }
     }
   };
@@ -84,7 +85,7 @@ async function openDay(more: Partial<DeveloperState> = {}) {
   const first = await (await repository.git()).commit(START, [], "Start", coworker("sam", secondsNow(game.getState())));
   own.setState({ ...state, files: START, committed: START, branches: { master: first, origin: first, server: first } });
   return {
-    game, own, repository, requests, sent, outcome, first, missions, story, solves, finishBuilds, read,
+    game, own, repository, requests, sent, outcome, first, missions, story, solves, untested, finishBuilds, read,
     listen: (event: GameEvent) => listeners.forEach((listener) => listener(event)),
     types: () => sent.map(({ type }) => type),
     state: () => state,
@@ -350,6 +351,27 @@ describe("the ticket of a pull request", () => {
     await day.repository.push();
     expect(day.requests.openFor("TP-1-again")).toMatchObject({ number: 2, ticket: "mission-1" });
     day.approve(2);
+    day.solves.push("mission-1");
+    await day.requests.merge(2);
+    await day.finishBuilds();
+    expect(day.missions["mission-1"]!.status).toBe("closed");
+  });
+
+  test("stays open when only the test is missing that the ticket asks for, and closes after a second pull request", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.approve(number);
+    day.untested.push("mission-1");
+    await day.requests.merge(number);
+    await day.finishBuilds();
+    expect(day.sent.at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because: "no test" });
+    expect(day.missions["mission-1"]).toMatchObject({ status: "open", inReview: false });
+    await day.repository.startBranch("TP-1-test");
+    day.edit({ "B.cs": "a test\n" });
+    await day.repository.commit("Test the limit");
+    await day.repository.push();
+    day.approve(2);
+    day.untested.pop();
     day.solves.push("mission-1");
     await day.requests.merge(2);
     await day.finishBuilds();

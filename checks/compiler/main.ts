@@ -26,10 +26,12 @@ export interface CompilerPage {
   describeName: CSharp["describeName"];
   /** Who uses a name, what does its work, and what it is based on. */
   search: CSharp["search"];
+  /** The code or its tests with a limit moved a little. */
+  moveLimit: CSharp["moveLimit"];
   /** What Build Mule does first: compiles C# and TypeScript, and runs the tests that the player can see. */
   test(files: SourceFiles): Promise<CSharpBuild>;
-  /** What Build Mule does next, to decide whether the ticket can be closed. */
-  solves(files: SourceFiles, mission: Mission): Promise<boolean>;
+  /** What Build Mule does next, to decide whether the ticket can be closed. "untested": only the test that the ticket asks for is missing. */
+  solves(files: SourceFiles, mission: Mission): Promise<boolean | "untested">;
   /** What is wrong on the pages that a mission checks, as failed tests. `solves` only says yes or no. */
   checkPages(files: SourceFiles, mission: Mission): Promise<readonly TestResult[]>;
   /** What Marcus could ask about the change from the first files to the second ones. */
@@ -104,8 +106,9 @@ window.compilerPage = {
   findDefinition: (...place) => csharp.findDefinition(...place),
   describeName: (...place) => csharp.describeName(...place),
   search: (...question) => csharp.search(...question),
+  moveLimit: (...move) => csharp.moveLimit(...move),
   test: async (sources) => builds.test(sources, await database.service.copy()),
-  solves: builds.solves,
+  solves: async (sources, mission) => await builds.solves(sources, mission) && (await builds.testsLimit(sources, mission) || "untested"),
   checkPages,
   review: (before, after, mission) => reviewChange({ csharp, solves: builds.solves, freshDatabase: database.create }, {
     before, after, lines: ownLines(before, after), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "",

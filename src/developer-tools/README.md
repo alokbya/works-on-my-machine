@@ -20,7 +20,7 @@
 - The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`, and `disk`, described in `src/shared/disk.ts`.
 - Events: `code/file-opened`, `code/build-started`, `code/built`, `code/committed`, `code/pushed` (something new is on the server's `master`), `code/branch-pushed`, `code/pulled`, `pull-request/opened`, `pull-request/reviewed`, `pull-request/replied`, `pull-request/merged`, `pull-request/morning-over`, `mission/in-review`, `mission/needs-work`, `mission/ticket-closed`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`.
 
-`site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too. Then `pull-requests.ts` closes the tickets of merged pull requests that are solved.
+`site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too. If only the test is missing that a ticket asks for, the mission is under `untested`. Then `pull-requests.ts` closes the tickets of merged pull requests that are solved.
 
 ## May not touch
 
@@ -40,12 +40,14 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `paths.ts` | Folders, file names, and the search in all files |
 | `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
+| `limit-test.ts` | Finds out whether the player's tests know the new limit of a ticket |
+| `packages.ts` | The packages that Packhouse has, and what changes in a project for another version. The Packages tab and `pack` both use it |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
 | `review.ts` | Finds what Marcus will ask about a pull request, or, on a day without them, about the change that solved a ticket (PPL-7). `compiler/host/CodeReview.cs` reads the C#, and `Coverage.cs` finds lines that no test reaches |
-| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `BranchBar.tsx` has everything about branches, `RequestBox.tsx` has the pull request of the branch, `FileTree.tsx` and `SearchPanel.tsx` find files, `visits.ts` remembers the places for Back and Forward, `code-search.ts` decides how to show references and implementations, and `tests-in-code.ts` finds the test under the mouse |
+| `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `BranchBar.tsx` has everything about branches, `RequestBox.tsx` has the pull request of the branch, `FileTree.tsx` and `SearchPanel.tsx` find files, `PackagePanel.tsx` changes the version of a package, `visits.ts` remembers the places for Back and Forward, `code-search.ts` decides how to show references and implementations, and `tests-in-code.ts` finds the test under the mouse |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
-| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts`, `git-branches.ts` and `git-words.ts` answer like a real Git, `hitch-command.ts` is Hitching Post on the command line, `mule-command.ts` is the build tool on the command line, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
+| `terminal/` | Rash, an optional terminal and still a prototype. `shell.ts` connects the shell from `just-bash` to the game's files, `git-command.ts`, `git-branches.ts` and `git-words.ts` answer like a real Git, `hitch-command.ts` is Hitching Post on the command line, `mule-command.ts` is the build tool on the command line, `pack-command.ts` lists and updates packages, `complete.ts` is the Tab key, and `scrollback.ts` says how much of the window is saved |
 | `browser-check.ts` | Wrong answers, folders, search, suggestions, endless loops, branches and a pull request, refused pushes and conflicts on an old day, the database, the pause, and the menus of a right-click |
 
 ## Good to know

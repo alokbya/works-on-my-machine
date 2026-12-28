@@ -33,6 +33,8 @@ namespace CustomerLookup.Server.Infrastructure
                     return new MonthsController(new MonthRepository(_database));
                 case "Certificates":
                     return new CertificatesController(new CertificateRepository(_database));
+                case "Wires":
+                    return new WiresController();
                 default:
                     return null;
             }

@@ -14,12 +14,13 @@ const NEEDED_SDK = 10;
 const here = import.meta.dirname;
 const target = resolve(here, "../../../public/compiler");
 const stamp = join(target, "built-from.txt");
-const projects = ["host", "bank-support"];
+const projects = ["host", "bank-support", "packages"];
 
 function fingerprint(): string {
   const hash = createHash("sha256").update(readFileSync(import.meta.filename));
   for (const project of projects) {
-    for (const name of readdirSync(join(here, project)).filter((file) => /\.(cs|csproj)$/.test(file)).sort()) {
+    const names = readdirSync(join(here, project), { encoding: "utf8", recursive: true }).map((name) => name.replaceAll("\\", "/"));
+    for (const name of names.filter((file) => /\.(cs|csproj|props)$/.test(file)).sort()) {
       hash.update(name).update(readFileSync(join(here, project, name), "utf8").replaceAll("\r\n", "\n"));
     }
   }

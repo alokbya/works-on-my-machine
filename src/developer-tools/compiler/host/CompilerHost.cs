@@ -18,7 +18,7 @@ public static partial class CompilerHost
     private static Solution _solution = new([]);
     private static IReadOnlyList<Project> _built = [];
     private static RunningCode? _tested;
-    private static CodeDescription _descriptions = new(new Dictionary<string, string>());
+    private static CodeDescription _descriptions = new(new Dictionary<string, IReadOnlyDictionary<string, string>>());
 
     /// <summary>Runs one SQL statement in the SQLite database that the worker holds.</summary>
     [JSImport("query", "bank-database")]
@@ -37,8 +37,11 @@ public static partial class CompilerHost
 
         BankDatabase.Executor = QueryDatabase;
         _solution = new Solution(LoadReferences());
-        using var comments = new StreamReader(typeof(CompilerHost).Assembly.GetManifestResourceStream("doc/BankSupport.xml")!);
-        _descriptions = CodeDescription.WithComments(await comments.ReadToEndAsync());
+        var framework = typeof(Page).Assembly.GetName();
+        _descriptions = new CodeDescription(new Dictionary<string, IReadOnlyDictionary<string, string>>(Package.Shelf.Select(package => package.Comments))
+        {
+            [$"{framework.Name} {framework.Version}"] = CodeDescription.ReadComments(Encoding.UTF8.GetString(Resources.Read("doc/BankSupport.xml"))),
+        });
     }
 
     /// <summary>Only looks for mistakes, for the code editor. This is faster than a build and runs nothing.</summary>
@@ -58,12 +61,22 @@ public static partial class CompilerHost
         return WriteJson(json =>
         {
             json.WriteStartArray("completions");
-            foreach (var (name, kind, signature) in suggestions)
+            foreach (var (name, kind, signature, symbol, isOutdated) in suggestions)
             {
                 json.WriteStartObject();
                 json.WriteString("name", name);
                 json.WriteString("kind", kind);
                 json.WriteString("signature", signature);
+                if (symbol is not null && _descriptions.Explain(symbol) is { Length: > 0 } documentation)
+                {
+                    json.WriteString("documentation", documentation);
+                }
+
+                if (isOutdated)
+                {
+                    json.WriteBoolean("outdated", true);
+                }
+
                 json.WriteEndObject();
             }
 
@@ -210,6 +223,26 @@ public static partial class CompilerHost
 
             json.WriteEndArray();
         }
+    }
+
+    /// <summary>
+    /// The files that change when a limit moves by a step, such as "50000" by "-0.01": in the tests or in the rest of the
+    /// code. Empty if there is no such number.
+    /// </summary>
+    [JSExport]
+    internal static string MoveLimit(string[] names, string[] texts, bool inTests, string limit, string step)
+    {
+        var changed = MovedLimit.In(_solution.Open(names, texts), inTests, decimal.Parse(limit, CultureInfo.InvariantCulture), decimal.Parse(step, CultureInfo.InvariantCulture));
+        return WriteJson(json =>
+        {
+            json.WriteStartObject("files");
+            foreach (var (file, text) in changed)
+            {
+                json.WriteString(file, text);
+            }
+
+            json.WriteEndObject();
+        });
     }
 
     /// <summary>
@@ -379,18 +412,8 @@ public static partial class CompilerHost
         return (compilation.GetSemanticModel(tree), Math.Min(found.Start + column - 1, found.End));
     }
 
-    private static List<MetadataReference> LoadReferences()
-    {
-        var host = typeof(CompilerHost).Assembly;
-        var references = new List<MetadataReference>();
-        foreach (var name in host.GetManifestResourceNames().Where(n => n.StartsWith("ref/", StringComparison.Ordinal)))
-        {
-            using var stream = host.GetManifestResourceStream(name)!;
-            references.Add(MetadataReference.CreateFromStream(stream));
-        }
-
-        return references;
-    }
+    private static List<MetadataReference> LoadReferences() =>
+        [.. Resources.In("ref/").Select(name => MetadataReference.CreateFromImage(Resources.Read(name)))];
 
     /// <summary>Writes "crash": null, or the exception with the player's own files and lines.</summary>
     private static void WriteCrash(Utf8JsonWriter json, Exception? failure, RunningCode code)

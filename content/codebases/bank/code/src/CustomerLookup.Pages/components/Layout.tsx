@@ -36,6 +36,7 @@ export default function Layout({ title, children }: LayoutProps) {
           <a href="/branches">Branches</a>
           <a href="/months/2015-10">October 2015</a>
           <a href="/certificates">Certificates</a>
+          <a href="/wires/1000">Wires</a>
         </nav>
         <small>TEST</small>
       </header>

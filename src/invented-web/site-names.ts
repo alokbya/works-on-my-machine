@@ -6,6 +6,8 @@ export const SITE_NAMES: Readonly<Record<string, string>> = {
   "plainsql.example": "Plain SQL",
   "gitfordeadlines.example": "Git for People with Deadlines",
   "buildmule.example": "Build Mule",
+  "packhouse.example": "Packhouse",
+  "rungs.example": "Rungs",
   "reactfieldguide.example": "React Field Guide",
   "cs.ostler.example": "Ostler College, CS 214",
   "gordscodeattic.example": "Gord's Code Attic",

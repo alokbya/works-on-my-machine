@@ -60,7 +60,7 @@ bike ride → lock bike → elevator → desk: create email signature → standu
 | DAY-8 | At 5 pm the player can stay late and finish, or leave with tickets open. There is no game over. Marcus reads pull requests that are still open on Wednesday, before the standup (PC-11). | Owner |
 | DAY-9 | Staying late changes the office: dark windows, dimmed lights, coworkers gone. | Default |
 | DAY-10 | If all three tickets are closed before 5 pm, the player can leave early. | Default |
-| DAY-11 | A new day has three tickets out of six: one easy, one medium and one hard, in that order. Chance picks them, and tickets that the player has not had yet come first. | Owner; two tickets per difficulty and the order of repeats are Defaults |
+| DAY-11 | A new day has three tickets out of seven: one easy, one medium and one hard, in that order. Chance picks them, and tickets that the player has not had yet come first. | Owner; how many tickets each difficulty has and the order of repeats are Defaults |
 | DAY-12 | The game never shows the player how difficult a ticket is, or that tickets have a difficulty. | Owner |
 
 ---
@@ -118,7 +118,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 
 ## 6. The missions
 
-There are six missions, and each day has three of them (DAY-11). All tickets concern one internal web app that bank staff use to look up customers. The bank is **Third Prairie Savings Bank**.
+There are seven missions, and each day has three of them (DAY-11). All tickets concern one internal web app that bank staff use to look up customers. The bank is **Third Prairie Savings Bank**.
 
 ```
 read ticket → see the problem in the app → check the database → search the web
@@ -133,7 +133,16 @@ read ticket → see the problem in the app → check the database → search the
 | Medium | 2 and 5 |
 | Hard | 3 and 6 |
 
-Missions 1 to 3 are described below. Missions 4 to 6 were added later, and the owner wants to solve them while playing. So this document does not say what they are about. Everything about them is in `content/missions`, and opening that folder gives away the answers.
+Mission 7 is missing from the table on purpose, because the owner wants to find out how hard it is.
+
+Missions 1 to 3 are described below. Missions 4 to 7 were added later, and the owner wants to solve them while playing. So this document does not say what they are about. Everything about them is in `content/missions`, and opening that folder gives away the answers.
+
+The owner asked for one thing in mission 7: the player updates a package that the bank's code uses, existing tests fail because of that, and the ticket also needs a new test from the player. Two requirements come with it:
+
+| ID | Requirement | From |
+|---|---|---|
+| PC-12 | The player can change the version of a package in Lanternworks Studio, with a command in Rash, or by hand in the project's files. The code then really compiles and runs with that version, and suggestions, descriptions and the documentation in the browser fit it. The package, its author and the place it comes from are invented. | Owner; the ways to do it are a Default |
+| PC-13 | If a ticket asks for a new test, it closes only when the player's own tests check what the ticket names. Any test that does so counts, whatever it looks like. When only the test is missing, the ticket says so. | Owner; how the game finds out is a Default |
 
 Any easy, medium and hard mission can meet on one day. So two missions of different difficulty never change the same file, and each one's mistake is only in the code on a day that has its ticket.
 
@@ -209,7 +218,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | WEB-3 | Every mission has at least one solution the player can copy and paste, but it needs a small edit to work. Each mission needs a different kind of edit. | Owner |
 | WEB-4 | Documentation pages cover all the C# each fix needs, for a programmer who has never used C#. | Default |
 | WEB-5 | Searching for an exact compiler or test error, or its code, finds something relevant. | Default |
-| WEB-6 | There are about 70 pages: about 8 per mission, 10 about Git, SQL and the build server, and the rest unrelated pages that make the web feel real. | Default |
+| WEB-6 | There are about 80 pages: about 8 per mission, 12 about Git, SQL, packages and the build server, and the rest unrelated pages that make the web feel real. | Default |
 
 ---
 
@@ -367,7 +376,7 @@ Steps 1 to 3 run one after another, because every later step depends on them. St
 
 - A programmer who has never used C# finishes the three missions of a day using only the notebook, the invented web and the hints.
 - A correct fix that this document did not predict is accepted.
-- Every wrong answer in section 6, and in the files of missions 4 to 6, fails in the way described.
+- Every wrong answer in section 6, and in the files of missions 4 to 7, fails in the way described.
 - An infinite loop in the player's code does not freeze the game.
 - The browser sends no player code over the network.
 - Ignoring Diane brings her to the desk, and leaving at 5 pm with open tickets reaches the final standup.

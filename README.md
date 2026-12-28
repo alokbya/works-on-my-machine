@@ -2,7 +2,7 @@
 
 A browser game about one day as a junior developer at a small bank in 2015, before AI could write your code. [INTENT.md](INTENT.md) says what the game is and why.
 
-**Now:** the whole day can be played: the 3D office, three tickets, and the standups at both ends. A new day picks its tickets from six. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
+**Now:** the whole day can be played: the 3D office, three tickets, and the standups at both ends. A new day picks its tickets from seven. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
 
 ## Run it
 
@@ -25,7 +25,7 @@ npm run check    runs every automated check
 | `content` | Every mission file and every page of the invented web |
 | `website` | The built game in Chrome: it loads, runs, pauses, saves and restores |
 | `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
-| `missions` | Plays missions 2 to 6 in Chrome like a person, with the expected mistakes and the merge conflict. Then all six with the Git commands of Rash, a day that ends with open pull requests, and a day from before there were branches |
+| `missions` | Plays missions 2 to 7 in Chrome like a person, with the expected mistakes and the merge conflict. Then the first six with the Git commands of Rash, a day that ends with open pull requests, and a day from before there were branches |
 | `whole-day` | Plays one day without a break in Chrome, from the commute to the score, with three tickets |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
 | `compiler` | The C# compiler itself, then every mission answer in the real C# compiler. Takes about a minute the first time |

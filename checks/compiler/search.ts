@@ -113,7 +113,7 @@ export async function checkSearch(page: Page, check: (name: string, action: () =
   });
   await check("Names from the bank's framework and from .NET have uses, and no file", async () => {
     const controllers = await inBank("implementations", BANK.customersController, ": Controller", "Controller");
-    assert.deepEqual(controllers.sort(), ["BranchesController*", "CertificatesController*", "CustomersController*", "MonthsController*", "StatementsController*"]);
+    assert.deepEqual(controllers.sort(), ["BranchesController*", "CertificatesController*", "CustomersController*", "MonthsController*", "StatementsController*", "WiresController*"]);
     const base = await ask(files, "bases", BANK.customersController, "class CustomersController", "CustomersController");
     assert.deepEqual([base?.places, base?.elsewhere], [[], "Controller"]);
     const tests = await ask(files, "references", BANK.customerPageTests, "[Test]", "Test");

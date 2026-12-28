@@ -28,7 +28,7 @@ import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
-import { morning, notSolved } from "./words/pull-requests.ts";
+import { morning, noTest, notSolved } from "./words/pull-requests.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
 
@@ -68,7 +68,7 @@ function onEvent(desk: Desk, event: GameEvent): void {
     case "mission/ticket-closed":
       return onTicketClosed(desk, event.mission);
     case "mission/needs-work":
-      return event.because === "not solved" ? onNotSolved(desk, event.mission) : undefined;
+      return event.because === "not solved" || event.because === "no test" ? onStillOpen(desk, event.mission, event.because) : undefined;
     case "code/committed":
     case "code/pushed":
       return planMissionMessages(desk, event.type, event.mission);
@@ -442,10 +442,10 @@ function onTicketClosed(desk: Desk, mission: MissionId): void {
 }
 
 /** PC-11: the merge closes a ticket by itself. So somebody has to say why this one is still open. */
-function onNotSolved(desk: Desk, mission: MissionId): void {
+function onStillOpen(desk: Desk, mission: MissionId, because: "not solved" | "no test"): void {
   const ticket = desk.game.missions[mission]?.ticket;
   if (ticket && isFree(desk)) {
-    const text = write(pickText(desk, "not-solved", notSolved), { ticket: ticket.number });
+    const text = write(because === "no test" ? pickText(desk, "no-test", noTest) : pickText(desk, "not-solved", notSolved), { ticket: ticket.number });
     plan(desk, { kind: "reaction", from: ticket.from, text, due: now(desk) + timing.TRIES_THE_FIX, mission, useful: true });
   }
 }

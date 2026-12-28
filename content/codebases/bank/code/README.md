@@ -6,7 +6,7 @@ The internal web app that the branches use to look up customers, their accounts,
 
 | Project | What is in it |
 |---|---|
-| `src/CustomerLookup.Core` | Customers, accounts, statements, branches and certificates. Knows nothing about databases or web pages. |
+| `src/CustomerLookup.Core` | Customers, accounts, statements, branches, certificates and wires. Knows nothing about databases or web pages. |
 | `src/CustomerLookup.Data` | Reads all of that from the customer database. |
 | `src/CustomerLookup.Server` | The web server. `Program.cs` starts it, `Startup.cs` lists the addresses, and `Controllers` answer them. |
 | `src/CustomerLookup.Pages` | The pages that people see, in React and TypeScript. |
@@ -31,6 +31,12 @@ Program.cs -> Startup.cs -> a controller -> a repository -> the database
 | `/branches` | `BranchesController.Index` | `BranchList.tsx` |
 | `/months/{month}` | `MonthsController.Month` | `MonthPage.tsx` |
 | `/certificates` | `CertificatesController.Index` | `CertificateList.tsx` |
+| `/wires/{amount}` | `WiresController.Fee` | `WirePage.tsx` |
+
+## Packages
+
+`CustomerLookup.Core` uses one package that isn't ours: Rungs, for the price list of wires. Its version is in two files, in
+`packages.config` and in the project file, and they have to agree. `pack list` in Rash shows what we have.
 
 ## The database
 

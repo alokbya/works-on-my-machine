@@ -12,6 +12,11 @@ export const BANK = {
   statement: `${core}/Statements/Statement.cs`,
   /** The missing column of mission 3. */
   customer: `${core}/Customers/Customer.cs`,
+  /** The price list of mission 7, and what says which version of its package the bank uses. */
+  wireFee: `${core}/Wires/WireFee.cs`,
+  wireModel: `${server}/Models/WireModel.cs`,
+  coreProject: `${core}/CustomerLookup.Core.csproj`,
+  corePackages: `${core}/packages.config`,
   customerRepository: `${data}/CustomerRepository.cs`,
   accountRepository: `${data}/AccountRepository.cs`,
   transactionRepository: `${data}/TransactionRepository.cs`,
@@ -26,6 +31,7 @@ export const BANK = {
   serverConfig: `${server}/App.config`,
   customerPageTests: "tests/CustomerLookup.Tests/CustomerPageTests.cs",
   statementTests: "tests/CustomerLookup.Tests/StatementTests.cs",
+  wireFeeTests: "tests/CustomerLookup.Tests/WireFeeTests.cs",
   testsConfig: "tests/CustomerLookup.Tests/App.config",
   schema: "database/schema.sql",
 } as const;

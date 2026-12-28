@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Package.props" />
+
+  <!-- Each version needs a project name of its own, because .NET names the output folders after it. -->
+  <PropertyGroup>
+    <AssemblyName>Rungs</AssemblyName>
+    <RootNamespace>Rungs</RootNamespace>
+    <Version>2.1.0</Version>
+  </PropertyGroup>
+
+</Project>

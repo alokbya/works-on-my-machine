@@ -34,7 +34,7 @@ it.each<[test: string, today: MissionId[]]>([
 
   const log = await git.log(master);
   expect(log.map(({ author }) => author.name.split(" ")[0])).toEqual(
-    ["Gwen", "Sam", "Marcus", "Marcus", "Sam", "Sam", "Marcus", "Sam", "Sam", "Marcus", "Marcus", "Marcus"]);
+    ["Gwen", "Sam", "Marcus", "Marcus", "Sam", "Sam", "Sam", "Marcus", "Sam", "Sam", "Marcus", "Marcus", "Marcus"]);
   expect(log.map(({ author }) => author.timestamp)).toEqual(log.map(({ author }) => author.timestamp).toSorted((one, other) => other - one));
   // No commit forgets a file, or the one before Gwen's would add it.
   const [, last, before] = log;

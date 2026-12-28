@@ -93,7 +93,7 @@ function AfterTheMerge({ request, tools }: { readonly request: PullRequest; read
         </Check>
         {ticket && number && (missions[ticket].status === "closed" ? <Check is="ok">{number} is closed.</Check>
           : !build || isBuilding(build) || missions[ticket].solved ? <Check is="wait">{number} closes by itself, if this solves it.</Check>
-            : <Check is="no">{number} is still open. The test site still has the problem.</Check>)}
+            : <Check is="no">{number} is still open. {missions[ticket].untested ? "The test site is right, but the test that the ticket asks for is missing." : "The test site still has the problem."}</Check>)}
       </ul>
       <div>
         {build?.status === "passed" && <button type="button" className={styles.main} onClick={() => game.send({ type: "browser/navigated", address: `${TEST_SITE}/customers` })}>Open the test site</button>}

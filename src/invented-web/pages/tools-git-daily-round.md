@@ -11,6 +11,9 @@ foundBy:
   - what is a commit
   - git pull
   - git for beginners
+  - git create branch
+  - git checkout -b
+  - what is a pull request
 ---
 This chapter is for beginners, and for everybody who has been a beginner for six years. You do not have to understand Git. You have to understand where your work *is*. There are only three places:
 
@@ -42,6 +45,34 @@ git status
 git add CustomerCard.cs
 git commit -m "Show the phone number of new customers"
 git push
+```
+
+## When nobody may push to master
+
+`master` is the branch that everybody shares. In many teams the server protects it, and only a pull request can change it. Then a day has two more steps, and they are short:
+
+```text
+master  ──checkout -b──►  your branch  ──push──►  pull request  ──merge──►  master
+```
+
+A branch is only a name for where you are. Make one for each task, before you change anything:
+
+```text
+git checkout master
+git pull
+git checkout -b phone-number
+```
+
+Commit as always. The first push has to say where the branch goes. After that, `git push` is enough:
+
+```text
+git push -u origin phone-number
+```
+
+Then open the pull request on your team's website. If `master` has moved on in the meantime, bring your branch up to date and push again:
+
+```text
+git pull origin master
 ```
 
 ## The sentence

@@ -5,7 +5,7 @@ import { nameOf, programFor } from "../shared/disk.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { PEOPLE } from "../shared/people.ts";
-import { canCrash, isComputerDown } from "../shared/state.ts";
+import { canCrash, isComputerDown, REQUESTS_SITE } from "../shared/state.ts";
 import { BLUE_SCREEN_LASTS, LAST_CRASH, RESTART_LASTS, type StoryMinutes } from "../shared/time.ts";
 import { newSheets, openFile } from "./blotter/sheets.ts";
 import type { ComputerState } from "./state.ts";
@@ -27,11 +27,11 @@ const failures = {
 export function startComputer(game: Game, own: OwnData<ComputerState>): void {
   const update = (change: Partial<ComputerState>) => own.setState({ ...own.getState(), ...change });
 
-  function notify(title: string, text: string, tool: ToolId): void {
+  function notify(title: string, text: string, tool: ToolId, address?: string): void {
     const { notices } = own.getState();
     const until = game.getState().clock.minutes + NOTICE_STAYS;
     const id = (notices.at(-1)?.id ?? 0) + 1;
-    update({ notices: [...notices, { id, title, text, tool, until }].slice(-MOST_NOTICES) });
+    update({ notices: [...notices, { id, title, text, tool, until, ...address && { address } }].slice(-MOST_NOTICES) });
   }
 
   /** What builds right now, and since when. A crash does not take that away from the player (PC-6). */
@@ -141,12 +141,21 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
           notify(PEOPLE[event.from].name, event.text, "chat");
         }
         break;
+      case "pull-request/commented": {
+        const address = `${REQUESTS_SITE}/pulls/${event.number}`;
+        if (computer.openTool !== "browser" || computer.browserAddress !== address || player.view !== "monitor") {
+          notify(`Pull request #${event.number}`, `${PEOPLE[event.from].name} ${event.approves ? "approved it" : "wrote a comment"}.`, "browser", address);
+        }
+        break;
+      }
       case "build-mule/finished":
         building.delete("build-mule");
-        if (event.outcome === "passed") {
-          notify("Build Mule", "The build passed, and it is on the test site now.", "build-mule");
+        if (event.outcome !== "passed") {
+          notify("Build Mule", `The build${event.branch ? ` of ${event.branch}` : ""} failed: ${failures[event.outcome]}.`, "build-mule");
+        } else if (event.branch) {
+          notify("Build Mule", `The build of ${event.branch} passed.`, "build-mule");
         } else {
-          notify("Build Mule", `The build failed: ${failures[event.outcome]}.`, "build-mule");
+          notify("Build Mule", "The build passed, and it is on the test site now.", "build-mule");
         }
         break;
     }

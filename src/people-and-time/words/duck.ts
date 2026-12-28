@@ -45,6 +45,7 @@ export const noticed = {
   stopped: "I said that the code just hangs. Code doesn't just hang. Something in there never ends, and I can find out what.",
   passed: "It builds on my machine. Nobody else has my machine. Nothing is fixed until I push it.",
   committed: "I committed it. So now it's safe, in a place where only I can see it. It still has to be pushed.",
+  onABranch: "It's on the server, on a branch, where it changes nothing for anybody. It needs a pull request, and then somebody has to press Merge. That somebody is me.",
   pushed: "Build Mule is still looking at my change. I'm describing a problem that may be gone in a minute.",
   buildFailed: "Build Mule wrote down exactly what went wrong, and I've been telling it from memory. I should open the log.",
   stillWrong: "Build Mule is happy, and the ticket still isn't. I should hold the page on the test site next to the ticket and compare them word by word.",

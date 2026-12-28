@@ -151,8 +151,10 @@ function dayWithCommits(state: Partial<DeveloperState> = {}, status = "open") {
   const infos = [["clean", "Tidy up"], ["mine", "Fix it"], ["coworkers", coworkerCommit!.message], ["morning", "Before"]]
     .map(([commit, message], index, all) => ({ commit: commit!, parents: [all[index + 1]?.[0] ?? ""], message: message!, author: {} as never }));
   const build = (commit: string, startsAt: number) => ({ commit, startsAt }) as MuleBuild;
+  // A day from before pull requests (PC-11): Marcus reads what is on the test site.
+  const { refs: _refs, requests: _requests, ...oldState } = newDeveloperState();
   let own: DeveloperState = {
-    ...newDeveloperState(), heard: { "mission-3": { "mission/started": 600 } }, builds: [build("morning", 0), build("coworkers", 700), build("mine", 800)], ...state,
+    ...oldState, heard: { "mission-3": { "mission/started": 600 } }, builds: [build("morning", 0), build("coworkers", 700), build("mine", 800)], ...state,
   };
   const sent: GameEvent[] = [];
   let listener: (event: GameEvent) => void = () => {};

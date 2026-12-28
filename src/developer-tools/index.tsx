@@ -4,6 +4,7 @@ import { notBuiltYet } from "../shared/not-built.ts";
 import type { DeveloperToolsPart } from "../shared/parts.ts";
 import { BuildMule } from "./BuildMule.tsx";
 import { createDisk } from "./disk.ts";
+import { PullRequests } from "./requests/PullRequests.tsx";
 import { Rowkeeper } from "./Rowkeeper.tsx";
 import { type DeveloperState, newDeveloperState } from "./state.ts";
 import { toolsFor } from "./tools.ts";
@@ -40,5 +41,6 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
   Studio: () => <Suspense fallback={<p>Lanternworks Studio is starting…</p>}><LazyStudio /></Suspense>,
   Rowkeeper,
   BuildMule,
+  PullRequests,
   Terminal: () => <Suspense fallback={<p>Rash is starting…</p>}><LazyTerminal /></Suspense>,
 };

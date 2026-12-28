@@ -126,7 +126,7 @@
         "after": "code/pushed",
         "minutes": 2
       },
-      "text": "Build Mule has your push. Green means that the tests are happy, and the tests only read one row. Open the page on the test site and read all three before you close the ticket. If it goes red, the log says which text it wanted.",
+      "text": "Build Mule has your change. Green means that the tests are happy, and the tests only read one row. Open the page on the test site and read all three before you close the ticket. If it goes red, the log says which text it wanted.",
       "clue": true,
       "replies": []
     }

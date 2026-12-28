@@ -77,6 +77,10 @@ export const REMIND_TO_CLOSE = 8;
 export const READS_CHANGE = 4;
 export const READS_CHANGE_AGAIN = 2;
 
+/** PC-11: Marcus reads a pull request while Build Mule tests it, so that he costs the player nothing. */
+export const READS_REQUEST = 0.5;
+export const ANSWERS_IN_REQUEST = 0.4;
+
 /** A coworker has no time for a second talk this soon after the first. */
 export const BETWEEN_TALKS = 10;
 /** Diane is glad about an update that she did not have to ask for, but not all the time. */

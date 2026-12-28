@@ -17,6 +17,7 @@ import {
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
 } from "./state.ts";
+import { onRequestReplied, onRequestReviewed, writeComments } from "./pull-requests.ts";
 import { onReviewed } from "./review.ts";
 import { onEventForDuck } from "./rubber-duck.ts";
 import * as timing from "./timing.ts";
@@ -27,6 +28,7 @@ import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
+import { morning } from "./words/pull-requests.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
 
@@ -43,7 +45,10 @@ export function runDay(game: Game, own: OwnData<PeopleState>): void {
     onEvent(desk, event);
     onEventForDuck(desk, event);
   });
-  game.subscribe(() => endTalkWhenDue(desk));
+  game.subscribe(() => {
+    endTalkWhenDue(desk);
+    writeComments(desk);
+  });
 }
 
 function onEvent(desk: Desk, event: GameEvent): void {
@@ -76,6 +81,10 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return onDeployed(desk, event.solved);
     case "code/reviewed":
       return onReviewed(desk, event);
+    case "pull-request/reviewed":
+      return onRequestReviewed(desk, event);
+    case "pull-request/replied":
+      return onRequestReplied(desk, event);
     case "computer/crashed":
       return excuseQuestion(desk);
     case "computer/ready":
@@ -124,6 +133,9 @@ function onStageEntered(desk: Desk, stage: Stage): void {
         return { person, leavesAt, backAt: leavesAt + minutes };
       }),
     });
+    if (desk.own.getState().requests) {
+      plan(desk, { kind: "reaction", ...morning, due: at, useful: true });
+    }
     return;
   }
   closeQuestion(desk);

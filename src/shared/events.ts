@@ -91,10 +91,14 @@ export interface GameEvents {
   /** `unchanged`: the code is exactly the last commit, so the result says nothing about new work. */
   "code/built": { outcome: BuildOutcome; unchanged?: boolean };
   "code/committed": { commit: CommitId };
+  /** The player's commits are on the server's master: after a pull request (PC-11), or after a push on days from before it. */
   "code/pushed": { commit: CommitId };
+  /** PC-11: the player's commits are on a branch of the server, which is not master. */
+  "code/branch-pushed": { branch: string; commit: CommitId };
   "code/pulled": { conflicts: boolean };
-  "build-mule/started": { commit: CommitId };
-  "build-mule/finished": { commit: CommitId; outcome: BuildOutcome };
+  /** `branch`: missing for master, the only one that goes to the test site. */
+  "build-mule/started": { commit: CommitId; branch?: string };
+  "build-mule/finished": { commit: CommitId; outcome: BuildOutcome; branch?: string };
   /**
    * The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit.
    * Build Mule sends this after a build that passes, and Developer tools once for the starting code.
@@ -106,6 +110,18 @@ export interface GameEvents {
    * the most important one. `again`: something else is on the test site now, and these are the ones that are still true.
    */
   "code/reviewed": { mission: MissionId; remarks: readonly ReviewRemark[]; again: boolean };
+
+  // Pull requests (PC-11). On days that have them, "pull-request/reviewed" takes the place of "code/reviewed".
+  "pull-request/opened": { number: number };
+  /**
+   * The newest version of a pull request has been compared with the code before it, for Marcus. Nobody knows yet whether it
+   * solves anything. Without an open ticket `mission` is null. `remarks` is null when nobody could compare them.
+   */
+  "pull-request/reviewed": { number: number; mission: MissionId | null; remarks: readonly ReviewRemark[] | null };
+  "pull-request/commented": { number: number; from: PersonId; text: string; approves?: boolean; replies?: readonly string[] };
+  "pull-request/replied": { number: number; reply: string };
+  /** "code/pushed" follows with the same commit. */
+  "pull-request/merged": { number: number; commit: CommitId };
 
   // Phone game
   "phone/game-finished": { score: number };

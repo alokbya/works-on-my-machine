@@ -1,6 +1,7 @@
 // Puts the developer tools together: the services for the other folders, and what Studio, Rowkeeper and Build Mule use.
 
 import type { CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import type { MissionId } from "../shared/missions.ts";
 import { isInside, programFor, REPO_FOLDER } from "../shared/disk.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
@@ -11,6 +12,7 @@ import { createDatabase } from "./database/client.ts";
 import { applyDecisions, type Decisions } from "./git/conflicts.ts";
 import { createDisk } from "./disk.ts";
 import { foldersAbove } from "./paths.ts";
+import { createPullRequests } from "./pull-requests.ts";
 import { createReviewer } from "./review.ts";
 import { createRepository, type GitAnswer, MERGE_MESSAGE } from "./repository.ts";
 import { outputOf, type Project, projectsIn, versionOf } from "./projects.ts";
@@ -40,10 +42,11 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   }
 
   const builds = createBuilds(game, csharp, freshDatabase);
-  const repository = createRepository({ game, own, whenReady, onPushed: (commit) => mule.add(commit) });
+  const repository = createRepository({ game, own, whenReady, onPushed: (commit, branch) => mule.add(commit, branch) });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
 
   const reviewer = createReviewer({ game, own, csharp, solves: builds.solves, freshDatabase, repository, whenReady });
+  const requests = createPullRequests({ game, own, repository, whenReady, onPushed: (commit) => mule.add(commit), onChanged: reviewer.addRequest });
 
   const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
 
@@ -96,6 +99,15 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     }
   }
 
+  /**
+   * Whether the player has not committed anything yet that a coworker's change could meet (PC-11). A new branch begins at
+   * the newest master. So a coworker who was faster than the player's first commit could never cause a conflict.
+   */
+  function isTooEarly(id: MissionId, changes: SourceFiles): boolean {
+    const { files, heard, refs } = own.getState();
+    return refs !== undefined && heard[id]?.["code/committed"] === undefined && Object.keys(changes).some((path) => path in files);
+  }
+
   /** Pushes every coworker's commit that is due (docs/mission-format.md). */
   function pushCoworkersCommits(): void {
     const state = game.getState();
@@ -104,7 +116,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
       for (const { folder, author, message, when, files } of game.missions[id]?.coworkerCommits ?? []) {
         const since = heard[id]?.[when.after];
         const name = `${id}/${folder}`;
-        if (since !== undefined && state.clock.minutes >= since + when.minutes && !coworkerPushes.includes(name)) {
+        if (since !== undefined && state.clock.minutes >= since + when.minutes && !coworkerPushes.includes(name) && !isTooEarly(id, files)) {
           void repository.pushByCoworker(name, author, message, files);
         }
       }
@@ -125,12 +137,21 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     csharp,
     database,
     repository,
+    requests,
     disk,
     updateStudio,
     studioState: () => own.getState().studio,
     updateRowkeeper: (rowkeeper: DeveloperState["rowkeeper"]) => update({ rowkeeper }),
     rowkeeperState: () => own.getState().rowkeeper,
     workingFiles: () => own.getState().files,
+
+    /** PC-11: what a new branch should be called: the number of the open ticket. */
+    ticketNumber(): string | null {
+      const { today, missions } = game.getState();
+      const open = today.find((id) => missions[id].status === "open");
+      return open ? game.missions[open]?.ticket.number ?? null : null;
+    },
+
     whenReady,
     keepOutputs,
     compileOrTest,
@@ -139,6 +160,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
       csharp.start().catch((error: unknown) => console.warn("The C# compiler did not start. The next build tries again.", error));
       setUpOrRetry().catch((error: unknown) => console.error("The developer tools could not be set up.", error));
       mule.start();
+      requests.start();
       reviewer.start();
       game.listen((event) => {
         switch (event.type) {
@@ -206,13 +228,13 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
         answer = await command();
       } catch (error) {
         console.error(error);
-        answer = { text: `Git failed: ${error instanceof Error ? error.message : String(error)}`, good: false, next: null, outcome: "failed", before: own.getState().branches };
+        answer = { text: `Git failed: ${error instanceof Error ? error.message : String(error)}`, good: false, next: null, outcome: "failed", before: own.getState() };
       }
       const { merge, studio: { message } } = own.getState();
       updateStudio({
         gitSaid: { text: answer.text, good: answer.good, next: answer.next },
         // A new conflict opens its screen. The message is only a start, as Git does it too.
-        ...merge && !mergedBefore && { merging: merge.conflicts[0] ?? null, compared: null, message: message || MERGE_MESSAGE },
+        ...merge && !mergedBefore && { merging: merge.conflicts[0] ?? null, compared: null, message: message || (merge.message ?? MERGE_MESSAGE) },
         ...!merge && { merging: null },
       });
       return answer;

@@ -82,7 +82,15 @@ export interface DeveloperToolsPart<State = unknown> extends Part<State> {
   readonly Studio: ComponentType;
   readonly Rowkeeper: ComponentType;
   readonly BuildMule: ComponentType;
+  /** PC-11: the bank's website for pull requests. The Browser window shows it at REQUESTS_SITE. */
+  readonly PullRequests: ComponentType<RequestsProps>;
   readonly Terminal: ComponentType;
+}
+
+export interface RequestsProps {
+  /** The address after the name of the site, such as "/pulls/3". */
+  readonly path: string;
+  readonly onNavigate: (path: string) => void;
 }
 
 export interface PreviewProps {

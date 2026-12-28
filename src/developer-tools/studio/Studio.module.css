@@ -56,7 +56,7 @@
 .git > p { margin: 0; }
 .quiet { margin: 0; color: #6a6380; }
 .remote { display: flex; gap: 6px; margin-bottom: 8px; }
-.remote button, .commit { flex: 1; padding: 5px; font-weight: 600; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
+.remote button, .commit { flex: auto; padding: 5px; font-weight: 600; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
 .git .wanted { color: #fff; background: #5d4f8c; border-color: #4b3f72; }
 .commit { width: 100%; }
 .git p.gitGood, .git p.gitBad { padding: 8px 10px; line-height: 1.4; border-left: 4px solid; }

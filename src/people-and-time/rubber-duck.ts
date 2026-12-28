@@ -59,6 +59,7 @@ const ABOUT_CODE = {
   "stopped": "stopped",
   "passed": "passed",
   "committed": "committed",
+  "on a branch": "onABranch",
   "pushed": "pushed",
   "build failed": "buildFailed",
   "on the test site": "stillWrong",
@@ -98,7 +99,7 @@ function notice(desk: Desk): string {
 
 // What the player has done for the open ticket
 
-const isShared = (code: Work["code"]): boolean => ["committed", "pushed", "build failed", "on the test site"].includes(code);
+const isShared = (code: Work["code"]): boolean => ["committed", "on a branch", "pushed", "build failed", "on the test site"].includes(code);
 
 function remember(desk: Desk, part: Partial<Work>): void {
   const { work } = desk.own.getState();
@@ -135,10 +136,15 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
       return remember(desk, { code: event.outcome });
     case "code/committed":
       return remember(desk, { code: "committed" });
+    case "code/branch-pushed":
+      return remember(desk, { code: "on a branch" });
     case "code/pushed":
       return remember(desk, { code: "pushed" });
     case "build-mule/finished":
       // Coworkers push too. And after another build at the desk, the older one is old news.
+      if (event.branch) {
+        return work?.code === "on a branch" && event.outcome !== "passed" ? remember(desk, { code: "build failed" }) : undefined;
+      }
       return work?.code === "pushed" ? remember(desk, { code: event.outcome === "passed" ? "on the test site" : "build failed" }) : undefined;
   }
 }

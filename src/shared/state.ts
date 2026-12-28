@@ -80,6 +80,9 @@ export const BROWSER_HOME = "lookabout.example";
 /** The bank's test site. The Browser window shows the bank's app here and on LOCAL_SITE, and the invented web elsewhere. */
 export const TEST_SITE = "test.thirdprairie.example";
 
+/** PC-11: pull requests, and the server for Git. Developer tools draws the pages. */
+export const REQUESTS_SITE = "git.thirdprairie.example";
+
 /** The bank's app on the player's own computer in the story: the code in the editor, before anybody else has it. */
 export const LOCAL_SITE = "localhost:5000";
 

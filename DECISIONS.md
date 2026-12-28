@@ -269,7 +269,7 @@ The owner's idea: the game finds solutions that work but are not ideal, and Marc
 | Marcus asks questions, and never says that code is bad | The game knows who calls a method. It does not know whether there was a good reason | `src/people-and-time/words/review.ts` |
 | No grade, no points, no change of opinion | A wrong question should not cost anything | `replies` in the same file, where `opinion` is 0 |
 | He asks about at most two things, the most important ones first | Ten remarks are not read | `AT_MOST` in `src/people-and-time/review.ts`, and the order of `REVIEW_KINDS` in `src/shared/computer.ts` |
-| He writes about four story minutes after the fix is on the test site, also when the ticket is closed by then | The player should not have to wait for him | `READS_CHANGE` in `timing.ts` |
+| He writes in the pull request, while Build Mule still builds the branch (PC-11). On a day without pull requests, he writes in the chat about four story minutes after the fix is on the test site | The player should not have to wait for him | `READS_REQUEST` and `READS_CHANGE` in `timing.ts` |
 | "What would you do instead?" is one of the three replies | A question alone does not help somebody who has not seen the problem before | `instead` in `words/review.ts` |
 | When the player later pushes a version without what he asked about, he says thank you, once | Otherwise "I'll change it" would lead to nothing | `onReviewed` in `review.ts` |
 | Only the player's own lines count, since the ticket arrived | Old code and Sam's commits are not the player's fault | `ownLines` in `src/developer-tools/review.ts` |
@@ -423,6 +423,38 @@ on ──► Restart ───────────────────�
 | The light on the monitor is green, amber while asleep, and dark when it is off | It shows from the chair which of the two it is | `PlayerDesk.tsx` in `src/office/scene/` |
 
 For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
+
+## Branches and a protected master
+
+The owner is used to branches, because the main branch of most teams takes no pushes. The game now works like that, too (PC-11).
+
+```
+new branch ─► commit ─► push the branch ─► pull request ─┬─► Build Mule tests the branch ─┐
+                             ▲                           ├─► Marcus reads the change ─────┼─► merge ─► master ─► Build Mule
+                             │                           └─► no conflicts with master ────┘                       deploys it
+                             └── update from master ◄── a coworker was faster
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| A day that began before this change keeps the old way: a push goes to `master`, and there are no branches. The new way starts with the next day | Nobody should lose half a day to a new rule. In the story, IT protects `master` overnight | `refs` and `requests` in `newDeveloperState()`, and `requests` in `newPeopleState()`. Without them, a day is an old one |
+| The branch is called `master` | It is 2015 | `MASTER` in `src/developer-tools/branches.ts` |
+| Everybody is stopped by the rule, coworkers too. Sam's changes arrive as pull requests that are already merged | One rule for all is easier to believe | `pushByCoworker` in `src/developer-tools/repository.ts` |
+| A merge needs a passed build of the branch, Marcus's approval, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` in `src/developer-tools/pull-requests.ts` |
+| Marcus reads while Build Mule builds, and needs about as long | Two waits, one after the other, would make every ticket longer for nothing | `READS_REQUEST` in `src/people-and-time/timing.ts` |
+| His questions are in the pull request, before the merge, and no longer in the chat after the deployment | That is where a person would ask, and the player can still change something | `src/people-and-time/pull-requests.ts` |
+| A new push keeps his approval | A second wait would punish those who listen to him | `start` in `src/developer-tools/pull-requests.ts` |
+| Build Mule tests branches without deploying them, and `master` once more after the merge | The merge can bring in what a coworker did, and nobody has tested that together | `src/developer-tools/build-mule.ts` |
+| A new branch in Studio begins at the newest `master`. Commits that are on the player's own `master` by mistake come along | It is the most common mistake, and Git can do it without a loss | `startBranch` in `src/developer-tools/repository.ts` |
+| Studio suggests the number of the ticket as the name | The name has no use in the game, so nobody should have to think of one | `suggest` in `src/developer-tools/studio/BranchBar.tsx` |
+| A coworker's change to an existing file waits for the player's first commit | A branch begins at the newest `master`, so an earlier change would never lead to the conflict of mission 3 | `isTooEarly` in `src/developer-tools/tools.ts` |
+| The page for pull requests is an invented product called Hitching Post, on the bank's network | Firm rule 4 | `src/developer-tools/requests/` |
+| Rash answers like Git 2.7, without `git switch` and `git restore` | They came in 2019 | `src/developer-tools/terminal/git-branches.ts`, `git-words.ts` |
+| Rash cannot rebase, and says so | A merge does the same job here, and a half-finished rebase is hard to explain | `git-command.ts` |
+
+A ticket takes about one story minute longer than before, which is eleven real seconds: from the commit to a ticket that can be closed, it was 1.1 story minutes and is 2.2 now. That is the second build, the one of `master`. The clicks for the branch and the pull request come on top.
+
+How the words of Rash were checked: a real Git 2.45 played the same 111 commands, with the same exit codes and the same commit IDs. Where Git 2.7 worded something differently, the words follow its source, because it did not run here.
 
 ## The blue screen
 

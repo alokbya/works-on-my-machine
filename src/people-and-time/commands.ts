@@ -23,9 +23,9 @@ export const canAskWhichPart = (desk: Desk): boolean => canAsk(desk) && desk.own
 
 /** The next command that fits what the player is doing, and that Marcus has not pasted for this ticket. */
 function nextCommand(desk: Desk, mission: MissionId): readonly [id: string, command: PastedCommand] | undefined {
-  const { work, used } = desk.own.getState();
+  const { work, used, requests } = desk.own.getState();
   const own = (desk.game.missions[mission]?.commands ?? []).map((command, index) => [`own-${index}`, command] as const);
-  return words.general[work?.code ?? "untouched"].flatMap((entry) => entry === "ticket" ? own : [entry])
+  return words.general(requests !== undefined)[work?.code ?? "untouched"].flatMap((entry) => entry === "ticket" ? own : [entry])
     .find(([id]) => !used.includes(`command/${mission}/${id}`));
 }
 

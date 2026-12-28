@@ -11,7 +11,7 @@ import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
-import { BUILD_MS, commitAndPush, openTool, replaceFile } from "./play.ts";
+import { BUILD_MS, commitAndPush, mergeAndDeploy, openRequest, openTool, replaceFile } from "./play.ts";
 import { createReport } from "./report.ts";
 import { pose, turnTo, walkTo } from "./walk.ts";
 import { state, waitForGame } from "./window-game.ts";
@@ -115,6 +115,10 @@ await step("Ticket 1: from the crash to the closed ticket", async () => {
   await writeAnswer("mission-1", "fix");
   assert.match(await commitAndPush(page, "TP-1042: Show Open for open accounts"), /^Pushed 1 commit/);
   await picture("mission-1-pushed");
+  const request = await openRequest(page);
+  await picture("mission-1-pull-request");
+  await mergeAndDeploy(request);
+  await picture("mission-1-merged");
   await finishTicket("mission-1");
   await picture("mission-1-closed");
 });
@@ -138,6 +142,7 @@ await step("Ticket 2: from the wrong total to the closed ticket", async () => {
   await picture("mission-2-wrong-total");
   await writeAnswer("mission-2", "fix");
   assert.match(await commitAndPush(page, "TP-1047: Count the whole last day of the month"), /^Pushed 1 commit/);
+  await mergeAndDeploy(await openRequest(page));
   await finishTicket("mission-2");
   await picture("mission-2-closed");
 });
@@ -146,10 +151,11 @@ await step("Ticket 3: from the missing column over a merge conflict to the close
   await bankPage().getByRole("row").filter({ hasText: "Walter Lindqvist" }).waitFor();
   await picture("mission-3-customer-list");
   await writeAnswer("mission-3", "without-branch");
-  assert.match(await commitAndPush(page, "TP-1051: Show when we last contacted a customer"), /refused your push/);
-  await picture("mission-3-refused");
-  const studio = panel("Lanternworks Studio");
-  await studio.getByRole("button", { name: "Pull" }).click();
+  assert.match(await commitAndPush(page, "TP-1051: Show when we last contacted a customer"), /^Pushed 1 commit/);
+  await (await openRequest(page)).getByText("Conflicts with master in CustomerList.tsx.").waitFor();
+  await picture("mission-3-not-yet");
+  const studio = await openTool(page, "Lanternworks Studio");
+  await studio.getByRole("button", { name: "Update from master" }).click();
   await studio.getByRole("region", { name: "Conflict 1 of 3" }).waitFor();
   await picture("mission-3-conflict");
   for (const place of [1, 2, 3]) {
@@ -162,7 +168,8 @@ await step("Ticket 3: from the missing column over a merge conflict to the close
   // Both columns are there now, exactly as in the correct answer.
   const merged = await page.evaluate(() => window.game!.services.repository.workingFiles());
   assert.equal(merged[BANK.customerList], filesWithAnswer(content, "mission-3", "fix")[BANK.customerList]);
-  assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 2 commits/);
+  assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 3 commits/);
+  await mergeAndDeploy(await openRequest(page));
   await finishTicket("mission-3");
   const browser = await openTool(page, "Browser");
   await browser.getByLabel("Address").fill(`${TEST_SITE}/customers`);

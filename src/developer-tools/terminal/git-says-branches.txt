@@ -1,0 +1,608 @@
+Stories with branches, on a day where master is protected (PC-11). Lines with @ are what Sam merges.
+Git 2.45.2 played the same stories: the commits have the same IDs, and every command ends with the same number. Git 2.7.4
+did not run here. Where the words of the two differ, the words below follow the source code of 2.7.4. What the server says
+after "remote:" is ours. One known difference: after a conflict, "git commit --no-edit" does not add "# Conflicts:".
+
+# A ticket from the branch to the merge
+$ git branch
+* master
+[0]
+$ git checkout -b TP-1
+Switched to a new branch 'TP-1'
+[0]
+$ sed -i 's/int h;/long h;/' A.cs
+[0]
+$ git status
+On branch TP-1
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
+
+	modified:   A.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git commit -am "Make h long"
+[TP-1 0778ceb] Make h long
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch TP-1
+nothing to commit, working directory clean
+[0]
+$ git push
+fatal: The current branch TP-1 has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin TP-1
+
+[128]
+$ git push -u origin TP-1
+remote: 
+remote: Build Mule tests TP-1. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-1
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ * [new branch]      TP-1 -> TP-1
+Branch TP-1 set up to track remote branch TP-1 from origin.
+[0]
+$ git status
+On branch TP-1
+Your branch is up-to-date with 'origin/TP-1'.
+nothing to commit, working directory clean
+[0]
+$ git branch -vv
+* TP-1   0778ceb [origin/TP-1] Make h long
+  master 9d7d3e1 [origin/master] Start
+[0]
+$ git branch -a
+* TP-1
+  master
+  remotes/origin/HEAD -> origin/master
+  remotes/origin/TP-1
+  remotes/origin/master
+[0]
+$ sed -i 's/int g;/long g;/' A.cs && git commit -am "Make g long, too"
+[TP-1 78ebaa5] Make g long, too
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git status
+On branch TP-1
+Your branch is ahead of 'origin/TP-1' by 1 commit.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git branch -v
+* TP-1   78ebaa5 [ahead 1] Make g long, too
+  master 9d7d3e1 Start
+[0]
+$ git log --oneline master..
+78ebaa5 Make g long, too
+0778ceb Make h long
+[0]
+$ git diff master
+diff --git a/A.cs b/A.cs
+index 2b5e980..5b945eb 100644
+--- a/A.cs
++++ b/A.cs
+@@ -6,6 +6,6 @@ class A
+     int d;
+     int e;
+     int f;
+-    int g;
+-    int h;
++    long g;
++    long h;
+ }
+[0]
+$ git diff origin/TP-1..HEAD
+diff --git a/A.cs b/A.cs
+index 79fa15d..5b945eb 100644
+--- a/A.cs
++++ b/A.cs
+@@ -6,6 +6,6 @@ class A
+     int d;
+     int e;
+     int f;
+-    int g;
++    long g;
+     long h;
+ }
+[0]
+$ git push
+remote: 
+remote: Build Mule tests TP-1. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-1
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+   0778ceb..78ebaa5  TP-1 -> TP-1
+[0]
+$ git push
+Everything up-to-date
+[0]
+$ git log --oneline origin/TP-1 -1
+78ebaa5 Make g long, too
+[0]
+$ git checkout master
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git log --oneline
+9d7d3e1 Start
+[0]
+$ git merge TP-1
+Updating 9d7d3e1..78ebaa5
+Fast-forward
+ A.cs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+[0]
+$ git status
+On branch master
+Your branch is ahead of 'origin/master' by 2 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git push
+remote: 
+remote: master is protected. Only a pull request can change it.
+remote: Put your commits on a branch, and push the branch:
+remote: 
+remote:     git checkout -b my-branch
+remote:     git push -u origin my-branch
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] master -> master (pre-receive hook declined)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git push origin TP-1:master
+remote: 
+remote: master is protected. Only a pull request can change it.
+remote: Push your branch instead:
+remote: 
+remote:     git push -u origin TP-1
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] TP-1 -> master (pre-receive hook declined)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+# A commit on master by mistake
+$ sed -i 's/one/1/' B.cs && git commit -am "Count properly"
+[master db3b9e3] Count properly
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git push
+remote: 
+remote: master is protected. Only a pull request can change it.
+remote: Put your commits on a branch, and push the branch:
+remote: 
+remote:     git checkout -b my-branch
+remote:     git push -u origin my-branch
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] master -> master (pre-receive hook declined)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git push origin HEAD
+remote: 
+remote: master is protected. Only a pull request can change it.
+remote: Put your commits on a branch, and push the branch:
+remote: 
+remote:     git checkout -b my-branch
+remote:     git push -u origin my-branch
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] HEAD -> master (pre-receive hook declined)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git checkout -b TP-2
+Switched to a new branch 'TP-2'
+[0]
+$ git push origin HEAD:master
+remote: 
+remote: master is protected. Only a pull request can change it.
+remote: Push your branch instead:
+remote: 
+remote:     git push -u origin TP-2
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ ! [remote rejected] HEAD -> master (pre-receive hook declined)
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git push origin TP-2
+remote: 
+remote: Build Mule tests TP-2. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-2
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ * [new branch]      TP-2 -> TP-2
+[0]
+$ git status
+On branch TP-2
+nothing to commit, working directory clean
+[0]
+$ git pull
+There is no tracking information for the current branch.
+Please specify which branch you want to merge with.
+See git-pull(1) for details.
+
+    git pull <remote> <branch>
+
+If you wish to set tracking information for this branch you can do so with:
+
+    git branch --set-upstream-to=origin/<branch> TP-2
+
+[1]
+$ git push -u origin HEAD
+Everything up-to-date
+Branch TP-2 set up to track remote branch TP-2 from origin.
+[0]
+# Changes come along, unless they are in the way
+$ echo new > C.cs && sed -i 's/one/1/' B.cs
+[0]
+$ git checkout -b TP-3
+M	B.cs
+Switched to a new branch 'TP-3'
+[0]
+$ git checkout master
+M	B.cs
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git checkout TP-3
+M	B.cs
+Switched to branch 'TP-3'
+[0]
+$ git add B.cs && git commit -m "Count properly"
+[TP-3 db3b9e3] Count properly
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ echo other > B.cs
+[0]
+$ git checkout master
+error: Your local changes to the following files would be overwritten by checkout:
+	B.cs
+Please, commit your changes or stash them before you can switch branches.
+Aborting
+[1]
+$ git checkout -- B.cs
+[0]
+$ git checkout -
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git checkout -
+Switched to branch 'TP-3'
+[0]
+$ git checkout -b TP-3
+fatal: A branch named 'TP-3' already exists.
+[128]
+$ git checkout nope
+error: pathspec 'nope' did not match any file(s) known to git.
+[1]
+$ git checkout -b "a b"
+fatal: 'a b' is not a valid branch name.
+[128]
+$ git checkout -b x nope
+fatal: Cannot update paths and switch to branch 'x' at the same time.
+Did you intend to checkout 'nope' which can not be resolved as commit?
+[128]
+$ git checkout TP-3 && git add C.cs && git commit -m "Add C"
+Already on 'TP-3'
+[TP-3 99058c0] Add C
+ 1 file changed, 1 insertion(+)
+ create mode 100644 C.cs
+[0]
+$ git checkout master && echo mine > C.cs
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git checkout TP-3
+error: The following untracked working tree files would be overwritten by checkout:
+	C.cs
+Please move or remove them before you can switch branches.
+Aborting
+[1]
+# Sam is on master now
+$ git checkout -b TP-4
+Switched to a new branch 'TP-4'
+[0]
+$ sed -i 's/one/1/' B.cs && git commit -am "Mine"
+[TP-4 bc265f5] Mine
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git push -u origin TP-4
+remote: 
+remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-4
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ * [new branch]      TP-4 -> TP-4
+Branch TP-4 set up to track remote branch TP-4 from origin.
+[0]
+@ Another class | A.cs | class A { }\n
+$ git fetch
+From git.thirdprairie.example:customer-lookup
+   9d7d3e1..0eb3b26  master     -> origin/master
+[0]
+$ git status
+On branch TP-4
+Your branch is up-to-date with 'origin/TP-4'.
+nothing to commit, working directory clean
+[0]
+$ git log --oneline ..origin/master
+0eb3b26 Merge branch 'sam-3' (pull request #1)
+8ecae5f Another class
+[0]
+$ git merge origin/master
+Merge made by the 'recursive' strategy.
+ A.cs | 12 +-----------
+ 1 file changed, 1 insertion(+), 11 deletions(-)
+[0]
+$ git log -1
+commit 25e5daa646bd4f82725592c0cfae12f1811df65f
+Merge: bc265f5 0eb3b26
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Merge remote-tracking branch 'origin/master' into TP-4
+[0]
+$ git status
+On branch TP-4
+Your branch is ahead of 'origin/TP-4' by 3 commits.
+  (use "git push" to publish your local commits)
+nothing to commit, working directory clean
+[0]
+$ git push
+remote: 
+remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-4
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+   bc265f5..25e5daa  TP-4 -> TP-4
+[0]
+@ Another field | tests/T.cs | class T { int t; }\n
+$ git pull
+From git.thirdprairie.example:customer-lookup
+   0eb3b26..2321948  master     -> origin/master
+Already up-to-date.
+[0]
+$ git pull origin master
+From git.thirdprairie.example:customer-lookup
+ * branch            master     -> FETCH_HEAD
+Merge made by the 'recursive' strategy.
+ tests/T.cs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git log -1
+commit 64392a7d89bb2cc7223765f3ac3d3b5d141c7bcd
+Merge: 25e5daa 2321948
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Merge branch 'master' of git.thirdprairie.example:customer-lookup into TP-4
+[0]
+$ git pull origin master
+From git.thirdprairie.example:customer-lookup
+ * branch            master     -> FETCH_HEAD
+Already up-to-date.
+[0]
+$ git push
+remote: 
+remote: Build Mule tests TP-4. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-4
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+   25e5daa..64392a7  TP-4 -> TP-4
+[0]
+$ git checkout master
+Switched to branch 'master'
+Your branch is behind 'origin/master' by 4 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+[0]
+$ git pull
+Updating 9d7d3e1..2321948
+Fast-forward
+ A.cs       | 12 +-----------
+ tests/T.cs |  2 +-
+ 2 files changed, 2 insertions(+), 12 deletions(-)
+[0]
+# Both changed the same line
+$ git checkout -b TP-5
+Switched to a new branch 'TP-5'
+[0]
+$ sed -i 's/one/mine/' B.cs && git commit -am "Mine"
+[TP-5 d029a0b] Mine
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+@ Theirs | B.cs | theirs\ntwo\nthree\n
+$ git pull origin master
+From git.thirdprairie.example:customer-lookup
+ * branch            master     -> FETCH_HEAD
+   9d7d3e1..7396bee  master     -> origin/master
+Auto-merging B.cs
+CONFLICT (content): Merge conflict in B.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ git status
+On branch TP-5
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+
+	both modified:   B.cs
+
+no changes added to commit (use "git add" and/or "git commit -a")
+[0]
+$ git merge origin/master
+error: merge is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.
+[128]
+$ git checkout master
+B.cs: needs merge
+error: you need to resolve your current index first
+[1]
+$ git merge --abort
+[0]
+$ git status
+On branch TP-5
+nothing to commit, working directory clean
+[0]
+$ git merge --abort
+fatal: There is no merge to abort (MERGE_HEAD missing).
+[128]
+$ git merge origin/master
+Auto-merging B.cs
+CONFLICT (content): Merge conflict in B.cs
+Automatic merge failed; fix conflicts and then commit the result.
+[1]
+$ sed -i '/^[<=>]\{7\}/d' B.cs && git add B.cs
+[0]
+$ git status
+On branch TP-5
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+
+	modified:   B.cs
+
+[0]
+$ git merge origin/master
+fatal: You have not concluded your merge (MERGE_HEAD exists).
+Please, commit your changes before you can merge.
+[128]
+$ git commit --no-edit
+[TP-5 6cf9f44] Merge remote-tracking branch 'origin/master' into TP-5
+[0]
+$ git log --oneline
+6cf9f44 Merge remote-tracking branch 'origin/master' into TP-5
+d029a0b Mine
+7396bee Merge branch 'sam-2' (pull request #1)
+9d7d3e1 Start
+5588acd Theirs
+[0]
+$ git log -1
+commit 6cf9f440321287a0ab2392b1b5e77353469ae0ae
+Merge: d029a0b 7396bee
+Author: Alex Doe <alex.doe@thirdprairie.example>
+Date:   Tue Nov 17 09:00:00 2015 -0600
+
+    Merge remote-tracking branch 'origin/master' into TP-5
+[0]
+$ git push -u origin TP-5
+remote: 
+remote: Build Mule tests TP-5. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-5
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ * [new branch]      TP-5 -> TP-5
+Branch TP-5 set up to track remote branch TP-5 from origin.
+[0]
+# Branches come and go
+$ git branch TP-6
+[0]
+$ git branch TP-6
+fatal: A branch named 'TP-6' already exists.
+[128]
+$ git branch "a b"
+fatal: 'a b' is not a valid branch name.
+[128]
+$ git branch x nope
+fatal: Not a valid object name: 'nope'.
+[128]
+$ git branch
+  TP-6
+* master
+[0]
+$ git branch -d TP-6
+Deleted branch TP-6 (was 9d7d3e1).
+[0]
+$ git branch -d TP-6
+error: branch 'TP-6' not found.
+[1]
+$ git branch -d master
+error: Cannot delete the branch 'master' which you are currently on.
+[1]
+$ git checkout -b TP-7 && sed -i 's/one/1/' B.cs && git commit -am "Seven"
+Switched to a new branch 'TP-7'
+[TP-7 2542afd] Seven
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[0]
+$ git checkout master
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git branch -d TP-7
+error: The branch 'TP-7' is not fully merged.
+If you are sure you want to delete it, run 'git branch -D TP-7'.
+[1]
+$ git push -u origin TP-7
+remote: 
+remote: Build Mule tests TP-7. To get it into master, open a pull request:
+remote: 
+remote:     open git.thirdprairie.example/new/TP-7
+remote: 
+To git.thirdprairie.example:customer-lookup.git
+ * [new branch]      TP-7 -> TP-7
+Branch TP-7 set up to track remote branch TP-7 from origin.
+[0]
+$ git branch -d TP-7
+warning: deleting branch 'TP-7' that has been merged to
+         'refs/remotes/origin/TP-7', but not yet merged to HEAD.
+Deleted branch TP-7 (was 2542afd).
+[0]
+$ git branch -r
+  origin/HEAD -> origin/master
+  origin/TP-7
+  origin/master
+[0]
+$ git checkout TP-7
+Branch TP-7 set up to track remote branch TP-7 from origin.
+Switched to a new branch 'TP-7'
+[0]
+$ git checkout master
+Switched to branch 'master'
+Your branch is up-to-date with 'origin/master'.
+[0]
+$ git branch -D TP-7
+Deleted branch TP-7 (was 2542afd).
+[0]
+$ git push origin --delete TP-7
+To git.thirdprairie.example:customer-lookup.git
+ - [deleted]         TP-7
+[0]
+$ git push origin :TP-7
+error: unable to delete 'TP-7': remote ref does not exist
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git fetch -p
+[0]
+$ git merge nope
+merge: nope - not something we can merge
+[1]
+$ git merge --no-ff master
+Already up-to-date.
+[0]
+$ git push origin nope
+error: src refspec nope does not match any.
+error: failed to push some refs to 'git.thirdprairie.example:customer-lookup.git'
+[1]
+$ git fetch origin nope
+fatal: Couldn't find remote ref nope
+[128]
+$ git log --oneline HEAD~1
+fatal: ambiguous argument 'HEAD~1': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+[128]

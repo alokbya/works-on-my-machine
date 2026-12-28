@@ -133,7 +133,7 @@ const run: RunFolderCheck = async ({ page, check }) => {
 
   await check("No page of the notebook has more text than fits", async () => {
     await page.keyboard.press("Home");
-    for (let spread = 0; spread < 8; spread++) {
+    for (let spread = 0; spread < 9; spread++) {
       await page.waitForFunction(() => !document.querySelector("[role=dialog] [aria-hidden=true][data-direction]"));
       const tooLong = await book.locator("article").evaluateAll((pages) => pages.filter((side) => side.scrollHeight > side.clientHeight + 1).map((side) => side.querySelector("h2")!.textContent));
       assert.deepEqual(tooLong, []);

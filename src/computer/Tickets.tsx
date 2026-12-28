@@ -26,7 +26,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
     const { solved } = game.getState().missions[id];
     const closed = solved && game.send({ type: "mission/ticket-closed", mission: id });
     setRefused(closed ? null : `${PEOPLE[ticket.from].name} tried the test site, and the problem is still there. `
-      + "A ticket can only close when the test site runs code that solves it: commit, push, and wait for Build Mule to deploy.");
+      + "A ticket can only close when the test site runs code that solves it: get your change onto master, and wait for Build Mule to deploy.");
   };
 
   return (

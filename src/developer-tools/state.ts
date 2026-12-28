@@ -4,7 +4,9 @@ import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared
 import type { MissionFile } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { StoryMinutes } from "../shared/time.ts";
+import { type BranchRefs, newBranchRefs } from "./branches.ts";
 import type { Decisions } from "./git/conflicts.ts";
+import type { PullRequest } from "./pull-requests.ts";
 import type { GitAnswer } from "./repository.ts";
 import type { FoundList } from "./studio/code-search.ts";
 import type { Visits } from "./studio/visits.ts";
@@ -13,6 +15,8 @@ import type { Visits } from "./studio/visits.ts";
 export interface MuleBuild {
   readonly number: number;
   readonly commit: CommitId;
+  /** PC-11: the branch that was pushed. Missing for master, the only one that goes to the test site. */
+  readonly branch?: string;
   readonly author: string;
   readonly message: string;
   /** When it was pushed, as text: "Tue 10:42 am". */
@@ -98,6 +102,13 @@ export interface DeveloperState {
     readonly server: CommitId;
   };
   /**
+   * PC-11: every other branch, and the one that the player works on (branches.ts). A day with this has a protected
+   * master. Days from before it do not have it, and there the player pushes to master.
+   */
+  readonly refs?: BranchRefs;
+  /** PC-11: the oldest one first (pull-requests.ts). */
+  readonly requests?: readonly PullRequest[];
+  /**
    * A pull that left conflicts. `theirs` is the server's commit, and the player's files hold Git's marks until every
    * conflict is decided. The next commit ends the merge. `decisions` is what the player chose on the screen for
    * conflicts (studio/MergeScreen.tsx), by file.
@@ -106,6 +117,9 @@ export interface DeveloperState {
     readonly theirs: CommitId;
     readonly conflicts: readonly string[];
     readonly decisions: Readonly<Record<string, Decisions>>;
+    /** PC-11: the name of what comes in, such as "origin/master", and Git's message for the merge. */
+    readonly from?: string;
+    readonly message?: string;
   } | null;
   readonly builds: readonly MuleBuild[];
   /** When things first happened in each mission, for the coworkers' commits. */
@@ -135,6 +149,8 @@ export const newDeveloperState = (): DeveloperState => ({
   committed: {},
   staged: null,
   branches: { master: "", origin: "", server: "" },
+  refs: newBranchRefs(),
+  requests: [],
   merge: null,
   builds: [],
   heard: {},

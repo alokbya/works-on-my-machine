@@ -1,4 +1,5 @@
-// Build Mule: takes every push, builds and tests it for real, and puts it on the test site if all is well.
+// Build Mule: takes every push, builds and tests it for real, and puts it on the test site if all is well. A branch (PC-11)
+// is only built and tested, because the test site gets what is on master.
 
 import { describeCrash, describeDiagnostic } from "../shared/build-text.ts";
 import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
@@ -24,14 +25,14 @@ interface Finished {
 const indent = (text: string) => text.replace(/^/gm, "    ");
 
 /** The whole log of one build. */
-function writeLog({ number, commit, author, message }: MuleBuild, files: SourceFiles, build: CSharpBuild): string {
+function writeLog({ number, commit, branch, author, message }: MuleBuild, files: SourceFiles, build: CSharpBuild): string {
   const { outcome, projects = [], diagnostics, tests, reason } = build;
   const lines = [
     `Build #${number}: ${commit.slice(0, 7)} by ${author}`,
     `"${message.split("\n")[0]}"`,
     "",
     "[1/4] Fetch",
-    indent(`${Object.keys(files).length} files from the branch master`),
+    indent(`${Object.keys(files).length} files from the branch ${branch ?? "master"}`),
     indent("Database: a new copy of last night's backup. What you change in Rowkeeper stays on your machine."),
     "",
     "[2/4] Compile",
@@ -54,7 +55,7 @@ function writeLog({ number, commit, author, message }: MuleBuild, files: SourceF
     lines.push(indent(reason ?? countTests(build)));
   }
   lines.push("", ...outcome === "passed"
-    ? ["[4/4] Deploy", indent(`Now on ${TEST_SITE}`), "", "Result: passed"]
+    ? ["[4/4] Deploy", indent(branch ? "Skipped. Only master goes to the test site." : `Now on ${TEST_SITE}`), "", "Result: passed"]
     : ["The rest was skipped, and the test site stays as it is.", "", `Result: ${outcome}`]);
   return lines.join("\n");
 }
@@ -87,7 +88,7 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
   async function run(build: MuleBuild): Promise<Finished> {
     const { files, result, log } = await test(build);
     const solved: MissionId[] = [];
-    if (result.outcome === "passed") {
+    if (result.outcome === "passed" && !build.branch) {
       for (const { id, mission } of missions) {
         if (await builds.solves(files, mission)) {
           solved.push(id);
@@ -118,10 +119,11 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     if (!build || minutes < build.startsAt) {
       return;
     }
+    const about = { commit: build.commit, ...build.branch && { branch: build.branch } };
     if (build.status === "waiting") {
       change(build.number, { status: "running" });
       work(build);
-      game.send({ type: "build-mule/started", commit: build.commit });
+      game.send({ type: "build-mule/started", ...about });
       return;
     }
     if (current?.number !== build.number) {
@@ -129,9 +131,9 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     } else if (current.finished && minutes >= build.endsAt) {
       const { outcome, log, solved } = current.finished;
       current = undefined;
-      const deployed = outcome === "passed";
+      const deployed = outcome === "passed" && !build.branch;
       change(build.number, { status: outcome, log, deployed });
-      game.send({ type: "build-mule/finished", commit: build.commit, outcome });
+      game.send({ type: "build-mule/finished", ...about, outcome });
       if (deployed) {
         game.send({ type: "site/deployed", commit: build.commit, solved });
       }
@@ -139,15 +141,15 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
   }
 
   return {
-    /** Adds a build for a new commit on the server. */
-    add({ commit, author, message }: CommitInfo): void {
+    /** Adds a build for a new commit on the server. Without a branch, it is on master. */
+    add({ commit, author, message }: CommitInfo, branch?: string): void {
       const state = own.getState();
       const last = state.builds.at(-1);
       const now = game.getState();
       const pace = clockPace(now);
       const startsAt = Math.min(LATEST, Math.max(now.clock.minutes, last?.endsAt ?? 0) + WAITS * pace);
       const build: MuleBuild = {
-        number: (last?.number ?? 0) + 1, commit, author: author.name, message, pushed: describeSeconds(author.timestamp),
+        number: (last?.number ?? 0) + 1, commit, ...branch && { branch }, author: author.name, message, pushed: describeSeconds(author.timestamp),
         startsAt, endsAt: Math.min(LATEST, startsAt + TAKES * pace), status: "waiting", deployed: false, log: null,
       };
       own.setState({ ...state, builds: [...state.builds, build] });

@@ -12,6 +12,7 @@ import * as crash from "./words/crash.ts";
 import * as power from "./words/power.ts";
 import * as duck from "./words/duck.ts";
 import * as marcus from "./words/marcus.ts";
+import * as requests from "./words/pull-requests.ts";
 import * as review from "./words/review.ts";
 import * as talks from "./words/talks.ts";
 import { thoughts } from "./words/thoughts.ts";
@@ -24,7 +25,7 @@ function textsIn(value: unknown, key = ""): string[] {
   }
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
 }
-const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, crash, duck, marcus, power, review, talks, thoughts, visits]);
+const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, commands.general(true), commands.general(false), requests, crash, duck, marcus, power, review, talks, thoughts, visits]);
 
 it("names no real brand and uses only placeholders that exist", () => {
   expect(all.length).toBeGreaterThan(300);
@@ -57,9 +58,13 @@ it("fills in only words that Marcus's questions have (PPL-7)", () => {
     expect(ask.length, kind).toBeLessThanOrEqual(130);
     expect(known(ask + instead).filter((word) => !["name", "other", "file", "line"].includes(word!)), kind).toEqual([]);
   }
-  for (const text of [...leadIns, leadInAtHome, ...clean, cleanAtHome]) {
+  for (const text of [
+    ...leadIns, leadInAtHome, ...clean, cleanAtHome,
+    ...requests.leadIns, requests.leadInAtHome, ...requests.clean, requests.cleanAtHome, requests.askedBefore,
+  ]) {
     expect(known(text), text).toEqual(["ticket"]);
   }
+  expect(requests.replies.filter(({ text, opinion, answer }) => text.length > 45 || opinion !== 0 || !answer)).toHaveLength(1);
   expect(review.replies.filter(({ text, opinion, answer }) => text.length > 45 || opinion !== 0 || !answer)).toHaveLength(1);
 });
 

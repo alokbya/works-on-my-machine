@@ -61,14 +61,63 @@ export async function replaceFile(page: Page, path: string, text: string): Promi
   assert.equal(now, text);
 }
 
-/** Commits everything and pushes it. Returns what Git said last. */
+/**
+ * Commits everything and pushes it, on a new branch where the player is on master or on a branch that is merged (PC-11).
+ * On a day without branches, it goes to master. Returns what Git said last.
+ */
 export async function commitAndPush(page: Page, message: string): Promise<string> {
   const studio = await openTool(page, "Lanternworks Studio");
   await studio.getByRole("tab", { name: "Git" }).click();
+  if (await studio.getByRole("button", { name: "Branch master, show all" }).or(studio.getByText("The next change gets a new branch.")).first().isVisible()) {
+    await studio.getByRole("button", { name: "New branch" }).click();
+    await studio.getByRole("button", { name: "Create", exact: true }).click();
+    await studio.getByText(/^You are on .+ now, a new branch\./).waitFor();
+  }
   await studio.getByLabel("Commit message").fill(message);
   await studio.getByRole("button", { name: "Commit", exact: true }).click();
   await studio.getByText(/^Committed [0-9a-f]{7}/).waitFor();
   await studio.getByRole("button", { name: /^Push/ }).click();
   const answer = studio.getByText(/^Pushed|refused your push/);
   return await answer.textContent() ?? "";
+}
+
+/** Goes from Studio to the page of the branch's pull request, and opens one if there is none. Returns the Browser. */
+export async function openRequest(page: Page): Promise<Locator> {
+  const studio = await openTool(page, "Lanternworks Studio");
+  await studio.getByRole("tab", { name: "Git" }).click();
+  await studio.getByRole("button", { name: /^(Open|Show) pull request/ }).click();
+  return submitRequest(page);
+}
+
+/** Opens the pull request whose form is in the Browser. Does nothing if it is open already. */
+export async function submitRequest(page: Page): Promise<Locator> {
+  const browser = page.getByRole("region", { name: "Browser", exact: true }).first();
+  const form = browser.getByRole("button", { name: "Open pull request", exact: true });
+  const checks = browser.getByRole("region", { name: "Before the merge" });
+  await form.or(checks).first().waitFor();
+  if (await form.isVisible()) {
+    await form.click();
+  }
+  await checks.waitFor();
+  return browser;
+}
+
+/** Merges the pull request in the Browser as soon as Build Mule and Marcus are done, and waits for the test site. */
+export async function mergeAndDeploy(browser: Locator): Promise<void> {
+  await browser.getByRole("button", { name: "Merge into master" }).click({ timeout: BUILD_MS });
+  await browser.getByRole("region", { name: "After the merge" }).getByText(/^Build #\d+ is on the test site\.$/).waitFor({ timeout: BUILD_MS });
+}
+
+/** Runs a line in Rash, and returns what it printed. Fails if the line did, or if it did not and should have. */
+export async function runInRash(page: Page, line: string, should: "work" | "fail" = "work"): Promise<string> {
+  const rash = await openTool(page, "Rash");
+  const input = rash.getByLabel("Command");
+  await input.waitFor();
+  const before = await rash.getByRole("log").locator("pre").count();
+  await input.fill(`${line} && echo "It worked." || echo "It failed."`);
+  await input.press("Enter");
+  await page.waitForFunction((count) => document.querySelectorAll('[aria-label="Terminal output"] pre').length > count, before, { timeout: BUILD_MS });
+  const text = await rash.getByRole("log").locator("pre").last().innerText();
+  assert.match(text, should === "work" ? /\nIt worked\.\s*$/ : /^It failed\.$/m, line);
+  return text;
 }

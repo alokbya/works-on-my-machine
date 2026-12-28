@@ -67,3 +67,33 @@ export async function startWork(page: Page): Promise<void> {
     { type: "story/introduction-chosen", introduction: "modest" },
   );
 }
+
+/**
+ * Takes out of the save what days have only since PC-11, as if this one had begun before: no branches, no pull requests, and
+ * a master that takes every push. The game has to be saved already, and starts again from the changed save.
+ */
+export async function makeOldDay(page: Page): Promise<void> {
+  // An empty page in place of the game, once, so that nothing saves over the change.
+  await page.route(page.url(), (route) => route.fulfill({ contentType: "text/html", body: '<link rel="icon" href="data:,">' }), { times: 1 });
+  await page.reload();
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open("works-on-my-machine");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const transaction = opening.result.transaction("saves", "readwrite");
+      const store = transaction.objectStore("saves");
+      const loading = store.get("current");
+      loading.onsuccess = () => {
+        const { parts } = loading.result as { parts: Record<string, { state: Record<string, unknown> }> };
+        delete parts["developer-tools"]!.state["refs"];
+        delete parts["developer-tools"]!.state["requests"];
+        delete parts["people-and-time"]!.state["requests"];
+        store.put(loading.result, "current");
+      };
+      transaction.oncomplete = () => { opening.result.close(); resolve(); };
+      transaction.onabort = () => reject(transaction.error);
+    };
+  }));
+  await page.reload();
+  await waitForGame(page);
+}

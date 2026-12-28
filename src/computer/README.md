@@ -8,8 +8,8 @@
 
 - `state.computer`: the open tool, the browser's address and the commit on the test site, which is `null` until Developer tools has set up the bank's code.
 - `state.missions` and `game.missions`, for the tickets. Story starts each mission. A mission that is `waiting` has no ticket yet.
-- Components from other folders with `useParts()`: `Studio`, `Rowkeeper`, `BuildMule`, `Chat`, `WebPage` and `Preview`.
-- `chat/message-received` and `state.people.unreadMessages`, for a notice and a count while Deskside is closed (PPL-1). `build-mule/finished` and `mission/started` give a notice too.
+- Components from other folders with `useParts()`: `Studio`, `Rowkeeper`, `BuildMule`, `PullRequests`, `Chat`, `WebPage` and `Preview`.
+- `chat/message-received` and `state.people.unreadMessages`, for a notice and a count while Deskside is closed (PPL-1). `build-mule/finished`, `pull-request/commented` and `mission/started` give a notice too.
 - The services `csharp`, `database`, `repository` and `react`, to run the bank's app: `repository.filesAt(commit)` → `csharp.openPage(…)` → `Preview`. On the player's own machine the files come from `repository.workingFiles()`, and `react.check(…)` looks for mistakes first, because Build Mule has not done that yet. When the player clicks a link inside a page, `Preview` calls `onNavigate`, and the Browser window goes to that address of the test site.
 - The service `disk`: the player's files, for Files, Blotter and the icons of the folder Desktop (`useDisk()`). `disk/opened` asks for the program of a file or a folder. This folder opens Files and Blotter, and Developer tools opens Studio.
 - `state.computer.power`: what the player did with the start menu's power options. `computerPhase` in `src/shared/state.ts` says what the monitor shows, after a crash or because of the player.
@@ -22,7 +22,7 @@
 
 ## May not touch
 
-Every other folder. The Browser window shows `WebPage` for every address except the bank's two, `TEST_SITE` and `LOCAL_SITE` in `src/shared/state.ts`.
+Every other folder. The Browser window shows `WebPage` for every address except the bank's three, `TEST_SITE`, `LOCAL_SITE` and `REQUESTS_SITE` in `src/shared/state.ts`. The last one is `PullRequests` from Developer tools.
 
 ## Files
 

@@ -262,7 +262,13 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "code/reviewed": changesNothing,
   "code/committed": changesNothing,
   "code/pushed": changesNothing,
+  "code/branch-pushed": changesNothing,
   "code/pulled": changesNothing,
+  "pull-request/opened": changesNothing,
+  "pull-request/reviewed": changesNothing,
+  "pull-request/commented": changesNothing,
+  "pull-request/replied": changesNothing,
+  "pull-request/merged": changesNothing,
   "build-mule/started": changesNothing,
   "build-mule/finished": changesNothing,
   "site/deployed": (state, { commit, solved }) => state.today.reduce<GameState>(

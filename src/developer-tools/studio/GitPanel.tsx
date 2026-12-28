@@ -1,18 +1,23 @@
-// Git inside Studio: what changed, commit, push and pull.
+// Git inside Studio: what changed, commit, push and pull. The branches are in BranchBar.tsx.
 
 import { type RefObject, useEffect, useState } from "react";
+import { commitOf, currentBranch, headOf, MASTER } from "../branches.ts";
 import type { CommitInfo } from "../git/objects.ts";
 import { fileName, folderOf } from "../paths.ts";
+import { isMerged } from "../pull-requests.ts";
 import type { GitAnswer } from "../repository.ts";
 import { type changedFiles, type DeveloperState, fingerprint } from "../state.ts";
 import { describeSeconds } from "../story-date.ts";
 import { useTools } from "../tools.ts";
+import { BranchBar } from "./BranchBar.tsx";
 import type { MergeProgress } from "./merge-progress.ts";
 import styles from "./Studio.module.css";
 
 /** The commits on the player's computer, newest first, and how many of them the server does not have yet. */
-function useHistory({ branches: { master, origin } }: DeveloperState): { commits: readonly CommitInfo[]; toPush: number } {
+function useHistory(state: DeveloperState): { commits: readonly CommitInfo[]; toPush: number } {
   const [, { repository }] = useTools();
+  const head = headOf(state);
+  const server = commitOf(state, "tracked", currentBranch(state)) ?? state.branches.origin;
   const [history, setHistory] = useState<{ commits: readonly CommitInfo[]; toPush: number }>({ commits: [], toPush: 0 });
   useEffect(() => {
     let outdated = false;
@@ -21,7 +26,7 @@ function useHistory({ branches: { master, origin } }: DeveloperState): { commits
       (error: unknown) => console.warn("The history could not be read.", error),
     );
     return () => { outdated = true; };
-  }, [repository, master, origin]);
+  }, [repository, head, server]);
   return history;
 }
 
@@ -70,12 +75,18 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
   const { repository } = tools;
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState<string | null>(null);
-  const { commits, toPush } = useHistory(state);
+  const { commits, toPush: waiting } = useHistory(state);
+  const isDone = isMerged(state);
+  const toPush = isDone ? 0 : waiting; // Everything is in master, also when the server has no such branch anymore.
 
   // What Git said last knows best what comes next. Otherwise it is a push that waits, or a commit of code that passed.
   const passed = result?.build.outcome === "passed" && result.code === fingerprint(files);
+  const branch = currentBranch(state);
+  const isOnMaster = branch === MASTER;
+  // The push asks for a pull request, until there is one.
+  const said = gitSaid?.next === "request" && state.requests?.some((request) => request.branch === branch && request.head === headOf(state)) ? null : gitSaid?.next;
   const next = progress ? (progress.step === "commit" ? "commit" : null)
-    : gitSaid?.next ?? (toPush > 0 ? "push" : passed && changes.length > 0 ? "commit" : null);
+    : said ?? (state.refs && (isOnMaster || isDone) && (toPush > 0 || changes.length > 0) ? "branch" : toPush > 0 ? "push" : passed && changes.length > 0 ? "commit" : null);
   const wanted = (button: typeof next) => button === next ? styles.wanted : "";
 
   const run = async (command: () => Promise<GitAnswer>): Promise<GitAnswer> => {
@@ -92,8 +103,11 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
 
   return (
     <div className={styles.git}>
+      <BranchBar next={next} busy={!ready || busy} run={run} />
       <div className={styles.remote}>
-        <button type="button" disabled={!ready || busy} className={wanted("pull")} onClick={() => void run(repository.pull)}>Pull</button>
+        <button type="button" disabled={!ready || busy} className={wanted("pull")} onClick={() => void run(isOnMaster || next === "pull" ? repository.pull : repository.updateFromMaster)}>
+          {isOnMaster || next === "pull" ? "Pull" : `Update from ${MASTER}`}
+        </button>
         <button type="button" disabled={!ready || busy} className={wanted("push")} onClick={() => void run(repository.push)}>
           {toPush > 0 ? `Push (${toPush})` : "Push"}
         </button>

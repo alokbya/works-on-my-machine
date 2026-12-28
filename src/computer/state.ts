@@ -37,6 +37,8 @@ export interface ComputerState {
   readonly browser: { readonly history: readonly string[]; readonly at: number };
   readonly readMail: readonly string[];
   readonly closedAt: Readonly<Record<string, StoryMinutes>>;
+  /** The folder that Files shows. Missing until the player opens one. */
+  readonly folder?: string;
   /** The player's notes. Days from an earlier version do not have this. */
   readonly blotter?: Sheets;
   /** When the player wrote the email signature. */
@@ -62,8 +64,9 @@ export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly pl
   "rowkeeper": { name: "Rowkeeper", place: { x: 0.14, y: 0.06, width: 0.78, height: 0.86, full: false } },
   "terminal": { name: "Rash", place: { x: 0.16, y: 0.08, width: 0.7, height: 0.78, full: false } },
   "notepad": { name: "Blotter", place: { x: 0.38, y: 0.05, width: 0.56, height: 0.8, full: false } },
+  "files": { name: "Files", place: { x: 0.2, y: 0.07, width: 0.64, height: 0.74, full: false } },
   "build-mule": { name: "Build Mule", place: { x: 0.18, y: 0.08, width: 0.74, height: 0.82, full: false } },
 };
 
 /** The order on the desktop. */
-export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad"];
+export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad", "files"];

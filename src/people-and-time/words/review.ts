@@ -55,6 +55,10 @@ export const questions: Readonly<Record<ReviewKind, { readonly ask: string; read
     ask: "I didn't see a test. If somebody breaks this again in March, what tells them?",
     instead: "I'd add a test that fails without your fix and passes with it. The ones that are already there are a good start. All of mine began as a copy of somebody else's.",
   },
+  "note": {
+    ask: "[name] came along with the change. Is it part of the fix, or did it just want to see the server?",
+    instead: "I'd delete [name] with the next commit and keep notes outside of customer-lookup. A commit takes everything that's lying around, and Git never forgets. I once pushed a shopping list. It's still in the history of the loan application.",
+  },
   "not run": {
     ask: "No test gets as far as line [line] in [file]. Is that on purpose?",
     instead: "I'd look for the case that needs that line, and write a test for it. If I can't find one, I'd delete the line. So far, it has always been one of the two.",

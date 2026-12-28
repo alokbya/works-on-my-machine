@@ -16,6 +16,7 @@ import type { Game, OwnData } from "../shared/parts.ts";
 import type { Builds } from "./builds.ts";
 import { type CodeChange, type CSharp, isCSharp } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
+import { fileName } from "./paths.ts";
 import type { BankRepository } from "./repository.ts";
 import type { DeveloperState } from "./state.ts";
 
@@ -50,6 +51,11 @@ const readTypeScript = ({ before, after, lines, names }: CodeChange): ReviewRema
     return own.flatMap((line) => [...readLine(all[line]!.trim(), before[file] ?? "", names)]
       .map(([kind, name]) => ({ kind, file, line: line + 1, name, other: "" })));
   });
+
+/** New files that are no code. Blotter and Rash can save anywhere, and a commit in Studio takes everything. */
+const findNotes = ({ before, after }: CodeChange): ReviewRemark[] =>
+  Object.keys(after).filter((file) => before[file] === undefined && (/\.(?:txt|log)$/i.test(file) || !fileName(file).includes(".")))
+    .map((file) => ({ kind: "note", file, line: 1, name: fileName(file), other: "" }));
 
 /** Files with tests, and what they need to run. CodeReview.cs decides it in nearly the same way. */
 const isTest = (path: string, text: string): boolean => /tests\//i.test(path) || text.includes("[Test]");
@@ -93,7 +99,7 @@ async function runTests({ csharp, solves, freshDatabase }: ReviewTools, change: 
 
 /** Every remark about a change, the most important ones first. A ticket that came with a test needs no second one. */
 export async function reviewChange(tools: ReviewTools, change: CodeChange, mission: Mission): Promise<readonly ReviewRemark[]> {
-  const read = [...await tools.csharp.review(change), ...readTypeScript(change)]
+  const read = [...await tools.csharp.review(change), ...readTypeScript(change), ...findNotes(change)]
     .filter(({ kind }) => kind !== "no test" || !change.failingTests);
   const has = (kind: ReviewKind, { file, name }: Partial<ReviewRemark> = {}) =>
     read.some((remark) => remark.kind === kind && (file === undefined || remark.file === file && remark.name === name));

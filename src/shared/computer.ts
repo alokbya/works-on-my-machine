@@ -1,6 +1,8 @@
 // The computer's tools, and the services that one folder provides and others use.
 // Everything here runs in the player's own browser (firm rule 1).
 
+import type { Disk } from "./disk.ts";
+
 export const TOOL_IDS = [
   "studio", // Lanternworks Studio
   "rowkeeper",
@@ -11,6 +13,7 @@ export const TOOL_IDS = [
   "tickets",
   "terminal",
   "notepad", // Blotter
+  "files",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
@@ -72,6 +75,7 @@ export const REVIEW_KINDS = [
   "only tests", // A new method that only tests call
   "copied",
   "no test",
+  "note", // A new file that is no code, such as the player's own notes
   "not run", // A new line that no test reaches
   "any", // The type that turns the type checker off
   "unused",
@@ -190,5 +194,6 @@ export interface Services {
   readonly csharp: CSharpCompiler;
   readonly database: BankDatabase;
   readonly repository: Repository;
+  readonly disk: Disk;
   readonly react: ReactCompiler;
 }

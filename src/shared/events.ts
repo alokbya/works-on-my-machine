@@ -70,6 +70,8 @@ export interface GameEvents {
   "computer/crashed": object;
   "computer/restarting": object;
   "computer/ready": object;
+  /** The player opened a file or a folder in Files, on the desktop, or in Rash. src/shared/disk.ts says which program gets it. */
+  "disk/opened": { path: string };
   "browser/navigated": { address: string };
   "web/searched": { query: string };
   /** Sent every time a page of the bank's app opens, also when it is the same page again. */

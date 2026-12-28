@@ -3,6 +3,7 @@ import type { CSharpCompiler } from "../shared/computer.ts";
 import { notBuiltYet } from "../shared/not-built.ts";
 import type { DeveloperToolsPart } from "../shared/parts.ts";
 import { BuildMule } from "./BuildMule.tsx";
+import { createDisk } from "./disk.ts";
 import { Rowkeeper } from "./Rowkeeper.tsx";
 import { type DeveloperState, newDeveloperState } from "./state.ts";
 import { toolsFor } from "./tools.ts";
@@ -25,10 +26,11 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
         csharp: notBuiltYet<CSharpCompiler>("csharp", { start: async () => {} }),
         database: notBuiltYet("database"),
         repository: notBuiltYet("repository"),
+        disk: createDisk(own),
       };
     }
-    const { csharp, database, repository } = toolsFor(game, own);
-    return { csharp, database: database.service, repository: repository.service };
+    const { csharp, database, repository, disk } = toolsFor(game, own);
+    return { csharp, database: database.service, repository: repository.service, disk };
   },
   start(game, own) {
     if (hasWorkers) {

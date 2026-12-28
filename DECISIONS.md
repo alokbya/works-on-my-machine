@@ -241,7 +241,7 @@ The owner asked for this after playing: a `Program.cs`, a server that works, and
 | Small and capital letters are the same for Tab. After `git add`, `checkout`, `diff` and `reset` it offers only changed files, as long as one fits | The bank's file names have many capital letters, and other files have nothing to add | The same file |
 | On an empty line, and with Shift, Tab leaves the terminal | Without this, a player without a mouse could not get out | `Terminal.tsx` in the same folder |
 | It keeps the newest 100,000 characters and 500 commands | The game saves the whole day after every change | `src/developer-tools/terminal/scrollback.ts` |
-| Variables and files outside of the repository are gone after a reload | A reload is like starting the computer again. Only the repository belongs to the game | `src/developer-tools/terminal/shell.ts` |
+| Everything below `/home/dev` stays after a reload, and so does what Files and Blotter did there. Variables and files elsewhere, such as in `/tmp`, are gone | A reload is like starting the computer again | `src/developer-tools/terminal/shell.ts` |
 
 ## Commands from Marcus
 
@@ -286,6 +286,7 @@ What he can ask about, from the most to the least important:
 | `only tests` | A new method that only tests call, also if its interface has it |
 | `copied` | A new method that is another one with a few words changed |
 | `no test` | The C# changed and no test did. Not for a ticket that came with a test |
+| `note` | A new file that is no code: `.txt`, `.log`, or without an ending. The owner liked the idea that somebody notices |
 | `not run` | No test reaches one of the player's new lines in the C# |
 | `any` | The type `any` or `@ts-ignore` in TypeScript |
 | `unused` | A new method that nobody calls |
@@ -318,8 +319,11 @@ The bank's tests are all C#. So nothing measures a change in a React page.
 |---|---|---|
 | It is called Blotter, after the paper on a desk where a bank writes things down first | It needed an invented name (firm rule 4) | `TOOLS` in `src/computer/state.ts` |
 | Up to eight sheets. A sheet is called like its first line | Notes and half a query do not belong on the same paper | `src/computer/blotter/sheets.ts` |
-| It saves by itself, with the day. A new day begins with an empty sheet | There are no files to lose, and the notes are about this day's tickets | `blotter` in `ComputerState` |
-| Throwing away a sheet asks first, but only if there is something on it | It cannot be undone | `Blotter.tsx` in the same folder |
+| Every sheet stays with the day, also without being saved. A new day begins with an empty sheet | Forgetting to save costs nothing. Saving is for finding a note in Files and Rash | `blotter` in `ComputerState` |
+| A sheet that belongs to a file shows a dot while the file is different. When another program changes the file, the sheet follows, or asks if the player has changed the sheet, too | Nothing that the player wrote is replaced without a question | `followDisk` and `changedElsewhere` in `sheets.ts` |
+| Save suggests the folder Documents and a name from the first words, and adds `.txt` to a name without an ending | One key less for the usual case | `FilePicker.tsx` in `src/computer/files/`, `suggestName` in `sheets.ts` |
+| When all eight sheets are in use, a file takes the place of one that is saved | Otherwise the player would have to tidy up first | `openFile` in `sheets.ts` |
+| Throwing away a sheet asks first, but only if there is something on it that is not in a file | It cannot be undone | `Blotter.tsx` in the same folder |
 | Tab indents by four spaces, and Shift+Tab leaves the paper | Code should fit into Studio without repairs, and a player without a mouse has to get out | The same file |
 
 ## Six tickets, three for each day
@@ -378,6 +382,26 @@ The owner asked for a start menu, a task bar with open windows that can be minim
 | The icons on the desktop stay | They are the second way to open an application | `Screen.tsx` |
 | News, horoscope and stocks are the same every day, because it is always the same Tuesday. Only the prices move, while the market is open | The owner wants to build these websites later | `src/computer/fenestra/today.ts` |
 | Three websites are blocked, each with a category. The rest of the invented web stays open, also its newspaper | Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts` |
+
+### Files
+
+The owner wanted a file explorer, and notes that can be saved anywhere and found again in Files and Rash.
+
+```
+Files ───┐
+Blotter ─┼─► one disk ─┬─► customer-lookup: the bank's code, for Studio, Git and Build Mule
+Rash ────┘             └─► everything else below /home/dev
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Developer tools keeps all files, and offers them to the others as the service `disk` | The bank's code was already there, and a second copy would sooner or later be a different one | `src/developer-tools/disk.ts`, `src/shared/disk.ts` |
+| `.txt`, `.log` and everything outside of the bank's code opens in Blotter, and the rest of the bank's code in Studio | Studio only knows the bank's code | `programFor` in `src/shared/disk.ts` |
+| `customer-lookup` cannot be renamed or deleted in Files. What is in it can be | Without it there is no game, but a deleted file can come back from Git | `createDisk` in `src/developer-tools/disk.ts` |
+| Deleting asks first, and there is no trash can | A trash can is a second place to look after | `src/computer/files/Files.tsx` |
+| Compiled programs in `bin/` are in Files, too, but nothing opens them | They are in Rash, and Files should not show less | `contentsOf` in `src/developer-tools/disk.ts` |
+| The folder Desktop is also on the desktop | That is what the name says | `DesktopFiles` in `src/computer/Screen.tsx` |
+| The disk is full at one million letters or 500 files, without the bank's code | The game saves the whole day after every change | `DISK_SIZE` in `src/developer-tools/disk.ts` |
 
 For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
 

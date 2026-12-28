@@ -6,9 +6,6 @@ import { fileName, type Folder, treeOf } from "../paths.ts";
 import type { changedFiles } from "../state.ts";
 import styles from "./Studio.module.css";
 
-/** Open when Studio starts for the first time. Their projects are closed, so that the whole solution fits on the screen. */
-export const FIRST_OPEN_FOLDERS: readonly string[] = ["src", "tests"];
-
 /** The color of the small square in front of a file. */
 function kindOf(path: string): string {
   return /\.cs$/.test(path) ? "csharp" : /\.tsx?$/.test(path) ? "react" : /\.sql$/.test(path) ? "sql" : "other";

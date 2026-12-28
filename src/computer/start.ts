@@ -1,11 +1,13 @@
 // What the computer does while nobody looks at it: it keeps track of windows, the browser's history and notices.
 
 import type { ToolId } from "../shared/computer.ts";
+import { nameOf, programFor } from "../shared/disk.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { PEOPLE } from "../shared/people.ts";
 import { canCrash } from "../shared/state.ts";
 import { BLUE_SCREEN_LASTS, LAST_CRASH, RESTART_LASTS, type StoryMinutes } from "../shared/time.ts";
+import { newSheets, openFile } from "./blotter/sheets.ts";
 import type { ComputerState } from "./state.ts";
 import { opened } from "./windows.ts";
 
@@ -50,6 +52,29 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
     }
   }
 
+  /** PC-8: a folder opens in Files, and a note in Blotter. Developer tools opens the bank's code. */
+  function openPath(path: string): void {
+    const contents = game.services.disk.contents();
+    switch (programFor(contents, path)) {
+      case "files":
+        update({ folder: path });
+        game.send({ type: "computer/tool-opened", tool: "files" });
+        break;
+      case "notepad": {
+        const blotter = openFile(own.getState().blotter ?? newSheets, path, contents.files[path]!);
+        if (typeof blotter === "string") {
+          notify("Blotter", blotter, "notepad");
+        } else {
+          update({ blotter });
+        }
+        game.send({ type: "computer/tool-opened", tool: "notepad" });
+        break;
+      }
+      case null:
+        notify("Files", `${nameOf(path)} is a compiled program. Nothing on this computer can read it.`, "files");
+    }
+  }
+
   function hear(event: GameEvent): void {
     const { clock, computer, player } = game.getState();
     const { browser, closedAt } = own.getState();
@@ -77,6 +102,9 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         break;
       case "computer/tool-opened":
         update(opened(own.getState(), event.tool));
+        break;
+      case "disk/opened":
+        openPath(event.path);
         break;
       case "browser/navigated":
         // The back button moves in the history first, so then the address is already the current one.

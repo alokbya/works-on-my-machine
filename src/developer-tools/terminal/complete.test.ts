@@ -12,7 +12,7 @@ const committed = {
 function openShell(files: Record<string, string> = committed) {
   let state: DeveloperState = { ...newDeveloperState(), files, committed };
   const game = { getState: () => ({ player: { fullName: "Alex Doe" }, clock: { day: "tuesday", minutes: 9 * 60 } }) } as unknown as Game;
-  return createShell(game, { whenReady: async () => {} } as unknown as ShellTools, () => state, (next) => { state = { ...state, files: next }; });
+  return createShell(game, { whenReady: async () => {} } as unknown as ShellTools, () => state, (change) => { state = { ...state, ...change }; });
 }
 
 /** "^" is the cursor. */

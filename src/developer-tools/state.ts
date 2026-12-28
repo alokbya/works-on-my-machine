@@ -123,6 +123,10 @@ export interface DeveloperState {
    * the code in it (`versionOf` in projects.ts). Rash shows these files, and Git ignores them. Missing until the first build.
    */
   readonly outputs?: Readonly<Record<string, string>>;
+  /** The player's files outside of the bank's code, such as "Documents/notes.txt" (disk.ts). Missing until the first one. */
+  readonly home?: SourceFiles;
+  /** Folders with nothing in them, below the home folder, also "customer-lookup/src/Ideas". Missing until one changes. */
+  readonly folders?: readonly string[];
 }
 
 export const newDeveloperState = (): DeveloperState => ({
@@ -138,6 +142,9 @@ export const newDeveloperState = (): DeveloperState => ({
   studio: { tabs: [], active: null, side: "files", compared: null, merging: null, panel: "output", message: "", gitSaid: null, result: null },
   rowkeeper: { sql: "", table: null },
 });
+
+/** Open when Studio starts for the first time. Their projects are closed, so that the whole solution fits on the screen. */
+export const FIRST_OPEN_FOLDERS: readonly string[] = ["src", "tests"];
 
 /** A short text that changes when the code changes. */
 export function fingerprint(files: SourceFiles): string {

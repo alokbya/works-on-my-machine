@@ -1,19 +1,17 @@
 // SPIKE. Rash, the Rebirthed Again Shell: Bash with another name, whose files, Git, builds and database are the ones that Studio, Build Mule and Rowkeeper use.
 
 import { Bash, defineCommand, InMemoryFs } from "just-bash/browser";
-import type { SourceFiles } from "../../shared/computer.ts";
+import { type DiskContents, HOME, programFor, REPO_FOLDER } from "../../shared/disk.ts";
 import type { Game, OwnData } from "../../shared/parts.ts";
-import { foldersAbove } from "../paths.ts";
+import { contentsOf, type DiskState, fitsOnDisk, toState } from "../disk.ts";
 import { changedFiles, type DeveloperState, stagedFiles } from "../state.ts";
 import { describeSeconds, secondsNow } from "../story-date.ts";
-import { FIRST_OPEN_FOLDERS } from "../studio/FileTree.tsx";
 import type { Tools } from "../tools.ts";
 import { type Choice, complete, type Completion, type Names } from "./complete.ts";
 import { COMMANDS, createGitCommand } from "./git-command.ts";
 import { createMuleCommand } from "./mule-command.ts";
 
-const HOME = "/home/dev";
-export const REPO = `${HOME}/customer-lookup`;
+export const REPO = `${HOME}/${REPO_FOLDER}`;
 
 /** The library calls itself bash in its messages. Only its errors change, never what a command prints from a file. */
 const inRash = (stderr: string) => stderr
@@ -27,83 +25,101 @@ const fail = (stderr: string, exitCode = 1) => ({ stdout: "", stderr: stderr.end
 const COMPILED = "MZ\u0090 This program cannot be run in DOS mode. It has tried.\n";
 
 /** What Rash uses of the player's tools. */
-export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "studioState" | "updateStudio" | "whenReady">;
+export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "whenReady">;
 
-export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, write: (files: SourceFiles) => void) {
+export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, update: (change: Partial<DiskState>) => void) {
   const fs = new InMemoryFs();
   let cwd = state().terminal?.folder ?? REPO;
-  let env: Record<string, string> = {};
-  /** The game's files that the shell's copy was made from. */
-  let copied: SourceFiles = {};
-  /** What the player's builds made, as far as the shell's copy has it. */
-  let built: readonly string[] = [];
+  let env: Record<string, string> = { HOME };
+  /** The shell's copy of the home folder, as it was when the game and the shell last agreed. */
+  let copied: DiskContents = { files: {}, folders: [] };
+  let source: DiskState = { files: {} };
+  let isFull = false;
 
-  /** Everything in the shell's copy of the repository, without the repository itself. */
-  const pathsInRepo = () => fs.getAllPaths().filter((path) => path.startsWith(`${REPO}/`));
+  const inHome = (path: string) => `${HOME}/${path}`;
+  const storyTime = () => new Date(secondsNow(game.getState()) * 1000);
+  const isSame = (one: DiskContents["files"], other: DiskContents["files"]) => Object.keys({ ...one, ...other }).every((path) => one[path] === other[path]);
 
-  /** The game's files are the truth. The shell gets a copy before each command. */
+  /** The game's files are the truth. Before each command, the shell gets what has changed. */
   async function filesIn(): Promise<void> {
-    // The game knows only files, so folders without files stay here.
-    const before = pathsInRepo();
-    const empty = before.filter((path) => !before.some((other) => other.startsWith(`${path}/`)) && !(path.slice(REPO.length + 1) in copied) && !built.includes(path.slice(REPO.length + 1)));
-    if (await fs.exists(REPO)) {
-      await fs.rm(REPO, { recursive: true, force: true });
+    source = state();
+    const next = contentsOf(source);
+    for (const path of [...Object.keys(copied.files), ...copied.folders].filter((old) => !Object.hasOwn(next.files, old) && !next.folders.includes(old))) {
+      await fs.rm(inHome(path), { recursive: true, force: true });
     }
-    await fs.mkdir(REPO, { recursive: true });
-    copied = state().files;
-    for (const [name, text] of Object.entries(copied)) {
-      await fs.writeFile(`${REPO}/${name}`, text);
+    const written = next.folders.filter((folder) => !copied.folders.includes(folder));
+    for (const folder of written) {
+      await fs.mkdir(inHome(folder), { recursive: true });
     }
-    built = Object.keys(state().outputs ?? {}).filter((name) => !(name in copied));
-    for (const name of built) {
-      await fs.writeFile(`${REPO}/${name}`, COMPILED);
+    for (const [path, text] of Object.entries(next.files)) {
+      if (!Object.hasOwn(copied.files, path) || copied.files[path] !== text) {
+        await fs.writeFile(inHome(path), text ?? COMPILED);
+        written.push(path);
+      }
     }
-    for (const folder of empty) {
-      await fs.mkdir(folder, { recursive: true });
+    for (const path of written) {
+      await fs.utimes(inHome(path), storyTime(), storyTime());
     }
-    const when = new Date(secondsNow(game.getState()) * 1000);
-    for (const path of [REPO, ...pathsInRepo()]) {
-      await fs.utimes(path, when, when);
-    }
+    copied = next;
   }
 
-  /** What the shell changed goes back, unless the editor changed the files in the meantime. */
+  /** The home folder as the shell has it now. Everything that the last command touched gets the story's time. */
+  async function readHome(): Promise<DiskContents> {
+    const files: Record<string, string | null> = {};
+    const folders: string[] = [];
+    for (const full of fs.getAllPaths().filter((path) => path.startsWith(`${HOME}/`))) {
+      const path = full.slice(HOME.length + 1);
+      const about = await fs.stat(full).catch(() => null); // A link to nowhere.
+      if (about?.isDirectory) {
+        folders.push(path);
+      } else if (about) {
+        const text = await fs.readFile(full);
+        files[path] = text === COMPILED && copied.files[path] === null ? null : text;
+      }
+      if (about && about.mtime > storyTime()) {
+        await fs.utimes(full, storyTime(), storyTime());
+      }
+    }
+    return { files, folders: folders.sort() };
+  }
+
+  /** What the shell changed goes back, unless another window changed the same files in the meantime. */
   async function filesOut(): Promise<void> {
-    const before = copied;
-    const deleted: string[] = [];
-    for (const name of built) {
-      if (!await fs.exists(`${REPO}/${name}`)) {
-        deleted.push(name);
+    const [before, now] = [copied, await readHome()];
+    const current = state();
+    const next = toState(now.files, now.folders, current);
+    const change: { -readonly [Key in keyof DiskState]?: DiskState[Key] } = {};
+    if (current.files === source.files && !isSame(next.files, source.files)) {
+      change.files = next.files;
+    }
+    if (current.home === source.home && !isSame(next.home, source.home ?? {})) {
+      if (fitsOnDisk(next.home)) {
+        change.home = next.home;
+      } else {
+        isFull = true; // The next command starts with the files from before this one.
       }
     }
+    const deleted = Object.keys(before.files).filter((path) => before.files[path] === null && !Object.hasOwn(now.files, path));
     if (deleted.length > 0) {
-      tools.keepOutputs(Object.fromEntries(Object.entries(state().outputs ?? {}).filter(([name]) => !deleted.includes(name))));
+      change.outputs = next.outputs;
     }
-    if (state().files !== before) {
-      return; // The editor's version is newer than the shell's copy.
+    if (current.folders === source.folders && now.folders.join("\n") !== contentsOf({ ...current, ...change }).folders.join("\n")) {
+      change.folders = next.folders;
     }
-    const now: Record<string, string> = {};
-    for (const path of pathsInRepo()) {
-      if ((await fs.stat(path)).isFile && !built.includes(path.slice(REPO.length + 1))) {
-        now[path.slice(REPO.length + 1)] = await fs.readFile(path);
-      }
+    if (Object.keys(change).length > 0) {
+      update(change);
     }
-    const names = new Set([...Object.keys(now), ...Object.keys(before)]);
-    if ([...names].some((name) => now[name] !== before[name])) {
-      write(now);
-      copied = state().files;
-    }
+    copied = now;
+    source = state();
   }
 
-  const runGit = createGitCommand({ tools, state, write, repo: REPO });
+  const runGit = createGitCommand({ tools, state, write: (files) => update({ files }), repo: REPO });
 
   /** Git works on the game's files. What the same line changed before it has to arrive first, and Git's changes come back. */
   const git = defineCommand("git", async (args, ctx) => {
     await filesOut();
     const answer = await runGit(args, ctx);
-    if (state().files !== copied) {
-      await filesIn();
-    }
+    await filesIn();
     return answer;
   });
 
@@ -129,20 +145,23 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     }
   });
 
-  const open = defineCommand("open", async ([what = ""], ctx) => {
+  /** A file or a folder gets the program that Files would choose. Anything else is an address for the browser. */
+  const open = defineCommand("open", async ([what = "."], ctx) => {
     await filesOut();
-    const file = ctx.fs.resolvePath(ctx.cwd, what).slice(REPO.length + 1);
-    if (state().files[file] !== undefined) {
-      const { tabs, folders = FIRST_OPEN_FOLDERS } = tools.studioState();
-      tools.updateStudio({
-        tabs: tabs.includes(file) ? tabs : [...tabs, file], active: file, compared: null, merging: null,
-        folders: [...new Set([...folders, ...foldersAbove(file)])],
-      });
-      game.send({ type: "computer/tool-opened", tool: "studio" });
-    } else {
+    const full = ctx.fs.resolvePath(ctx.cwd, what);
+    if (!await ctx.fs.exists(full)) {
       game.send({ type: "computer/tool-opened", tool: "browser" });
       game.send({ type: "browser/navigated", address: what });
+      return ok("");
     }
+    if (full !== HOME && !full.startsWith(`${HOME}/`)) {
+      return fail(`open: ${what}: only files in ${HOME} have a program`);
+    }
+    const path = full.slice(HOME.length + 1);
+    if (programFor(contentsOf(state()), path) === null) {
+      return fail(`open: ${what}: this is a compiled program, and nothing here can read it`);
+    }
+    game.send({ type: "disk/opened", path });
     return ok("");
   });
 
@@ -158,7 +177,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     await tools.whenReady();
     await filesIn();
     if (!await fs.exists(cwd)) {
-      cwd = REPO; // After a reload, the shell knows only the folders with the game's files.
+      cwd = REPO; // Another window can remove the folder, and a reload removes everything outside of the home folder.
     }
   }
 
@@ -168,7 +187,9 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     env = result.env;
     cwd = env["PWD"] ?? cwd;
     await filesOut();
-    return { text: result.stdout + inRash(result.stderr), exitCode: result.exitCode };
+    const full = isFull ? "rash: The disk is full. Nothing outside of customer-lookup was saved.\n" : "";
+    isFull = false;
+    return { text: result.stdout + inRash(result.stderr) + full, exitCode: full ? 1 : result.exitCode };
   }
 
   const pathOf = (folder: string) => fs.resolvePath(cwd, folder.replace(/^~(?=\/)/, HOME));
@@ -227,7 +248,7 @@ const allShells = new WeakMap<Game, Shell>();
 export function shellFor(game: Game, tools: ShellTools, own: OwnData<DeveloperState>): Shell {
   let shell = allShells.get(game);
   if (!shell) {
-    shell = createShell(game, tools, own.getState, (files) => own.setState({ ...own.getState(), files }));
+    shell = createShell(game, tools, own.getState, (change) => own.setState({ ...own.getState(), ...change }));
     allShells.set(game, shell);
   }
   return shell;

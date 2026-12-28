@@ -2,14 +2,17 @@
 
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "react";
 import type { ToolId } from "../shared/computer.ts";
-import { useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
+import { DESKTOP, listFolder, nameOf } from "../shared/disk.ts";
+import { useDisk, useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
 import { isComputerDown } from "../shared/state.ts";
 import { Blotter } from "./blotter/Blotter.tsx";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
 import { CrashScreen } from "./CrashScreen.tsx";
 import { TaskBar } from "./fenestra/TaskBar.tsx";
-import { ToolIcon, Wallpaper } from "./icons.tsx";
+import { Files } from "./files/Files.tsx";
+import { kindOf } from "./files/FolderView.tsx";
+import { FileIcon, ToolIcon, Wallpaper } from "./icons.tsx";
 import { Mail } from "./mail/Mail.tsx";
 import { type ComputerState, type Notice, TOOL_ORDER, TOOLS, type WindowPlace } from "./state.ts";
 import { Tickets } from "./Tickets.tsx";
@@ -27,6 +30,7 @@ function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
     case "browser": return <BrowserWindow />;
     case "chat": return <peopleAndTime.Chat />;
     case "notepad": return <Blotter />;
+    case "files": return <Files />;
     case "mail": return <Mail />;
     case "tickets": return <Tickets />;
   }
@@ -143,6 +147,21 @@ function NoticeCard({ notice }: { readonly notice: Notice }) {
   );
 }
 
+/** What the player saved in the folder Desktop. */
+function DesktopFiles() {
+  const game = useGame();
+  const [contents] = useDisk();
+  const { folders, files } = listFolder(contents, DESKTOP);
+  return [...folders, ...files].map((path) => (
+    <li key={path}>
+      <button type="button" aria-label={`Open ${nameOf(path)}`} onClick={() => game.send({ type: "disk/opened", path })}>
+        <FileIcon kind={kindOf(contents, path).icon} size={36} />
+        <span>{nameOf(path)}</span>
+      </button>
+    </li>
+  ));
+}
+
 export function Screen() {
   const down = useGameState(isComputerDown);
   return down ? <CrashScreen /> : <Desktop />;
@@ -167,6 +186,7 @@ function Desktop() {
               </button>
             </li>
           ))}
+          <DesktopFiles />
         </ul>
         {/* Always in the same order, so that React keeps what is inside a window when another one comes to the front. */}
         {TOOL_ORDER.filter((tool) => order.includes(tool))

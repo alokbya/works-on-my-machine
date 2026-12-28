@@ -228,6 +228,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     const next = moveCrash(state, "restarting", "ready");
     return next && next.player.view === "monitor" ? lookAtMonitor(next) : next;
   },
+  "disk/opened": changesNothing,
   "browser/navigated": (state, { address }) => ({ ...state, computer: { ...state.computer, browserAddress: address } }),
   "web/searched": changesNothing,
   "site/page-opened": changesNothing,

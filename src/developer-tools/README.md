@@ -14,7 +14,7 @@
 ## Provides
 
 - `Studio`, `Rowkeeper`, `BuildMule` and `Terminal`: the contents of four windows.
-- The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`.
+- The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`, and `disk`, described in `src/shared/disk.ts`.
 - Events: `code/file-opened`, `code/build-started`, `code/built`, `code/committed`, `code/pushed`, `code/pulled`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`.
 
 `site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too.
@@ -31,6 +31,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `state.ts` | What this folder saves, next to Git's objects and the database in `own.files` |
 | `set-up.ts` | The bank's history before today, and the first two builds |
 | `repository.ts`, `git/` | Commit, push, pull and merge, with real Git objects from isomorphic-git |
+| `disk.ts` | The player's files in one place (PC-8): the bank's code from `files`, and everything else from `home` and `folders` |
 | `paths.ts` | Folders, file names, and the search in all files |
 | `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
@@ -54,8 +55,8 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - Every answer from Git (`GitAnswer` in `repository.ts`) can name the button that goes on from there, and the Git panel highlights that button.
 - The result of a build keeps a `fingerprint` of its code. When the code changes, Studio says that the result is from before the last change.
 - The compiler and the database run in workers, which Node does not have. So `index.tsx` gives tests of the rules the services that are "not built yet".
-- Rash's text, folder and earlier commands are saved with the day (`terminal` in `state.ts`). Its shell runs as long as the page is open, so variables and files outside of the repository end with a reload.
-- `mule` compiles a project together with the projects it refers to. `outputs` in `state.ts` remembers which version of the code each built file came from, so `Build` can skip it. The files in `bin/` only exist in Rash: Git, Studio and Build Mule never see them.
+- Rash's text, folder and earlier commands are saved with the day (`terminal` in `state.ts`). Its shell runs as long as the page is open, so variables and files outside of `/home/dev` end with a reload.
+- `mule` compiles a project together with the projects it refers to. `outputs` in `state.ts` remembers which version of the code each built file came from, so `Build` can skip it. The files in `bin/` only exist in Rash and in Files: Git, Studio and Build Mule never see them.
 
 ## Merge conflicts
 

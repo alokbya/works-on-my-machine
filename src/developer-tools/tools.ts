@@ -1,6 +1,7 @@
 // Puts the developer tools together: the services for the other folders, and what Studio, Rowkeeper and Build Mule use.
 
 import type { CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import { isInside, programFor, REPO_FOLDER } from "../shared/disk.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { createBuildMule } from "./build-mule.ts";
@@ -8,11 +9,13 @@ import { createBuilds } from "./builds.ts";
 import { CSharp } from "./csharp/client.ts";
 import { createDatabase } from "./database/client.ts";
 import { applyDecisions, type Decisions } from "./git/conflicts.ts";
+import { createDisk } from "./disk.ts";
+import { foldersAbove } from "./paths.ts";
 import { createReviewer } from "./review.ts";
 import { createRepository, type GitAnswer, MERGE_MESSAGE } from "./repository.ts";
 import { outputOf, type Project, projectsIn, versionOf } from "./projects.ts";
 import { writeHistory } from "./set-up.ts";
-import { changedFiles, type DeveloperState, fingerprint, type StudioResult, type StudioState } from "./state.ts";
+import { changedFiles, type DeveloperState, fingerprint, FIRST_OPEN_FOLDERS, type StudioResult, type StudioState } from "./state.ts";
 
 function createTools(game: Game, own: OwnData<DeveloperState>) {
   const csharp = new CSharp();
@@ -22,6 +25,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   const update = (change: Partial<DeveloperState>) => own.setState({ ...own.getState(), ...change });
   const updateStudio = (change: Partial<StudioState>) => update({ studio: { ...own.getState().studio, ...change } });
 
+  const disk = createDisk(own);
   const database = createDatabase(own.files, whenReady);
   const databases = new Map<string, Promise<Uint8Array>>();
   /** A database as it was at the start of the day. */
@@ -107,10 +111,21 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     }
   }
 
+  /** Shows a file of the bank's code in Studio. */
+  function showInStudio(path: string): void {
+    const { tabs, folders = FIRST_OPEN_FOLDERS } = own.getState().studio;
+    updateStudio({
+      tabs: tabs.includes(path) ? tabs : [...tabs, path], active: path, compared: null, merging: null,
+      folders: [...new Set([...folders, ...foldersAbove(path)])],
+    });
+    game.send({ type: "computer/tool-opened", tool: "studio" });
+  }
+
   return {
     csharp,
     database,
     repository,
+    disk,
     updateStudio,
     studioState: () => own.getState().studio,
     updateRowkeeper: (rowkeeper: DeveloperState["rowkeeper"]) => update({ rowkeeper }),
@@ -143,6 +158,11 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
           }
           case "clock/minute-passed":
             pushCoworkersCommits();
+            break;
+          case "disk/opened":
+            if (programFor(disk.contents(), event.path) === "studio" && isInside(event.path, REPO_FOLDER)) {
+              showInStudio(event.path.slice(REPO_FOLDER.length + 1));
+            }
             break;
         }
       });

@@ -73,6 +73,12 @@ it("does not mind a value that the file already had", async () => {
   expect(await read('const end = "2015-10-28";', 'const start = "2015-10-28";\n')).toEqual([]);
 });
 
+it("finds the player's notes, and leaves alone what was there before or is code", async () => {
+  const files = ["notes.txt", "database/todo", "my.notes.TXT", "build.log", "README.md", ".gitignore", "src/new.ts", "src/new.sql", "web.config"];
+  const change: CodeChange = { before: { "old.txt": "" }, after: { "old.txt": "x", ...Object.fromEntries(files.map((file) => [file, ""])) }, lines: {}, names: [], failingTests: "" };
+  expect((await reviewChange(tools(), change, mission)).map(({ kind, name }) => `${kind}: ${name}`)).toEqual(["note: notes.txt", "note: todo", "note: my.notes.TXT", "note: build.log"]);
+});
+
 it("begins with what matters most, and asks for no test when the ticket came with one", async () => {
   const change: CodeChange = { before: {}, after: { "a.ts": "console.log(1);\nconst id: any = 1;" }, lines: { "a.ts": [0, 1] }, names: [], failingTests: "" };
   const kinds = async (more: Partial<CodeChange>) =>

@@ -267,7 +267,7 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await start.click();
     const names = await menu.getByRole("navigation", { name: "Applications" }).getByRole("button").allTextContents();
     assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
-    for (const name of ["Blotter", "Browser", "Build Mule", "Deskside", "Lanternworks Studio", "Mail", "Rash", "Rowkeeper", "Tickets"]) {
+    for (const name of ["Blotter", "Browser", "Build Mule", "Deskside", "Files", "Lanternworks Studio", "Mail", "Rash", "Rowkeeper", "Tickets"]) {
       assert.ok(names.includes(name), `${name} is not in the start menu.`);
     }
     await menu.getByRole("heading", { name: "Tuesday" }).waitFor();
@@ -351,6 +351,118 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await blotter.getByRole("button", { name: "New sheet" }).click();
     await blotter.getByRole("button", { name: "Throw away Empty sheet" }).click();
     assert.match(await paper.inputValue(), /^Did you/);
+  });
+
+  await check("A note from Blotter is in Files, on the desktop and in Rash, and each of them can change it (PC-8)", async () => {
+    const blotter = await openTool(page, "Blotter");
+    const paper = blotter.getByLabel("Notes");
+    const picker = blotter.getByRole("dialog", { name: "Save as" });
+    await blotter.getByRole("button", { name: "New sheet" }).click();
+    await page.keyboard.type("Ask Gwen: which date?");
+    await page.keyboard.press("Control+s");
+    assert.equal(await picker.getByLabel("Name").inputValue(), "ask-gwen-which.txt");
+    await picker.getByRole("button", { name: "Home" }).click();
+    await picker.getByRole("button", { name: "Desktop", exact: true }).dblclick();
+    await picker.getByRole("button", { name: "New folder" }).click();
+    await page.keyboard.type("Questions");
+    await page.keyboard.press("Enter");
+    await picker.getByRole("navigation").getByRole("button", { name: "Questions" }).waitFor();
+    await page.keyboard.type("gwen"); // The name is ready to be replaced.
+    await page.keyboard.press("Enter");
+    await blotter.getByText("~/Desktop/Questions/gwen.txt").waitFor();
+    await page.keyboard.type(" And who?"); // The paper is ready again.
+    await blotter.getByRole("button", { name: "Not saved: gwen.txt" }).waitFor();
+    await page.keyboard.press("Control+s");
+    await blotter.getByRole("button", { name: "gwen.txt", exact: true }).waitFor();
+
+    const rash = await openTool(page, "Rash");
+    const type = async (line: string) => {
+      await rash.getByLabel("Command").fill(line);
+      await page.keyboard.press("Enter");
+    };
+    await type("cat ~/Desktop/Questions/gwen.txt");
+    await rash.getByText("Ask Gwen: which date? And who?").waitFor();
+    await type("echo 'From Rash' > ~/Desktop/Questions/gwen.txt; mkdir ~/Ideas; echo done $((40 + 2))");
+    await rash.getByText("done 42").waitFor();
+    await blotter.getByRole("button", { name: "Close Blotter" }).click();
+    await rash.getByRole("button", { name: "Close Rash" }).click();
+
+    await page.getByRole("button", { name: "Open Questions" }).press("Enter"); // A window covers it.
+    const files = page.getByRole("region", { name: "Files", exact: true });
+    await files.getByRole("button", { name: "gwen.txt", exact: true }).dblclick();
+    assert.equal(await paper.inputValue(), "From Rash\n");
+    await blotter.getByRole("button", { name: "Close gwen.txt" }).click(); // It is saved, so there is no question.
+    await blotter.getByRole("button", { name: "gwen.txt", exact: true }).waitFor({ state: "detached" });
+    await blotter.getByRole("button", { name: "Close Blotter" }).click();
+    await files.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Home" }).click();
+    await files.getByRole("button", { name: "Ideas", exact: true }).waitFor();
+  });
+  await check("Files renames, deletes after a question, opens code in Studio, and all of that stays after a reload (PC-8)", async () => {
+    const files = await openTool(page, "Files");
+    const entry = (name: string) => files.getByRole("list").getByRole("button", { name, exact: true });
+    const tools = files.getByRole("toolbar");
+    await entry("Ideas").click();
+    await page.keyboard.press("F2");
+    await page.keyboard.type("Better ideas");
+    await page.keyboard.press("Enter");
+    await entry("Better ideas").waitFor();
+    await tools.getByRole("button", { name: "Rename" }).click();
+    await page.keyboard.type("Documents");
+    await page.keyboard.press("Enter");
+    await files.getByRole("alert").getByText("There is already a folder called Documents.").waitFor();
+    await entry("Desktop").dblclick();
+    await entry("Questions").click();
+    await page.keyboard.press("Delete");
+    await files.getByRole("alert").getByText("Delete Questions and the file in it?").waitFor();
+    await files.getByRole("alert").getByRole("button", { name: "Delete" }).click();
+    await files.getByText("This folder is empty.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Open Questions" }).count(), 0);
+
+    await files.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "customer-lookup" }).click();
+    await tools.getByRole("button", { name: "New folder" }).click();
+    await page.keyboard.press("Enter");
+    await entry("New folder").waitFor();
+    await reload();
+    await entry("New folder").waitFor();
+    await files.getByRole("navigation", { name: "Folder" }).getByRole("button", { name: "Home" }).click();
+    await entry("Better ideas").waitFor();
+    await entry("customer-lookup").dblclick();
+    await entry("README.md").dblclick();
+    const studio = page.getByRole("region", { name: "Lanternworks Studio", exact: true });
+    await studio.getByRole("tab", { name: "README.md", selected: true }).waitFor();
+  });
+  await check("A note in the bank's folder is a new file for Git, and Blotter asks before it replaces something (PC-8)", async () => {
+    const blotter = await openTool(page, "Blotter");
+    const picker = blotter.getByRole("dialog", { name: "Save as" });
+    const saveIn = async (folder: string, name: string) => {
+      await blotter.getByRole("button", { name: "Save as" }).click();
+      await picker.getByRole("button", { name: "Home" }).click();
+      await picker.getByRole("button", { name: folder, exact: true }).dblclick();
+      await picker.getByLabel("Name").fill(name);
+      await picker.getByRole("button", { name: "Save", exact: true }).click();
+    };
+    await blotter.getByRole("button", { name: "New sheet" }).click();
+    await page.keyboard.type("Mine");
+    await saveIn("customer-lookup", "README.md");
+    await picker.getByText("There is already a README.md. Replace it?").waitFor();
+    await picker.getByRole("button", { name: "Keep it" }).click();
+    await picker.getByLabel("Name").fill("todo");
+    await page.keyboard.press("Enter");
+    await blotter.getByText("~/customer-lookup/todo.txt").waitFor();
+    const working = await page.evaluate(() => window.game!.services.repository.workingFiles());
+    assert.equal(working["todo.txt"], "Mine");
+    assert.notEqual(working["README.md"], "Mine");
+
+    const rash = await openTool(page, "Rash");
+    await rash.getByLabel("Command").fill("git status");
+    await page.keyboard.press("Enter");
+    await rash.getByText(/Untracked files:[^]*todo\.txt/).waitFor();
+    await rash.getByLabel("Command").fill("rm todo.txt; git status");
+    await page.keyboard.press("Enter");
+    await rash.getByText("nothing to commit").waitFor();
+    await openTool(page, "Blotter"); // The file is gone, and what was on the paper is not.
+    await blotter.getByRole("button", { name: "Not saved: todo.txt" }).waitFor();
+    assert.equal(await blotter.getByLabel("Notes").inputValue(), "Mine");
   });
 
   await check("A crash takes the open windows and none of the work, and the player knows when the computer is back (PC-6)", async () => {

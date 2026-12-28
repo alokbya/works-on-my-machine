@@ -4,11 +4,11 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import { flushSync } from "react-dom";
 import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
-import { changedFiles, fingerprint, type StudioResult, type StudioState } from "../state.ts";
+import { changedFiles, fingerprint, FIRST_OPEN_FOLDERS, type StudioResult, type StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
 import { fileName, foldersAbove } from "../paths.ts";
 import { resultOf } from "./code-search.ts";
-import { FileTree, FIRST_OPEN_FOLDERS } from "./FileTree.tsx";
+import { FileTree } from "./FileTree.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { mergeProgress } from "./merge-progress.ts";
 import { MarksNote, MergeScreen } from "./MergeScreen.tsx";

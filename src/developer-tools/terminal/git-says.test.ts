@@ -34,7 +34,7 @@ async function openShell() {
   const first = await (await repository.git()).commit(START, [], "Start", coworker("sam", secondsNow(game.getState())));
   own.setState({ ...state, files: START, committed: START, branches: { master: first, origin: first, server: first } });
   const tools = { repository, whenReady, git: (command: () => Promise<GitAnswer>) => command() } as unknown as ShellTools;
-  const newShell = () => createShell(game, tools, own.getState, (files) => own.setState({ ...state, files }));
+  const newShell = () => createShell(game, tools, own.getState, (change) => own.setState({ ...state, ...change }));
   return { own, repository, newShell, shell: newShell() };
 }
 

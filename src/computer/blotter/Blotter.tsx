@@ -1,28 +1,46 @@
 // Blotter: a plain notepad, for notes and for code that is not ready for Studio, Rowkeeper or Rash. It has no colors and
-// finds no mistakes, because it is only paper.
+// finds no mistakes, because it is only paper. A sheet stays without being saved. Saving puts it where Files and Rash see it.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { useOwnData } from "../../shared/hooks.ts";
+import { HOME, nameOf } from "../../shared/disk.ts";
+import { useDisk, useOwnData } from "../../shared/hooks.ts";
+import { FilePicker, inDocuments } from "../files/FilePicker.tsx";
 import type { ComputerState } from "../state.ts";
 import styles from "./Blotter.module.css";
-import { addSheet, LONGEST_SHEET, MOST_SHEETS, newSheets, openSheet, positionIn, type Sheets, throwAway, titleOf, write } from "./sheets.ts";
+import {
+  addSheet, belongsTo, changedElsewhere, followDisk, isSaved, labelOf, LONGEST_SHEET, MOST_SHEETS, newSheets, openFile, openSheet, positionIn, type Sheets,
+  suggestName, throwAway, write,
+} from "./sheets.ts";
 
 const INDENT = "    ";
 
 export function Blotter() {
   const [{ blotter = newSheets }, own] = useOwnData<ComputerState>("computer");
+  const [{ files }, disk] = useDisk();
   const paper = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState(0);
-  /** The sheet that the player wants to throw away, although there is something on it. */
+  /** The sheet that the player wants to close, although there is something on it that is not in a file. */
   const [doubtful, setDoubtful] = useState<number | null>(null);
-  const { id, text } = openSheet(blotter);
+  const [asking, setAsking] = useState<"Open" | "Save" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const top = openSheet(blotter);
+  const { id, text, file } = top;
   const { line, column } = positionIn(text, cursor);
+  const elsewhere = changedElsewhere(top, files);
+  const closing = blotter.sheets.find((sheet) => sheet.id === doubtful);
 
   const change = (next: Sheets) => own.setState({ ...own.getState(), blotter: next });
   const turnTo = (next: Sheets) => {
     setDoubtful(null);
+    setProblem(null);
     change(next);
   };
+  useEffect(() => {
+    const next = followDisk(blotter, files);
+    if (next !== blotter) {
+      own.setState({ ...own.getState(), blotter: next });
+    }
+  }, [blotter, files, own]);
   // A sheet that comes to the top is ready to go on writing.
   useEffect(() => {
     const { value } = paper.current!;
@@ -30,6 +48,35 @@ export function Blotter() {
     paper.current!.setSelectionRange(value.length, value.length);
     setCursor(value.length);
   }, [id]);
+
+  const saveTo = (path: string): string | null => {
+    const trouble = disk.write(path, text);
+    if (!trouble) {
+      turnTo(belongsTo(blotter, path, text));
+    }
+    return trouble;
+  };
+  const save = () => {
+    if (!file) {
+      setAsking("Save");
+    } else if (elsewhere === null) { // Otherwise the player has to decide first.
+      setProblem(saveTo(file.path));
+    }
+  };
+  const open = (path: string): string | null => {
+    const next = openFile(blotter, path, files[path] ?? null);
+    if (typeof next === "string") {
+      return next;
+    }
+    turnTo(next);
+    return null;
+  };
+  // Not earlier: nothing in Blotter takes the focus while the question where to save is open.
+  useEffect(() => {
+    if (asking === null) {
+      paper.current!.focus();
+    }
+  }, [asking]);
 
   /** Tab indents, as in code. Shift+Tab leaves the paper, so that a player without a mouse gets out. */
   const onKeyDown = (event: KeyboardEvent) => {
@@ -40,47 +87,95 @@ export function Blotter() {
   };
 
   return (
-    <div className={styles.blotter}>
-      <div className={styles.sheets} role="group" aria-label="Sheets">
-        {blotter.sheets.map((sheet) => (
-          <span key={sheet.id} className={styles.sheet} data-open={sheet.id === id}>
-            <button type="button" aria-pressed={sheet.id === id} onClick={() => turnTo({ ...blotter, open: sheet.id })}>{titleOf(sheet.text)}</button>
-            <button
-              type="button"
-              aria-label={`Throw away ${titleOf(sheet.text)}`}
-              onClick={() => sheet.text.trim() ? setDoubtful(sheet.id) : turnTo(throwAway(blotter, sheet.id))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        <button type="button" className={styles.add} disabled={blotter.sheets.length >= MOST_SHEETS} onClick={() => turnTo(addSheet(blotter))}>New sheet</button>
-      </div>
-      {doubtful !== null && (
-        <div className={styles.doubt} role="alert">
-          <span>Throw away “{titleOf(blotter.sheets.find((sheet) => sheet.id === doubtful)?.text ?? "")}”? Nobody will find it again.</span>
-          <button type="button" onClick={() => turnTo(throwAway(blotter, doubtful))}>Throw away</button>
-          <button type="button" onClick={() => setDoubtful(null)}>Keep</button>
+    <div
+      className={styles.blotter}
+      tabIndex={-1} // A click next to the paper stays in Blotter, and so does Ctrl+S.
+      onKeyDown={(event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+          event.preventDefault(); // The real browser would save the game's page.
+          if (asking === null) {
+            event.shiftKey ? setAsking("Save") : save();
+          }
+        }
+      }}
+    >
+      <div className={styles.desk} inert={asking !== null}>
+        <div className={styles.tools} role="toolbar" aria-label="Blotter">
+          <button type="button" onClick={() => setAsking("Open")}>Open</button>
+          <button type="button" title="Ctrl+S" disabled={elsewhere !== null || isSaved(top, files)} onClick={save}>Save</button>
+          <button type="button" title="Ctrl+Shift+S" onClick={() => setAsking("Save")}>Save as</button>
         </div>
+        <div className={styles.sheets} role="group" aria-label="Sheets">
+          {blotter.sheets.map((sheet) => (
+            <span key={sheet.id} className={styles.sheet} data-open={sheet.id === id}>
+              <button type="button" aria-pressed={sheet.id === id} title={sheet.file && `${HOME}/${sheet.file.path}`} onClick={() => turnTo({ ...blotter, open: sheet.id })}>
+                {sheet.file && !isSaved(sheet, files) && <span role="img" aria-label="Not saved: ">● </span>}{labelOf(sheet)}
+              </button>
+              <button
+                type="button"
+                aria-label={`${sheet.file ? "Close" : "Throw away"} ${labelOf(sheet)}`}
+                onClick={() => sheet.text.trim() && !isSaved(sheet, files) ? setDoubtful(sheet.id) : turnTo(throwAway(blotter, sheet.id))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <button type="button" className={styles.add} disabled={blotter.sheets.length >= MOST_SHEETS} onClick={() => turnTo(addSheet(blotter))}>New sheet</button>
+        </div>
+        {closing && (
+          <div className={styles.doubt} role="alert">
+            <span>
+              {closing.file
+                ? `Close ${labelOf(closing)} without saving? The file stays as it is, and what you changed is gone.`
+                : `Throw away “${labelOf(closing)}”? Nobody will find it again.`}
+            </span>
+            <button type="button" onClick={() => turnTo(throwAway(blotter, closing.id))}>{closing.file ? "Close" : "Throw away"}</button>
+            <button type="button" onClick={() => setDoubtful(null)}>Keep</button>
+          </div>
+        )}
+        {elsewhere !== null && (
+          <div className={styles.doubt} role="alert">
+            <span>Another program changed {nameOf(file!.path)} while you were writing.</span>
+            <button type="button" onClick={() => turnTo(belongsTo(write(blotter, elsewhere), file!.path, elsewhere))}>Show the file</button>
+            <button type="button" onClick={() => setProblem(saveTo(file!.path))}>Save mine over it</button>
+          </div>
+        )}
+        {problem && <div className={styles.doubt} role="alert"><span>{problem}</span><button type="button" onClick={() => setProblem(null)}>OK</button></div>}
+        <textarea
+          key={id}
+          ref={paper}
+          aria-label="Notes"
+          value={text}
+          maxLength={LONGEST_SHEET}
+          wrap={blotter.wrap ? "soft" : "off"}
+          spellCheck={false}
+          autoComplete="off"
+          placeholder="Notes, commands, half a query. Nothing on this paper runs."
+          onChange={(event) => change(write(blotter, event.target.value))}
+          onSelect={(event) => setCursor(event.currentTarget.selectionEnd)}
+          onKeyDown={onKeyDown}
+        />
+        <footer className={styles.footer}>
+          <label><input type="checkbox" checked={blotter.wrap} onChange={(event) => change({ ...blotter, wrap: event.target.checked })} />Wrap long lines</label>
+          <span className={styles.path}>{file ? `~/${file.path}` : "Not in a file"}</span>
+          <span>Line {line}, column {column}</span>
+        </footer>
+      </div>
+      {asking && (
+        <FilePicker
+          action={asking}
+          suggestion={file?.path ?? inDocuments(suggestName(text))}
+          own={file?.path ?? null}
+          onPick={(path) => {
+            const trouble = asking === "Save" ? saveTo(path) : open(path);
+            if (!trouble) {
+              setAsking(null);
+            }
+            return trouble;
+          }}
+          onCancel={() => setAsking(null)}
+        />
       )}
-      <textarea
-        key={id}
-        ref={paper}
-        aria-label="Notes"
-        value={text}
-        maxLength={LONGEST_SHEET}
-        wrap={blotter.wrap ? "soft" : "off"}
-        spellCheck={false}
-        autoComplete="off"
-        placeholder="Notes, commands, half a query. Nothing on this paper runs."
-        onChange={(event) => change(write(blotter, event.target.value))}
-        onSelect={(event) => setCursor(event.currentTarget.selectionEnd)}
-        onKeyDown={onKeyDown}
-      />
-      <footer className={styles.footer}>
-        <label><input type="checkbox" checked={blotter.wrap} onChange={(event) => change({ ...blotter, wrap: event.target.checked })} />Wrap long lines</label>
-        <span>Line {line}, column {column}</span>
-      </footer>
     </div>
   );
 }

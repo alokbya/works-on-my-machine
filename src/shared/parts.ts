@@ -78,7 +78,7 @@ export interface ComputerPart<State = unknown> extends Part<State> {
 
 /** Owner: step 3, then Developer tools (step 4). */
 export interface DeveloperToolsPart<State = unknown> extends Part<State> {
-  createServices(game: Game, own: OwnData<State>): Pick<Services, "csharp" | "database" | "repository">;
+  createServices(game: Game, own: OwnData<State>): Pick<Services, "csharp" | "database" | "repository" | "disk">;
   readonly Studio: ComponentType;
   readonly Rowkeeper: ComponentType;
   readonly BuildMule: ComponentType;

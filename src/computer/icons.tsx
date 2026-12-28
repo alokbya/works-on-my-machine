@@ -66,6 +66,15 @@ const shapes: Readonly<Record<ToolId, ReactNode>> = {
       <path d="M27 6l3 3-9 9-4 1 1-4z" fill="#d9a441" />
     </>
   ),
+  "files": (
+    <>
+      <path d="M3 7h10l3 4h13v16H3z" fill="#c08f3e" />
+      <path d="M7 9h18v12H7z" fill="#fffdf4" />
+      <path d="M10 12h11M10 15h8" stroke="#8b9284" strokeWidth="1.600" />
+      <path d="M1 15h30l-3 13H4z" fill="#e3b45c" />
+      <path d="M12 21h8" stroke="#9a6d22" strokeWidth="2.200" strokeLinecap="round" />
+    </>
+  ),
   "build-mule": (
     <>
       <path d="M9 13 7 3l6 6zM23 13l2-10-6 6z" fill="#8a6f56" />
@@ -80,6 +89,34 @@ const shapes: Readonly<Record<ToolId, ReactNode>> = {
 
 export function ToolIcon({ tool, size }: { readonly tool: ToolId; readonly size: number }) {
   return <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">{shapes[tool]}</svg>;
+}
+
+export type FileKind = "folder" | "code" | "note" | "program";
+
+const fileShapes: Readonly<Record<FileKind, ReactNode>> = {
+  folder: <path d="M2 8h11l3 4h14v15H2z" fill="#dba94f" />,
+  code: (
+    <>
+      <path d="M6 3h14l6 6v20H6z" fill="#f6f1e2" stroke="#8c8674" strokeWidth="1.400" />
+      <path d="M13 13l-4 4 4 4M19 13l4 4-4 4" fill="none" stroke="#5d4f8c" strokeWidth="2.200" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M6 3h14l6 6v20H6z" fill="#fffdf4" stroke="#8c8674" strokeWidth="1.400" />
+      <path d="M10 13h12M10 17h12M10 21h8" stroke="#3f6b52" strokeWidth="1.600" />
+    </>
+  ),
+  program: (
+    <>
+      <path d="M5 5h22v22H5z" fill="#c9ced0" stroke="#6d7577" strokeWidth="1.400" />
+      <path d="M10 10h12v12H10z" fill="#6d7577" />
+    </>
+  ),
+};
+
+export function FileIcon({ kind, size }: { readonly kind: FileKind; readonly size: number }) {
+  return <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">{fileShapes[kind]}</svg>;
 }
 
 /** Fenestra, the system on the bank's computers, is Latin for "window": an arched one, with a field behind it. */

@@ -1,6 +1,7 @@
 // How React components read the game. src/app provides both contexts.
 
 import { createContext, useContext, useSyncExternalStore } from "react";
+import type { Disk, DiskContents } from "./disk.ts";
 import type { Game, OwnData, PartId, Parts } from "./parts.ts";
 import type { GameState } from "./state.ts";
 
@@ -36,6 +37,12 @@ export function useGameState<Value>(select: (state: GameState) => Value): Value 
 /** The components of the other parts. Folders never import each other. */
 export function useParts(): Parts {
   return useAccess().parts;
+}
+
+/** The player's files (PC-8). Draws the component again when one of them changes. */
+export function useDisk(): readonly [DiskContents, Disk] {
+  const { disk } = useAccess().game.services;
+  return [useSyncExternalStore(disk.subscribe, disk.contents), disk];
 }
 
 /** The private data of the part that calls this. */

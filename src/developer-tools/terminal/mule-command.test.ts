@@ -72,7 +72,7 @@ function openRash({ diagnostics = [OLD], tests = [passed("MoneyTests.Adds"), pas
     build: (kind: "build" | "tests", configuration: string) => { studio.push(`${kind} ${configuration}`); return compileOrTest(kind, configuration, projectsIn(state.files)); },
     keepOutputs: (outputs: Record<string, string>) => { state = { ...state, outputs }; },
   } as unknown as ShellTools;
-  const shell = createShell(game, tools, () => state, (next) => { state = { ...state, files: next }; });
+  const shell = createShell(game, tools, () => state, (change) => { state = { ...state, ...change }; });
   const run = async (line: string) => {
     const { text, exitCode } = await shell.run(line);
     return { text: text.replace(/\u001b\[\d*m/g, ""), exitCode };

@@ -95,7 +95,8 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Search engine | Lookabout | Keyword search over the invented web |
 | Q&A site | Heap Underflow | Invented questions and answers |
 | Chat | Deskside | Messages from the manager and coworkers |
-| Notepad | Blotter | Plain sheets for notes, commands and code that is not ready yet |
+| Notepad | Blotter | Plain sheets for notes, commands and code that is not ready yet. They can be saved as files |
+| File explorer | Files | The folders and files on the computer: the bank's code, and what the player saved |
 | Email and tickets | Mail, Tickets | The email signature, the three tickets, small background messages |
 
 | ID | Requirement | From |
@@ -107,6 +108,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | PC-5 | A plain notepad for notes, and for commands and code that the player wants to rearrange before using them. It has no colors, no suggestions and finds no mistakes. | Owner; the design is a Default |
 | PC-6 | On one day in ten, the computer stops with a blue screen and starts again, once. That costs about six story minutes and the open windows, but never any work. It does not happen in the first hour, in the last half hour, during a standup or a visit, or while code is building. Away from the desk, the player can see the blue screen, the restart, and when the computer is ready. "My computer crashed" is an honest answer to Diane and costs nothing. | Owner; the wording and the design are a Default |
 | PC-7 | The computer runs an invented system called Fenestra. Its start menu shows the applications from A to Z, the date and the time, a news story, a horoscope and stock prices. The last three lead to websites that the bank blocks. Every open window has a button in the task bar, and can be minimized or closed. Unread messages are counted next to the clock. | Owner; the wording and the design are a Default |
+| PC-8 | The computer has one set of folders and files, and Files, Blotter, Lanternworks Studio, Git and Rash all use it. The player can save a note from Blotter in any folder, also in the bank's code, where Git finds it as a new file. Files opens code in Studio and notes in Blotter, and can make, rename and delete. Everything stays until the day is over. | Owner; the wording and the design are a Default |
 
 ---
 
@@ -224,7 +226,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | PPL-4 | A few messages contain a real clue, so ignoring every message is a bad strategy. | Default |
 | PPL-5 | "I'm stuck" is one of the replies. Marcus then sends a clue. | Default |
 | PPL-6 | The player can ask Marcus for a command. He pastes one from his own terminal: it works as it is, but it does his job, not the player's. He says what has to change, and the player changes it. When asked again, he explains which part. Some problems have no command, and then he says so. | Owner; when he has which command is a Default |
-| PPL-7 | After a fix is on the test site, Marcus reads the change and asks about at most two things in it, such as a method that only a test calls, a new test that also passes without the fix, or a new line that no test runs. If he finds nothing, he says that. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
+| PPL-7 | After a fix is on the test site, Marcus reads the change and asks about at most two things in it, such as a method that only a test calls, a new test that also passes without the fix, a new line that no test runs, or a note that was pushed along with the code. If he finds nothing, he says that. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
 
 ### Breaks
 

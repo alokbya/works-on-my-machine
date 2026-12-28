@@ -807,6 +807,15 @@ describe("Marcus's questions about a change (PPL-7)", () => {
     expect(fromMarcus(day)[0]!.text).not.toContain("Console.WriteLine");
   });
 
+  it("asks about a note that was pushed along, and says thank you when it is gone", () => {
+    const day = dayWithReview(remark("note", "notes.txt"));
+    day.pass(6);
+    expect(fromMarcus(day)[0]!.text).toContain("notes.txt came along with the change.");
+    day.send(reviewed([], true));
+    day.pass(10);
+    expect(thanked(day)).toHaveLength(1);
+  });
+
   it("writes about a file with a strange name", () => {
     const day = dayWithReview({ ...remark("unused", "In{May}"), file: "src/{x}.cs" });
     day.pass(6);

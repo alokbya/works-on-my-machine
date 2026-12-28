@@ -444,8 +444,8 @@ The owner asked for blue screens that are rare enough to be forgotten: one day i
 The owner asked on 28 December 2026 for the game on the web, to play it on another device, and then at their own domain in place of the blog there. [README.md](README.md) says how to upload a new version.
 
 ```
-npm run build on this computer ──► dist/ ──► Netlify project works-on-my-machine-game ──► players
-                                             Netlify project of the blog, unchanged
+push to main ──► all checks pass on GitHub ──► build ──► Netlify project works-on-my-machine-game ──► players
+                                                         Netlify project of the blog, unchanged
 ```
 
 | Chosen | Why | To change it |
@@ -454,6 +454,8 @@ npm run build on this computer ──► dist/ ──► Netlify project works-o
 | The finished `dist/` is uploaded. Netlify builds nothing | Its computers do not have the .NET 10 SDK, which the C# compiler needs | `upload` in `package.json` |
 | Browsers keep files with a hash in their name for one day, and ask about all others at each visit | A day is enough for a player who comes back. A year would be risky: a browser also remembers that a file was not there | `public/_headers` |
 | .NET does not ask the host about each of its files at every start | It would ask about more than 40 files each time, although their names change with their content | `disableNoCacheFetch` in `src/developer-tools/csharp/worker.ts` |
+| GitHub uploads each version of `main` that passes all checks | The owner asked for it on 28 December 2026. The website follows `main`, and a version with a failed check does not get there | The job `website` in `.github/workflows/checks.yml` |
+| The Netlify token is in a GitHub environment that only `main` can use | The repository is public, and the token opens the whole Netlify account. No pull request and no other branch gets it. Only the upload step sees it | The environment `website` in the repository's settings |
 | A separate check visits the published website | Some mistakes only exist on a real host. It is not part of `npm run check`, which must not depend on a website | `checks/published.ts` |
 | Each device has its own day | The day is saved in the browser, and there are no accounts (section 12 of `INTENT.md`). The `netlify.app` address and the owner's domain also count as two different websites | Needs a server, so it is not planned |
 

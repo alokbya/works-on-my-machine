@@ -113,6 +113,16 @@ export function openFile(blotter: Sheets, path: string, text: string | null): Sh
   return belongsTo(write(next, text), path, text);
 }
 
+/** Brings an empty sheet to the top, and adds one if there is none. Or says why that is not possible. */
+export function turnToEmptySheet(blotter: Sheets): Sheets | string {
+  const isEmpty = (sheet: Sheet) => !sheet.file && !sheet.text.trim();
+  const empty = isEmpty(openSheet(blotter)) ? openSheet(blotter) : blotter.sheets.find(isEmpty);
+  if (empty) {
+    return { ...blotter, open: empty.id };
+  }
+  return blotter.sheets.length < MOST_SHEETS ? addSheet(blotter) : `Blotter has only ${MOST_SHEETS} sheets, and all of them have something on them.`;
+}
+
 /** A name for the file of a sheet without one: its first words. */
 export function suggestName(text: string): string {
   const words = titleOf(text).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.slice(0, 3) ?? [];

@@ -208,8 +208,9 @@ it("writes React's numbered errors in full", () => {
 });
 
 it("ignores messages that the frame's own script would not send", () => {
-  for (const message of [null, "ready", {}, { type: "navigate" }, { type: "crashed", thrown: null }, { type: "drawn", id: 1, text: 5, thrown: null }]) {
+  for (const message of [null, "ready", {}, { type: "navigate" }, { type: "crashed", thrown: null }, { type: "drawn", id: 1, text: 5, thrown: null }, { type: "menu", x: 5, y: null, selected: "" }, { type: "menu", x: 5, y: 5 }]) {
     expect(isFromFrame(message)).toBe(false);
   }
   expect(isFromFrame({ type: "navigate", path: "/customers" })).toBe(true);
+  expect(isFromFrame({ type: "menu", x: 5, y: 5.5, selected: "" })).toBe(true);
 });

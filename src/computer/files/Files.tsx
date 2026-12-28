@@ -1,14 +1,15 @@
 // Files: everything in the home folder of the player's computer (PC-8). It opens each file in the program for it.
 
 import { useState } from "react";
-import { DESKTOP, DOCUMENTS, exists, isFolder, isInside, nameOf, nearestFolder, parentOf, pathIn, REPO_FOLDER } from "../../shared/disk.ts";
+import { copyText } from "../../shared/clipboard.ts";
+import { type MenuEntry, useContextMenu } from "../../shared/context-menu.ts";
+import { DESKTOP, DOCUMENTS, exists, isFolder, nearestFolder, parentOf, pathIn, REPO_FOLDER } from "../../shared/disk.ts";
 import { useDisk, useGame, useOwnData } from "../../shared/hooks.ts";
-import { newSheets, moveFiles } from "../blotter/sheets.ts";
 import { FileIcon } from "../icons.tsx";
 import type { ComputerState } from "../state.ts";
+import { deletionQuestion, useFileChanges } from "./changes.ts";
 import css from "./Files.module.css";
 import { Crumbs, FolderList } from "./FolderView.tsx";
-import { freeName } from "./names.ts";
 
 const PLACES = [
   { name: "Home", path: "" },
@@ -19,7 +20,9 @@ const PLACES = [
 
 export function Files() {
   const game = useGame();
-  const [contents, disk] = useDisk();
+  const [contents] = useDisk();
+  const changes = useFileChanges();
+  const menu = useContextMenu();
   const [{ folder: wanted = "" }, own] = useOwnData<ComputerState>("computer");
   const folder = nearestFolder(contents, wanted);
   const [chosen, setSelected] = useState<string | null>(null);
@@ -42,44 +45,55 @@ export function Files() {
   const open = (path: string) => isFolder(contents, path) ? go(path) : game.send({ type: "disk/opened", path });
 
   const makeFolder = () => {
-    const path = pathIn(folder, freeName(contents, folder, "New folder"));
-    const trouble = disk.makeFolder(path);
+    const { path, trouble } = changes.makeFolder(folder);
     select(path);
     setProblem(trouble);
     setRenaming(trouble ? null : path);
   };
   const rename = (path: string, name: string | null) => {
     setRenaming(null);
-    const next = pathIn(parentOf(path), name ?? nameOf(path));
-    const trouble = name === null ? null : disk.rename(path, name);
-    select(trouble ? path : next);
+    const trouble = name === null ? null : changes.rename(path, name);
+    select(trouble || name === null ? path : pathIn(parentOf(path), name));
     setProblem(trouble);
-    const { blotter = newSheets, ...state } = own.getState();
-    if (!trouble) {
-      own.setState({ ...state, blotter: moveFiles(blotter, path, next) });
-    }
   };
   const remove = (path: string) => {
-    const trouble = disk.remove(path);
+    const trouble = changes.remove(path);
     select(trouble ? path : null);
     setProblem(trouble);
   };
 
-  const inside = asked === null || !isFolder(contents, asked) ? 0 : Object.keys(contents.files).filter((path) => isInside(path, asked)).length;
+  const startRenaming = (path: string) => {
+    select(path);
+    setRenaming(path);
+  };
+  const askToRemove = (path: string) => {
+    select(path);
+    setDoubtful(path);
+  };
+  const openInRash = (path: string): MenuEntry => ({ label: "Open in Rash", run: () => game.send({ type: "disk/opened", path, inRash: true }) });
+  const copyPath = (path: string): MenuEntry => ({ label: "Copy the path", run: () => void copyText(`~${path && `/${path}`}`) });
   return (
     <div className={css.files}>
       <nav className={css.places} aria-label="Places">
         {PLACES.filter(({ path }) => isFolder(contents, path)).map(({ name, path }) => (
-          <button key={path} type="button" aria-current={path === folder} onClick={() => go(path)}><FileIcon kind="folder" size={18} />{name}</button>
+          <button
+            key={path}
+            type="button"
+            aria-current={path === folder}
+            onClick={() => go(path)}
+            onContextMenu={(event) => menu.open(event, [{ label: "Open", run: () => go(path) }, openInRash(path), copyPath(path)])}
+          >
+            <FileIcon kind="folder" size={18} />{name}
+          </button>
         ))}
       </nav>
-      <div className={css.main}>
+      <div className={css.main} onContextMenu={(event) => menu.open(event, [{ label: "New folder", run: makeFolder }, openInRash(folder), copyPath(folder)])}>
         <Crumbs folder={folder} onGo={go} />
         <div className={css.tools} role="toolbar" aria-label="Files">
           <button type="button" disabled={selected === null} onClick={() => open(selected!)}>Open</button>
           <button type="button" onClick={makeFolder}>New folder</button>
           <button type="button" disabled={selected === null} onClick={() => setRenaming(selected)}>Rename</button>
-          <button type="button" disabled={selected === null} onClick={() => { setProblem(null); setDoubtful(selected); }}>Delete</button>
+          <button type="button" disabled={selected === null} onClick={() => askToRemove(selected!)}>Delete</button>
         </div>
         <FolderList
           disk={contents}
@@ -92,21 +106,27 @@ export function Files() {
           onRenamed={rename}
           onKeyDown={(event, path) => {
             if (event.key === "Delete") {
-              select(path);
-              setDoubtful(path);
+              askToRemove(path);
             } else if (event.key === "F2") {
-              select(path);
-              setRenaming(path);
+              startRenaming(path);
             }
+          }}
+          onContextMenu={(event, path) => {
+            select(path);
+            menu.open(event, [
+              { label: "Open", keys: "Enter", run: () => open(path) },
+              isFolder(contents, path) && openInRash(path),
+              copyPath(path),
+              "line",
+              { label: "Rename", keys: "F2", run: () => startRenaming(path) },
+              { label: "Delete", keys: "Del", run: () => askToRemove(path) },
+            ]);
           }}
         />
         {/* Below the list: above it, the entries would move between the two clicks of a double click. */}
         {asked !== null && (
           <div className={css.question} role="alert">
-            <span>
-              Delete {nameOf(asked)}{inside > 0 && ` and ${inside === 1 ? "the file" : `the ${inside} files`} in it`}?{" "}
-              {isInside(asked, REPO_FOLDER) ? "Git only has what you committed." : "Nobody has a copy. There is no trash can on this computer. IT has asked for one."}
-            </span>
+            <span>{deletionQuestion(contents, asked)}</span>
             <button type="button" onClick={() => remove(asked)}>Delete</button>
             <button type="button" onClick={() => setDoubtful(null)}>Keep</button>
           </div>

@@ -13,7 +13,8 @@ export interface CompilerPage {
   start(): Promise<void>;
   /** Fills the page's database again. */
   reset(seedSql: string): Promise<void>;
-  build(files: SourceFiles): Promise<CSharpBuild>;
+  /** `only` picks tests, as a right-click in Studio does. */
+  build(files: SourceFiles, only?: readonly string[]): Promise<CSharpBuild>;
   /** The mistakes that Studio underlines while the player types. */
   check(files: SourceFiles): Promise<readonly Diagnostic[]>;
   /** What Studio suggests at a place, and the call around that place. */
@@ -96,7 +97,7 @@ setInterval(() => {
 window.compilerPage = {
   start: () => csharp.start(),
   reset: database.reset,
-  build: async (sources) => csharp.build(sources, await database.service.copy()),
+  build: async (sources, only) => csharp.build(sources, await database.service.copy(), only),
   check: (sources) => csharp.check(sources),
   complete: (...place) => csharp.complete(...place),
   describeCall: (...place) => csharp.describeCall(...place),

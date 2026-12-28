@@ -114,7 +114,9 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         update(opened(own.getState(), event.tool));
         break;
       case "disk/opened":
-        openPath(event.path);
+        if (!event.inRash) { // Developer tools has Rash.
+          openPath(event.path);
+        }
         break;
       case "browser/navigated":
         // The back button moves in the history first, so then the address is already the current one.

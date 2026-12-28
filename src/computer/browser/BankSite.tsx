@@ -4,6 +4,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { describeCrash, describeDiagnostic } from "../../shared/build-text.ts";
 import type { Services, SiteResponse, SourceFiles } from "../../shared/computer.ts";
+import type { MenuPlace } from "../../shared/context-menu.ts";
 import { useGame, useGameState, useParts } from "../../shared/hooks.ts";
 import { LOCAL_SITE, type TEST_SITE } from "../../shared/state.ts";
 import styles from "./Browser.module.css";
@@ -22,6 +23,7 @@ interface Props {
   /** Another number opens the same page again. */
   readonly visit: number;
   readonly onNavigate: (path: string) => void;
+  readonly onRightClick: (place: MenuPlace) => void;
 }
 
 /** Build Mule lets no mistake in the TypeScript through to the test site. On the player's machine nobody has looked yet. */
@@ -67,7 +69,7 @@ function ServerWindow({ output }: { readonly output: string }) {
   );
 }
 
-function BankPage({ site, answer: { files, response, path }, onNavigate }: { readonly answer: Answer } & Pick<Props, "site" | "onNavigate">) {
+function BankPage({ site, answer: { files, response, path }, onNavigate, onRightClick }: { readonly answer: Answer } & Pick<Props, "site" | "onNavigate" | "onRightClick">) {
   const { reactPreview } = useParts();
   const [pageError, setPageError] = useState<{ readonly text: string; readonly on: Answer["response"] } | null>(null);
   switch (response.kind) {
@@ -83,6 +85,7 @@ function BankPage({ site, answer: { files, response, path }, onNavigate }: { rea
             data={response.data}
             onNavigate={onNavigate}
             onError={(text) => setPageError({ text, on: response })}
+            onRightClick={onRightClick}
           />
         </div>
       );
@@ -114,7 +117,7 @@ function BankPage({ site, answer: { files, response, path }, onNavigate }: { rea
   }
 }
 
-export function BankSite({ site, path, visit, onNavigate }: Props) {
+export function BankSite({ site, path, visit, onNavigate, onRightClick }: Props) {
   const game = useGame();
   const starting = useGameState((state) => state.computer.deployed === null);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -157,7 +160,7 @@ export function BankSite({ site, path, visit, onNavigate }: Props) {
       {site === LOCAL_SITE && <p className={styles.local}>Your machine: the code in Lanternworks Studio, pushed or not. Reload the page after a change.</p>}
       <div className={styles.content}>
         {loading && <div className={styles.progress} role="progressbar" aria-label="Loading the page" />}
-        {answer ? <BankPage site={site} answer={answer} onNavigate={onNavigate} /> : <p className={styles.loading}>Waiting for {site === LOCAL_SITE ? "your machine" : "the test server"}…</p>}
+        {answer ? <BankPage site={site} answer={answer} onNavigate={onNavigate} onRightClick={onRightClick} /> : <p className={styles.loading}>Waiting for {site === LOCAL_SITE ? "your machine" : "the test server"}…</p>}
       </div>
       {site === LOCAL_SITE && answer && "output" in answer.response && answer.response.output && <ServerWindow output={answer.response.output} />}
     </div>

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
   addSheet, belongsTo, changedElsewhere, followDisk, isSaved, labelOf, LONGEST_SHEET, MOST_SHEETS, moveFiles, newSheets, openFile, openSheet, positionIn, type Sheets,
-  suggestName, throwAway, titleOf, write,
+  suggestName, throwAway, titleOf, turnToEmptySheet, write,
 } from "./sheets.ts";
 
 test("a sheet is called like its first line", () => {
@@ -80,6 +80,22 @@ test("with a full desk, a file takes the place of a saved sheet, and never of an
   expect(openFile({ ...belongsTo(blotter, "a.txt", "Idea"), open: 5 }, NOTES, "x")).toMatchObject({ open: 1 });
   expect(openFile(newSheets, NOTES, null)).toContain("compiled");
   expect(openFile(newSheets, NOTES, "x".repeat(LONGEST_SHEET + 1))).toContain("too long");
+});
+
+test("a new note takes an empty sheet if there is one, and never writes over another", () => {
+  expect(turnToEmptySheet(newSheets)).toMatchObject({ open: 1, sheets: [{ id: 1 }] });
+  const two = write(addSheet(newSheets), "Two");
+  expect(turnToEmptySheet(two)).toEqual({ ...two, open: 1 });
+  const full = write(write(addSheet(newSheets), "Two"), "Two");
+  const written = write({ ...full, open: 1 }, "One");
+  expect(openSheet(turnToEmptySheet(written) as Sheets)).toMatchObject({ text: "" });
+  expect((turnToEmptySheet(written) as Sheets).sheets).toHaveLength(3);
+  let desk = write(newSheets, "Idea");
+  while (desk.sheets.length < MOST_SHEETS) {
+    desk = write(addSheet(desk), "Idea");
+  }
+  expect(turnToEmptySheet(desk)).toContain(`only ${MOST_SHEETS} sheets`);
+  expect(openSheet(turnToEmptySheet(withFile("")) as Sheets).file, "an empty file is not a new note").toBeUndefined();
 });
 
 test("a file has one sheet at most, and the sheet follows it to its new name", () => {

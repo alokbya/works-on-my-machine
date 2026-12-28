@@ -2,19 +2,23 @@
 // finds no mistakes, because it is only paper. A sheet stays without being saved. Saving puts it where Files and Rash see it.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { HOME, nameOf } from "../../shared/disk.ts";
-import { useDisk, useOwnData } from "../../shared/hooks.ts";
+import { copyText } from "../../shared/clipboard.ts";
+import { useContextMenu } from "../../shared/context-menu.ts";
+import { HOME, nameOf, parentOf } from "../../shared/disk.ts";
+import { useDisk, useGame, useOwnData } from "../../shared/hooks.ts";
 import { FilePicker, inDocuments } from "../files/FilePicker.tsx";
 import type { ComputerState } from "../state.ts";
 import styles from "./Blotter.module.css";
 import {
-  addSheet, belongsTo, changedElsewhere, followDisk, isSaved, labelOf, LONGEST_SHEET, MOST_SHEETS, newSheets, openFile, openSheet, positionIn, type Sheets,
-  suggestName, throwAway, write,
+  addSheet, belongsTo, changedElsewhere, followDisk, isSaved, labelOf, LONGEST_SHEET, MOST_SHEETS, newSheets, openFile, openSheet, positionIn, type Sheet,
+  type Sheets, suggestName, throwAway, write,
 } from "./sheets.ts";
 
 const INDENT = "    ";
 
 export function Blotter() {
+  const game = useGame();
+  const menu = useContextMenu();
   const [{ blotter = newSheets }, own] = useOwnData<ComputerState>("computer");
   const [{ files }, disk] = useDisk();
   const paper = useRef<HTMLTextAreaElement>(null);
@@ -71,6 +75,12 @@ export function Blotter() {
     turnTo(next);
     return null;
   };
+  const canSave = elsewhere === null && !isSaved(top, files);
+  const hasRoom = blotter.sheets.length < MOST_SHEETS;
+  const addOne = () => turnTo(addSheet(blotter));
+  /** Asks first if that loses something. */
+  const close = (sheet: Sheet) => sheet.text.trim() && !isSaved(sheet, files) ? setDoubtful(sheet.id) : turnTo(throwAway(blotter, sheet.id));
+
   // Not earlier: nothing in Blotter takes the focus while the question where to save is open.
   useEffect(() => {
     if (asking === null) {
@@ -102,25 +112,38 @@ export function Blotter() {
       <div className={styles.desk} inert={asking !== null}>
         <div className={styles.tools} role="toolbar" aria-label="Blotter">
           <button type="button" onClick={() => setAsking("Open")}>Open</button>
-          <button type="button" title="Ctrl+S" disabled={elsewhere !== null || isSaved(top, files)} onClick={save}>Save</button>
+          <button type="button" title="Ctrl+S" disabled={!canSave} onClick={save}>Save</button>
           <button type="button" title="Ctrl+Shift+S" onClick={() => setAsking("Save")}>Save as</button>
         </div>
         <div className={styles.sheets} role="group" aria-label="Sheets">
           {blotter.sheets.map((sheet) => (
-            <span key={sheet.id} className={styles.sheet} data-open={sheet.id === id}>
+            <span
+              key={sheet.id}
+              className={styles.sheet}
+              data-open={sheet.id === id}
+              onContextMenu={(event) => menu.open(event, [
+                sheet.id !== id && { label: "Turn to this sheet", run: () => turnTo({ ...blotter, open: sheet.id }) },
+                { label: sheet.file ? "Close" : "Throw away", run: () => close(sheet) },
+                "line",
+                sheet.file && { label: "Show in Files", run: () => game.send({ type: "disk/opened", path: parentOf(sheet.file!.path) }) },
+                sheet.file && { label: "Copy the path", run: () => void copyText(`~/${sheet.file!.path}`) },
+                "line",
+                { label: "New sheet", disabled: !hasRoom, run: addOne },
+              ])}
+            >
               <button type="button" aria-pressed={sheet.id === id} title={sheet.file && `${HOME}/${sheet.file.path}`} onClick={() => turnTo({ ...blotter, open: sheet.id })}>
                 {sheet.file && !isSaved(sheet, files) && <span role="img" aria-label="Not saved: ">● </span>}{labelOf(sheet)}
               </button>
               <button
                 type="button"
                 aria-label={`${sheet.file ? "Close" : "Throw away"} ${labelOf(sheet)}`}
-                onClick={() => sheet.text.trim() && !isSaved(sheet, files) ? setDoubtful(sheet.id) : turnTo(throwAway(blotter, sheet.id))}
+                onClick={() => close(sheet)}
               >
                 ×
               </button>
             </span>
           ))}
-          <button type="button" className={styles.add} disabled={blotter.sheets.length >= MOST_SHEETS} onClick={() => turnTo(addSheet(blotter))}>New sheet</button>
+          <button type="button" className={styles.add} disabled={!hasRoom} onClick={addOne}>New sheet</button>
         </div>
         {closing && (
           <div className={styles.doubt} role="alert">
@@ -154,6 +177,10 @@ export function Blotter() {
           onChange={(event) => change(write(blotter, event.target.value))}
           onSelect={(event) => setCursor(event.currentTarget.selectionEnd)}
           onKeyDown={onKeyDown}
+          onContextMenu={(event) => menu.open(event, [
+            { label: "Save", keys: "Ctrl+S", disabled: !canSave, run: save },
+            { label: "New sheet", disabled: !hasRoom, run: addOne },
+          ])}
         />
         <footer className={styles.footer}>
           <label><input type="checkbox" checked={blotter.wrap} onChange={(event) => change({ ...blotter, wrap: event.target.checked })} />Wrap long lines</label>

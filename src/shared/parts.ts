@@ -3,6 +3,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { PageData, Services, SourceFiles } from "./computer.ts";
+import type { MenuPlace } from "./context-menu.ts";
 import type { GameEvent } from "./events.ts";
 import type { Mission } from "./formats/mission.ts";
 import type { MissionId } from "./missions.ts";
@@ -94,6 +95,8 @@ export interface PreviewProps {
   readonly onNavigate: (path: string) => void;
   /** The player's React code threw, or ran for too long. */
   readonly onError: (message: string) => void;
+  /** The player right-clicked in the page. The page around a frame does not see that by itself. */
+  readonly onRightClick?: (place: MenuPlace) => void;
 }
 
 /** Owner: React preview (step 4). */

@@ -1,6 +1,8 @@
 // The Browser window: an address bar over the invented web and the bank's app.
 
 import { type FormEvent, useEffect, useState } from "react";
+import { copyText } from "../../shared/clipboard.ts";
+import { type MenuItem, useContextMenu } from "../../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData, useParts } from "../../shared/hooks.ts";
 import { BROWSER_HOME, LOCAL_SITE, TEST_SITE } from "../../shared/state.ts";
 import type { ComputerState } from "../state.ts";
@@ -46,17 +48,33 @@ export function BrowserWindow() {
     }
   };
 
+  const menu = useContextMenu();
+  const canGoBack = browser.at > 0;
+  const canGoForward = browser.at < browser.history.length - 1;
+  const reload = () => setVisit(visit + 1);
+  const pageItems: readonly MenuItem[] = [
+    { label: "Back", disabled: !canGoBack, run: () => step(-1) },
+    { label: "Forward", disabled: !canGoForward, run: () => step(1) },
+    { label: "Reload", run: reload },
+    { label: "Copy this page's address", run: () => void copyText(address) },
+  ];
+  /** The links of the invented web only exist inside the game. */
+  const linkItems = (target: EventTarget): readonly MenuItem[] => {
+    const to = target instanceof Element && target.closest<HTMLElement>("[data-address]")?.dataset["address"];
+    return to ? [{ label: "Open the link", run: () => go(to) }, { label: "Copy the link's address", run: () => void copyText(to) }, "line"] : [];
+  };
+
   const site = BANK_SITES.find((name) => address === name || address.startsWith(`${name}/`));
   return (
     <div className={styles.browser}>
       <form className={styles.bar} onSubmit={submit}>
-        <button type="button" aria-label="Back" disabled={browser.at === 0} onClick={() => step(-1)}>
+        <button type="button" aria-label="Back" disabled={!canGoBack} onClick={() => step(-1)}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2.200" /></svg>
         </button>
-        <button type="button" aria-label="Forward" disabled={browser.at >= browser.history.length - 1} onClick={() => step(1)}>
+        <button type="button" aria-label="Forward" disabled={!canGoForward} onClick={() => step(1)}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.200" /></svg>
         </button>
-        <button type="button" aria-label="Reload" onClick={() => setVisit(visit + 1)}>
+        <button type="button" aria-label="Reload" onClick={reload}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.500-3.500M13 1.500v3.500H9.500" fill="none" stroke="currentColor" strokeWidth="1.800" /></svg>
         </button>
         <input aria-label="Address" value={typed} spellCheck={false} onChange={(event) => setTyped(event.target.value)} onFocus={(event) => event.target.select()} />
@@ -64,12 +82,21 @@ export function BrowserWindow() {
       </form>
       <nav className={styles.bookmarks} aria-label="Bookmarks">
         {BOOKMARKS.map(({ name, address: bookmark }) => (
-          <button key={bookmark} type="button" onClick={() => bookmark === address ? setVisit(visit + 1) : go(bookmark)}>{name}</button>
+          <button key={bookmark} type="button" onClick={() => bookmark === address ? reload() : go(bookmark)}>{name}</button>
         ))}
       </nav>
-      <div className={styles.page}>
+      <div className={styles.page} onContextMenu={(event) => menu.open(event, [...linkItems(event.target), ...pageItems])}>
         {site
-          ? <BankSite key={site} site={site} visit={visit} path={address.slice(site.length) || "/"} onNavigate={(path) => go(cleanAddress(site + path))} />
+          ? (
+            <BankSite
+              key={site}
+              site={site}
+              visit={visit}
+              path={address.slice(site.length) || "/"}
+              onNavigate={(path) => go(cleanAddress(site + path))}
+              onRightClick={(place) => menu.open(place, pageItems)}
+            />
+          )
           : <inventedWeb.WebPage key={`${visit} ${address}`} address={address} onNavigate={go} />}
       </div>
     </div>

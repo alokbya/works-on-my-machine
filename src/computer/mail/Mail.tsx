@@ -1,4 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { copyText } from "../../shared/clipboard.ts";
+import { useContextMenu } from "../../shared/context-menu.ts";
 import { useGame, useOwnData } from "../../shared/hooks.ts";
 import { shortName } from "../../shared/people.ts";
 import { writeAbout } from "../../shared/player-text.ts";
@@ -88,6 +90,7 @@ export function Mail() {
   const { inbox, sent, player } = useMail();
   const [folder, setFolder] = useState<Folder>("Inbox");
   const [chosen, setChosen] = useState<string | null>(null);
+  const menu = useContextMenu();
   const messages = folder === "Inbox" ? inbox : sent;
   const message = messages.find(({ id }) => id === chosen);
   const unread = inbox.filter(({ id }) => !readMail.includes(id)).length;
@@ -98,6 +101,14 @@ export function Mail() {
     }
   }, [message, own]);
 
+  const copy = ({ subject, body }: MailMessage) => void copyText(`${subject}\n\n${writeAbout(player, body)}`);
+  /** A message that is open counts as read, so it closes first. */
+  const markUnread = (id: string) => {
+    if (id === chosen) {
+      setChosen(null);
+    }
+    own.setState({ ...own.getState(), readMail: own.getState().readMail.filter((other) => other !== id) });
+  };
   return (
     <div className={styles.mail}>
       <nav className={styles.folders} aria-label="Mail folders">
@@ -125,6 +136,11 @@ export function Mail() {
                   aria-pressed={item.id === chosen}
                   className={folder === "Inbox" && !readMail.includes(item.id) ? styles.new : ""}
                   onClick={() => setChosen(item.id)}
+                  onContextMenu={(event) => menu.open(event, [
+                    { label: "Open", run: () => setChosen(item.id) },
+                    folder === "Inbox" && { label: "Mark as unread", disabled: !readMail.includes(item.id), run: () => markUnread(item.id) },
+                    { label: "Copy the message", run: () => copy(item) },
+                  ])}
                 >
                   <span className={styles.from}>{item.signed ? `To: ${item.to}` : item.from}</span>
                   <time>{sentAt(item)}</time>
@@ -134,7 +150,7 @@ export function Mail() {
             ))}
             {messages.length === 0 && <li className={styles.empty}>Nothing here.</li>}
           </ul>
-          <div className={styles.reader}>
+          <div className={styles.reader} onContextMenu={(event) => menu.open(event, [message && { label: "Copy the message", run: () => copy(message) }])}>
             {message ? <Message message={message} player={player} /> : <p className={styles.empty}>Choose a message to read it.</p>}
           </div>
         </>

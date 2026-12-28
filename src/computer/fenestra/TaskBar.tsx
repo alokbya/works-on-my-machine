@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import type { ToolId } from "../../shared/computer.ts";
+import { useContextMenu } from "../../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
 import { formatTime } from "../../shared/time.ts";
 import { FenestraIcon, ToolIcon } from "../icons.tsx";
 import { useUnreadMail } from "../mail/messages.ts";
 import { type ComputerState, TOOLS } from "../state.ts";
-import { inTaskBar, minimizeWindow, useOpen } from "../windows.ts";
+import { inTaskBar, minimizeAll, minimizeWindow, useOpen, useWindowItems } from "../windows.ts";
 import { StartMenu } from "./StartMenu.tsx";
 import css from "./TaskBar.module.css";
 
@@ -32,21 +33,35 @@ export function TaskBar() {
   const front = useGameState(({ computer }) => computer.openTool);
   const unreadChat = useGameState(({ people }) => people.unreadMessages);
   const unreadMail = useUnreadMail();
+  const contextMenu = useContextMenu();
+  const windowItems = useWindowItems();
+  const windows = inTaskBar(state, front);
   const time = useGameState(({ clock }) => formatTime(clock.minutes));
   const day = useGameState(({ clock }) => clock.day);
 
   return (
     <>
       {menu && <StartMenu onClose={() => { setMenu(false); start.current!.focus(); }} />}
-      <nav className={css.taskBar} aria-label="Task bar" onPointerDownCapture={(event) => !start.current!.contains(event.target as Node) && setMenu(false)}>
+      <nav
+        className={css.taskBar}
+        aria-label="Task bar"
+        onPointerDownCapture={(event) => !start.current!.contains(event.target as Node) && setMenu(false)}
+        onContextMenu={(event) => contextMenu.open(event, [{ label: "Show the desktop", disabled: windows.length === 0, run: () => minimizeAll(game, own) }])}
+      >
         <button ref={start} type="button" className={css.start} aria-label="Fenestra" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <FenestraIcon size={24} />
         </button>
         <ul aria-label="Open windows">
-          {inTaskBar(state, front).map((tool) => (
+          {windows.map((tool) => (
             <li key={tool}>
               {/* As everywhere, a click on the window in front puts it away. */}
-              <button type="button" aria-pressed={tool === front} title={TOOLS[tool].name} onClick={() => tool === front ? minimizeWindow(game, own, tool) : open(tool)}>
+              <button
+                type="button"
+                aria-pressed={tool === front}
+                title={TOOLS[tool].name}
+                onClick={() => tool === front ? minimizeWindow(game, own, tool) : open(tool)}
+                onContextMenu={(event) => contextMenu.open(event, windowItems(tool))}
+              >
                 <ToolIcon tool={tool} size={20} />
                 <span>{TOOLS[tool].name}</span>
               </button>

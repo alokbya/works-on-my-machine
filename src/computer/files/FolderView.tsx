@@ -1,6 +1,6 @@
 // A folder on the screen, for Files and for the question where to save in Blotter.
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 import { type DiskContents, foldersAbove, listFolder, nameOf, programFor } from "../../shared/disk.ts";
 import { FileIcon, type FileKind } from "../icons.tsx";
 import css from "./Files.module.css";
@@ -37,7 +37,7 @@ export function Crumbs({ folder, onGo }: { readonly folder: string; readonly onG
 }
 
 /** The name of a file or a folder that the player is changing. Escape leaves it as it was. */
-function NameField({ name, onDone }: { readonly name: string; readonly onDone: (name: string | null) => void }) {
+export function NameField({ name, onDone }: { readonly name: string; readonly onDone: (name: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null);
   const done = useRef(false);
   useEffect(() => {
@@ -81,9 +81,10 @@ interface Props {
   readonly onOpen: (path: string) => void;
   readonly onRenamed?: (path: string, name: string | null) => void;
   readonly onKeyDown?: (event: KeyboardEvent, path: string) => void;
+  readonly onContextMenu?: (event: MouseEvent, path: string) => void;
 }
 
-export function FolderList({ disk, folder, selected, renaming = null, empty, onSelect, onOpen, onRenamed, onKeyDown }: Props) {
+export function FolderList({ disk, folder, selected, renaming = null, empty, onSelect, onOpen, onRenamed, onKeyDown, onContextMenu }: Props) {
   const { folders, files } = listFolder(disk, folder);
   return (
     <ul className={css.list} aria-label={folder === "" ? "Home" : nameOf(folder)}>
@@ -102,6 +103,7 @@ export function FolderList({ disk, folder, selected, renaming = null, empty, onS
                   aria-pressed={path === selected}
                   onClick={() => onSelect(path)}
                   onDoubleClick={() => onOpen(path)}
+                  onContextMenu={(event) => onContextMenu?.(event, path)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault(); // Otherwise the button takes it as a click.

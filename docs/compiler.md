@@ -45,6 +45,7 @@ The build copies the C# files to a short temporary folder first, because long fo
 | `testChange(change, database)` | Runs the tests of a change, and finds the player's lines that they do not reach. Only Marcus's review uses it |
 
 - Every call takes all files and a copy of the database. The test site runs an older commit than the code editor, so no call depends on an earlier one.
+- `RunTests` runs every test, or only those that the player chose in Studio: one test, or a class. It also counts the tests that did not run.
 - Calls wait for each other, because there is one worker. When code runs for more than 3 seconds, the result is `stopped`, and a new worker replaces the old one.
 - .NET takes a worker that already has `onmessage` for one of its own threads and then never starts. `worker.ts` sets `dotnetSidecar` to prevent that.
 

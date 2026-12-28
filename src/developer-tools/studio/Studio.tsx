@@ -1,21 +1,26 @@
 // Lanternworks Studio: the code editor, with Build, Run tests and Git.
 
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
+import { copyText, PASTE_REFUSED } from "../../shared/clipboard.ts";
+import type { CSharpBuild, Diagnostic, SourceFiles } from "../../shared/computer.ts";
+import { type MenuItem, useContextMenu } from "../../shared/context-menu.ts";
+import { pathIn, REPO_FOLDER } from "../../shared/disk.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { changedFiles, fingerprint, FIRST_OPEN_FOLDERS, type StudioResult, type StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
-import { fileName, foldersAbove } from "../paths.ts";
+import { fileName, folderOf, foldersAbove } from "../paths.ts";
 import { resultOf } from "./code-search.ts";
 import { FileTree } from "./FileTree.tsx";
 import { GitPanel } from "./GitPanel.tsx";
+import { useGitMenus } from "./git-menus.ts";
 import { mergeProgress } from "./merge-progress.ts";
 import { MarksNote, MergeScreen } from "./MergeScreen.tsx";
-import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, showProblems } from "./monaco.ts";
+import { type CodeEditor, createCodeEditor, createComparison, offerCodeHelp, offerMenu, showProblems } from "./monaco.ts";
 import { ResultPanel } from "./ResultPanel.tsx";
 import { SearchPanel } from "./SearchPanel.tsx";
 import styles from "./Studio.module.css";
+import { testsIn } from "./tests-in-code.ts";
 import { NO_VISITS, step, type Visit, visit } from "./visits.ts";
 import { Welcome } from "./Welcome.tsx";
 
@@ -121,7 +126,8 @@ export default function Studio() {
   const [state, tools] = useTools();
   const { files, committed, studio, ready } = state;
   const { tabs, active, side, compared, merging, folders: openFolders = FIRST_OPEN_FOLDERS } = studio;
-  const [running, setRunning] = useState<StudioResult["kind"] | null>(null);
+  const menu = useContextMenu();
+  const [running, setRunning] = useState<string | null>(null);
   /** The place to show in the editor. Without a line, the editor stays where it was and only gets the keyboard. */
   const [target, setTarget] = useState<Visit | null>(null);
   const [tabLeaves, setTabLeaves] = useState(false);
@@ -230,6 +236,9 @@ export default function Studio() {
     const left = tabs.filter((tab) => tab !== path);
     tools.updateStudio({ tabs: left, active: active === path ? left[Math.max(0, tabs.indexOf(path) - 1)] ?? null : active });
   };
+  const closeOthers = (path: string) => tools.updateStudio({ tabs: [path], active: path, compared: null, merging: null });
+  const toggle = (folder: string) =>
+    tools.updateStudio({ folders: openFolders.includes(folder) ? openFolders.filter((path) => path !== folder) : [...openFolders, folder] });
   const onArrived = useCallback(() => setTarget(null), []);
   const onCursor = useCallback((line: number, column: number) => {
     lastCursor.current = { line, column };
@@ -244,23 +253,63 @@ export default function Studio() {
       }
     }
   };
-  const run = async (kind: StudioResult["kind"]) => {
-    setRunning(kind);
+  /** `only`: one test, such as "DayTests.Adds", or all of a class, such as "DayTests". */
+  const run = async (kind: StudioResult["kind"], ...only: readonly string[]) => {
+    setRunning(kind === "build" ? "Building…" : only.length === 0 ? "Building and running tests…" : `Building and running only ${only.join(" and ")}…`);
     try {
-      await tools.build(kind);
+      await tools.build(kind, "Debug", only);
     } catch (error) {
       console.error(error);
       tools.updateStudio({
         panel: "output",
         result: {
-          kind, at: game.getState().clock.minutes, code: fingerprint(tools.workingFiles()),
+          kind, at: game.getState().clock.minutes, code: fingerprint(tools.workingFiles()), ...only.length > 0 && { only },
           build: { outcome: "stopped", diagnostics: [], tests: [], milliseconds: 0, reason: `The compiler did not answer: ${(error as Error).message} Try again.` },
         },
+        passed: null,
       });
     } finally {
       setRunning(null);
     }
   };
+
+  const canRun = ready && running === null;
+  const runOnly = useEffectEvent((name: string) => canRun ? void run("tests", name) : menu.say("Something is still running. One moment."));
+  const pasteRefused = useEffectEvent(() => menu.say(PASTE_REFUSED));
+  const letBrowserNext = useEffectEvent(menu.letBrowserNext);
+  useEffect(() => offerMenu({
+    runTests: (name) => runOnly(name),
+    letBrowserNext: () => letBrowserNext(),
+    onPasteRefused: () => pasteRefused(),
+  }), []);
+
+  const showInFiles = (folder: string, inRash?: true) => game.send({ type: "disk/opened", path: folder ? pathIn(REPO_FOLDER, folder) : REPO_FOLDER, ...inRash && { inRash } });
+  /** What a right-click on a file offers, wherever its name is. */
+  const fileItems = (path: string): readonly MenuItem[] => {
+    const classes = path.endsWith(".cs") ? testsIn(files[path] ?? "").map(({ name }) => name) : [];
+    const change = changes.find((changed) => changed.path === path)?.change;
+    return [
+      path in files && { label: "Open", run: () => goTo({ file: path }) },
+      classes.length > 0 && { label: "Run the tests in this file", disabled: !canRun, run: () => void run("tests", ...classes) },
+      "line",
+      { label: "Show in Files", run: () => showInFiles(folderOf(path)) },
+      { label: "Copy the path", run: () => void copyText(path) },
+      "line",
+      // During a merge, this would also undo what the coworker did.
+      change !== undefined && !progress && {
+        label: "Undo all changes",
+        ask: {
+          question: change === "new"
+            ? `${fileName(path)} is new. Undo deletes the file, and Git has no copy of it.`
+            : `Undo all changes in ${fileName(path)}? The file will be as it is in your last commit.`,
+          yes: "Undo", no: "Keep",
+        },
+        run: () => tools.repository.discard(path),
+      },
+    ];
+  };
+  const onFileMenu = (event: MouseEvent, path: string) => menu.open(event, fileItems(path));
+  const gitMenus = useGitMenus(fileItems);
 
   const hasResults = studio.result !== null || studio.found !== undefined;
   const code = useMemo(() => hasResults ? fingerprint(files) : null, [hasResults, files]);
@@ -272,16 +321,16 @@ export default function Studio() {
       <div className={styles.toolbar}>
         <StepButton label="Back" to={nextPlace(-1)?.to} onClick={() => goBy(-1)} />
         <StepButton label="Forward" to={nextPlace(1)?.to} onClick={() => goBy(1)} />
-        <button type="button" disabled={!ready || running !== null} onClick={() => void run("build")}>
+        <button type="button" disabled={!canRun} onClick={() => void run("build")}>
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 5h8V2l4 4.500L10 11V8H2z" transform="translate(0 1.500)" fill="#8a5a12" /></svg>
           Build
         </button>
-        <button type="button" disabled={!ready || running !== null} onClick={() => void run("tests")}>
+        <button type="button" disabled={!canRun} onClick={() => void run("tests")}>
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" fill="#3b7a4b" /></svg>
           Run tests
         </button>
         <p role="status" className={styles.state}>
-          {!ready ? "Opening the project…" : running === "build" ? "Building…" : running === "tests" ? "Building and running tests…" : <Outcome result={studio.result} outdated={studio.result?.code !== code} />}
+          {!ready ? "Opening the project…" : running ?? <Outcome result={studio.result} outdated={studio.result?.code !== code} />}
         </p>
         <p className={styles.project}>CustomerLookup</p>
       </div>
@@ -299,18 +348,36 @@ export default function Studio() {
             <FileTree
               files={files} active={besides ? null : active} openFolders={openFolders} changes={changes} problems={problems}
               onOpen={(file) => goTo({ file })}
-              onToggle={(folder) => tools.updateStudio({ folders: openFolders.includes(folder) ? openFolders.filter((path) => path !== folder) : [...openFolders, folder] })}
+              onToggle={toggle}
+              onFileMenu={onFileMenu}
+              onFolderMenu={(event, folder) => menu.open(event, [
+                { label: openFolders.includes(folder) ? "Close the folder" : "Open the folder", run: () => toggle(folder) },
+                "line",
+                { label: "Show in Files", run: () => showInFiles(folder) },
+                { label: "Open in Rash", run: () => showInFiles(folder, true) },
+                { label: "Copy the path", run: () => void copyText(folder) },
+              ])}
             />
           )
           : side === "search"
-          ? <SearchPanel files={files} text={studio.search ?? ""} box={searchBox} onText={(search) => tools.updateStudio({ search })} onOpen={goTo} />
-          : <GitPanel changes={changes} progress={progress} messageBox={messageBox} onOpenConflicts={openConflicts} onTest={() => void run("tests")} />}
+          ? <SearchPanel files={files} text={studio.search ?? ""} box={searchBox} onText={(search) => tools.updateStudio({ search })} onOpen={goTo} onFileMenu={onFileMenu} />
+          : <GitPanel changes={changes} progress={progress} messageBox={messageBox} onOpenConflicts={openConflicts} onTest={() => void run("tests")} menus={gitMenus} />}
       </div>
 
       <div className={styles.center}>
         <div className={styles.tabs} role="tablist" aria-label="Open files">
           {tabs.map((path) => (
-            <div key={path} className={path === active && !besides ? styles.activeTab : styles.tab}>
+            <div
+              key={path}
+              className={path === active && !besides ? styles.activeTab : styles.tab}
+              onContextMenu={(event) => menu.open(event, [
+                { label: "Close", run: () => close(path) },
+                { label: "Close the others", disabled: tabs.length < 2, run: () => closeOthers(path) },
+                { label: "Close all", run: () => tools.updateStudio({ tabs: [], active: null }) },
+                "line",
+                ...fileItems(path).slice(1),
+              ])}
+            >
               <button type="button" role="tab" aria-selected={path === active && !besides} title={path} onClick={() => open(path)}>
                 {fileName(path)}{files[path] !== committed[path] && <span title="Changed since the last commit"> •</span>}
               </button>
@@ -345,7 +412,7 @@ export default function Studio() {
             : <Welcome />}
       </div>
 
-      {!(merging && deciding) && <ResultPanel problems={problems} checked={found !== null} code={code} onGoTo={goTo} />}
+      {!(merging && deciding) && <ResultPanel problems={problems} checked={found !== null} code={code} onGoTo={goTo} onRun={canRun ? (only) => void run("tests", ...only ? [only] : []) : null} />}
 
       <footer className={styles.statusBar}>
         <span>{deciding ? "Git's marks are still in the code" : found === null ? "Checking the code…" : errors > 0 ? `${errors} error${errors === 1 ? "" : "s"} in the code` : "No errors in the code"}</span>
@@ -370,6 +437,14 @@ function StepButton({ label, to, onClick }: { readonly label: "Back" | "Forward"
   );
 }
 
+/** "Only 1 test ran, and it passed". For a run that says nothing about the other tests. */
+function describePart({ tests }: CSharpBuild): string {
+  const failed = tests.filter(({ crash }) => crash).length;
+  return tests.length === 1
+    ? `Only 1 test ran, and it ${failed ? "failed" : "passed"}`
+    : `Only ${tests.length} tests ran, and ${failed === 0 ? "they passed" : failed === tests.length ? "all of them failed" : `${failed} of them failed`}`;
+}
+
 function Outcome({ result, outdated }: { readonly result: StudioResult | null; readonly outdated: boolean }) {
   if (!result) {
     return null;
@@ -380,7 +455,9 @@ function Outcome({ result, outdated }: { readonly result: StudioResult | null; r
     "did not compile": "Build failed",
     "stopped": "Stopped",
   };
+  const { build } = result;
+  const text = build.skipped && build.tests.length > 0 ? describePart(build) : texts[build.outcome];
   return outdated
-    ? <span className={styles.outdated}>{texts[result.build.outcome]}, before your last change</span>
-    : <span className={result.build.outcome === "passed" ? styles.good : styles.bad}>{texts[result.build.outcome]}</span>;
+    ? <span className={styles.outdated}>{text}, before your last change</span>
+    : <span className={build.outcome !== "passed" ? styles.bad : build.skipped ? styles.partly : styles.good}>{text}</span>;
 }

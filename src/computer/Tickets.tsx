@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Markdown from "react-markdown";
+import { copyText } from "../shared/clipboard.ts";
+import { type MenuItem, useContextMenu } from "../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { MissionId } from "../shared/missions.ts";
 import { PEOPLE } from "../shared/people.ts";
@@ -7,6 +9,17 @@ import { writeAbout } from "../shared/player-text.ts";
 import { formatTime } from "../shared/time.ts";
 import type { ComputerState } from "./state.ts";
 import styles from "./Tickets.module.css";
+
+function useTicketItems(): (id: MissionId) => readonly MenuItem[] {
+  const { missions } = useGame();
+  return (id) => {
+    const { number, subject } = missions[id]!.ticket;
+    return [
+      { label: "Copy the ticket number", run: () => void copyText(number) },
+      { label: "Copy the number and the subject", run: () => void copyText(`${number} ${subject}`) },
+    ];
+  };
+}
 
 function Ticket({ id }: { readonly id: MissionId }) {
   const game = useGame();
@@ -16,6 +29,8 @@ function Ticket({ id }: { readonly id: MissionId }) {
   const deployed = useGameState((state) => state.computer.deployed);
   const [{ closedAt }] = useOwnData<ComputerState>("computer");
   const [refused, setRefused] = useState<string | null>(null);
+  const menu = useContextMenu();
+  const ticketItems = useTicketItems();
 
   const openLink = (address: string) => {
     game.send({ type: "browser/navigated", address });
@@ -30,7 +45,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
   };
 
   return (
-    <article className={styles.ticket}>
+    <article className={styles.ticket} onContextMenu={(event) => menu.open(event, ticketItems(id))}>
       <header>
         <p className={styles.number}>{ticket.number}</p>
         <h3>{ticket.subject}</h3>
@@ -45,7 +60,16 @@ function Ticket({ id }: { readonly id: MissionId }) {
           urlTransform={(url) => url}
           components={{
             a: ({ href = "", children }) => (
-              <a href={href} onClick={(event) => { event.preventDefault(); openLink(href); }}>{children}</a>
+              <a
+                href={href}
+                onClick={(event) => { event.preventDefault(); openLink(href); }}
+                onContextMenu={(event) => menu.open(event, [
+                  { label: "Open the link", run: () => openLink(href) },
+                  { label: "Copy the link's address", run: () => void copyText(href) },
+                ])}
+              >
+                {children}
+              </a>
             ),
           }}
         >
@@ -72,6 +96,8 @@ export function Tickets() {
   const today = useGameState((state) => state.today);
   const missions = useGameState((state) => state.missions);
   const ids = today.filter((id) => game.missions[id] && missions[id].status !== "waiting");
+  const menu = useContextMenu();
+  const ticketItems = useTicketItems();
   const [chosen, setChosen] = useState<MissionId | null>(null);
   // The newest open ticket is on the screen at first, because that is the one to work on.
   const shown = chosen ?? ids.findLast((id) => missions[id].status === "open") ?? ids.at(-1);
@@ -80,7 +106,13 @@ export function Tickets() {
       <nav aria-label="Your tickets">
         <h3>Assigned to you</h3>
         {ids.map((id) => (
-          <button key={id} type="button" aria-pressed={id === shown} onClick={() => setChosen(id)}>
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === shown}
+            onClick={() => setChosen(id)}
+            onContextMenu={(event) => menu.open(event, [{ label: "Open", run: () => setChosen(id) }, ...ticketItems(id)])}
+          >
             <span className={missions[id].status === "closed" ? styles.closed : styles.open}>{missions[id].status === "closed" ? "Closed" : "Open"}</span>
             <strong>{game.missions[id]!.ticket.number}</strong>
             <span>{game.missions[id]!.ticket.subject}</span>

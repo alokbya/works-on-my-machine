@@ -131,15 +131,38 @@ addEventListener("keydown", (event) => {
   }
 });
 
+// The game cannot see a right-click in here, so the frame reports it. Only the frame can let the browser's own menu through.
+let browserNext = false;
+/** The selected text at a place. As in the rest of the game, text that is selected elsewhere does not count. */
+function selectedAt(x: number, y: number): string {
+  const selection = getSelection();
+  const isHere = selection !== null && !selection.isCollapsed
+    && [...selection.getRangeAt(0).getClientRects()].some(({ left, right, top, bottom }) => x >= left && x <= right && y >= top && y <= bottom);
+  return isHere ? selection.toString() : "";
+}
+addEventListener("contextmenu", (event) => {
+  const isForBrowser = browserNext || (event.shiftKey && (event.button === 2 || event.ctrlKey));
+  browserNext = false;
+  if (!isForBrowser && !event.defaultPrevented) {
+    event.preventDefault();
+    tell({ type: "menu", x: event.clientX, y: event.clientY, selected: selectedAt(event.clientX, event.clientY) });
+  }
+});
+
 evaluator.then((evaluate) => {
   addEventListener("message", ({ source, data }: MessageEvent<ToFrame>) => {
     if (source !== game) {
       return;
     }
-    if (data.type === "draw") {
-      draw(data.id, data.page, data.data, evaluate);
-    } else {
-      tell({ type: "pong" });
+    switch (data.type) {
+      case "draw":
+        draw(data.id, data.page, data.data, evaluate);
+        break;
+      case "ping":
+        tell({ type: "pong" });
+        break;
+      case "right-click":
+        browserNext = data.browserNext;
     }
   });
   tell({ type: "ready" });

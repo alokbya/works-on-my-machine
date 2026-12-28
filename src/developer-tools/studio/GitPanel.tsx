@@ -4,9 +4,10 @@ import { type RefObject, useEffect, useState } from "react";
 import type { CommitInfo } from "../git/objects.ts";
 import { fileName, folderOf } from "../paths.ts";
 import type { GitAnswer } from "../repository.ts";
-import { type changedFiles, type DeveloperState, fingerprint } from "../state.ts";
+import { type changedFiles, type DeveloperState, fingerprint, passedCode } from "../state.ts";
 import { describeSeconds } from "../story-date.ts";
 import { useTools } from "../tools.ts";
+import type { GitMenus } from "./git-menus.ts";
 import type { MergeProgress } from "./merge-progress.ts";
 import styles from "./Studio.module.css";
 
@@ -57,23 +58,24 @@ function MergeSteps({ progress: { files, step, failed }, shown, onOpenConflicts,
   );
 }
 
-export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTest }: {
+export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTest, menus }: {
   readonly changes: ReturnType<typeof changedFiles>;
   /** Null when no merge is going on. */
   readonly progress: MergeProgress | null;
   readonly messageBox: RefObject<HTMLTextAreaElement | null>;
   readonly onOpenConflicts: (path: string) => void;
   readonly onTest: () => void;
+  readonly menus: GitMenus;
 }) {
   const [state, tools] = useTools();
-  const { files, studio: { message, gitSaid, compared, merging, result }, ready } = state;
+  const { files, studio: { message, gitSaid, compared, merging }, ready } = state;
   const { repository } = tools;
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState<string | null>(null);
   const { commits, toPush } = useHistory(state);
 
   // What Git said last knows best what comes next. Otherwise it is a push that waits, or a commit of code that passed.
-  const passed = result?.build.outcome === "passed" && result.code === fingerprint(files);
+  const passed = passedCode(state.studio) === fingerprint(files);
   const next = progress ? (progress.step === "commit" ? "commit" : null)
     : gitSaid?.next ?? (toPush > 0 ? "push" : passed && changes.length > 0 ? "commit" : null);
   const wanted = (button: typeof next) => button === next ? styles.wanted : "";
@@ -105,7 +107,7 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
       {changes.length === 0 && <p className={styles.quiet}>Nothing changed since the last commit.</p>}
       <ul className={styles.changes}>
         {changes.map(({ path, change }) => (
-          <li key={path}>
+          <li key={path} onContextMenu={(event) => menus.change(event, path)}>
             <button type="button" aria-label={`Show the changes in ${path}`} aria-current={compared === path} onClick={() => tools.updateStudio({ compared: path, merging: null })}>
               {fileName(path)} <small>{change}</small>
               {folderOf(path) && <small className={styles.where}>{folderOf(path)}</small>}
@@ -132,7 +134,7 @@ export function GitPanel({ changes, progress, messageBox, onOpenConflicts, onTes
       <h3>History</h3>
       <ol className={styles.history}>
         {commits.slice(0, 12).map(({ commit: id, author, message: text }, index) => (
-          <li key={id} className={index < toPush ? styles.unpushed : ""}>
+          <li key={id} className={index < toPush ? styles.unpushed : ""} onContextMenu={(event) => menus.commit(event, id, text)}>
             <span>{text.split("\n")[0]}</span>
             <small>{id.slice(0, 7)}, {author.name}, {describeSeconds(author.timestamp)}{index < toPush && ", not pushed"}</small>
           </li>

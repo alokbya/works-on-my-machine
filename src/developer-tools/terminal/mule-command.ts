@@ -185,7 +185,7 @@ export function createMuleCommand({ game, tools, state }: Options) {
       const mine = onlyAbout(build, isProject ? scope : null, all, isProject && !isTests(files, path!) ? null : filter);
       outcome = mine.outcome;
       if (!isWhole) {
-        game.send({ type: "code/built", outcome, unchanged: changedFiles({ ...state(), files }).length === 0 });
+        game.send({ type: "code/built", outcome, unchanged: changedFiles({ ...state(), files }).length === 0, partial: true });
       }
       const finished = scope.filter((project) => build.projects?.some((output) => output === project.output));
       const said: CSharpBuild = { ...mine, tests: [], reason: null, diagnostics: mine.diagnostics.filter(({ file }) => !skipped.includes(projectOf(all, file)!)) };

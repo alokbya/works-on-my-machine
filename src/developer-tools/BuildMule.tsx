@@ -1,6 +1,8 @@
 // Build Mule: every push, what it did with it, and the complete log.
 
 import { useState } from "react";
+import { copyText } from "../shared/clipboard.ts";
+import { type MenuItem, useContextMenu } from "../shared/context-menu.ts";
 import { useGameState } from "../shared/hooks.ts";
 import styles from "./BuildMule.module.css";
 import type { MuleBuild } from "./state.ts";
@@ -34,13 +36,17 @@ function Progress({ build: { startsAt, endsAt, status } }: { readonly build: Mul
   );
 }
 
+const logItem = ({ log }: MuleBuild): MenuItem => ({ label: "Copy the log", disabled: !log, run: () => void copyText(log ?? "") });
+
 export function BuildMule() {
   const [{ builds }] = useTools();
+  const menu = useContextMenu();
   const [chosen, setChosen] = useState<number | null>(null);
   const newest = [...builds].reverse();
   // Follows the newest build until the player picks another one.
   const build = builds.find(({ number }) => number === chosen) ?? newest[0];
   const deployed = newest.find((other) => other.deployed);
+  const choose = ({ number }: MuleBuild) => setChosen(number === newest[0]?.number ? null : number);
   return (
     <div className={styles.mule}>
       <header>
@@ -50,7 +56,17 @@ export function BuildMule() {
       </header>
       <nav aria-label="Builds">
         {newest.map((item) => (
-          <button key={item.number} type="button" aria-pressed={item.number === build?.number} onClick={() => setChosen(item.number === newest[0]?.number ? null : item.number)}>
+          <button
+            key={item.number}
+            type="button"
+            aria-pressed={item.number === build?.number}
+            onClick={() => choose(item)}
+            onContextMenu={(event) => menu.open(event, [
+              { label: "Show this build", run: () => choose(item) },
+              logItem(item),
+              { label: "Copy the commit message", run: () => void copyText(item.message) },
+            ])}
+          >
             <span className={look(item.status)}>{LABELS[item.status]}</span>
             <strong>#{item.number}</strong>
             <span className={styles.message}>{item.message.split("\n")[0]}</span>
@@ -58,7 +74,7 @@ export function BuildMule() {
           </button>
         ))}
       </nav>
-      <main>
+      <main onContextMenu={(event) => menu.open(event, [build && logItem(build)])}>
         {build && (
           <article key={build.number}>
             <h3>Build #{build.number} <span className={look(build.status)}>{LABELS[build.status]}</span></h3>

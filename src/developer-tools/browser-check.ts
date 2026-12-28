@@ -11,6 +11,7 @@ import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts
 import { BANK } from "../../checks/bank-files.ts";
 import { BUILD_MS, commitAndPush, openFile, openTool, replaceFile, seeFile } from "../../checks/play.ts";
 import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
+import type { GameEvent } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { TEST_SITE } from "../shared/state.ts";
 
@@ -726,6 +727,131 @@ async function terminal({ page, check }: FolderCheck): Promise<void> {
   });
 }
 
+/** The menus of a right-click in Studio and Rash, and one test that runs alone (PC-10). */
+async function menus({ page, check }: FolderCheck): Promise<void> {
+  const TESTS = BANK.customerPageTests;
+  const RIGHT = { button: "right" } as const;
+  const studio = await openFile(page, TESTS);
+  const menu = page.getByRole("menu");
+  const labels = async () => (await menu.locator("button > span").allInnerTexts()).slice(0, -1); // Without the browser's own menu.
+  const choose = async (at: Locator, ...names: string[]) => {
+    await at.click(RIGHT);
+    for (const name of names) {
+      await menu.getByRole("menuitem", { name, exact: true }).click();
+    }
+    await menu.waitFor({ state: "detached" });
+  };
+  /** In the menu of the code editor. */
+  const chooseInCode = async (text: string, name: string) => {
+    await studio.locator(".view-line").filter({ hasText: text }).first().click(RIGHT);
+    const chosen = page.locator(".monaco-menu").getByText(name, { exact: true });
+    await chosen.hover();
+    await page.waitForTimeout(300); // A new menu ignores a click that comes at once.
+    await chosen.click();
+  };
+  const row = (name: string) => studio.getByRole("tabpanel").getByRole("listitem").filter({ hasText: name });
+  const outcome = (text: string | RegExp) => studio.getByText(text).waitFor({ timeout: 60_000 });
+
+  await check("A right-click in a test runs only that test, and the results say so", async () => {
+    await page.evaluate(() => {
+      const builds: GameEvent[] = [];
+      Object.assign(window, { builds });
+      window.game!.listen((event) => event.type === "code/built" && builds.push(event));
+    });
+    await chooseInCode("ClosedAccountShowsItsClosingDate", "Run This Test");
+    await outcome("Only 1 test ran, and it passed");
+    await outcome(/^Only CustomerPageTests\.ClosedAccountShowsItsClosingDate ran\. \d+ other tests did not run/);
+    assert.deepEqual(await row("CustomerPageTests").count(), 1);
+    const lastBuild = () => page.evaluate(() => (window as unknown as { builds: GameEvent[] }).builds.at(-1));
+    assert.deepEqual(await lastBuild(), { type: "code/built", outcome: "passed", unchanged: true, partial: true });
+
+    await chooseInCode("public class CustomerPageTests", "Run All Tests in This Class");
+    await outcome("Only 2 tests ran, and 1 of them failed");
+    await choose(row("OpenAccountShowsOpen"), "Run this test");
+    await outcome("Only 1 test ran, and it failed");
+    await studio.getByRole("button", { name: "Run all tests" }).click();
+    await outcome("Tests failed");
+    assert.equal(await studio.getByText(/did not run/).count(), 0);
+    assert.deepEqual(await lastBuild(), { type: "code/built", outcome: "tests failed", unchanged: true });
+  });
+  await check("Outside of a test, the menu of the code does not offer to run one", async () => {
+    for (const [text, offered] of [["private readonly AccountRepository", 1], ["using System.Linq", 0]] as const) {
+      await studio.locator(".view-line").filter({ hasText: text }).first().click(RIGHT);
+      await page.locator(".monaco-menu").getByText("Paste", { exact: true }).waitFor();
+      assert.equal(await page.locator(".monaco-menu").getByText("Run This Test").count(), 0);
+      assert.equal(await page.locator(".monaco-menu").getByText("Run All Tests in This Class").count(), offered);
+      await page.keyboard.press("Escape");
+    }
+  });
+  await check("The code editor's menu also leads to the browser's own menu, and explains a refused clipboard", async () => {
+    await chooseInCode("using System.Linq", "Paste");
+    await page.getByText(/Ctrl\+V works/).waitFor();
+    await chooseInCode("using System.Linq", "Browser's Own Menu");
+    await page.getByText("Right-click once more for your browser's own menu.").waitFor();
+    await studio.locator(".view-line").first().click(RIGHT);
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator(".monaco-menu").count(), 0);
+  });
+  await check("The code editor's menu closes when the game stops, and when the player looks away", async () => {
+    for (const [away, back] of [
+      [{ type: "clock/paused" }, { type: "clock/resumed" }],
+      [{ type: "player/looked-at", view: "room" }, { type: "player/looked-at", view: "monitor" }],
+    ] as const) {
+      await studio.locator(".view-line").filter({ hasText: "using System.Linq" }).first().click(RIGHT);
+      await page.locator(".monaco-menu").first().waitFor();
+      await send(page, away);
+      await page.locator(".monaco-menu").first().waitFor({ state: "detached", timeout: 3000 });
+      await send(page, back);
+      await studio.locator(".view-line").first().waitFor();
+      assert.equal(await page.locator(".monaco-menu").count(), 0);
+    }
+  });
+  await check("Files, tabs and folders in Studio have menus", async () => {
+    const files = studio.getByRole("navigation", { name: "Files" });
+    const tab = (name: string) => studio.getByRole("tab", { name, exact: true });
+    await openFile(page, FILE);
+    await seeFile(studio, BANK.program);
+    await choose(files.getByTitle(BANK.program, { exact: true }), "Open");
+    await tab("Program.cs").waitFor();
+    await choose(tab("CustomerPageTests.cs"), "Close");
+    await tab("CustomerPageTests.cs").waitFor({ state: "detached" });
+    await choose(tab("AccountRow.cs"), "Close the others");
+    await tab("Program.cs").waitFor({ state: "detached" });
+    assert.ok(await tab("AccountRow.cs").isVisible());
+    await tab("AccountRow.cs").click(RIGHT);
+    assert.deepEqual(await labels(), ["Close", "Close the others", "Close all", "Show in Files", "Copy the path"]);
+    await page.keyboard.press("Escape");
+    await choose(files.getByTitle(TESTS, { exact: true }), "Run the tests in this file");
+    await outcome("Only 2 tests ran, and 1 of them failed");
+    await choose(files.getByTitle(TESTS, { exact: true }), "Show in Files");
+    const window = page.getByRole("region", { name: "Files", exact: true });
+    await window.getByRole("button", { name: "CustomerPageTests.cs", exact: true }).waitFor();
+    await window.getByRole("button", { name: "Close Files" }).click();
+  });
+  await check("Git can undo a file from its menu, after a question", async () => {
+    await replaceFile(page, FILE, "// Nothing\n");
+    await studio.getByRole("tab", { name: "Git" }).click();
+    const change = studio.getByRole("button", { name: `Show the changes in ${FILE}` });
+    await choose(change, "Undo all changes", "Keep");
+    assert.equal(await change.count(), 1);
+    await choose(change, "Undo all changes", "Undo");
+    await change.waitFor({ state: "detached" });
+    await studio.getByRole("tab", { name: "Files" }).click();
+  });
+  await check("Open in Rash goes to the folder with a command that the player can read", async () => {
+    await choose(studio.getByRole("navigation", { name: "Files" }).getByTitle("tests/CustomerLookup.Tests", { exact: true }), "Open in Rash");
+    const rash = page.getByRole("region", { name: "Rash", exact: true });
+    await rash.getByText("cd ~/customer-lookup/tests/CustomerLookup.Tests").waitFor();
+    await rash.getByLabel("Command").fill("ls");
+    await page.keyboard.press("Enter");
+    const output = rash.getByRole("log", { name: "Terminal output" });
+    await output.locator("pre").last().getByText("CustomerPageTests.cs").waitFor();
+    await output.click(RIGHT);
+    assert.deepEqual(await labels(), ["Copy", "Paste", "Clear the window"]);
+    await page.keyboard.press("Escape");
+  });
+}
+
 const run: RunFolderCheck = async (first) => {
   /** Every group is a visitor of its own, with a new game. */
   const asNewVisitor = async (name: string, group: (check: FolderCheck) => Promise<void>) => {
@@ -752,7 +878,7 @@ const run: RunFolderCheck = async (first) => {
     asNewVisitor("Wrong answers", wrongAnswers).then(() => asNewVisitor("Suggestions", completion)),
     asNewVisitor("Solution", solution).then(() => asNewVisitor("Rash", terminal)),
     asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
-    asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
+    asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)).then(() => asNewVisitor("Menus", menus)),
   ]);
 };
 

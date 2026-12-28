@@ -23,7 +23,9 @@ export interface CompiledPage {
 export type ToFrame =
   | { readonly type: "draw"; readonly id: number; readonly page: CompiledPage; readonly data: PageData }
   /** The frame answers at once, unless it is stuck. */
-  | { readonly type: "ping" };
+  | { readonly type: "ping" }
+  /** Whether the next right-click opens the browser's own menu instead of the game's. */
+  | { readonly type: "right-click"; readonly browserNext: boolean };
 
 /** Something the player's code threw. The stack still has the lines of the JavaScript. */
 export interface Thrown {
@@ -42,14 +44,16 @@ export type FromFrame =
   | { readonly type: "crashed"; readonly thrown: Thrown }
   | { readonly type: "navigate"; readonly path: string }
   /** A key that a page does not use, but the game might. */
-  | { readonly type: "key"; readonly key: string };
+  | { readonly type: "key"; readonly key: string }
+  /** A right-click, counted from the corner of the frame, and the text that is selected there. The game shows its menu. */
+  | { readonly type: "menu"; readonly x: number; readonly y: number; readonly selected: string };
 
 /** The keys that go from the frame to the game. The page around a frame hears no key while the frame has the focus. */
 export const GAME_KEYS = /^(?:Escape|F\d+)$/;
 
 /** The player's code can also send messages to the game, so nothing about a message is certain. */
 export function isFromFrame(data: unknown): data is FromFrame {
-  const { type, id, text, path, key, thrown } = Object(data) as Record<string, unknown>;
+  const { type, id, text, path, key, thrown, x, y, selected } = Object(data) as Record<string, unknown>;
   const { message, stack, componentStack } = Object(thrown) as Record<string, unknown>;
   const isThrown = typeof message === "string" && typeof stack === "string" && typeof componentStack === "string";
   switch (type) {
@@ -64,6 +68,8 @@ export function isFromFrame(data: unknown): data is FromFrame {
       return typeof path === "string";
     case "key":
       return typeof key === "string" && GAME_KEYS.test(key);
+    case "menu":
+      return Number.isFinite(x) && Number.isFinite(y) && typeof selected === "string";
     default:
       return false;
   }

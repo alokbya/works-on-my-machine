@@ -1,7 +1,9 @@
 // Search in all of the bank's files, on the left side of Studio.
 
-import { type RefObject, useMemo } from "react";
+import { type MouseEvent, type RefObject, useMemo } from "react";
+import { copyText } from "../../shared/clipboard.ts";
 import type { SourceFiles } from "../../shared/computer.ts";
+import { useContextMenu } from "../../shared/context-menu.ts";
 import { fileName, folderOf, search } from "../paths.ts";
 import type { Place } from "./Studio.tsx";
 import styles from "./Studio.module.css";
@@ -12,9 +14,11 @@ interface Props {
   readonly box: RefObject<HTMLInputElement | null>;
   readonly onText: (text: string) => void;
   readonly onOpen: (place: Pick<Place, "file"> & Partial<Place>) => void;
+  readonly onFileMenu: (event: MouseEvent, path: string) => void;
 }
 
-export function SearchPanel({ files, text, box, onText, onOpen }: Props) {
+export function SearchPanel({ files, text, box, onText, onOpen, onFileMenu }: Props) {
+  const menu = useContextMenu();
   const { files: names, matches, more } = useMemo(() => search(files, text), [files, text]);
   const inFiles = [...new Set(matches.map(({ file }) => file))].map((path) => ({ path, found: matches.filter(({ file }) => file === path) }));
   return (
@@ -31,7 +35,7 @@ export function SearchPanel({ files, text, box, onText, onOpen }: Props) {
         <section aria-label="Files with this name">
           <h3>Files with this name</h3>
           {names.map((path) => (
-            <button key={path} type="button" title={path} onClick={() => onOpen({ file: path })}>{fileName(path)}</button>
+            <button key={path} type="button" title={path} onClick={() => onOpen({ file: path })} onContextMenu={(event) => onFileMenu(event, path)}>{fileName(path)}</button>
           ))}
         </section>
       )}
@@ -39,7 +43,16 @@ export function SearchPanel({ files, text, box, onText, onOpen }: Props) {
         <section key={path} aria-label={`Lines in ${path}`}>
           <h3 title={path}>{fileName(path)} <small>{folderOf(path)}</small></h3>
           {found.map(({ line, column, text: [before, match, after] }) => (
-            <button key={line} type="button" title={before + match + after} onClick={() => onOpen({ file: path, line, column })}>
+            <button
+              key={line}
+              type="button"
+              title={before + match + after}
+              onClick={() => onOpen({ file: path, line, column })}
+              onContextMenu={(event) => menu.open(event, [
+                { label: "Go to this line", run: () => onOpen({ file: path, line, column }) },
+                { label: "Copy the line", run: () => void copyText(before + match + after) },
+              ])}
+            >
               <small>{line}</small>
               <code>{before.length > 24 ? `…${before.slice(-22)}` : before}<mark>{match}</mark>{after}</code>
             </button>

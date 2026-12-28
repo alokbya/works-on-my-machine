@@ -9,6 +9,7 @@ import { type Mission, readMission } from "../shared/formats/mission.ts";
 import type { Game } from "../shared/parts.ts";
 import type { CodeChange, TestedChange } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
+import type { PullRequest } from "./pull-requests.ts";
 import { createReviewer, namesIn, ownLines, reviewChange, type ReviewTools, withCoworkers } from "./review.ts";
 import { type DeveloperState, type MuleBuild, newDeveloperState } from "./state.ts";
 
@@ -151,8 +152,10 @@ function dayWithCommits(state: Partial<DeveloperState> = {}, status = "open") {
   const infos = [["clean", "Tidy up"], ["mine", "Fix it"], ["coworkers", coworkerCommit!.message], ["morning", "Before"]]
     .map(([commit, message], index, all) => ({ commit: commit!, parents: [all[index + 1]?.[0] ?? ""], message: message!, author: {} as never }));
   const build = (commit: string, startsAt: number) => ({ commit, startsAt }) as MuleBuild;
+  // A day from before pull requests (PC-11): Marcus reads what is on the test site.
+  const { refs: _refs, requests: _requests, ...oldState } = newDeveloperState();
   let own: DeveloperState = {
-    ...newDeveloperState(), heard: { "mission-3": { "mission/started": 600 } }, builds: [build("morning", 0), build("coworkers", 700), build("mine", 800)], ...state,
+    ...oldState, heard: { "mission-3": { "mission/started": 600 } }, builds: [build("morning", 0), build("coworkers", 700), build("mine", 800)], ...state,
   };
   const sent: GameEvent[] = [];
   let listener: (event: GameEvent) => void = () => {};
@@ -167,6 +170,7 @@ function dayWithCommits(state: Partial<DeveloperState> = {}, status = "open") {
     ...tools(), game, csharp: { ...tools().csharp, review }, whenReady: async () => {},
     own: { getState: () => own, setState: (next: DeveloperState) => { own = next; } } as never,
     repository: {
+      git: async () => ({ log: async (commit: string) => infos.filter((info) => info.commit === commit), mergeBase: async (server: string) => server }) as never,
       service: { workingFiles: async () => ({}), filesAt: async (commit) => commits[commit]! },
       commitsSince: async (older, commit) => infos.slice(infos.findIndex((info) => info.commit === commit), infos.findIndex((info) => info.commit === older)),
     },
@@ -195,4 +199,27 @@ it("does not read a ticket that was closed before the game could do this", async
   deploy("mine");
   await settled();
   expect(sent).toEqual([]);
+});
+
+describe("a pull request (PC-11)", () => {
+  const request = (more: Partial<PullRequest> = {}): PullRequest =>
+    ({ number: 1, branch: "b", title: "", text: "", author: "", openedAt: 0, head: "mine", status: "open", comments: [], ticket: "mission-3", ...more });
+  const read = async (requests: readonly PullRequest[], server = "coworkers") => {
+    const day = dayWithCommits({ refs: newDeveloperState().refs!, requests, branches: { master: "morning", origin: "morning", server } });
+    await vi.waitFor(() => expect(day.sent).toHaveLength(1));
+    return { before: day.review.mock.calls[0]?.[0].before["a.ts"], event: day.sent[0] };
+  };
+
+  it("is compared with the place where its branch left master", async () => {
+    expect(await read([request()])).toEqual({ before: "one\ntwo", event: { type: "pull-request/reviewed", number: 1, mission: "mission-3", remarks: [console3] } });
+  });
+
+  it("is compared with the code before the first one, when it is the second for its ticket", async () => {
+    const first = request({ status: "merged", merged: { commit: "mine", at: 0 } });
+    expect(await read([first, request({ number: 2, head: "clean" })], "mine")).toMatchObject({ before: "one\ntwo" });
+  });
+
+  it("is approved without questions when it is for no ticket", async () => {
+    expect((await read([request({ ticket: undefined } as never)])).event).toMatchObject({ mission: null });
+  });
 });

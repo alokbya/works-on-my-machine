@@ -24,6 +24,8 @@ compile  →  run every test  →  deploy to the test site
 
 A run that stops at any step deploys **nothing**. Your test site keeps the last version that made it all the way. That is a feature.
 
+A branch other than `master` stops after the second step, also when everything is fine. It is tested and not deployed. Merge it, and `master` gets a run of its own.
+
 ## It stopped at "compile"
 
 The log shows a file, a line and an error code:

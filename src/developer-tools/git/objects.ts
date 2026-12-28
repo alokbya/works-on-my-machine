@@ -107,8 +107,8 @@ export function createGitObjects(own: Pick<OwnFiles, "names" | "read" | "write" 
       return base;
     },
 
-    /** Puts two histories together, as `git merge` does. Makes no commit. */
-    async merge(ours: CommitId, theirs: CommitId, author: Author): Promise<MergeResult> {
+    /** Puts two histories together, as `git merge` does. Makes no commit. `names` stand behind the conflict markers. */
+    async merge(ours: CommitId, theirs: CommitId, author: Author, names = { ours: "master", theirs: "origin/master" }): Promise<MergeResult> {
       await ready;
       // isomorphic-git merges branches, and writes files with conflicts to a folder. All of this stays in memory.
       const dir = `/merge-${ours}-${theirs}`;
@@ -125,7 +125,11 @@ export function createGitObjects(own: Pick<OwnFiles, "names" | "read" | "write" 
           throw error;
         }
         const conflicts = error.data.filepaths;
-        return { kind: "conflicts", files: await readFolder(dir), conflicts };
+        const files = await readFolder(dir);
+        for (const path of conflicts) {
+          files[path] = files[path]!.replace(/^<{7} master$/gm, () => `<<<<<<< ${names.ours}`).replace(/^>{7} origin\/master$/gm, () => `>>>>>>> ${names.theirs}`);
+        }
+        return { kind: "conflicts", files, conflicts };
       }
     },
   };

@@ -226,7 +226,7 @@ export const chatter: readonly Chatter[] = [
     id: "sam-useful-3",
     from: "sam",
     mission: "mission-3",
-    text: "I pushed a small change to the customer list earlier. If Git grumbles at you, that's me. Sorry in advance.",
+    text: "I'm changing the customer list today, too. It's a small change. If Git grumbles at you, that's me. Sorry in advance.",
   },
 
   // Marcus

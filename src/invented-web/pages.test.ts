@@ -19,9 +19,9 @@ it("WEB-6: has about eight pages for each mission, about ten about the tools, an
   for (const mission of MISSION_IDS) {
     expect(named(mission), mission).toHaveLength(8);
   }
-  expect(named("tools")).toHaveLength(11);
+  expect(named("tools")).toHaveLength(12);
   expect(named("other")).toHaveLength(12);
-  expect(pages).toHaveLength(8 * 6 + 11 + 12);
+  expect(pages).toHaveLength(8 * 6 + 12 + 12);
 });
 
 it("WEB-1: mixes helpful, outdated, wrong and unrelated pages, with one duplicate", () => {

@@ -23,6 +23,7 @@ import * as crashWords from "./words/crash.ts";
 import { darkOpenings, darkTopic } from "./words/power.ts";
 import * as commandWords from "./words/commands.ts";
 import * as duckWords from "./words/duck.ts";
+import * as requestWords from "./words/pull-requests.ts";
 import * as reviewWords from "./words/review.ts";
 import { at } from "./words/types.ts";
 import { duringDuck } from "./words/visits.ts";
@@ -62,6 +63,8 @@ interface Heard {
   readonly event: GameEvent;
 }
 type Player = (day: Day) => void;
+/** PC-11: a day where everybody pushes to master, and Marcus reads what is on the test site. */
+const FROM_BEFORE_REQUESTS: Partial<PeopleState> = { requests: undefined };
 
 class Day {
   readonly heard: Heard[] = [];
@@ -680,7 +683,7 @@ describe("asking Marcus for a command (PPL-6)", () => {
     };
     expect(after({ type: "code/built", outcome: "tests failed" })).toContain("/p:Filter=AddressTests");
     expect(after({ type: "code/built", outcome: "passed" })).toContain("$ git diff");
-    expect(after({ type: "code/committed", commit: "a" })).toContain("$ git pull &&");
+    expect(after({ type: "code/committed", commit: "a" })).toContain("$ git pull origin master &&");
     expect(after({ type: "code/built", outcome: "passed", unchanged: true }), "still committed").not.toContain("$ git diff");
     expect(after({ type: "code/pushed", commit: "a" })).toContain('"/t:Clean;Build"');
   });
@@ -736,14 +739,14 @@ describe("asking Marcus for a command (PPL-6)", () => {
   });
 });
 
-describe("Marcus's questions about a change (PPL-7)", () => {
+describe("Marcus's questions about a change (PPL-7), on a day from before pull requests", () => {
   const remark = (kind: ReviewKind, name = "", other = ""): ReviewRemark => ({ kind, file: "src/CustomerLookup.Data/MonthRepository.cs", line: 14, name, other });
   const fromMarcus = (day: Day) => day.own.getState().messages.filter(({ from }) => from === "marcus");
   const forTicket = (texts: readonly string[]) => texts.map((text) => text.replace("[ticket]", example.ticket.number));
   const thanked = (day: Day) => fromMarcus(day).filter(({ text }) => reviewWords.thanks.some((thanks) => thanks === text));
   const reviewed = (remarks: readonly ReviewRemark[], again = false): GameEvent => ({ type: "code/reviewed", mission: "mission-1", remarks, again });
   function dayWithReview(...remarks: ReviewRemark[]): Day {
-    const day = new Day("confident");
+    const day = new Day("confident", 1, FROM_BEFORE_REQUESTS);
     day.pass(QUIET_AFTER_STANDUP);
     day.send({ type: "site/deployed", commit: "a", solved: ["mission-1"] }, reviewed(remarks));
     return day;
@@ -777,7 +780,7 @@ describe("Marcus's questions about a change (PPL-7)", () => {
   });
 
   it("still writes after the ticket is closed, and at home after 5 pm", () => {
-    const day = new Day("confident");
+    const day = new Day("confident", 1, FROM_BEFORE_REQUESTS);
     day.until(17 * 60 + 1);
     day.send({ type: "story/stayed-late" }, reviewed([remark("unused", "InMay")]), { type: "site/deployed", commit: "a", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" });
     day.pass(30);
@@ -821,6 +824,96 @@ describe("Marcus's questions about a change (PPL-7)", () => {
     const day = dayWithReview({ ...remark("unused", "In{May}"), file: "src/{x}.cs" });
     day.pass(6);
     expect(fromMarcus(day)[0]!.text).toContain("Nobody calls InMay in x.cs.");
+  });
+});
+
+describe("Marcus and a pull request (PC-11)", () => {
+  const remark = (kind: ReviewKind, name = ""): ReviewRemark => ({ kind, file: "src/CustomerLookup.Data/MonthRepository.cs", line: 14, name, other: "" });
+  const reviewed = (remarks: readonly ReviewRemark[] | null, number = 3, mission: MissionId | null = "mission-1"): GameEvent => ({ type: "pull-request/reviewed", number, mission, remarks });
+  const comments = (day: Day) => day.heard.flatMap(({ event }) => event.type === "pull-request/commented" ? [event] : []);
+  const forTicket = (text: string) => text.replace("[ticket]", example.ticket.number);
+  const newDay = () => {
+    const day = new Day("confident");
+    day.pass(2);
+    return day;
+  };
+
+  it("says in the morning that master is protected, and only on a day with pull requests", () => {
+    const heard = (own?: Partial<PeopleState>) => {
+      const day = new Day("confident", 1, own);
+      day.pass(QUIET_AFTER_STANDUP + 2);
+      return day.own.getState().messages.map(({ text }) => text);
+    };
+    expect(heard()).toEqual([requestWords.morning.text]);
+    expect(heard(FROM_BEFORE_REQUESTS)).toEqual([]);
+  });
+
+  it("approves within a story minute, asks at most two questions, and does not wait for quiet times", () => {
+    const day = newDay();
+    const { opinion } = day.state.people;
+    day.send(reviewed([remark("only tests", "InOctober"), remark("only tests", "InMay"), remark("no test"), remark("any", "any")]));
+    day.pass(1);
+    const [first, ...others] = comments(day);
+    expect(others).toEqual([]);
+    expect(first).toMatchObject({ number: 3, from: "marcus", approves: true, replies: requestWords.replies.map(({ text }) => text) });
+    const [leadIn, ...questions] = first!.text.split("\n");
+    expect(requestWords.leadIns.map((text) => `${forTicket(text)} Two questions.`)).toContain(leadIn);
+    expect(questions).toEqual(["Who calls InOctober in MonthRepository.cs, apart from the tests?", reviewWords.questions["no test"].ask]);
+    day.send({ type: "pull-request/replied", number: 3, reply: "What would you do instead?" });
+    day.pass(1);
+    expect(comments(day)[1]!.text.split("\n")).toEqual([
+      reviewWords.questions["only tests"].instead.replace("[name]", "InOctober"), reviewWords.questions["no test"].instead,
+    ]);
+    expect(comments(day)[1]!.approves).toBeUndefined();
+    expect(day.state.people.opinion).toBe(opinion);
+    expect(day.own.getState().messages.filter(({ text }) => text.includes("InOctober"))).toEqual([]);
+  });
+
+  it("approves in any case: without a question, without a ticket, and without a comparison. Nobody approves after 5 pm", () => {
+    const day = newDay();
+    day.send(reviewed([], 1), reviewed([], 2, null), reviewed(null, 3));
+    day.pass(1);
+    expect(comments(day).map(({ approves, replies }) => [approves, replies])).toEqual(Array(3).fill([true, undefined]));
+    expect(requestWords.clean.map(forTicket)).toContain(comments(day)[0]!.text);
+    expect(comments(day).slice(1).map(({ text }) => text)).toEqual([requestWords.withoutTicket, requestWords.skimmed]);
+    day.until(17 * 60 + 1);
+    day.send({ type: "story/stayed-late" }, reviewed([], 4));
+    day.pass(1);
+    expect(comments(day)).toHaveLength(3);
+  });
+
+  it("hears from whoever reported the ticket when the merged code does not solve it", () => {
+    const day = newDay();
+    day.send({ type: "mission/in-review", mission: "mission-1" }, { type: "mission/needs-work", mission: "mission-1", because: "not solved" });
+    day.pass(10);
+    const said = day.own.getState().messages.filter(({ from, text }) => from === example.ticket.from && requestWords.notSolved.map(forTicket).includes(text));
+    expect(said).toHaveLength(1);
+  });
+
+  it("reads the newer version when the player was faster, also after a reload", () => {
+    const day = newDay();
+    day.send(reviewed([remark("debug output", "Console.WriteLine")]));
+    day.reload();
+    day.send(reviewed([]));
+    day.pass(2);
+    expect(comments(day)).toHaveLength(1);
+    expect(comments(day)[0]!.text).not.toContain("Console.WriteLine");
+  });
+
+  it("says thank you once when what he asked about is gone, and does not ask the same in the next pull request", () => {
+    const day = newDay();
+    day.send(reviewed([remark("only tests", "InOctober"), remark("no test")]));
+    day.pass(1);
+    day.send(reviewed([remark("no test")]));
+    day.pass(1);
+    expect(comments(day)).toHaveLength(1);
+    day.send(reviewed([remark("no test")], 4));
+    day.pass(1);
+    expect(comments(day)[1]).toMatchObject({ number: 4, approves: true, text: forTicket(requestWords.askedBefore) });
+    day.send(reviewed([remark("any", "any")]), reviewed([]));
+    day.pass(2);
+    expect(reviewWords.thanks).toContain(comments(day)[2]!.text);
+    expect(comments(day)).toHaveLength(3);
   });
 });
 

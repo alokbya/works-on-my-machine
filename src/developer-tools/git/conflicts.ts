@@ -74,7 +74,7 @@ export function textOf(kind: "ours" | "theirs" | "both", { ours, theirs }: Confl
 }
 
 /** Pairs of equal parts, in order: what both start with, what both end with, and the longest list in between. */
-function commonParts(one: readonly string[], other: readonly string[]): [number, number][] {
+export function commonParts(one: readonly string[], other: readonly string[]): [number, number][] {
   const shorter = Math.min(one.length, other.length);
   let start = 0;
   while (start < shorter && one[start] === other[start]) {
@@ -108,7 +108,7 @@ function commonParts(one: readonly string[], other: readonly string[]): [number,
   ];
 }
 
-const linesOf = (text: string) => text.match(/.*\n|.+$/g) ?? [];
+export const linesOf = (text: string) => text.match(/.*\n|.+$/g) ?? [];
 
 /** What stood at each conflict before both people changed the file. Empty if both only added lines there. */
 export function linesBefore(pieces: readonly Piece[], base: string): string[] {

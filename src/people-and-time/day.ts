@@ -15,9 +15,10 @@ import {
   takeFromPlan, writeNote,
 } from "./messages.ts";
 import {
-  around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
+  around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickText, pickUnused, type PlannedMessage, roll,
 } from "./state.ts";
-import { onReviewed } from "./review.ts";
+import { onRequestReplied, onRequestReviewed, writeComments } from "./pull-requests.ts";
+import { onReviewed, write } from "./review.ts";
 import { onEventForDuck } from "./rubber-duck.ts";
 import * as timing from "./timing.ts";
 import {
@@ -27,6 +28,7 @@ import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
+import { morning, notSolved } from "./words/pull-requests.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
 
@@ -43,7 +45,10 @@ export function runDay(game: Game, own: OwnData<PeopleState>): void {
     onEvent(desk, event);
     onEventForDuck(desk, event);
   });
-  game.subscribe(() => endTalkWhenDue(desk));
+  game.subscribe(() => {
+    endTalkWhenDue(desk);
+    writeComments(desk);
+  });
 }
 
 function onEvent(desk: Desk, event: GameEvent): void {
@@ -62,9 +67,11 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return promiseFreeClue(desk, timing.FREE_CLUE_AFTER_PROBLEM);
     case "mission/ticket-closed":
       return onTicketClosed(desk, event.mission);
+    case "mission/needs-work":
+      return event.because === "not solved" ? onNotSolved(desk, event.mission) : undefined;
     case "code/committed":
     case "code/pushed":
-      return planMissionMessages(desk, event.type);
+      return planMissionMessages(desk, event.type, event.mission);
     case "code/pulled":
       if (event.conflicts) {
         react(desk, "conflict", reactions.conflict, 2);
@@ -76,6 +83,10 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return onDeployed(desk, event.solved);
     case "code/reviewed":
       return onReviewed(desk, event);
+    case "pull-request/reviewed":
+      return onRequestReviewed(desk, event);
+    case "pull-request/replied":
+      return onRequestReplied(desk, event);
     case "computer/crashed":
       return excuseQuestion(desk);
     case "computer/ready":
@@ -124,6 +135,9 @@ function onStageEntered(desk: Desk, stage: Stage): void {
         return { person, leavesAt, backAt: leavesAt + minutes };
       }),
     });
+    if (desk.own.getState().requests) {
+      plan(desk, { kind: "reaction", ...morning, due: at, useful: true });
+    }
     return;
   }
   closeQuestion(desk);
@@ -397,10 +411,11 @@ function giveFreeClue(desk: Desk, at: StoryMinutes): boolean {
   return false;
 }
 
-/** Someone tells a player who has solved the ticket and does not close it. */
+/** Someone tells a player who has solved the ticket and does not close it. After a pull request, it closes by itself (PC-11). */
 function onDeployed(desk: Desk, solved: readonly MissionId[]): void {
-  const mission = openMission(desk);
-  if (mission && solved.includes(mission) && once(desk, `reaction/solved/${mission}`)) {
+  const { missions } = desk.game.getState();
+  const mission = desk.game.getState().today.find((id) => missions[id].status === "open" && solved.includes(id));
+  if (mission && once(desk, `reaction/solved/${mission}`)) {
     const message = reactions.solved[desk.game.getState().today.indexOf(mission)]!;
     plan(desk, { kind: "reaction", ...message, due: now(desk) + timing.REMIND_TO_CLOSE, mission, useful: true });
   }
@@ -409,11 +424,13 @@ function onDeployed(desk: Desk, solved: readonly MissionId[]): void {
 function onTicketClosed(desk: Desk, mission: MissionId): void {
   const { game, own } = desk;
   const { people, story, today, missions } = game.getState();
-  const { planned, promise, visit } = own.getState();
+  const { planned, promise, question, visit } = own.getState();
   change(desk, { planned: planned.filter((message) => message.mission !== mission), promise: promise === mission ? null : promise });
-  closeQuestion(desk, "The ticket is closed. No reply needed.");
-  if (visit?.reason === "no reply" && people.visitor && !people.visitor.arrived) {
-    game.send({ type: "visit/ended", person: "diane" });
+  if ((question?.mission ?? mission) === mission) { // PC-11: she may have asked about the next ticket already.
+    closeQuestion(desk, "The ticket is closed. No reply needed.");
+    if (visit?.reason === "no reply" && people.visitor && !people.visitor.arrived) {
+      game.send({ type: "visit/ended", person: "diane" });
+    }
   }
   game.send({ type: "opinion/changed", by: timing.OPINION.ticketClosed, reason: "Closed a ticket" });
   const closed = Math.max(0, today.filter((id) => missions[id].status === "closed").length - 1);
@@ -421,6 +438,15 @@ function onTicketClosed(desk: Desk, mission: MissionId): void {
   const message = (late ? reactions.ticketClosedLate : reactions.ticketClosed)[closed];
   if (message) {
     plan(desk, { kind: "reaction", ...message, due: now(desk) + 2 });
+  }
+}
+
+/** PC-11: the merge closes a ticket by itself. So somebody has to say why this one is still open. */
+function onNotSolved(desk: Desk, mission: MissionId): void {
+  const ticket = desk.game.missions[mission]?.ticket;
+  if (ticket && isFree(desk)) {
+    const text = write(pickText(desk, "not-solved", notSolved), { ticket: ticket.number });
+    plan(desk, { kind: "reaction", from: ticket.from, text, due: now(desk) + timing.TRIES_THE_FIX, mission, useful: true });
   }
 }
 

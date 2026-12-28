@@ -129,6 +129,7 @@ function Window({ tool, level, front, minimized }: WindowProps) {
 }
 
 function NoticeCard({ notice }: { readonly notice: Notice }) {
+  const game = useGame();
   const open = useOpen();
   const [, own] = useOwnData<ComputerState>("computer");
   const visible = useGameState((state) => state.clock.minutes < notice.until);
@@ -136,8 +137,14 @@ function NoticeCard({ notice }: { readonly notice: Notice }) {
     const now = own.getState();
     own.setState({ ...now, notices: now.notices.filter(({ id }) => id !== notice.id) });
   };
+  const show = () => {
+    if (notice.address) {
+      game.send({ type: "browser/navigated", address: notice.address });
+    }
+    open(notice.tool);
+  };
   return visible && (
-    <button type="button" className={styles.notice} onClick={() => { dismiss(); open(notice.tool); }}>
+    <button type="button" className={styles.notice} onClick={() => { dismiss(); show(); }}>
       <ToolIcon tool={notice.tool} size={28} />
       <span>
         <strong>{notice.title}</strong>

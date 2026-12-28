@@ -2,23 +2,26 @@
 // mistakes that the missions expect. Missions 2 and 3 have a visitor each, who starts at the end of the mission before.
 // A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with the other three.
 // Mission 1 is played in src/computer/browser-check.ts. Two more visitors run everything that Marcus pastes (PPL-6), and
-// read what he asks about a change (PPL-7).
+// read what he asks about a change (PPL-7). Two do all six tickets with the Git commands of Rash instead of Studio's
+// buttons (PC-11), one pushes after 5 pm and goes home, and one goes on with a day from before there were branches.
 //   npm run check -- missions
 
 import assert from "node:assert/strict";
+import { availableParallelism } from "node:os";
 import type { Page } from "playwright-core";
 import { FIRST_MISSIONS, MISSION_IDS, type MissionId } from "../src/shared/missions.ts";
 import * as marcus from "../src/people-and-time/words/commands.ts";
+import { clean } from "../src/people-and-time/words/pull-requests.ts";
 import { readMission } from "../src/shared/formats/mission.ts";
-import { TEST_SITE } from "../src/shared/state.ts";
+import { REQUESTS_SITE, TEST_SITE } from "../src/shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "./play.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, runInRash, ticketCloses } from "./play.ts";
 import { createReport } from "./report.ts";
-import { send, startWork, state, waitForGame } from "./window-game.ts";
+import { makeOldDay, send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
 const site = await openSite("dist-checks/game");
@@ -108,14 +111,22 @@ async function buildLog(page: Page, message: string, result: "Passed" | "Tests f
   return mule.getByLabel(/^Log of build/).innerText();
 }
 
-async function closeTicket(page: Page, mission: MissionId): Promise<void> {
+/** The next ticket arrives while this one is in review, and takes its place on the screen. */
+async function showTicket(page: Page, mission: MissionId) {
   const tickets = await openTool(page, "Tickets");
+  await tickets.getByRole("navigation").getByRole("button", { name: readMission(content, mission).ticket.number }).click();
+  return tickets;
+}
+
+/** With the button, for a ticket without a pull request. */
+async function closeTicket(page: Page, mission: MissionId): Promise<void> {
+  const tickets = await showTicket(page, mission);
   await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
   await page.waitForFunction((id) => window.game!.getState().missions[id].status === "closed", mission);
 }
 
 async function ticketStaysOpen(page: Page, mission: MissionId): Promise<void> {
-  const tickets = await openTool(page, "Tickets");
+  const tickets = await showTicket(page, mission);
   await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
   await tickets.getByText("the problem is still there").waitFor();
   assert.equal((await state(page)).missions[mission].status, "open");
@@ -132,12 +143,14 @@ const keepDianeAway = (page: Page) => page.evaluate(() => {
 
 interface Day {
   readonly today?: readonly MissionId[];
-  /** These are finished through the same buttons, with one push for all of them. */
+  /** These are finished through the same buttons, with one pull request for all of them. */
   readonly finished?: readonly MissionId[];
+  /** Whether the day began before there were branches (PC-11). */
+  readonly old?: boolean;
 }
 
 /** A new game, played from the first mission that is not finished. */
-async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { today, finished = [] }: Day): Promise<void> {
+async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { today, finished = [], old = false }: Day): Promise<void> {
   const { page, problems } = await site.visit({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(30_000);
   try {
@@ -146,10 +159,15 @@ async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { 
     }
     await page.goto(site.url);
     await waitForGame(page);
+    const isReady = () => page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
+    if (old) {
+      await isReady();
+      await makeOldDay(page);
+    }
     await keepDianeAway(page);
     await startWork(page);
     await send(page, { type: "player/moved-to", place: "desk" });
-    await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
+    await isReady();
     if (finished.length > 0) {
       for (const [path, text] of finished.flatMap((mission) => Object.entries(filesOfAnswer(content, mission, "fix")))) {
         if (await file(page, path) !== text) {
@@ -157,8 +175,11 @@ async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { 
         }
       }
       assert.match(await commitAndPush(page, "Everything before this mission"), /^Pushed 1 commit/);
+      await mergeAndDeploy(await openRequest(page));
       await page.waitForFunction((id) => window.game!.getState().missions[id].solved, finished.at(-1)!, { timeout: BUILD_MS });
-      for (const mission of finished) {
+      // The pull request belongs to the first ticket, and closes only that one.
+      await ticketCloses(page, finished[0]!);
+      for (const mission of finished.slice(1)) {
         await closeTicket(page, mission);
       }
     }
@@ -229,19 +250,22 @@ async function playMission2(page: Page): Promise<void> {
     const log = await buildLog(page, "TP-1047: Count the last day of the month", "Tests failed");
     assert.ok(log.includes("FAIL  StatementTests.OctoberTotalMatchesTheStatement") && log.includes(OLD_TEST), log);
     assert.equal((await state(page)).computer.deployed, deployed);
+    assert.equal((await state(page)).missions["mission-2"].inReview, false); // It needs the player again.
     await ticketStaysOpen(page, "mission-2");
   });
-  await step("Mission 2: with the ticket's total in the old test, Build Mule passes and deploys", async () => {
+  await step("Mission 2: with the ticket's total in the old test, Build Mule passes, and deploys after the merge", async () => {
     await openFile(page, BANK.statementTests);
     await typeOver(page, "1114.50m", "1052.26m");
     await runTests(page, "All tests passed");
     assert.match(await commitAndPush(page, "TP-1047: Expect what the branch calculated"), /^Pushed 1 commit/);
     await buildLog(page, "TP-1047: Expect what the branch calculated", "Passed");
+    assert.equal((await state(page)).missions["mission-2"].solved, false);
+    await mergeAndDeploy(await openRequest(page));
   });
   await step("Mission 2: the statement is right, the ticket closes, and the next one arrives", async () => {
     await goTo(page, OCTOBER);
     await bankPage(page).getByText("Total of all transactions: $1,052.26").waitFor();
-    await closeTicket(page, "mission-2");
+    await ticketCloses(page, "mission-2");
     assert.equal((await state(page)).missions["mission-3"].status, "open");
   });
 }
@@ -255,7 +279,7 @@ async function playMission3(page: Page): Promise<void> {
   const rowOf = (name: string) => bankPage(page).getByRole("row").filter({ hasText: name });
 
   await step("Mission 3: the ticket says what the column shows, and its link opens the list without it", async () => {
-    const tickets = await openTool(page, "Tickets");
+    const tickets = await showTicket(page, "mission-3");
     await tickets.getByRole("heading", { name: "Show in the customer list when we last contacted each customer" }).waitFor();
     const text = await tickets.getByRole("article").innerText();
     assert.ok(["Last contacted", "2015-10-28", "Never"].every((part) => text.includes(part)), text);
@@ -305,12 +329,15 @@ async function playMission3(page: Page): Promise<void> {
     await studio.getByText("No errors in the code").waitFor();
   });
 
-  await step("Mission 3: the server refuses the push, because Sam was faster", async () => {
-    assert.match(await commitAndPush(page, "TP-1051: Show when we last contacted a customer"),
-      /^The server refused your push, because it has 1 commit by Sam Whitfield/);
+  await step("Mission 3: the pull request cannot be merged, because Sam was faster", async () => {
+    assert.match(await commitAndPush(page, "TP-1051: Show when we last contacted a customer"), /^Pushed 1 commit/);
+    const browser = await openRequest(page);
+    await browser.getByText("Conflicts with master in CustomerList.tsx.").waitFor();
+    assert.ok(await browser.getByRole("button", { name: "Merge into master" }).isDisabled());
   });
-  await step("Mission 3: the pull ends in a conflict in one file, in three places", async () => {
-    await studio.getByRole("button", { name: "Pull" }).click();
+  await step("Mission 3: the update from master ends in a conflict in one file, in three places", async () => {
+    await openTool(page, "Lanternworks Studio");
+    await studio.getByRole("button", { name: "Update from master" }).click();
     await studio.getByText(/you both changed the same lines in CustomerList\.tsx\./).waitFor();
     await studio.getByText("Merge in progress").waitFor();
     const text = await file(page, LIST);
@@ -338,13 +365,13 @@ async function playMission3(page: Page): Promise<void> {
     }
     await studio.getByText("No errors in the code").waitFor();
     assert.equal(await file(page, LIST), answer("mission-3", "crash-never-contacted", LIST));
-    assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 2 commits/);
+    assert.match(await commitAndPush(page, "Merge Sam's branch column"), /^Pushed 3 commits/); // Sam's, the merge of Sam's, and this one
   });
 
   await step("Mission 3: Build Mule is happy, the page crashes for customers who were never contacted, and the ticket stays open", async () => {
     await buildLog(page, "Merge Sam's branch column", "Passed");
+    await mergeAndDeploy(await openRequest(page));
     const browser = await goTo(page, `${TEST_SITE}/customers`);
-    await browser.getByRole("button", { name: "Reload" }).click(); // The list was already open.
     await browser.getByRole("alert").getByText("Cannot read properties of null (reading 'slice')").waitFor();
     await ticketStaysOpen(page, "mission-3");
   });
@@ -354,9 +381,9 @@ async function playMission3(page: Page): Promise<void> {
     await typeOver(page, "text.slice(0, 10);", "text ? text.slice(0, 10) : \"Never\";");
     await studio.getByText("No errors in the code").waitFor();
     assert.match(await commitAndPush(page, "TP-1051: Some customers were never contacted"), /^Pushed 1 commit/);
-    await buildLog(page, "TP-1051: Some customers were never contacted", "Passed");
-    const browser = await openTool(page, "Browser");
-    await browser.getByRole("button", { name: "Reload" }).click();
+    assert.equal(await page.getByRole("button", { name: "Go home" }).count(), 0);
+    await mergeAndDeploy(await openRequest(page));
+    await goTo(page, `${TEST_SITE}/customers`);
     await bankPage(page).getByRole("columnheader", { name: "Last contacted" }).waitFor();
     const cells = async (name: string) => (await rowOf(name).getByRole("cell").allInnerTexts()).join(" | ");
     assert.equal((await bankPage(page).getByRole("columnheader").allInnerTexts()).join(" | "), "Name | City | Customer since | Last contacted | Branch");
@@ -364,8 +391,7 @@ async function playMission3(page: Page): Promise<void> {
     assert.equal(await cells("Harold Nyberg"), "Harold Nyberg | Cedar Notch | 1987 | Never | Grain Exchange");
   });
   await step("Mission 3: the last ticket closes, and the player can go home early (DAY-10)", async () => {
-    assert.equal(await page.getByRole("button", { name: "Go home" }).count(), 0);
-    await closeTicket(page, "mission-3");
+    await ticketCloses(page, "mission-3");
     const { clock, missions } = await state(page);
     assert.ok(clock.minutes < 17 * 60 && FIRST_MISSIONS.every((id) => missions[id].status === "closed"));
     await page.getByRole("button", { name: "Go home" }).click();
@@ -389,8 +415,8 @@ async function pasteOver(page: Page, path: string, old: string, text: string): P
   await page.getByRole("region", { name: "Lanternworks Studio", exact: true }).getByText("No errors in the code").waitFor();
 }
 
-async function openTicketLink(page: Page, title: string, link: string, shown: string): Promise<void> {
-  const tickets = await openTool(page, "Tickets");
+async function openTicketLink(page: Page, mission: MissionId, title: string, link: string, shown: string): Promise<void> {
+  const tickets = await showTicket(page, mission);
   await tickets.getByRole("heading", { name: title }).waitFor();
   await tickets.getByRole("link", { name: link }).click();
   await bankPage(page).getByText(shown).first().waitFor();
@@ -398,9 +424,8 @@ async function openTicketLink(page: Page, title: string, link: string, shown: st
 
 async function pushAndLook(page: Page, message: string, path: string, shown: string): Promise<void> {
   assert.match(await commitAndPush(page, message), /^Pushed 1 commit/);
-  await buildLog(page, message, "Passed");
-  const browser = await goTo(page, `${TEST_SITE}${path}`);
-  await browser.getByRole("button", { name: "Reload" }).click();
+  await mergeAndDeploy(await openRequest(page));
+  await goTo(page, `${TEST_SITE}${path}`);
   await bankPage(page).getByText(shown).first().waitFor();
 }
 
@@ -413,7 +438,7 @@ async function playNewerDay(page: Page): Promise<void> {
   await step("Mission 4: Build Mule was red in the morning, and the ticket opens a page of zeros", async () => {
     const mule = await openTool(page, "Build Mule");
     await mule.getByRole("navigation", { name: "Builds" }).getByRole("button", { name: "TP-1043" }).getByText("Tests failed", { exact: true }).waitFor();
-    await openTicketLink(page, "Every branch has 0% of the customers", "branches", "Depot Road");
+    await openTicketLink(page, "mission-4", "Every branch has 0% of the customers", "branches", "Depot Road");
     assert.deepEqual(await shares(), ["0%", "0%", "0%"]);
     assert.equal((await state(page)).missions["mission-4"].problemSeen, true);
   });
@@ -430,12 +455,12 @@ async function playNewerDay(page: Page): Promise<void> {
     await runTests(page, "All tests passed");
     await pushAndLook(page, "TP-1043: Divide decimals", "/branches", "42%");
     assert.deepEqual(await shares(), ["25%", "33%", "42%"]);
-    await closeTicket(page, "mission-4");
+    await ticketCloses(page, "mission-4");
     await nextIsOpen(page, "mission-5");
   });
 
   await step("Mission 5: the page counts five customers, and Rowkeeper runs the same query", async () => {
-    await openTicketLink(page, "The month page leaves out customers", "all customers in October 2015", "Customers on this page: 5");
+    await openTicketLink(page, "mission-5", "The month page leaves out customers", "all customers in October 2015", "Customers on this page: 5");
     const rowkeeper = await openTool(page, "Rowkeeper");
     const query = (join: string) => `SELECT c.id, c.name, SUM(t.amount_cents) AS total_cents FROM customers c ${join} GROUP BY c.id, c.name ORDER BY c.name`;
     for (const [join, harold] of [
@@ -463,12 +488,12 @@ async function playNewerDay(page: Page): Promise<void> {
     await goTo(page, `${TEST_SITE}/months/2015-09`);
     await bankPage(page).getByText("All customers in September 2015").waitFor();
     await bankPage(page).getByText("Customers on this page: 12").waitFor();
-    await closeTicket(page, "mission-5");
+    await ticketCloses(page, "mission-5");
     await nextIsOpen(page, "mission-6");
   });
 
   await step("Mission 6: half of the fix makes the total better but not right, and the ticket stays open", async () => {
-    await openTicketLink(page, "Interest on certificates is four cents short", "certificates", "$90.80");
+    await openTicketLink(page, "mission-6", "Interest on certificates is four cents short", "certificates", "$90.80");
     await pasteOver(page, INTEREST, "Math.Round(interest, 2)", "Math.Round(interest, 2, MidpointRounding.AwayFromZero)");
     await pushAndLook(page, "TP-1053: Round half a cent up", "/certificates", "$90.81");
     await ticketStaysOpen(page, "mission-6");
@@ -483,7 +508,7 @@ async function playNewerDay(page: Page): Promise<void> {
     await pasteOver(page, INTEREST, "(decimal)Math.Round", "Math.Round");
     await runTests(page, "All tests passed");
     await pushAndLook(page, "TP-1053: Calculate with decimals", "/certificates", "$90.84");
-    await closeTicket(page, "mission-6");
+    await ticketCloses(page, "mission-6");
   });
 
   await step("The next day has the three tickets that the player has not had, and nothing on the screen says how hard one is", async () => {
@@ -501,23 +526,19 @@ async function playNewerDay(page: Page): Promise<void> {
   });
 }
 
+/** Everything that he can paste on a day with or without branches, and for some tickets. */
+function commandsOfMarcus(withRequests: boolean, missions: readonly MissionId[]): string[] {
+  const general = Object.values(marcus.general(withRequests)).flat().flatMap((entry) => entry === "ticket" ? [] : [entry[1]]);
+  return [...new Set([...general, ...missions.flatMap((id) => readMission(content, id).commands ?? [])].map(({ command }) => command))];
+}
+
 async function playCommands(page: Page): Promise<void> {
   const rash = await openTool(page, "Rash");
   const input = rash.getByLabel("Command");
-  /** Runs a line, and returns what it printed. Fails if the line did. */
-  async function run(line: string): Promise<string> {
-    await input.waitFor();
-    const before = await rash.getByRole("log").locator("pre").count();
-    await input.fill(`${line} && echo "It worked."`);
-    await input.press("Enter");
-    await page.waitForFunction((count) => document.querySelectorAll('[aria-label="Terminal output"] pre').length > count, before, { timeout: BUILD_MS });
-    const text = await rash.getByRole("log").locator("pre").last().innerText();
-    assert.match(text, /\nIt worked\.\s*$/, line);
-    return text;
-  }
+  const run = (line: string) => runInRash(page, line);
   await step("Everything that Marcus pastes works exactly as it is", async () => {
-    const general = Object.values(marcus.general).flat().flatMap((entry) => entry === "ticket" ? [] : [entry[1]]);
-    const commands = [...new Set([...general, ...MISSION_IDS.flatMap((id) => readMission(content, id).commands ?? [])].map(({ command }) => command))];
+    await run("git checkout -b TP-1042");
+    const commands = commandsOfMarcus(true, MISSION_IDS);
     assert.ok(commands.length >= 12);
     for (const command of commands) {
       const text = await run(command);
@@ -560,44 +581,23 @@ const letPass = (page: Page, minutes: number) => page.evaluate((ms) => {
 
 /** A fix that is right, with a method in the repository that only a test needs: the owner's own example. */
 async function playReview(page: Page): Promise<void> {
-  const chat = page.getByRole("region", { name: "Deskside", exact: true });
-  /** Lets time pass until Marcus has written something. Reading a change takes real time, however fast the clock runs. */
-  async function readMarcus(text: string | RegExp): Promise<void> {
-    await openTool(page, "Deskside");
-    await chat.getByRole("navigation").getByRole("button", { name: /Marcus/ }).click();
-    const message = chat.getByText(text).first();
-    for (let minute = 0; minute < 40 && !await message.isVisible(); minute++) {
-      await letPass(page, 1);
-      await page.waitForTimeout(200);
-    }
-    await message.waitFor({ timeout: 1000 });
-  }
+  const browser = page.getByRole("region", { name: "Browser", exact: true });
+  /** Waits until Marcus has written something into the pull request in the Browser. */
+  const readMarcus = (text: string | RegExp) =>
+    browser.getByRole("list", { name: "Comments" }).getByText(text).first().waitFor({ timeout: BUILD_MS });
   async function push(message: string, files: Readonly<Record<string, string>>): Promise<void> {
     for (const [path, text] of Object.entries(files)) {
       await replaceFile(page, path, text);
     }
-    const reviewed = page.evaluate((limit) => new Promise<void>((resolve, reject) => {
-      setTimeout(() => reject(new Error("Nobody read the change")), limit);
-      let pushed = "";
-      const stop = window.game!.listen((event) => {
-        if (event.type === "code/pushed") {
-          pushed = event.commit;
-        } else if (event.type === "code/reviewed" && window.game!.getState().computer.deployed === pushed) {
-          stop();
-          resolve();
-        }
-      });
-    }), 2 * BUILD_MS);
-    if (/refused/.test(await commitAndPush(page, message))) {
-      const studio = await openTool(page, "Lanternworks Studio"); // Sam was faster.
-      await studio.getByRole("button", { name: "Pull", exact: true }).click();
-      await studio.getByText(/^Pulled 1 commit by Sam Whitfield, and merged/).waitFor();
-      await studio.getByRole("button", { name: /^Push/ }).click();
-    }
-    await reviewed;
+    assert.match(await commitAndPush(page, message), /^Pushed 1 commit/);
+    await openRequest(page);
   }
-  await step("Marcus reads the change for the first ticket, and has no questions", async () => {
-    await readMarcus(/TP-1042.*(no questions|No questions|Still nothing)/);
+  await step("Marcus has approved the pull request for the first ticket, and has no questions", async () => {
+    await goTo(page, `${REQUESTS_SITE}/pulls/1`);
+    const comments = await browser.getByRole("list", { name: "Comments" }).getByRole("listitem").allInnerTexts();
+    assert.equal(comments.length, 1);
+    assert.match(comments[0]!, /^Marcus Obi\s+Approved/);
+    assert.ok(clean.some((text) => comments[0]!.includes(text.replace("[ticket]", "TP-1042"))), comments[0]);
   });
   const before = await file(page, BANK.transactionRepository);
   const withInterface = "src/CustomerLookup.Core/Statements/ITransactionRepository.cs";
@@ -614,29 +614,192 @@ async function playReview(page: Page): Promise<void> {
       [BANK.statementTests]: tests.replace(/( +)\[Test\]\n/, (line, indent: string) =>
         `${line}${indent}public void ThereAreTransactionsInOctober()\n${indent}{\n${indent}    Assert.AreEqual(true, new TransactionRepository(TestDatabase.Open()).InOctober(3).Count > 0);\n${indent}}\n\n${line}`),
     });
-    await closeTicket(page, "mission-2");
-    const { opinion } = (await state(page)).people;
-    assert.ok(opinion > earlier, "A closed ticket is a closed ticket");
     await readMarcus(/TP-1047.*Two questions\./);
     await readMarcus("Who calls InOctober in TransactionRepository.cs, apart from the tests?");
     await readMarcus(/No test gets as far as line \d+ in Statement\.cs\. Is that on purpose\?/);
-    await chat.getByRole("button", { name: "What would you do instead?" }).click();
+    await browser.getByRole("button", { name: "What would you do instead?" }).click();
     await readMarcus(/^I'd leave InOctober out of the bank's code\./);
-    assert.equal((await state(page)).people.opinion, opinion);
+    assert.equal((await state(page)).people.opinion, earlier);
+    await browser.getByText("Marcus Obi approved the change.").waitFor(); // He asks, and never holds anybody up.
   });
-  await step("He notices when both are gone", async () => {
+  await step("He notices when both are gone, his approval stays, and the change goes into master", async () => {
     await push("Leave out what only a test needed", { [BANK.statement]: fix, [withInterface]: interfaceBefore, [BANK.transactionRepository]: before, [BANK.statementTests]: tests });
     await readMarcus(/What I asked about is gone|You changed what I asked about/);
+    await browser.getByText("Marcus Obi approved the change.").waitFor();
+    await mergeAndDeploy(browser);
+    await ticketCloses(page, "mission-2");
   });
 }
 
-await Promise.all([
-  visitor("mission-1", playCommands, {}),
-  visitor("mission-2", playReview, { finished: ["mission-1"] }),
-  visitor("mission-2", playMission2, { finished: ["mission-1"] }),
-  visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
-  visitor("mission-4", playNewerDay, { today: ["mission-4", "mission-5", "mission-6"] }),
-]);
+/** Every ticket with the commands of Rash: a branch, the pull request, the merge, and a clean desk afterwards (PC-11). */
+async function playWithRash(page: Page): Promise<void> {
+  const { today } = await state(page);
+  for (const mission of today) {
+    const { number } = readMission(content, mission).ticket;
+    const write = async (id: string) => {
+      for (const [path, text] of Object.entries(filesOfAnswer(content, mission, id))) {
+        if (await file(page, path) !== text) {
+          await replaceFile(page, path, text);
+        }
+      }
+    };
+    await step(`${number} from the branch to the closed ticket with the commands of Rash`, async () => {
+      await page.waitForFunction((id) => window.game!.getState().missions[id].status === "open", mission);
+      assert.match(await runInRash(page, `git checkout -b ${number}`), new RegExp(`Switched to a new branch '${number}'`));
+      await write(mission === "mission-3" ? "without-branch" : "fix");
+      await runInRash(page, `git add -A && git commit -m "${number}: Solve it"`);
+      const pushed = await runInRash(page, `git push -u origin ${number}`);
+      assert.match(pushed, new RegExp(`\\[new branch\\] +${number} -> ${number}`));
+      assert.match(pushed, /remote: Pull request #\d+ is open\./);
+      if (mission === "mission-3") {
+        assert.match(await runInRash(page, "hitch merge", "fail"), /CustomerList\.tsx was changed on master too[^]+ {4}git pull origin master/);
+        assert.match(await runInRash(page, "git pull origin master", "fail"), /CONFLICT \(content\): Merge conflict in \S+CustomerList\.tsx/);
+        await replaceFile(page, LIST, answer("mission-3", "fix", LIST));
+        await runInRash(page, 'git add -A && git commit -m "Merge master, with both columns" && git push');
+      }
+      assert.match(await runInRash(page, "hitch diff"), /^diff --git/m);
+      const end = Date.now() + BUILD_MS;
+      for (let shown = ""; !shown.includes("Ready: hitch merge"); shown = await runInRash(page, "hitch show")) {
+        assert.ok(Date.now() < end, shown);
+        await page.waitForTimeout(500);
+      }
+      assert.match(await runInRash(page, "hitch merge"), new RegExp(`Merged pull request #\\d+ into master[^]+If that solves ${number}, the ticket closes by itself\\.`));
+      await ticketCloses(page, mission);
+      assert.match(await runInRash(page, `git checkout master && git pull && git branch -d ${number} && git push origin --delete ${number}`),
+        new RegExp(`Deleted branch ${number}[^]+\\[deleted\\] +${number}`));
+    });
+  }
+  await step("After that, only master is left, and nothing waits", async () => {
+    assert.match(await runInRash(page, "git branch -a && git status"), /\* master\n +remotes\/origin\/HEAD -> origin\/master\n +remotes\/origin\/master\nOn branch master\nYour branch is up-to-date with 'origin\/master'\.\nnothing to commit/);
+  });
+}
+
+/** One ticket is ready only in the evening, and another one stays red. Marcus reads both before the standup (PC-11). */
+async function playLateDay(page: Page): Promise<void> {
+  const browser = page.getByRole("region", { name: "Browser", exact: true });
+  const picture = (name: string) => page.screenshot({ path: `dist-checks/late-day/${name}.png` });
+  await step("After 5 pm, a push still opens a pull request, but nobody is there to approve", async () => {
+    for (const [path, text] of Object.entries(filesOfAnswer(content, "mission-1", "fix"))) {
+      if (await file(page, path) !== text) {
+        await replaceFile(page, path, text);
+      }
+    }
+    await letPass(page, 17 * 60 - (await state(page)).clock.minutes);
+    await page.getByRole("button", { name: /^Stay late/ }).click();
+    assert.match(await commitAndPush(page, "TP-1042: Show Open for open accounts"), /^Pushed 1 commit, and pull request #1 is open\./);
+    await openRequest(page);
+    await browser.getByText(/^Build #\d+ passed\.$/).waitFor({ timeout: BUILD_MS });
+    await browser.getByText(/^Everybody has gone home\. Marcus is in early tomorrow\./).waitFor();
+    assert.ok(await browser.getByRole("button", { name: "Merge into master" }).isDisabled());
+    await picture("1-evening");
+    await (await showTicket(page, "mission-1")).getByText("This ticket has a pull request.").waitFor();
+    await nextIsOpen(page, "mission-2");
+  });
+  await step("The next ticket has a pull request, too, and its build fails", async () => {
+    await replaceFile(page, BANK.statement, (await file(page, BANK.statement)).replace("return", "retrun"));
+    const studio = await openTool(page, "Lanternworks Studio");
+    await studio.getByRole("tab", { name: "Git" }).click();
+    await studio.getByText("TP-1042 is in review. TP-1047 gets its own branch.").waitFor();
+    await studio.getByRole("button", { name: "New branch" }).click();
+    await studio.getByRole("button", { name: "Create", exact: true }).click();
+    await studio.getByText(/^You are on TP-1047 now, a new branch\./).waitFor();
+    assert.match(await commitAndPush(page, "TP-1047: Too tired"), /pull request #2 is open/);
+  });
+  await step("On Wednesday, Marcus has merged the first one, its ticket is closed, and he says so at the standup", async () => {
+    await page.getByRole("button", { name: /^Go home/ }).first().click();
+    const question = page.getByRole("region", { name: "Go home" });
+    await question.getByText(/early tomorrow/).waitFor();
+    await picture("2-go-home");
+    await question.getByRole("button", { name: /^Go home/ }).click();
+    await page.getByText(/Marcus has been here since seven/).waitFor();
+    await picture("3-morning");
+    const merged = page.getByText(/I came in at seven, .+ and merged it\. The test site is happy\./);
+    for (let line = 0; line < 60 && !await merged.isVisible(); line++) {
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(300);
+    }
+    await merged.waitFor({ timeout: 1000 });
+    await picture("4-standup");
+    for (let line = 0; line < 30 && !await page.getByText(/I don't merge red/).isVisible(); line++) {
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(150);
+    }
+    await page.getByText(/The other one is still open\. The build is red, and I don't merge red\./).waitFor({ timeout: 1000 });
+    const { missions } = await state(page);
+    assert.deepEqual([missions["mission-1"].status, missions["mission-2"].status], ["closed", "open"]);
+  });
+  await step("The ticket that Marcus merged counts in the score", async () => {
+    const stage = async () => (await state(page)).story.stage;
+    for (let line = 0; line < 60 && await stage() !== "score"; line++) {
+      const update = page.getByRole("group", { name: "Your update" });
+      await page.keyboard.press(await update.isVisible() ? "1" : "Space");
+      await page.waitForTimeout(150);
+    }
+    assert.equal((await state(page)).story.score?.tickets, 20);
+  });
+}
+
+/** A day that began before PC-11: a push goes to master, and Marcus asks in the chat. */
+async function playOldDay(page: Page): Promise<void> {
+  const chat = page.getByRole("region", { name: "Deskside", exact: true });
+  await step("On a day from before branches, a push still goes to master, and closes the ticket", async () => {
+    for (const [path, text] of Object.entries(filesOfAnswer(content, "mission-1", "fix"))) {
+      if (await file(page, path) !== text) {
+        await replaceFile(page, path, text);
+      }
+    }
+    assert.match(await commitAndPush(page, "TP-1042: Show Open for open accounts"), /^Pushed 1 commit\. Build Mule takes over from here\./);
+    const studio = page.getByRole("region", { name: "Lanternworks Studio", exact: true });
+    assert.equal(await studio.getByRole("button", { name: "New branch" }).count(), 0);
+    await buildLog(page, "TP-1042: Show Open for open accounts", "Passed");
+    await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
+    await closeTicket(page, "mission-1");
+  });
+  await step("That day has no pull requests, Rash has no branches, and the page says when they come", async () => {
+    await (await goTo(page, REQUESTS_SITE)).getByRole("heading", { name: "Not today" }).waitFor();
+    assert.match(await runInRash(page, "git checkout -b TP-1047", "fail"), /IT/);
+    assert.match(await runInRash(page, "hitch list", "fail"), /IT switches pull requests on overnight/);
+  });
+  await step("What Marcus pastes that day pushes to master, and works", async () => {
+    const commands = commandsOfMarcus(false, []);
+    assert.ok(commands.some((command) => command.endsWith("&& git push")), commands.join("\n"));
+    for (const command of commands) {
+      await runInRash(page, command);
+    }
+  });
+  await step("He asks about the change in the chat, as before", async () => {
+    await openTool(page, "Deskside");
+    await chat.getByRole("navigation").getByRole("button", { name: /Marcus/ }).click();
+    const message = chat.getByText(/TP-1042.*(no questions|No questions|Still nothing)/).first();
+    for (let minute = 0; minute < 40 && !await message.isVisible(); minute++) {
+      await letPass(page, 1);
+      await page.waitForTimeout(200);
+    }
+    await message.waitFor({ timeout: 1000 });
+    assert.equal((await state(page)).computer.openTool, "chat");
+  });
+}
+
+const NEWER_DAY = ["mission-4", "mission-5", "mission-6"] as const;
+/** The longest ones come first. */
+const visits = [
+  () => visitor("mission-4", playNewerDay, { today: NEWER_DAY }),
+  () => visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
+  () => visitor("mission-1", playWithRash, {}),
+  () => visitor("mission-4", playWithRash, { today: NEWER_DAY }),
+  () => visitor("mission-2", playMission2, { finished: ["mission-1"] }),
+  () => visitor("mission-2", playReview, { finished: ["mission-1"] }),
+  () => visitor("mission-1", playLateDay, {}),
+  () => visitor("mission-1", playCommands, {}),
+  () => visitor("mission-1", playOldDay, { old: true }),
+];
+// Not all at once: every visitor starts a C# compiler of its own.
+const atOnce = Math.min(5, Math.max(2, Math.floor(availableParallelism() / 2)));
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let next = visits.shift(); next; next = visits.shift()) {
+    await next();
+  }
+}));
 
 await site.close();
 finish();

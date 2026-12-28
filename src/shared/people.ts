@@ -33,6 +33,9 @@ export interface Person extends Named {
   readonly role: string;
 }
 
+/** PC-11: who may approve a pull request, except for whoever wrote it. */
+export const DEVELOPERS: readonly PersonId[] = ["marcus", "sam"];
+
 export const PEOPLE: Readonly<Record<PersonId, Person>> = {
   diane: { name: "Diane Kowalski", pronouns: SHE, role: "Manager" },
   marcus: { name: "Marcus Obi", pronouns: HE, role: "Senior developer" },

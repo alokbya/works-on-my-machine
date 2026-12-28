@@ -83,7 +83,7 @@ export const samTalks: readonly Choice[] = [
   { text: "One more piece of advice?", opinion: friendly, answer: "Eat lunch. I'm serious. Half of my bugs are from before lunch." },
 ];
 export const samWork = "The customer list, at some point. A column, probably. It's always a column.";
-export const samWorkMission3 = "The customer list. I added a Branch column today, so you'll want to pull before you push.";
+export const samWorkMission3 = "The customer list. It gets a Branch column today, so you'll want the newest master before you're done.";
 export const samGoodbye: Choice = { text: "Just saying hi.", opinion: 0, answer: "Hi. That's allowed." };
 
 /** Telling Diane before she asks. */

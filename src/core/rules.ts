@@ -145,9 +145,20 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
       ? updateMission(state, mission, { hintsGiven: hintsGiven + 1 })
       : null;
   },
+  "mission/in-review": (state, { mission }) => {
+    const { status, inReview } = state.missions[mission];
+    return status === "open" && !inReview ? updateMission(state, mission, { inReview: true }) : null;
+  },
+  "mission/needs-work": (state, { mission }) => {
+    const { status, inReview } = state.missions[mission];
+    return status === "open" && inReview ? updateMission(state, mission, { inReview: false }) : null;
+  },
   "mission/ticket-closed": (state, { mission }) => {
     const { status, solved } = state.missions[mission];
-    return isFree(state) && status === "open" && solved ? updateMission(state, mission, { status: "closed" }) : null;
+    const isMorning = state.story.stage === "final-standup" && !state.story.update; // PC-11
+    return (isFree(state) || isMorning) && status === "open" && solved
+      ? updateMission(state, mission, { status: "closed", ...state.missions[mission].inReview !== undefined && { inReview: false } })
+      : null;
   },
 
   "player/moved-to": (state, { place }) => {
@@ -262,7 +273,14 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "code/reviewed": changesNothing,
   "code/committed": changesNothing,
   "code/pushed": changesNothing,
+  "code/branch-pushed": changesNothing,
   "code/pulled": changesNothing,
+  "pull-request/opened": changesNothing,
+  "pull-request/reviewed": changesNothing,
+  "pull-request/commented": changesNothing,
+  "pull-request/replied": changesNothing,
+  "pull-request/merged": changesNothing,
+  "pull-request/morning-over": changesNothing,
   "build-mule/started": changesNothing,
   "build-mule/finished": changesNothing,
   "site/deployed": (state, { commit, solved }) => state.today.reduce<GameState>(

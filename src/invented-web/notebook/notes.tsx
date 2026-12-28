@@ -54,12 +54,12 @@ export const notes: readonly Note[] = [
           <li><b>Test site</b>: see it go wrong with my own eyes</li>
           <li><b>Rowkeeper</b>: what is special about the data that breaks?</li>
           <li><b>Lookabout</b>: somebody had this before me</li>
-          <li><b>Studio</b>: change the code. A <u>small</u> change!</li>
+          <li><b>Studio</b>: new branch, then a <u>small</u> change</li>
           <li><b>Build</b>, <b>run the tests</b>, look at it. Back to 5 until good</li>
-          <li><b>Commit</b>, then <b>push</b></li>
-          <li><b>Build Mule</b>: wait until it is done and happy</li>
+          <li><b>Commit</b>, then <b>push</b> the branch</li>
+          <li><b>Pull request</b>: opens by itself. Wait for two OKs, then <b>merge</b></li>
           <li><b>Test site</b> again: is it <u>really</u> fixed?</li>
-          <li><b>Tickets</b>: close it. Breathe.</li>
+          <li><b>Tickets</b>: closed? Breathe. Still open? Back to 2</li>
         </ol>
         <Aside>I asked what happens if you skip number 2. "Then you fix something else."</Aside>
       </>
@@ -227,11 +227,11 @@ export const notes: readonly Note[] = [
     body: (
       <>
         <p>Remembers every version of everything. It is in Studio.</p>
-        <p className={css.flow}>my files <Arrow /> <b>commit</b> <Arrow /> <b>push</b> <Arrow /> everybody</p>
+        <p className={css.flow}>my files <Arrow /> <b>commit</b> <Arrow /> <b>push</b> <Arrow /> the server</p>
         <ul>
           <li><b>Commit</b> = write down what I changed. Only on <u>my</u> computer!</li>
-          <li><b>Push</b> = send it to everybody. This is what wakes up Build Mule</li>
-          <li><b>Pull</b> = get what the others pushed</li>
+          <li><b>Push</b> = send it to the server. This is what wakes up Build Mule</li>
+          <li><b>Pull</b> = get what the others did</li>
         </ul>
         <p>Look at the list of changes before a commit. I once committed a shopping list.</p>
         <p>The message says <u>why</u>:</p>
@@ -248,9 +248,9 @@ export const notes: readonly Note[] = [
     title: "When Git says no",
     body: (
       <>
-        <p>Push refused = somebody was faster than me. (Usually Sam.) Nothing is broken.</p>
-        <p><b>Pull, then push again.</b></p>
-        <p>If we both changed the same lines, I get a <Marked>conflict</Marked>. Git puts both versions in the file:</p>
+        <p><b>Push refused</b> = I was on master. Make a branch, push the branch. My commits come along.</p>
+        <p><b>Conflicts with master</b> = somebody was faster than me. (Usually Sam.) Nothing is broken. <b>Update my branch from master.</b></p>
+        <p>If we both changed the same lines, Git puts both versions in the file:</p>
         <p className={css.code}>&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br />&nbsp;&nbsp;mine<br />=======<br />&nbsp;&nbsp;theirs<br />&gt;&gt;&gt;&gt;&gt;&gt;&gt;</p>
         <ol>
           <li>decide: mine, theirs, or <u>both</u>. Nearly always both!</li>
@@ -263,6 +263,46 @@ export const notes: readonly Note[] = [
     ),
   },
   {
+    tab: "Branches",
+    title: "Branches",
+    date: "Mon Nov 16, late",
+    body: (
+      <>
+        <p><b>master</b> is what goes to the test site. Since tonight, <Marked>nobody pushes to it</Marked>. Not even Marcus. I asked.</p>
+        <p className={css.flow}>master <Arrow /> <b>my branch</b> <Arrow /> <b>pull request</b> <Arrow /> master</p>
+        <ul>
+          <li>one branch for every ticket, with the number of the ticket as its name</li>
+          <li>commits go to the branch that I am <u>on</u>. Studio shows it at the bottom. Look there first!</li>
+          <li>somebody else was faster? Update from master, and I have their work too</li>
+        </ul>
+        <p>The same in Rash:</p>
+        <p className={css.code}>git checkout -b TP-1234<br />git push -u origin TP-1234<br />git pull origin master</p>
+        <p>Next ticket, and the old one is still in review? Start from master again:</p>
+        <p className={css.code}>git checkout master && git pull</p>
+        <Aside>Committed on master by accident? Make the branch now. The commits come along, and nobody ever knows.</Aside>
+      </>
+    ),
+  },
+  {
+    title: "Pull requests",
+    body: (
+      <>
+        <p>A page that says: please take this. <Marked>It opens by itself</Marked> when I push a branch:</p>
+        <p className={css.code}>git.thirdprairie.example</p>
+        <p>It wants three things before I can merge:</p>
+        <ol>
+          <li><b>Build Mule</b> has tested the branch</li>
+          <li><b>one other developer</b> has approved it. That is Marcus. He always does, but only until 5</li>
+          <li>no conflicts with master</li>
+        </ol>
+        <p>Then <u>I</u> press <b>Merge</b>. The ticket closes when the test site is right. Not right? It stays open.</p>
+        <p>Something to change? Push to the same branch.</p>
+        <p>In Rash: <b>hitch show</b>, <b>hitch merge</b>. <b>hitch help</b> knows the rest.</p>
+        <Aside>Still open when I go home? Marcus reads it at seven and merges it. Red ones and conflicts stay mine.</Aside>
+      </>
+    ),
+  },
+  {
     tab: "Build Mule",
     title: "Build Mule",
     date: "Thu Nov 12",
@@ -271,7 +311,7 @@ export const notes: readonly Note[] = [
         <Mule />
         <p>Takes over after every push:</p>
         <p className={css.flow}>compiles <Arrow /> <b>all</b> the tests <Arrow /> test site</p>
-        <p>Green: my fix is now on the test site. Go and look at it.</p>
+        <p>A branch only gets the first two. Green on a branch: I can merge. Green on master: my fix is on the test site. Go and look at it.</p>
         <p>Red: it stopped, and <Marked>the test site still has the old version.</Marked> It does not mean that I broke the bank.</p>
         <p>Red again? Read the log. It says which step, which file or which test. First error first, the others are often only its echo.</p>
         <p>It runs every test, also the ones that I forgot to run. That is the point of it.</p>
@@ -307,10 +347,11 @@ export const notes: readonly Note[] = [
           <li>ran the tests. All of them</li>
           <li>committed</li>
           <li>PUSHED</li>
+          <li>pull request MERGED</li>
           <li>Build Mule is green</li>
           <li>looked at the page on the test site</li>
           <li>looked at another customer too</li>
-          <li>closed the ticket</li>
+          <li>the ticket is closed</li>
         </ul>
         <p>Then, and only then, tell Diane.</p>
         <Aside>Marcus on being stuck: "Get up. The answer is never on the screen, or you would have seen it." He means coffee, a walk past the windows, or the bathroom. I thought it was an excuse. It works. So does telling the duck. I don't know what to do with that information.</Aside>

@@ -1,5 +1,6 @@
 // The Tab key in Rash: the rest of a command, a file or a Git word, as in Bash. It offers only names that exist.
 
+import { HITCH_COMMANDS } from "./hitch-command.ts";
 import { SWITCHES } from "./mule-command.ts";
 
 export interface Completion {
@@ -20,7 +21,12 @@ export interface Names {
   filesIn(folder: string): Promise<readonly Choice[]>;
   /** The same, but only what a Git command has something to do with. */
   changedIn(folder: string, command: string): readonly Choice[];
-  readonly gitCommands: readonly string[];
+  gitCommands(): readonly string[];
+  /** The branch that the player is on, and all that Git knows, such as "master" and "origin/master" (PC-11). None on an older day. */
+  branch(): string;
+  branches(): readonly string[];
+  /** The numbers of the pull requests (PC-11). */
+  requests(): readonly string[];
 }
 
 /** Words that stand in front of a command, such as "then" or "NAME=value". */
@@ -83,18 +89,30 @@ async function choicesFor({ before: [command, ...args], text, afterArrow }: Retu
     const projects = (await names.filesIn(folder)).filter(({ name, folder: isFolder }) => isFolder || /\.(sln|csproj)$/.test(name));
     return args.length === 0 && !folder ? [...words("build", "test"), ...projects] : projects;
   }
+  if (command === "hitch") {
+    return args.length === 0 ? words(...HITCH_COMMANDS) : args.length === 1 ? words(...names.requests()) : [];
+  }
   if (command === "git") {
+    /** The branches, from the last slash on, like the files. */
+    const branches = words(...names.branches().filter((name) => name.startsWith(folder)).map((name) => name.slice(folder.length)));
     switch (args[0]) {
       case undefined:
-        return words(...names.gitCommands);
+        return words(...names.gitCommands());
       case "push":
-      case "pull":
-        return words(["origin", "master"][args.length - 1] ?? "").filter(({ name }) => name);
+      case "pull": {
+        const target = args[0] === "push" ? names.branch() : "master";
+        return words(["origin", target][args.filter((arg) => !arg.startsWith("-")).length - 1] ?? "").filter(({ name }) => name);
+      }
+      case "branch":
+      case "merge":
+        return branches;
+      case "fetch":
+        return words("origin");
       case "add":
       case "checkout":
       case "diff":
       case "reset": {
-        const changed = names.changedIn(folder, args[0]);
+        const changed = [...args[0] === "checkout" || args[0] === "diff" && text ? branches : [], ...names.changedIn(folder, args[0])];
         return changed.some((choice) => fits(choice, text.slice(folder.length))) ? changed : names.filesIn(folder);
       }
     }

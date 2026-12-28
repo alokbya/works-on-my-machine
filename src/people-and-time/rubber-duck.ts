@@ -59,6 +59,7 @@ const ABOUT_CODE = {
   "stopped": "stopped",
   "passed": "passed",
   "committed": "committed",
+  "on a branch": "onABranch",
   "pushed": "pushed",
   "build failed": "buildFailed",
   "on the test site": "stillWrong",
@@ -98,7 +99,7 @@ function notice(desk: Desk): string {
 
 // What the player has done for the open ticket
 
-const isShared = (code: Work["code"]): boolean => ["committed", "pushed", "build failed", "on the test site"].includes(code);
+const isShared = (code: Work["code"]): boolean => ["committed", "on a branch", "pushed", "build failed", "on the test site"].includes(code);
 
 function remember(desk: Desk, part: Partial<Work>): void {
   const { work } = desk.own.getState();
@@ -107,9 +108,15 @@ function remember(desk: Desk, part: Partial<Work>): void {
   }
 }
 
+/** What is left of the player's work when a ticket comes back (PC-11). */
+const CAME_BACK = { "build": "build failed", "closed": "committed", "not solved": "on the test site" } as const satisfies Record<string, Work["code"]>;
+
 /** Runs after everything else that this folder does with an event, so that Diane still sees whom she interrupts. */
 export function onEventForDuck(desk: Desk, event: GameEvent): void {
   const { duck, work } = desk.own.getState();
+  if (/^(code|build-mule)\//.test(event.type) && "mission" in event && event.mission !== openMission(desk)) {
+    return; // PC-11: it belongs to a ticket that is in review.
+  }
   switch (event.type) {
     case "player/picked-up":
       return event.item === "duck" ? begin(desk) : undefined;
@@ -121,6 +128,8 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
     case "mission/started":
       // Rowkeeper may still be in front from the ticket before.
       return change(desk, { work: { lookedAtData: desk.game.getState().computer.openTool === "rowkeeper", searched: false, code: "untouched" } });
+    case "mission/needs-work":
+      return event.mission === openMission(desk) ? remember(desk, { code: CAME_BACK[event.because] }) : undefined;
     case "computer/tool-opened":
       return event.tool === "rowkeeper" ? remember(desk, { lookedAtData: true }) : undefined;
     case "database/queried":
@@ -135,10 +144,15 @@ export function onEventForDuck(desk: Desk, event: GameEvent): void {
       return remember(desk, { code: event.outcome });
     case "code/committed":
       return remember(desk, { code: "committed" });
+    case "code/branch-pushed":
+      return remember(desk, { code: "on a branch" });
     case "code/pushed":
       return remember(desk, { code: "pushed" });
     case "build-mule/finished":
       // Coworkers push too. And after another build at the desk, the older one is old news.
+      if (event.branch) {
+        return work?.code === "on a branch" && event.outcome !== "passed" ? remember(desk, { code: "build failed" }) : undefined;
+      }
       return work?.code === "pushed" ? remember(desk, { code: event.outcome === "passed" ? "on the test site" : "build failed" }) : undefined;
   }
 }

@@ -4,9 +4,9 @@ import { HE, type Named, type Pronouns, SHE, THEY } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
 import { newGameState } from "../shared/state.ts";
 import type { Introduction, Update } from "../shared/story.ts";
-import { answersTo, commentOn, describeOpinion, finalStandup, firstStandup, INTRODUCTIONS, type Line, type Progress, reactionsTo, updatesFor } from "./conversations.ts";
+import { answersTo, commentOn, describeOpinion, finalStandup, firstStandup, INTRODUCTIONS, type Line, marcusMorning, type Progress, reactionsTo, updatesFor } from "./conversations.ts";
 import { outcomeOf } from "./score.ts";
-import { type DayFacts, newStoryState } from "./state.ts";
+import { type DayFacts, type Morning, newStoryState } from "./state.ts";
 
 const introductions: readonly Introduction[] = ["confident", "modest", "joking"];
 const updates: readonly Update[] = ["straightforward", "roundabout"];
@@ -22,16 +22,23 @@ const players: readonly Named[] = [
 const days: readonly Progress[] = introductions.flatMap((introduction) => [20, 80].flatMap((opinion) =>
   [1, 2, 3].flatMap((total) => Array.from({ length: total + 1 }, (_, closed) => closed).flatMap((closed) => {
     const open = closed === total ? [null] : [{ problemSeen: true }, { problemSeen: false }];
-    return open.map((ticket): Progress => ({ closed, total, opinion, introduction, open: ticket }));
+    return open.flatMap((ticket) => Array.from({ length: ticket ? total - closed : 1 }, (_, more): Progress =>
+      ({ closed, total, opinion, introduction, open: ticket, started: ticket ? more + 1 : 0 })));
   }))));
 
 const facts = (leftAt: number | null): DayFacts => ({ ...newStoryState().facts, leftAt });
 
+const NOTHING: Morning = { merged: [], left: [] };
+/** Everything that Marcus can have done before the standup. */
+const mornings: readonly Morning[] = [[], [null], ["mission-1"], ["mission-1", "mission-2"], ["mission-1", null, null]].flatMap((merged) =>
+  [[], ["build"], ["conflict"], ["no time"], ["build", "conflict"]].map((left) => ({ merged, left }) as Morning));
+
 const everyLine: readonly Line[] = [
+  ...mornings.flatMap((morning) => marcusMorning(newGameState(), morning)),
   ...[1, 2, 3].flatMap(firstStandup),
   ...introductions.flatMap(reactionsTo),
   ...days.flatMap((day) => [
-    ...[null, 15 * 60, 17 * 60, 20 * 60].flatMap((leftAt) => finalStandup(newGameState(), day, facts(leftAt))),
+    ...[null, 15 * 60, 17 * 60, 20 * 60].flatMap((leftAt) => finalStandup(newGameState(), day, facts(leftAt), NOTHING)),
     ...updates.flatMap((update) => answersTo(day, update, outcomeOf(day, update))),
   ]),
 ];
@@ -72,8 +79,8 @@ describe("what people say (DAY-4)", () => {
 });
 
 describe("the updates (STU-2)", () => {
-  const day = (closed: number, total: number, problemSeen?: boolean): Progress =>
-    ({ closed, total, opinion: 50, introduction: "modest", open: problemSeen === undefined ? null : { problemSeen } });
+  const day = (closed: number, total: number, problemSeen?: boolean, started = problemSeen === undefined ? 0 : 1): Progress =>
+    ({ closed, total, opinion: 50, introduction: "modest", open: problemSeen === undefined ? null : { problemSeen }, started });
   const honest = (progress: Progress) => updatesFor(progress)[0]!.text;
 
   it("tells the truth about every ticket", () => {
@@ -81,6 +88,9 @@ describe("the updates (STU-2)", () => {
     expect(honest(day(2, 3, true))).toBe("I closed two of the three tickets. I've seen the problem in the next one, but it isn't fixed.");
     expect(honest(day(1, 3, false))).toBe("I closed one of the three tickets. I haven't found the problem in the next one yet. I didn't get to the last one.");
     expect(honest(day(0, 3, false))).toBe("I didn't close any of the tickets. I haven't found the problem in the first one yet. I didn't get to the others.");
+    expect(honest(day(0, 3, false, 3))).toBe("I didn't close any of the tickets. I've started all of them, but the problems aren't gone.");
+    expect(honest(day(1, 3, false, 2))).toBe("I closed one of the three tickets. I've started the others, but the problems aren't gone.");
+    expect(honest(day(0, 3, true, 2))).toBe("I didn't close any of the tickets. I've started two of them, but the problems aren't gone. I didn't get to the last one.");
   });
 
   it("also fits a day with one ticket, as long as the others are not written", () => {

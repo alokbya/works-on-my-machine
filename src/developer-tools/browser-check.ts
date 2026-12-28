@@ -9,8 +9,8 @@ import { filesWithAnswer, readAnswers } from "../../checks/answers.ts";
 import { readFolder } from "../../checks/files.ts";
 import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, commitAndPush, openFile, openTool, replaceFile, seeFile } from "../../checks/play.ts";
-import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
+import { BUILD_MS, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, runInRash, seeFile, ticketCloses } from "../../checks/play.ts";
+import { makeOldDay, send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { TEST_SITE } from "../shared/state.ts";
 
@@ -93,7 +93,7 @@ async function endlessLoops({ page, check }: FolderCheck): Promise<void> {
     assert.notEqual(loop, list);
     await replaceFile(page, BANK.customersController, loop);
     assert.match(await commitAndPush(page, "Add a loop"), /^Pushed/);
-    await page.waitForFunction((old) => window.game!.getState().computer.deployed !== old, (await state(page)).computer.deployed, { timeout: BUILD_MS });
+    await mergeAndDeploy(await openRequest(page));
     const browser = await openTool(page, "Browser");
     await watchFrames(page, async () => {
       await browser.getByRole("button", { name: "Customer lookup (test site)" }).click();
@@ -154,6 +154,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await studio.getByRole("button", { name: "Run tests" }).click();
     await status.getByText("All tests passed", { exact: true }).waitFor({ timeout: 30_000 });
     assert.match(await commitAndPush(page, "Show Open for open accounts"), /^Pushed/);
+    await mergeAndDeploy(await openRequest(page));
     await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
   });
   await check("What the code prints is under the test that printed it", async () => {
@@ -473,6 +474,7 @@ ${holidays.map((day) => `        "${day}",\n`).join("")}    };
 }
 `;
 
+/** On a day from before branches (PC-11): everybody pushes to master. The screen for conflicts is the same on every day. */
 async function coworkers({ page, check }: FolderCheck): Promise<void> {
   const studio = await openTool(page, "Lanternworks Studio");
   const say = (text: string | RegExp) => studio.getByText(text).waitFor();
@@ -592,11 +594,128 @@ async function pause({ page, check }: FolderCheck): Promise<void> {
     await replaceFile(page, FILE, answer("fix"));
     assert.match(await commitAndPush(page, "Show Open"), /^Pushed/);
     await page.getByRole("button", { name: "Pause", exact: true }).click();
-    const { deployed } = (await state(page)).computer;
+    const passed = () => page.getByRole("region", { name: "Build Mule", exact: true }).getByRole("navigation", { name: "Builds" }).getByRole("button", { name: "Show Open" }).getByText("Passed", { exact: true });
     await page.waitForTimeout(13_000); // Longer than a build takes.
-    assert.equal((await state(page)).computer.deployed, deployed);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.waitForFunction(() => window.game!.getState().missions["mission-1"].solved, undefined, { timeout: BUILD_MS });
+    await openTool(page, "Build Mule");
+    assert.equal(await passed().count(), 0);
+    await passed().waitFor({ timeout: BUILD_MS });
+  });
+}
+
+/** PC-11 with the buttons of Studio. The missions check does every ticket with the commands of Rash. */
+async function branches({ page, check }: FolderCheck): Promise<void> {
+  const studio = await openTool(page, "Lanternworks Studio");
+  const browser = page.getByRole("region", { name: "Browser", exact: true });
+  const picture = (name: string) => page.screenshot({ path: `dist-checks/branches/${name}.png` });
+  const say = (text: string | RegExp) => studio.getByText(text).first().waitFor();
+  const click = (name: string | RegExp) => studio.getByRole("button", { name, exact: true }).click();
+  const branch = async () => (await studio.getByText(/^Branch: /).innerText()).slice("Branch: ".length);
+  const goToGit = async () => {
+    await openTool(page, "Lanternworks Studio");
+    await studio.getByRole("tab", { name: "Git" }).click();
+  };
+
+  await check("The server refuses a push to master, and says what to do. A new branch takes the commits along (PC-11)", async () => {
+    await replaceFile(page, FILE, answer("pasted-na"));
+    await goToGit();
+    assert.equal(await branch(), "master");
+    await studio.getByLabel("Commit message").fill("Show N/A");
+    await click("Commit");
+    await say(/The server's master is protected, so make a branch before you push\./);
+    await click(/^Push/);
+    await say(/^The server refused your push\. master is protected, and only a pull request changes it\. Nothing is lost/);
+    await picture("1-refused");
+    await click("New branch");
+    assert.equal(await studio.getByLabel("Name of the new branch").inputValue(), "TP-1042");
+    await studio.getByLabel("Name of the new branch").fill("not a name");
+    await click("Create");
+    await say(/cannot be the name of a branch/);
+    await studio.getByLabel("Name of the new branch").fill("TP-1042");
+    await picture("2-new-branch");
+    await click("Create");
+    await say("You are on TP-1042 now, a new branch. Your commits came along.");
+    assert.equal(await branch(), "TP-1042");
+    await click(/^Push/);
+    await say(/^Pushed 1 commit, and pull request #1 is open\. Build Mule tests it, and Marcus reads it\./);
+    await picture("3-pushed");
+  });
+  await check("The pull request shows the change, and cannot be merged after a failed build", async () => {
+    await openRequest(page);
+    await browser.getByRole("heading", { name: "Show N/A #1" }).waitFor();
+    await browser.getByText("Build Mule is testing the branch.").waitFor();
+    await browser.getByRole("button", { name: "TP-1042", exact: true }).waitFor(); // The ticket
+    await browser.getByText("Marcus Obi, Sam Whitfield").waitFor(); // Who may approve
+    await picture("4-waiting");
+    await browser.getByText(/^Build #\d+ failed\. Build Mule has the log\.$/).waitFor({ timeout: BUILD_MS });
+    await browser.getByText("Marcus Obi approved the change.").waitFor({ timeout: BUILD_MS });
+    assert.ok(await browser.getByRole("button", { name: "Merge into master" }).isDisabled());
+    await browser.getByText(/N\/A/).last().waitFor();
+    await picture("5-failed");
+    assert.equal((await state(page)).missions["mission-1"].solved, false);
+  });
+  await check("A push to the same branch goes into the same pull request, and everything is still there after a reload", async () => {
+    await replaceFile(page, FILE, answer("fix"));
+    assert.match(await commitAndPush(page, "Show Open"), /^Pushed 1 commit\. Pull request #1 has the new version, and Build Mule tests it\./);
+    await openTool(page, "Browser");
+    await page.reload();
+    await waitForGame(page);
+    await browser.getByRole("heading", { name: "Show N/A #1" }).waitFor();
+    await browser.getByText("Everything is ready. After the merge, Build Mule puts master on the test site.").waitFor({ timeout: BUILD_MS });
+    await picture("6-ready");
+  });
+  await check("After the merge in Studio, the change is on the test site, the ticket closes, and Studio asks for a new branch", async () => {
+    await goToGit();
+    await studio.getByRole("region", { name: "Pull request #1" }).getByText("Ready to merge.").waitFor();
+    await picture("6-ready-in-studio");
+    await studio.getByRole("region", { name: "Pull request #1" }).getByRole("button", { name: "Merge", exact: true }).click();
+    await openTool(page, "Browser");
+    await browser.getByRole("region", { name: "After the merge" }).getByText("TP-1042 is closed.").waitFor({ timeout: BUILD_MS });
+    await ticketCloses(page, "mission-1");
+    await picture("7-merged");
+    await browser.getByRole("button", { name: "Delete TP-1042 on the server" }).click();
+    await browser.getByRole("button", { name: "Delete TP-1042 on the server" }).waitFor({ state: "detached" });
+    await goToGit();
+    await say("TP-1042 is merged. The next change gets a new branch.");
+    await studio.getByRole("button", { name: "Push", exact: true }).waitFor(); // Nothing waits, although the server has no such branch.
+  });
+  await check("Studio switches between branches, brings master up to date, and deletes a branch", async () => {
+    await studio.getByRole("button", { name: "Branch TP-1042, show all" }).click();
+    await picture("8-branches");
+    await studio.getByRole("list", { name: "Branches" }).getByRole("button", { name: "master", exact: true }).click();
+    await say("You are on master now.");
+    assert.equal((await workingFiles(page))[FILE], answer("pasted-na")); // The commit that went to master by mistake
+    await click("Pull");
+    await picture("9-pulled");
+    await say(/^Pulled 1 commit by Alex\./);
+    assert.equal((await workingFiles(page))[FILE], answer("fix"));
+    await studio.getByRole("button", { name: "Branch master, show all" }).click();
+    await click("Delete TP-1042");
+    await say("TP-1042 is gone from your computer.");
+    assert.equal(await studio.getByRole("list", { name: "Branches" }).getByRole("listitem").count(), 1);
+    await openTool(page, "Browser");
+    await browser.getByRole("button", { name: "Pull requests", exact: true }).first().click();
+    await browser.getByRole("button", { name: "#1 Show N/A" }).waitFor();
+    await picture("10-list");
+  });
+  await check("Studio gets a branch from the server, opens its closed pull request again, merges a branch, and stops a merge", async () => {
+    await runInRash(page, 'git checkout -b side && echo side >> README.md && git commit -am "Side" && git push -u origin side && hitch close && git checkout -b other master && git branch -D side && echo other >> README.md && git commit -am "Other"');
+    await goToGit();
+    await studio.getByRole("button", { name: "Branch other, show all", expanded: true }).waitFor(); // The list is still open.
+    await click("origin/side");
+    await say("You are on side now, as it is on the server.");
+    await picture("11-closed");
+    await click("Open pull request #2 again");
+    await studio.getByRole("region", { name: "Pull request #2" }).getByRole("button", { name: "Show pull request #2" }).waitFor();
+    await studio.getByRole("button", { name: "Branch side, show all" }).click();
+    await click("Merge other into side");
+    await say("Merge in progress");
+    await picture("12-merge");
+    await click("Stop the merge");
+    await click("Really? What you decided is lost");
+    await studio.getByText("Merge in progress").waitFor({ state: "detached" });
+    assert.ok((await workingFiles(page))["README.md"]!.endsWith("side\n"));
+    assert.equal((await state(page)).missions["mission-2"].inReview, true);
   });
 }
 
@@ -728,12 +847,16 @@ async function terminal({ page, check }: FolderCheck): Promise<void> {
 
 const run: RunFolderCheck = async (first) => {
   /** Every group is a visitor of its own, with a new game. */
-  const asNewVisitor = async (name: string, group: (check: FolderCheck) => Promise<void>) => {
+  const asNewVisitor = async (name: string, group: (check: FolderCheck) => Promise<void>, old = false) => {
     const { page, problems } = await first.site.visit();
     page.setDefaultTimeout(15_000);
     try {
       await page.goto(first.site.url);
       await waitForGame(page);
+      if (old) {
+        await page.waitForFunction(() => window.game!.getState().computer.deployed, undefined, { timeout: 60_000 });
+        await makeOldDay(page);
+      }
       await startWork(page);
       await send(page, { type: "player/moved-to", place: "desk" });
       if ((await state(page)).missions["mission-1"].status === "waiting") {
@@ -752,7 +875,8 @@ const run: RunFolderCheck = async (first) => {
     asNewVisitor("Wrong answers", wrongAnswers).then(() => asNewVisitor("Suggestions", completion)),
     asNewVisitor("Solution", solution).then(() => asNewVisitor("Rash", terminal)),
     asNewVisitor("Endless loops", endlessLoops).then(() => asNewVisitor("Database", database)),
-    asNewVisitor("Coworkers", coworkers).then(() => asNewVisitor("Pause", pause)),
+    asNewVisitor("Coworkers", coworkers, true).then(() => asNewVisitor("Pause", pause)),
+    asNewVisitor("Branches", branches),
   ]);
 };
 

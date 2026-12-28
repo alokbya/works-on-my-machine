@@ -42,6 +42,7 @@ votes: 29
 For everybody who finds this in two years, in this order:
 
 1. **Did you push?** A commit stays on your own computer until you do.
-2. **Is the build finished?** The build server needs a moment. It is not ignoring you, there is a queue.
-3. **Did the build pass?** When a test fails, nothing is deployed, and the test site keeps the last version that worked. Open the log. It says which test.
-4. **Is it the page you think it is?** Look at the address. I once fixed customer 21 for an hour and looked at customer 12.
+2. **Is it on the branch that gets deployed?** That is usually `master`, and only `master`. A branch has to be merged first, and an open pull request is not merged. It is only open.
+3. **Is the build finished?** The build server needs a moment. It is not ignoring you, there is a queue.
+4. **Did the build pass?** When a test fails, nothing is deployed, and the test site keeps the last version that worked. Open the log. It says which test.
+5. **Is it the page you think it is?** Look at the address. I once fixed customer 21 for an hour and looked at customer 12.

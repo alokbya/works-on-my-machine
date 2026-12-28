@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "../../checks/play.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openRequest, openTool, replaceFile, ticketCloses } from "../../checks/play.ts";
 import { holdClock, send, startWork, state, waitForCrash, waitForGame, waitForStart } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
 
@@ -191,27 +191,36 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
   await check("Commit and push start a build in Build Mule", async () => {
     assert.match(await commitAndPush(page, "TP-1042: Show \"Open\" for accounts without a closing date"), /^Pushed 1 commit/);
     const mule = await openTool(page, "Build Mule");
-    await mule.getByRole("heading", { name: "Build #1188 Building" }).waitFor();
+    await mule.getByRole("heading", { name: "Build #1188 of TP-1042 Building" }).waitFor();
   });
-  await check("A reload during the build does not lose the build", async () => {
+  await check("A reload during the build does not lose the build, and a branch does not go to the test site", async () => {
     await reload();
     const mule = page.getByRole("region", { name: "Build Mule" });
-    await mule.getByText("On the test site: build #1188").waitFor({ timeout: BUILD_MS });
+    await mule.getByRole("heading", { name: "Build #1188 of TP-1042 Passed" }).waitFor({ timeout: BUILD_MS });
     await mule.getByText("PASS  CustomerPageTests.OpenAccountShowsOpen").waitFor();
+    await mule.getByText("On the test site: build #1186").waitFor();
+  });
+  await check("After the merge of the pull request, Build Mule puts master on the test site, also after a reload", async () => {
+    const browser = await openRequest(page);
+    await browser.getByRole("button", { name: "Merge into master" }).click({ timeout: BUILD_MS });
+    await browser.getByRole("region", { name: "After the merge" }).waitFor();
+    await reload();
+    const mule = await openTool(page, "Build Mule");
+    await mule.getByText("On the test site: build #1189").waitFor({ timeout: BUILD_MS });
   });
   await check("The customer page on the test site is fixed", async () => {
     await goTo(`${TEST_SITE}/customers/2`);
     await bankPage.getByRole("heading", { name: "Walter Lindqvist" }).waitFor();
     await bankPage.getByRole("cell", { name: "Open", exact: true }).waitFor();
   });
-  await check("Now the ticket closes, and everything is still there after a reload", async () => {
+  await check("Now the ticket is closed, without a click, and everything is still there after a reload", async () => {
     const tickets = await openTool(page, "Tickets");
     // The next ticket arrives at once and takes the closed one's place on the screen.
     const seeClosedTicket = async () => {
       await tickets.getByRole("button", { name: "TP-1042" }).click();
       await tickets.getByText(/^Closed at \d+:\d\d/).waitFor();
     };
-    await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
+    await ticketCloses(page, "mission-1");
     await seeClosedTicket();
     const before = await state(page);
     assert.equal(before.missions["mission-1"].status, "closed");

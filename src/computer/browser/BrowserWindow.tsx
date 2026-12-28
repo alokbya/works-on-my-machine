@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 import { useGame, useGameState, useOwnData, useParts } from "../../shared/hooks.ts";
-import { BROWSER_HOME, LOCAL_SITE, TEST_SITE } from "../../shared/state.ts";
+import { BROWSER_HOME, LOCAL_SITE, REQUESTS_SITE, TEST_SITE } from "../../shared/state.ts";
 import type { ComputerState } from "../state.ts";
 import { BankSite, type Site } from "./BankSite.tsx";
 import styles from "./Browser.module.css";
@@ -13,6 +13,7 @@ const BOOKMARKS = [
   { name: "Lookabout", address: BROWSER_HOME },
   { name: "Customer lookup (test site)", address: `${TEST_SITE}/customers` },
   { name: "Customer lookup (your machine)", address: `${LOCAL_SITE}/customers` },
+  { name: "Pull requests", address: REQUESTS_SITE },
 ];
 
 /** "http://Test.ThirdPrairie.example/customers/" → "test.thirdprairie.example/customers" */
@@ -22,7 +23,7 @@ function cleanAddress(typed: string): string {
 
 export function BrowserWindow() {
   const game = useGame();
-  const { inventedWeb } = useParts();
+  const { developerTools, inventedWeb } = useParts();
   const [{ browser }, own] = useOwnData<ComputerState>("computer");
   const address = useGameState((state) => state.computer.browserAddress);
   const [typed, setTyped] = useState(address);
@@ -46,7 +47,8 @@ export function BrowserWindow() {
     }
   };
 
-  const site = BANK_SITES.find((name) => address === name || address.startsWith(`${name}/`));
+  const isAt = (name: string) => address === name || address.startsWith(`${name}/`);
+  const site = BANK_SITES.find(isAt);
   return (
     <div className={styles.browser}>
       <form className={styles.bar} onSubmit={submit}>
@@ -70,7 +72,9 @@ export function BrowserWindow() {
       <div className={styles.page}>
         {site
           ? <BankSite key={site} site={site} visit={visit} path={address.slice(site.length) || "/"} onNavigate={(path) => go(cleanAddress(site + path))} />
-          : <inventedWeb.WebPage key={`${visit} ${address}`} address={address} onNavigate={go} />}
+          : isAt(REQUESTS_SITE)
+            ? <developerTools.PullRequests key={visit} path={address.slice(REQUESTS_SITE.length) || "/"} onNavigate={(path) => go((REQUESTS_SITE + path).replace(/\/$/, ""))} />
+            : <inventedWeb.WebPage key={`${visit} ${address}`} address={address} onNavigate={go} />}
       </div>
     </div>
   );

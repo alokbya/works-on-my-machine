@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import type { Game } from "../../shared/parts.ts";
+import { withBranch } from "../branches.ts";
 import { type DeveloperState, newDeveloperState } from "../state.ts";
 import { inColumns } from "./complete.ts";
 import { createShell, type ShellTools } from "./shell.ts";
@@ -9,8 +10,9 @@ const committed = {
   "src/Bank.Core/Money.cs": "", "src/Bank.Core/Month.cs": "", "src/Bank.Server/Program.cs": "", "tests/Bank.Tests/MoneyTests.cs": "",
 };
 
-function openShell(files: Record<string, string> = committed) {
+function openShell(files: Record<string, string> = committed, more: (state: DeveloperState) => Partial<DeveloperState> = () => ({})) {
   let state: DeveloperState = { ...newDeveloperState(), files, committed };
+  state = { ...state, ...more(state) };
   const game = { getState: () => ({ player: { fullName: "Alex Doe" }, clock: { day: "tuesday", minutes: 9 * 60 } }) } as unknown as Game;
   return createShell(game, { whenReady: async () => {} } as unknown as ShellTools, () => state, (change) => { state = { ...state, ...change }; });
 }
@@ -63,6 +65,29 @@ test("Tab names the possibilities, without hidden files", async () => {
   expect(await tab(openShell(), "g^")).toEqual(["g^", "getopts", "git", "grep", "gunzip", "gzip"]);
   expect(await tab(openShell(), "cat src/bank.core/m^")).toEqual(["cat src/bank.core/m^"]);
   expect(await tab(openShell(), "cat src/Bank.Core/m^")).toEqual(["cat src/Bank.Core/Mon^", "Money.cs", "Month.cs"]);
+});
+
+test("Tab knows the branches", async () => {
+  const shell = openShell({ ...committed, "New.cs": "" }, (state) => {
+    const all = { ...state, ...withBranch(state, "local", "TP-1041", "1") };
+    return withBranch({ ...all, refs: { ...all.refs!, current: "TP-1041" } }, "tracked", "TP-1041", "1");
+  });
+  expect(shell.prompt().branch).toBe("TP-1041");
+  expect(await tab(shell, "git push -u o^")).toEqual(["git push -u origin ^"]);
+  expect(await tab(shell, "git push -u origin ^")).toEqual(["git push -u origin TP-1041 ^"]);
+  expect(await tab(shell, "git pull origin ^")).toEqual(["git pull origin master ^"]);
+  expect(await tab(shell, "git checkout m^")).toEqual(["git checkout master ^"]);
+  expect(await tab(shell, "git checkout ^")).toEqual(["git checkout ^", "master", "New.cs", "origin/master", "origin/TP-1041", "TP-1041"]);
+  expect(await tab(shell, "git merge origin/m^")).toEqual(["git merge origin/master ^"]);
+  expect(await tab(shell, "git branch -d t^")).toEqual(["git branch -d TP-1041 ^"]);
+  expect(await tab(shell, "git fet^")).toEqual(["git fetch ^"]);
+});
+
+test("on a day from before branches, Tab does not offer them", async () => {
+  const shell = openShell(committed, () => ({ refs: undefined }));
+  expect(await tab(shell, "git fet^")).toEqual(["git fet^"]);
+  expect(await tab(shell, "git checkout mas^")).toEqual(["git checkout mas^"]);
+  expect(await tab(shell, "git push origin ^")).toEqual(["git push origin master ^"]);
 });
 
 test("Tab offers Git only files that changed", async () => {

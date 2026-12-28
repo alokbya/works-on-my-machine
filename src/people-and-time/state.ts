@@ -7,7 +7,7 @@ import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { PersonId } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
-import { clockPace } from "../shared/state.ts";
+import { clockPace, currentMission } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import type { Choice, Replies, Reply, Round } from "./words/types.ts";
@@ -79,7 +79,25 @@ export interface Work {
   readonly lookedAtData: boolean;
   readonly searched: boolean;
   /** The last thing that happened to the player's code. */
-  readonly code: "untouched" | BuildOutcome | "committed" | "pushed" | "build failed" | "on the test site";
+  readonly code: "untouched" | BuildOutcome | "committed" | "on a branch" | "pushed" | "build failed" | "on the test site";
+}
+
+/** PC-11: Marcus and one pull request. */
+export interface RequestReview {
+  readonly number: number;
+  /** The ticket that was open when he read it. */
+  readonly mission: MissionId | null;
+  /** What he asked about, until it is gone. */
+  readonly asked: readonly Pick<ReviewRemark, "kind" | "name">[];
+  /** What he would do instead, for the player who asks. */
+  readonly instead: string;
+  /** What he is about to write, the next one first. */
+  readonly comments: readonly {
+    readonly text: string;
+    readonly due: StoryMinutes;
+    readonly approves?: boolean;
+    readonly replies?: readonly string[];
+  }[];
 }
 
 export interface PeopleState {
@@ -105,9 +123,9 @@ export interface PeopleState {
   readonly dianeHeardAt: StoryMinutes | null;
   /**
    * Diane's unanswered message, and when she stands up because of it (PPL-2). `excused`: the player's computer was down
-   * in the meantime, so the silence costs nothing (PC-6).
+   * in the meantime, so the silence costs nothing (PC-6). `mission`: the ticket that she asked about.
    */
-  readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean } | null;
+  readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean; readonly mission?: MissionId } | null;
   /** The player said "nearly done" about this mission. */
   readonly promise: MissionId | null;
   /** When the player first saw the problem of the open mission. */
@@ -133,6 +151,12 @@ export interface PeopleState {
 
   /** What Marcus asked about the last change that solved a ticket (PPL-7), until it is gone. Missing until the first one. */
   readonly review?: { readonly mission: MissionId; readonly asked: readonly Pick<ReviewRemark, "kind" | "name">[] } | null;
+
+  /**
+   * PC-11: the pull requests that Marcus has read. A day without this list began before the bank had pull requests. There
+   * he writes in the chat, and `review` is what he asked.
+   */
+  readonly requests?: readonly RequestReview[];
 
   /** Marcus's last command (PPL-6), until he has explained it. Days from an earlier version do not have this. */
   readonly pasted?: { readonly mission: MissionId; readonly explained: string } | null;
@@ -174,6 +198,7 @@ export function newPeopleState(): PeopleState {
     cluesGiven: {},
     lastClueAt: null,
     freeClueAt: null,
+    requests: [],
     thought: null,
     hadIdeaOnThisBreak: false,
     errands: [],
@@ -197,11 +222,8 @@ export const wait = ({ game }: Desk, minutes: StoryMinutes): StoryMinutes => min
 
 export const isFree = ({ game }: Desk): boolean => STAGES[game.getState().story.stage].free;
 
-/** The mission whose ticket is open, or undefined. */
-export function openMission({ game }: Desk): MissionId | undefined {
-  const { missions } = game.getState();
-  return (Object.keys(missions) as MissionId[]).find((id) => missions[id].status === "open");
-}
+/** The mission whose ticket the player works on, or undefined. */
+export const openMission = ({ game }: Desk): MissionId | undefined => currentMission(game.getState());
 
 /** Whether a mission still needs ideas and clues. */
 export const needsHelp = ({ status, solved }: MissionProgress): boolean => status === "open" && !solved;

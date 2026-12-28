@@ -6,9 +6,11 @@ import type { Game, OwnData } from "../../shared/parts.ts";
 import { contentsOf, type DiskState, fitsOnDisk, toState } from "../disk.ts";
 import { changedFiles, type DeveloperState, stagedFiles } from "../state.ts";
 import { describeSeconds, secondsNow } from "../story-date.ts";
+import { branchesIn, currentBranch } from "../branches.ts";
 import type { Tools } from "../tools.ts";
 import { type Choice, complete, type Completion, type Names } from "./complete.ts";
-import { COMMANDS, createGitCommand } from "./git-command.ts";
+import { commandsIn, createGitCommand } from "./git-command.ts";
+import { createHitchCommand } from "./hitch-command.ts";
 import { createMuleCommand } from "./mule-command.ts";
 
 export const REPO = `${HOME}/${REPO_FOLDER}`;
@@ -25,7 +27,7 @@ const fail = (stderr: string, exitCode = 1) => ({ stdout: "", stderr: stderr.end
 const COMPILED = "MZ\u0090 This program cannot be run in DOS mode. It has tried.\n";
 
 /** What Rash uses of the player's tools. */
-export type ShellTools = Pick<Tools, "repository" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "whenReady">;
+export type ShellTools = Pick<Tools, "repository" | "requests" | "ticketNumber" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "whenReady">;
 
 export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, update: (change: Partial<DiskState>) => void) {
   const fs = new InMemoryFs();
@@ -113,7 +115,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     source = state();
   }
 
-  const runGit = createGitCommand({ tools, state, write: (files) => update({ files }), repo: REPO });
+  const runGit = createGitCommand({ tools, state, isLate: () => game.getState().story.stage === "late", write: (files) => update({ files }), repo: REPO });
 
   /** Git works on the game's files. What the same line changed before it has to arrive first, and Git's changes come back. */
   const git = defineCommand("git", async (args, ctx) => {
@@ -135,6 +137,9 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     await filesIn();
     return answer;
   });
+
+  const runHitch = createHitchCommand({ game, tools, state });
+  const hitch = defineCommand("hitch", (args, ctx) => runHitch(args, ctx));
 
   const rowkeeper = defineCommand("rk", async (args, ctx) => {
     try {
@@ -171,7 +176,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     : ctx.exec!("bash", { cwd: ctx.cwd, args }));
 
   const date = defineCommand("date", async () => ok(describeSeconds(secondsNow(game.getState()))));
-  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, rowkeeper, open, date, rash] });
+  const bash = new Bash({ fs, cwd: REPO, customCommands: [git, mule, hitch, rowkeeper, open, date, rash] });
 
   async function prepare(): Promise<void> {
     await tools.whenReady();
@@ -195,7 +200,10 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const pathOf = (folder: string) => fs.resolvePath(cwd, folder.replace(/^~(?=\/)/, HOME));
   let commands: readonly Choice[] | undefined;
   const names: Names = {
-    gitCommands: COMMANDS,
+    gitCommands: () => commandsIn(state()),
+    branch: () => currentBranch(state()),
+    requests: () => state().requests?.map(({ number }) => String(number)) ?? [],
+    branches: () => state().refs ? [...branchesIn(state(), "local").map(([name]) => name), ...branchesIn(state(), "tracked").map(([name]) => `origin/${name}`)] : [],
     async commands() {
       if (!commands) {
         const { stdout } = await bash.exec("compgen -A command; compgen -A builtin; compgen -k");
@@ -230,7 +238,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   }
   return {
     folder: () => cwd,
-    prompt: () => ({ path: cwd.replace(HOME, "~"), branch: cwd.startsWith(REPO) ? state().merge ? "master|MERGING" : "master" : null }),
+    prompt: () => ({ path: cwd.replace(HOME, "~"), branch: cwd.startsWith(REPO) ? `${currentBranch(state())}${state().merge ? "|MERGING" : ""}` : null }),
     run: (line: string) => inTurn(() => run(line)),
     /** What the Tab key makes of the line. */
     complete: (line: string, cursor: number): Promise<Completion> => inTurn(async () => {

@@ -6,6 +6,7 @@ import type { Diagnostic, SourceFiles } from "../../shared/computer.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { changedFiles, fingerprint, FIRST_OPEN_FOLDERS, type StudioResult, type StudioState } from "../state.ts";
 import { useTools } from "../tools.ts";
+import { currentBranch } from "../branches.ts";
 import { fileName, foldersAbove } from "../paths.ts";
 import { resultOf } from "./code-search.ts";
 import { FileTree } from "./FileTree.tsx";
@@ -353,7 +354,7 @@ export default function Studio() {
         {tabLeaves && active && !besides && <span>The Tab key leaves the editor (Ctrl+M)</span>}
         <span className={styles.right}>{active && !besides && `Line ${cursor.line}, column ${cursor.column}`}</span>
         <span>{shown && languageName(shown)}</span>
-        <span>Branch: master</span>
+        <span>Branch: {currentBranch(state)}</span>
       </footer>
     </div>
   );

@@ -1,0 +1,20 @@
+.bar { display: grid; gap: 6px; margin-bottom: 6px; }
+.bar button { padding: 5px 8px; font-weight: 600; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
+.bar button.wanted { color: #fff; background: #5d4f8c; border-color: #4b3f72; }
+.bar > div { display: flex; gap: 6px; }
+.bar > div > button { flex: none; }
+.bar > div > .current { display: flex; flex: 1; gap: 6px; justify-content: space-between; min-width: 0; }
+.current > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar ul { margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
+.bar li { display: flex; gap: 4px; align-items: center; }
+.bar li button { padding: 3px 7px; font-size: 12px; font-weight: 400; border-color: #c9c2d8; }
+.bar li button:first-child { flex: 1; min-width: 0; overflow: hidden; font-size: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; }
+.bar li button:first-child:hover { background: #e6e1f0; }
+.bar li button[aria-current="true"] { font-weight: 700; background: #dcd3f0; }
+.bar form { display: flex; gap: 6px; }
+.bar input { flex: 1; min-width: 0; padding: 4px 7px; font: inherit; background: #fff; border: 1px solid #b0a7c6; border-radius: 3px; }
+.bar p { margin: 0; color: #6a6380; }
+.request { display: grid; gap: 4px; padding: 6px 8px; background: #f7f5fb; border-left: 4px solid #8a7cb8; }
+.request > div { display: flex; gap: 6px; }
+.request button:first-child { flex: 1; font-weight: 400; text-align: left; }
+.request p { font-size: 12px; }

@@ -36,6 +36,18 @@ beforeEach(() => {
   game.send({ type: "player/moved-to", place: "desk" });
 });
 
+it("says who wrote into a pull request, with the page that a click opens, but not while the player reads it (PC-11)", () => {
+  const comment = { type: "pull-request/commented", number: 3, from: "marcus", text: "Approved.", approves: true } as const;
+  game.send(comment);
+  expect(own.getState().notices.at(-1)).toMatchObject({ title: "Pull request #3", text: "Marcus Obi approved it.", tool: "browser", address: "git.thirdprairie.example/pulls/3" });
+  const { length } = own.getState().notices;
+  open("browser");
+  game.send({ type: "browser/navigated", address: "git.thirdprairie.example/pulls/3" });
+  game.send({ type: "player/looked-at", view: "monitor" });
+  game.send(comment);
+  expect(own.getState().notices).toHaveLength(length);
+});
+
 it("keeps the order of the task bar when another window comes to the front", () => {
   open("mail", "studio", "browser", "mail");
   expect(front()).toBe("mail");

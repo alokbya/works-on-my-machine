@@ -10,7 +10,8 @@
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
 - `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later. A computer that the player turned off (PC-9) is no excuse, and Diane asks about it.
-- `code/reviewed`, for Marcus's questions about a change.
+- `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. He writes nothing after 5 pm. What he merges on Wednesday morning is in Developer tools. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
+- `mission/needs-work`: when merged code does not solve its ticket, whoever reported the ticket says so in the chat.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 
@@ -20,7 +21,7 @@
 - `Visit`: talking in person, at the bottom of the view. It shows a visitor when `state.people.visitor` has arrived and the player is at the desk, and a short talk after `player/approached`. The keys 1 to 3 choose an answer, so it also works while the mouse is captured for walking.
 - `Thought`: the idea after a break. It waits while the player holds the phone or talks to the duck.
 - `Duck`: explaining the problem to the rubber duck. The app shows it while `state.player.holding` is `"duck"`.
-- Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
+- Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `pull-request/commented`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
 Computer shows the notification for a new message, so that it also appears while Deskside is closed.
 
@@ -37,7 +38,8 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `day.ts` | Once per minute, decides what happens next. At most one message or visit |
 | `messages.ts` | The chat, the player's replies, Marcus's clues |
 | `commands.ts` | The commands that Marcus pastes. A line of a message that starts with `$ ` is a command, and gets a Copy button |
-| `review.ts` | What Marcus asks about the change that solved a ticket. Developer tools finds it, and `words/review.ts` has the questions |
+| `pull-requests.ts` | What Marcus writes in a pull request, with his approval. `words/pull-requests.ts` has the words around his questions |
+| `review.ts` | Which questions he asks, for a pull request and for the chat of a day without them. Developer tools finds what he can ask about, and `words/review.ts` has the questions |
 | `talks.ts` | Talking in person |
 | `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |
 | `state.ts` | This folder's saved data |

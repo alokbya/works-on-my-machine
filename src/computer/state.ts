@@ -21,6 +21,8 @@ export interface Notice {
   readonly text: string;
   /** The window that a click opens. */
   readonly tool: ToolId;
+  /** The page that the Browser window shows after the click. */
+  readonly address?: string;
   readonly until: StoryMinutes;
 }
 

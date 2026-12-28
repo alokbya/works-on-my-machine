@@ -36,7 +36,14 @@ export interface GameEvents {
   "mission/started": { mission: MissionId };
   "mission/problem-seen": { mission: MissionId };
   "mission/hint-given": { mission: MissionId };
-  /** Possible only when the code on the test site solves the mission, and not during the choice at 5 pm. */
+  /** PC-11: there is a pull request for the ticket. The player can go on with the next one. */
+  "mission/in-review": { mission: MissionId };
+  /** PC-11: the ticket needs the player again. "not solved": the merged code is on the test site, and the problem is still there. */
+  "mission/needs-work": { mission: MissionId; because: "build" | "closed" | "not solved" };
+  /**
+   * Possible only when the code on the test site solves the mission, and not during the choice at 5 pm. On Wednesday it is
+   * possible until the player's update, because Marcus merges what is left in the morning (PC-11).
+   */
   "mission/ticket-closed": { mission: MissionId };
 
   // The player in the office
@@ -90,11 +97,16 @@ export interface GameEvents {
   "code/build-started": object;
   /** `unchanged`: the code is exactly the last commit, so the result says nothing about new work. */
   "code/built": { outcome: BuildOutcome; unchanged?: boolean };
-  "code/committed": { commit: CommitId };
-  "code/pushed": { commit: CommitId };
+  /** `mission`, here and below: the ticket that the branch is for (PC-11). Missing on days from before branches. */
+  "code/committed": { commit: CommitId; mission?: MissionId };
+  /** The player's commits are on the server's master: after a pull request (PC-11), or after a push on days from before it. */
+  "code/pushed": { commit: CommitId; mission?: MissionId };
+  /** PC-11: the player's commits are on a branch of the server, which is not master. */
+  "code/branch-pushed": { branch: string; commit: CommitId; mission?: MissionId };
   "code/pulled": { conflicts: boolean };
-  "build-mule/started": { commit: CommitId };
-  "build-mule/finished": { commit: CommitId; outcome: BuildOutcome };
+  /** `branch`: missing for master, the only one that goes to the test site. */
+  "build-mule/started": { commit: CommitId; branch?: string; mission?: MissionId };
+  "build-mule/finished": { commit: CommitId; outcome: BuildOutcome; branch?: string; mission?: MissionId };
   /**
    * The commit is now on the test site. `solved` lists every mission whose hidden checks pass with that commit.
    * Build Mule sends this after a build that passes, and Developer tools once for the starting code.
@@ -106,6 +118,26 @@ export interface GameEvents {
    * the most important one. `again`: something else is on the test site now, and these are the ones that are still true.
    */
   "code/reviewed": { mission: MissionId; remarks: readonly ReviewRemark[]; again: boolean };
+
+  // Pull requests (PC-11). On days that have them, "pull-request/reviewed" takes the place of "code/reviewed".
+  "pull-request/opened": { number: number };
+  /**
+   * The newest version of a pull request has been compared with the code before it, for Marcus. Nobody knows yet whether it
+   * solves anything. Without an open ticket `mission` is null. `remarks` is null when nobody could compare them.
+   */
+  "pull-request/reviewed": { number: number; mission: MissionId | null; remarks: readonly ReviewRemark[] | null };
+  "pull-request/commented": { number: number; from: PersonId; text: string; approves?: boolean; replies?: readonly string[] };
+  "pull-request/replied": { number: number; reply: string };
+  /** "code/pushed" follows with the same commit. */
+  "pull-request/merged": { number: number; commit: CommitId };
+  /**
+   * Wednesday before the standup: Marcus has read what was still open when the player went home. Comes once on every day,
+   * also when there was nothing to read. "build": it did not pass. "conflict": he does not decide for the player.
+   */
+  "pull-request/morning-over": {
+    merged: readonly { number: number; mission: MissionId | null }[];
+    left: readonly { number: number; mission: MissionId | null; because: "build" | "conflict" | "no time" }[];
+  };
 
   // Phone game
   "phone/game-finished": { score: number };

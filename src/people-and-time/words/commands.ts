@@ -67,21 +67,38 @@ const pushIt: PastedCommand = {
   explained: "Each && goes on only if the part before it worked, so a red test never gets pushed. The target is the word after /t:.",
 };
 
+/** PC-11: the same on a branch. */
+const pushBranch: PastedCommand = {
+  command: "git pull origin master && mule CustomerLookup.sln /t:Build && git push -u origin HEAD",
+  change: "Use the test target before you push. Mine only builds, because there was nothing to test. That's what I told myself.",
+  explained: "Each && goes on only if the part before it worked, so a red test never gets pushed. The target is the word after /t:. HEAD is the branch that you're on, so I never have to type its name.",
+};
+
+const readBranch: PastedCommand = {
+  command: "git diff origin/master...HEAD src/CustomerLookup.Data/AccountRepository.cs",
+  change: "That's one file, and it's mine again. Leave it out, and you see what I see in your pull request.",
+  explained: "Three dots mean: what this branch has changed since it left master. HEAD is the branch that you're on. The path at the end is the file.",
+};
+
 const likeBuildMule: PastedCommand = {
   command: 'mule CustomerLookup.sln "/t:Clean;Build" /p:Configuration=Debug /v:normal',
   change: "Build Mule does nearly the same. But it builds the release configuration, and it runs the tests target at the end.",
   explained: "The configuration is the word after the equals sign. One more target goes behind another semicolon, inside the quotes. Without the quotes, Rash thinks the line is over.",
 };
 
-/** What helps, by the last thing that happened to the player's code. "ticket" is where the ticket's own commands belong. */
-export const general: Readonly<Record<Work["code"], readonly (readonly [id: string, command: PastedCommand] | "ticket")[]>> = {
+/**
+ * What helps, by the last thing that happened to the player's code. "ticket" is where the ticket's own commands belong.
+ * `withRequests`: false on a day from before pull requests (PC-11), where everybody pushes to master.
+ */
+export const general = (withRequests: boolean): Readonly<Record<Work["code"], readonly (readonly [id: string, command: PastedCommand] | "ticket")[]>> => ({
   "untouched": ["ticket", ["search", search], ["rebuild", rebuild]],
   "did not compile": [["rebuild", rebuild], "ticket", ["search", search]],
   "stopped": [["rebuild", rebuild], "ticket", ["search", search]],
   "tests failed": [["one-test", oneTest], "ticket", ["search", search], ["rebuild", rebuild]],
   "passed": [["read-it", readIt], ["one-test", oneTest]],
-  "committed": [["push-it", pushIt]],
+  "committed": [withRequests ? ["push-branch", pushBranch] : ["push-it", pushIt]],
+  "on a branch": [["read-branch", readBranch], ["like-build-mule", likeBuildMule]],
   "pushed": [["like-build-mule", likeBuildMule]],
   "build failed": [["like-build-mule", likeBuildMule], ["one-test", oneTest], "ticket"],
   "on the test site": ["ticket", ["search", search]],
-};
+});

@@ -1,9 +1,10 @@
-// Reads the change that solved a ticket, and finds what Marcus will ask about (PPL-7). The fix counts in any case (firm
-// rule 3), so this only runs after Build Mule has found the ticket solved, and it changes no score.
+// Reads the player's change, and finds what Marcus will ask about (PPL-7). It changes no score, and the fix counts in any
+// case (firm rule 3). It runs for every pull request (PC-11), before anybody knows whether the ticket is solved. On days
+// from before pull requests, it runs after Build Mule has found the ticket solved.
 //
 //   the code when the ticket arrived ─┐
 //   coworkers' commits since then ────┴─► the code without the player's work ─┐
-//   the commit on the test site ──────────────────────────────────────────────┴─► the player's own lines
+//   the pull request, or the test site ───────────────────────────────────────┴─► the player's own lines
 //
 // CodeReview.cs and the rules for TypeScript below read those lines. Then the tests run twice: with the change, to find
 // lines that no test reaches (Coverage.cs), and with the old code, where at least one test should fail.
@@ -17,6 +18,7 @@ import type { Builds } from "./builds.ts";
 import { type CodeChange, type CSharp, isCSharp } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
 import { fileName } from "./paths.ts";
+import type { PullRequest } from "./pull-requests.ts";
 import type { BankRepository } from "./repository.ts";
 import type { DeveloperState } from "./state.ts";
 
@@ -132,7 +134,7 @@ export const ownLines = (before: SourceFiles, after: SourceFiles): CodeChange["l
 interface Options extends ReviewTools {
   readonly game: Game;
   readonly own: OwnData<DeveloperState>;
-  readonly repository: Pick<BankRepository, "service" | "commitsSince">;
+  readonly repository: Pick<BankRepository, "service" | "commitsSince" | "git">;
   whenReady(): Promise<void>;
 }
 
@@ -141,7 +143,7 @@ export function createReviewer({ game, own, repository, whenReady, ...tools }: O
   function commitBefore(id: MissionId): CommitId | undefined {
     const { builds, heard } = own.getState();
     const arrived = heard[id]?.["mission/started"];
-    return arrived === undefined ? undefined : builds.findLast(({ startsAt }) => startsAt <= arrived)?.commit;
+    return arrived === undefined ? undefined : builds.findLast(({ startsAt, branch }) => startsAt <= arrived && !branch)?.commit;
   }
 
   async function changeSince(older: CommitId, commit: CommitId, mission: Mission): Promise<CodeChange> {
@@ -174,14 +176,59 @@ export function createReviewer({ game, own, repository, whenReady, ...tools }: O
     game.send({ type: "code/reviewed", mission: id, remarks, again });
   }
 
-  /** One after the other, so that the answers arrive in order. A review that fails is only a message less. */
-  let last = Promise.resolve();
-  function add(deployed: Pick<GameEventOf<"site/deployed">, "commit" | "solved">): void {
-    last = last.then(() => review(deployed)).catch((error: unknown) => console.warn("Marcus could not read the change.", error));
+  /**
+   * The commit to compare a pull request with: where its branch left master. A second one for the same ticket is compared
+   * with the code before the first one, because only there a test can fail without the fix.
+   */
+  async function commitBeforeRequest({ number, head, ticket }: PullRequest): Promise<CommitId> {
+    const { requests = [], branches } = own.getState();
+    const { log, mergeBase } = await repository.git();
+    const first = requests.find((other) => other.ticket === ticket && other.status === "merged" && other.number < number);
+    return first ? (await log(first.merged!.commit, 1))[0]!.parents[0]! : await mergeBase(branches.server, head) ?? branches.server;
   }
 
+  /** PC-11. A review that fails must not stop the merge, so the event comes in any case. */
+  async function readRequest(number: number): Promise<void> {
+    await whenReady();
+    const find = () => own.getState().requests?.find((request) => request.number === number && request.status === "open");
+    const request = find();
+    const head = request?.head;
+    const id = request?.ticket;
+    const mission = id && game.missions[id];
+    const remarks = mission
+      ? await commitBeforeRequest(request).then((older) => changeSince(older, request.head, mission)).then((change) => reviewChange(tools, change, mission)).catch((error: unknown) => {
+        console.warn("Marcus could not read the change.", error);
+        return null;
+      })
+      : null;
+    if (!head || find()?.head !== head) {
+      return; // Merged, closed, or there is a newer version, which comes next.
+    }
+    const state = own.getState();
+    own.setState({ ...state, requests: state.requests!.map((request) => request.number === number ? { ...request, read: head } : request) });
+    game.send({ type: "pull-request/reviewed", number, mission: id ?? null, remarks });
+  }
+
+  /** One after the other, so that the answers arrive in order. A review that fails is only a message less. */
+  let last = Promise.resolve();
+  const inTurn = (read: () => Promise<void>) => {
+    last = last.then(read).catch((error: unknown) => console.warn("Marcus could not read the change.", error));
+  };
+  const add = (deployed: Pick<GameEventOf<"site/deployed">, "commit" | "solved">) => inTurn(() => review(deployed));
+  const addRequest = (number: number) => inTurn(() => readRequest(number));
+
   return {
+    addRequest,
+
     start(): void {
+      if (own.getState().refs) {
+        for (const { number, head, read, status } of own.getState().requests ?? []) {
+          if (status === "open" && read !== head) {
+            addRequest(number); // A reload came before he was done.
+          }
+        }
+        return;
+      }
       game.listen((event) => {
         if (event.type === "site/deployed" && event.solved.length > 0) {
           add(event);

@@ -16,26 +16,29 @@ const LABELS: Readonly<Record<MuleBuild["status"], string>> = {
 };
 
 const STEPS = ["Fetch", "Compile", "Test", "Deploy"];
+/** PC-11: a branch does not go to the test site. */
+const BRANCH_STEPS = STEPS.slice(0, -1);
 
 function look(status: MuleBuild["status"]): string | undefined {
   return status === "passed" ? styles.passed : status === "waiting" || status === "running" ? styles.active : styles.failed;
 }
 
 /** While a build runs: which step it is at. */
-function Progress({ build: { startsAt, endsAt, status } }: { readonly build: MuleBuild }) {
+function Progress({ build: { startsAt, endsAt, status, branch } }: { readonly build: MuleBuild }) {
+  const steps = branch ? BRANCH_STEPS : STEPS;
   const done = useGameState(({ clock }) => status === "waiting" ? 0 : Math.min(1, Math.max(0, (clock.minutes - startsAt) / (endsAt - startsAt || 1))));
-  const step = status === "waiting" ? -1 : Math.min(STEPS.length - 1, Math.floor(done * STEPS.length));
+  const step = status === "waiting" ? -1 : Math.min(steps.length - 1, Math.floor(done * steps.length));
   return (
     <div className={styles.progress}>
       <div role="progressbar" aria-label="Build progress" aria-valuenow={Math.round(done * 100)}><div style={{ width: `${done * 100}%` }} /></div>
-      <ol>{STEPS.map((name, index) => <li key={name} aria-current={index === step}>{name}</li>)}</ol>
+      <ol>{steps.map((name, index) => <li key={name} aria-current={index === step}>{name}</li>)}</ol>
       <p>{status === "waiting" ? "Waiting for its turn." : "The mule is walking. It does not walk faster when watched."}</p>
     </div>
   );
 }
 
 export function BuildMule() {
-  const [{ builds }] = useTools();
+  const [{ builds, refs }] = useTools();
   const [chosen, setChosen] = useState<number | null>(null);
   const newest = [...builds].reverse();
   // Follows the newest build until the player picks another one.
@@ -45,14 +48,14 @@ export function BuildMule() {
     <div className={styles.mule}>
       <header>
         <strong>customer-lookup</strong>
-        <span>builds every push to master</span>
+        <span>{refs ? "builds every push, and puts master on the test site" : "builds every push to master"}</span>
         <span className={styles.site}>{deployed ? `On the test site: build #${deployed.number}` : "Nothing is on the test site yet"}</span>
       </header>
       <nav aria-label="Builds">
         {newest.map((item) => (
           <button key={item.number} type="button" aria-pressed={item.number === build?.number} onClick={() => setChosen(item.number === newest[0]?.number ? null : item.number)}>
             <span className={look(item.status)}>{LABELS[item.status]}</span>
-            <strong>#{item.number}</strong>
+            <strong>#{item.number}{refs && <span className={styles.branch}>{item.branch ?? "master"}</span>}</strong>
             <span className={styles.message}>{item.message.split("\n")[0]}</span>
             <small>{item.author}, {item.pushed}</small>
           </button>
@@ -61,7 +64,7 @@ export function BuildMule() {
       <main>
         {build && (
           <article key={build.number}>
-            <h3>Build #{build.number} <span className={look(build.status)}>{LABELS[build.status]}</span></h3>
+            <h3>Build #{build.number}{refs && ` of ${build.branch ?? "master"}`} <span className={look(build.status)}>{LABELS[build.status]}</span></h3>
             {build.status === "waiting" || build.status === "running"
               ? <Progress build={build} />
               : <pre tabIndex={0} aria-label={`Log of build #${build.number}`}>{build.log ?? "The log is being fetched from the archive…"}</pre>}

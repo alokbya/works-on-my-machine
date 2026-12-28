@@ -48,7 +48,8 @@ export function deliver(desk: Desk, message: Pick<PlannedMessage, "from" | "text
 /** A question from Diane has to be answered, or she comes to the desk (PPL-2). */
 export function deliverQuestion(desk: Desk, message: Pick<PlannedMessage, "from" | "text" | "replies">, at: StoryMinutes): void {
   const id = deliver(desk, message, at);
-  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS, excused: hasCrashed(desk.game.getState()) } });
+  const mission = openMission(desk);
+  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS, excused: hasCrashed(desk.game.getState()), ...mission && { mission } } });
 }
 
 /** PC-6: the player cannot answer Diane now, so the silence is not their fault. */

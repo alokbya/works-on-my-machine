@@ -63,7 +63,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: npm ci
       - run: npm run build
-      - run: npm run upload -- --prod --message "$GITHUB_SHA"
+      # Netlify's tool prints the owner's domain, and everybody can read this log. With "bash", a failed upload still stops here.
+      - run: npm run upload -- --prod --message "$GITHUB_SHA" 2>&1 | sed -E 's|https?://[^ >]+|(address)|g'
+        shell: bash
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       - run: npm run check-published -- https://works-on-my-machine-game.netlify.app/

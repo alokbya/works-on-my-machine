@@ -400,24 +400,35 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
   await check("The mouse over a name shows its type, in C# and in TypeScript", async () => {
     const popup = page.locator(".monaco-hover:visible");
     /** Holds the mouse over a word in the first line that has it. */
-    const hover = async (path: string, word: string) => {
-      await openFile(page, path);
-      await page.mouse.move(...await pointAt(word, word), { steps: 3 });
+    const hover = async (word: string, nudge = 0) => {
+      const [x, y] = await pointAt(word, word);
+      await page.mouse.move(x + nudge, y, { steps: 3 });
+    };
+    /** If the editor draws the code again just then, it forgets the popup until the mouse moves. A hand is never as still as this mouse. */
+    const hoverUntil = async (word: string, type: string | RegExp) => {
+      for (let tries = 0; tries < 15; tries++) {
+        await hover(word, tries % 2);
+        if (await popup.getByText(type).waitFor({ timeout: 2000 }).then(() => true, () => false)) {
+          return;
+        }
+      }
+      assert.fail(`The mouse over ${word} does not show ${type}`);
     };
     const leave = async () => {
       await page.keyboard.press("Escape");
       await studio.getByRole("status").hover();
       await popup.waitFor({ state: "hidden" });
     };
-    await hover(BANK.startup, "WebApplication");
-    await popup.getByText("class ThirdPrairie.Web.WebApplication").waitFor();
+    await openFile(page, BANK.startup);
+    await hoverUntil("WebApplication", "class ThirdPrairie.Web.WebApplication");
     await popup.getByText("An application on a server: its addresses, its controllers and its pages.").waitFor();
     await leave();
-    await hover(BANK.customerList, "customers");
-    await popup.getByText(/customers: Customer\[\]/).waitFor({ timeout: 30_000 });
+    await openFile(page, BANK.customerList);
+    await hoverUntil("customers", /customers: Customer\[\]/);
     await leave();
     // For the editor, JSON is a kind of TypeScript. It has no types.
-    await hover("src/CustomerLookup.Pages/package.json", '"name"');
+    await openFile(page, "src/CustomerLookup.Pages/package.json");
+    await hover('"name"');
     await page.waitForTimeout(1000);
     assert.equal(await popup.count(), 0);
   });

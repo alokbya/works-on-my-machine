@@ -10,7 +10,7 @@ import styles from "./Tickets.module.css";
 
 function Ticket({ id }: { readonly id: MissionId }) {
   const game = useGame();
-  const { ticket } = game.missions[id]!;
+  const { ticket, limitTest } = game.missions[id]!;
   const { status } = useGameState((state) => state.missions[id]);
   const player = useGameState((state) => state.player);
   const deployed = useGameState((state) => state.computer.deployed);
@@ -23,9 +23,11 @@ function Ticket({ id }: { readonly id: MissionId }) {
   };
 
   const close = () => {
-    const { solved } = game.getState().missions[id];
+    const { solved, untested } = game.getState().missions[id];
     const closed = solved && game.send({ type: "mission/ticket-closed", mission: id });
-    setRefused(closed ? null : `${PEOPLE[ticket.from].name} tried the test site, and the problem is still there. `
+    setRefused(closed ? null
+      : untested && limitTest ? limitTest.refused
+      : `${PEOPLE[ticket.from].name} tried the test site, and the problem is still there. `
       + "A ticket can only close when the test site runs code that solves it: commit, push, and wait for Build Mule to deploy.");
   };
 
@@ -59,7 +61,8 @@ function Ticket({ id }: { readonly id: MissionId }) {
           <>
             <button type="button" onClick={close}>Close ticket</button>
             <p>{deployed ? <>The test site runs commit <code>{deployed.slice(0, 7)}</code>.</> : "The test site is starting."}</p>
-            {refused && <p role="alert" className={styles.refused} key={refused}>{refused}</p>}
+            {/* Below a long ticket, the answer would otherwise appear where nobody sees it. */}
+            {refused && <p role="alert" className={styles.refused} key={refused} ref={(line) => { line?.scrollIntoView({ block: "nearest" }); }}>{refused}</p>}
           </>
         )}
       </footer>

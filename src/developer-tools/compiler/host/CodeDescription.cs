@@ -9,8 +9,11 @@ namespace WorksOnMyMachine.Compiler;
 internal sealed record Description(string Signature, string Documentation, Location Name);
 
 /// <summary>Says what a name in the code is and which type it has, such as "(local variable) DateTime? closedOn".</summary>
-/// <param name="frameworkComments">What the bank's framework says about its own names, by documentation ID.</param>
-internal sealed partial class CodeDescription(IReadOnlyDictionary<string, string> frameworkComments)
+/// <param name="comments">
+/// What the libraries say about their own names: for each library and version, such as "Rungs 1.4.2.0", the text of every
+/// documentation ID.
+/// </param>
+internal sealed partial class CodeDescription(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> comments)
 {
     /// <summary>Like the list of suggestions, and also what a constant holds and whether a property can be set.</summary>
     private static readonly SymbolDisplayFormat Format = new(
@@ -23,8 +26,8 @@ internal sealed partial class CodeDescription(IReadOnlyDictionary<string, string
         miscellaneousOptions: CodeCompletion.Format.MiscellaneousOptions);
 
     /// <summary>Reads the file that the C# compiler writes about a library.</summary>
-    public static CodeDescription WithComments(string libraryXml) =>
-        new(Member().Matches(libraryXml).ToDictionary(member => member.Groups["id"].Value, member => SummaryIn(member.Groups["text"].Value)));
+    public static IReadOnlyDictionary<string, string> ReadComments(string libraryXml) =>
+        Member().Matches(libraryXml).ToDictionary(member => member.Groups["id"].Value, member => SummaryIn(member.Groups["text"].Value));
 
     public Description? At(SemanticModel model, int position)
     {
@@ -33,7 +36,7 @@ internal sealed partial class CodeDescription(IReadOnlyDictionary<string, string
             return null;
         }
 
-        return new Description(Sign(model, name, symbol), DocumentationOf(symbol), name.GetLocation());
+        return new Description(Sign(model, name, symbol), Explain(symbol), name.GetLocation());
     }
 
     private static string Sign(SemanticModel model, SyntaxToken name, ISymbol symbol) => symbol switch
@@ -101,6 +104,19 @@ internal sealed partial class CodeDescription(IReadOnlyDictionary<string, string
         return more > 0 ? $" (+ {more} more)" : "";
     }
 
+    /// <summary>The comment about a name. If the name is outdated, a second paragraph says what to use instead.</summary>
+    public string Explain(ISymbol symbol)
+    {
+        var text = DocumentationOf(symbol);
+        return OutdatedBecause(symbol) is { } reason ? $"{text}\n\nOutdated. {reason}".Trim() : text;
+    }
+
+    /// <summary>What a library says about a name that it wants to get rid of. Null for all other names.</summary>
+    public static string? OutdatedBecause(ISymbol symbol) =>
+        symbol.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == "System.ObsoleteAttribute") is { } mark
+            ? mark.ConstructorArguments.FirstOrDefault().Value as string ?? ""
+            : null;
+
     private string DocumentationOf(ISymbol symbol)
     {
         var written = (symbol is IMethodSymbol { ReducedFrom: { } extension } ? extension : symbol).OriginalDefinition;
@@ -110,10 +126,16 @@ internal sealed partial class CodeDescription(IReadOnlyDictionary<string, string
         }
 
         var text = written.DeclaringSyntaxReferences.Select(reference => CommentAbove(reference.GetSyntax())).FirstOrDefault(comment => comment != "")
-            ?? frameworkComments.GetValueOrDefault(written.GetDocumentationCommentId() ?? "", "");
+            ?? CommentIn(written);
         // "[Test]" and "new Database(…)" mean a constructor. Most people only describe the type.
         return text == "" && written is IMethodSymbol { MethodKind: MethodKind.Constructor } ? DocumentationOf(written.ContainingType) : text;
     }
+
+    /// <summary>What a library wrote. .NET itself brings no comments along, because they would be a large download.</summary>
+    private string CommentIn(ISymbol written) =>
+        written.ContainingAssembly?.Identity is { } library && comments.TryGetValue($"{library.Name} {library.Version}", out var known)
+            ? known.GetValueOrDefault(written.GetDocumentationCommentId() ?? "", "")
+            : "";
 
     /// <summary>The compiler skips these comments, because a build does not need them. So they are ordinary comments here.</summary>
     private static string CommentAbove(SyntaxNode declaration) =>

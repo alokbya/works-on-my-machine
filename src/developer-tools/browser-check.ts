@@ -376,12 +376,12 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await message.getByText("This is the only implementation of 'ForCustomer'").waitFor();
 
     await choose(": Controller", "Controller", "Go to Implementation");
-    await results.getByText("5 implementations of Controller", { exact: true }).waitFor();
+    await results.getByText("6 implementations of Controller", { exact: true }).waitFor();
     await choose("class CustomersController", "CustomersController", "Go to Base or Interface");
     await message.getByText("'CustomersController' is based on 'Controller', which is not in the bank's code").waitFor();
     await page.reload();
     await waitForGame(page);
-    await results.getByText("5 implementations of Controller", { exact: true }).waitFor();
+    await results.getByText("6 implementations of Controller", { exact: true }).waitFor();
 
     // Only C# has these. In a page of the site, the menu does not offer them.
     await openFile(page, BANK.customerList);

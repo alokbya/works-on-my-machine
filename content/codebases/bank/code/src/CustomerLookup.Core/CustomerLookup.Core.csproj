@@ -26,9 +26,13 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="Rungs, Version=1.4.2.0">
+      <HintPath>..\..\packages\Rungs.1.4.2\lib\net46\Rungs.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+    <None Include="packages.config" />
   </ItemGroup>
   <Import Project="$(LanternworksBuild)\Lanternworks.CSharp.targets" />
 </Project>

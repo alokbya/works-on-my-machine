@@ -1,6 +1,6 @@
 // The missions and how far the player is. A mission's content comes from its files: docs/mission-format.md.
 
-export const MISSION_IDS = ["mission-1", "mission-2", "mission-3", "mission-4", "mission-5", "mission-6"] as const;
+export const MISSION_IDS = ["mission-1", "mission-2", "mission-3", "mission-4", "mission-5", "mission-6", "mission-7"] as const;
 export type MissionId = (typeof MISSION_IDS)[number];
 
 /** A day has one mission of each difficulty, from easy to hard. The player never sees a number. */
@@ -51,6 +51,13 @@ export const ANSWER_IDS: Readonly<Record<MissionId, readonly string[]>> = {
     "only-away-from-zero", // rounds a double that is already too small
     "only-decimal", // rounds half a cent to the even neighbor
   ],
+  "mission-7": [
+    "fix",
+    "pasted-postage", // copied from a question about parcels, with the names unchanged
+    "renamed", // the old names became From, with the same numbers
+    "one-dollar-later", // the next number after 1000 is 1001, as for shoe sizes
+    "otherwise-as-the-end", // a last rung with a special value, from version 1
+  ],
 };
 
 export const isMissionId = (id: string): id is MissionId => (MISSION_IDS as readonly string[]).includes(id);
@@ -63,4 +70,6 @@ export interface MissionProgress {
   readonly hintsGiven: number;
   /** Whether the code on the test site passes the checks that the player cannot see or edit. */
   readonly solved: boolean;
+  /** The code on the test site is right, and only the test that the ticket asks for is missing. `solved` is false then. */
+  readonly untested?: boolean;
 }

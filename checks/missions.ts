@@ -1,6 +1,7 @@
 // Plays the missions in Chrome like a person: from the open ticket to the closed one, with clicks and keys, and with the
 // mistakes that the missions expect. Missions 2 and 3 have a visitor each, who starts at the end of the mission before.
-// A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with the other three.
+// A third visitor plays a whole day with missions 4, 5 and 6, and then gets a new day with tickets that are new to them.
+// Two more play mission 7 (package-ticket.ts), after missions 1 and 2, and after 4 and 5.
 // Mission 1 is played in src/computer/browser-check.ts. Two more visitors run everything that Marcus pastes (PPL-6), and
 // read what he asks about a change (PPL-7).
 //   npm run check -- missions
@@ -16,6 +17,7 @@ import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
+import { type Hands, playPackageInRash, playPackageInStudio } from "./package-ticket.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "./play.ts";
 import { createReport } from "./report.ts";
 import { send, startWork, state, waitForGame } from "./window-game.ts";
@@ -486,35 +488,44 @@ async function playNewerDay(page: Page): Promise<void> {
     await closeTicket(page, "mission-6");
   });
 
-  await step("The next day has the three tickets that the player has not had, and nothing on the screen says how hard one is", async () => {
+  await step("The next day has three tickets that the player has not had, and nothing on the screen says how hard one is", async () => {
     assert.ok(!/difficulty|level [123]|\b(easy|medium|hard)\b/i.test(await (await openTool(page, "Tickets")).innerText()));
     await page.addInitScript(() => { window.todaysMissions = "by chance"; });
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Start a new day" }).click();
     await page.waitForFunction(() => window.game?.getState().story.stage === "commute");
     const { today, missions } = await state(page);
-    assert.deepEqual(today, FIRST_MISSIONS);
+    assert.deepEqual(today.slice(0, 2), ["mission-1", "mission-2"]);
+    assert.ok(today.length === 3 && ["mission-3", "mission-7"].includes(today[2]!), today.join());
     assert.ok(Object.values(missions).every(({ status }) => status === "waiting"));
     await page.reload();
     await waitForGame(page);
-    assert.deepEqual((await state(page)).today, FIRST_MISSIONS);
+    assert.deepEqual((await state(page)).today, today);
   });
 }
+
+/** Runs a line in Rash, and returns what it printed. Fails if the line did. */
+async function runInRash(page: Page, line: string): Promise<string> {
+  const rash = await openTool(page, "Rash");
+  const input = rash.getByLabel("Command");
+  await input.waitFor();
+  const before = await rash.getByRole("log").locator("pre").count();
+  await input.fill(`${line} && echo "It worked."`);
+  await input.press("Enter");
+  await page.waitForFunction((count) => document.querySelectorAll('[aria-label="Terminal output"] pre').length > count, before, { timeout: BUILD_MS });
+  const text = await rash.getByRole("log").locator("pre").last().innerText();
+  assert.match(text, /\nIt worked\.\s*$/, line);
+  return text;
+}
+
+const hands: Hands = { step, goTo, find, paste, runTests, buildLog, closeTicket, ticketStaysOpen, runInRash };
+const playMission7 = (page: Page) => playPackageInStudio(page, hands);
+const playMission7InRash = (page: Page) => playPackageInRash(page, hands);
 
 async function playCommands(page: Page): Promise<void> {
   const rash = await openTool(page, "Rash");
   const input = rash.getByLabel("Command");
-  /** Runs a line, and returns what it printed. Fails if the line did. */
-  async function run(line: string): Promise<string> {
-    await input.waitFor();
-    const before = await rash.getByRole("log").locator("pre").count();
-    await input.fill(`${line} && echo "It worked."`);
-    await input.press("Enter");
-    await page.waitForFunction((count) => document.querySelectorAll('[aria-label="Terminal output"] pre').length > count, before, { timeout: BUILD_MS });
-    const text = await rash.getByRole("log").locator("pre").last().innerText();
-    assert.match(text, /\nIt worked\.\s*$/, line);
-    return text;
-  }
+  const run = (line: string) => runInRash(page, line);
   await step("Everything that Marcus pastes works exactly as it is", async () => {
     const general = Object.values(marcus.general).flat().flatMap((entry) => entry === "ticket" ? [] : [entry[1]]);
     const commands = [...new Set([...general, ...MISSION_IDS.flatMap((id) => readMission(content, id).commands ?? [])].map(({ command }) => command))];
@@ -636,6 +647,8 @@ await Promise.all([
   visitor("mission-2", playMission2, { finished: ["mission-1"] }),
   visitor("mission-3", playMission3, { finished: ["mission-1", "mission-2"] }),
   visitor("mission-4", playNewerDay, { today: ["mission-4", "mission-5", "mission-6"] }),
+  visitor("mission-7", playMission7, { today: ["mission-1", "mission-2", "mission-7"], finished: ["mission-1", "mission-2"] }),
+  visitor("mission-7", playMission7InRash, { today: ["mission-4", "mission-5", "mission-7"], finished: ["mission-4", "mission-5"] }),
 ]);
 
 await site.close();

@@ -35,7 +35,7 @@ notebook/notes.tsx ───────► notebook/Notebook.tsx            the
 ```
 
 - **The search knows only what a visitor can read.** `usefulness`, `foundBy` and `leadsTo` are not in its index. If a page is hard to find, change the words on the page.
-- **A new page** needs a file in `pages/`. The start of its name (`mission-1-` to `mission-6-`, `tools-`, `other-`) says which group it counts for. A new website also needs a name in `site-names.ts` and a design in `sites/index.ts`.
+- **A new page** needs a file in `pages/`. The start of its name (`mission-1-` to `mission-7-`, `tools-`, `other-`) says which group it counts for. A new website also needs a name in `site-names.ts` and a design in `sites/index.ts`.
 - **Tables** are blocks that start with ` ```table `, with bars between the cells and `\|` for a real bar. The Markdown reader has no tables of its own.
 - **Private data**, saved with the game: visited addresses, how far down each page the player was, and the open page of the notebook.
 

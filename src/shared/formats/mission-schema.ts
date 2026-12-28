@@ -82,6 +82,14 @@ export const missionFileSchema = z.strictObject({
   coworkerCommits: z.array(coworkerCommit),
   /** Pages that must look right before the mission counts as solved. Hidden tests go in the hidden-tests/ folder. */
   pageChecks: z.array(pageCheck),
+  /** The ticket asks for a test, and only closes when the player's own tests notice a limit that is one step too high or too low. */
+  limitTest: z.strictObject({
+    /** The first number that belongs to the other side, such as 65 for "from 65 on". */
+    limit: z.number(),
+    step: z.number().positive(),
+    /** What the ticket says when everything is right and only this test is missing. */
+    refused: text,
+  }).optional(),
 });
 
 const expectedResult = z.strictObject({
@@ -96,8 +104,8 @@ export const answersFileSchema = z.strictObject({
     /** Also the name of the folder in answers/ that holds the changed files. */
     id: z.string().regex(/^[a-z0-9-]+$/, "must use small letters, digits and hyphens"),
     label: text,
-    /** start: the code as the player finds it. step: right so far, but not finished. */
-    kind: z.enum(["start", "step", "correct", "wrong"]),
+    /** start: the code as the player finds it. step: right so far, but not finished. untested: right, without the test that `limitTest` wants. */
+    kind: z.enum(["start", "step", "correct", "untested", "wrong"]),
     /** What the player sees after building. */
     build: expectedResult,
     /** What the hidden tests say. Left out when the code does not compile or was stopped. */

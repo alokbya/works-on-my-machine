@@ -15,22 +15,27 @@ describe("the tickets of a new day", () => {
     for (const chance of [0, 0.3, 0.6, 0.999999]) {
       expect(difficulties(chooseMissions(missions, {}, () => chance))).toEqual(DIFFICULTIES);
     }
-    const seen = new Set([0, 0.999999].flatMap((chance) => chooseMissions(missions, {}, () => chance)));
+    const seen = new Set([0, 0.5, 0.999999].flatMap((chance) => chooseMissions(missions, {}, () => chance)));
     expect([...seen].sort()).toEqual(MISSION_IDS);
   });
 
   it("are others than the day before, and every ticket has its turn before one comes back", () => {
     let played: Played = {};
     const days: MissionId[][] = [];
-    for (let day = 0; day < 4; day++) {
+    for (let day = 0; day < 6; day++) {
       const today = chooseMissions(missions, played);
       const { state } = createGame({ parts, missions, today }).toSave();
       const finished = Object.fromEntries(MISSION_IDS.map((id) => [id, { ...state.missions[id], status: today.includes(id) ? "closed" : "waiting" }]));
       played = withToday(played, { ...state, missions: finished as typeof state.missions });
       days.push(today);
     }
-    expect([...days[0]!, ...days[1]!].sort()).toEqual(MISSION_IDS);
-    expect([...days[2]!, ...days[3]!].sort()).toEqual(MISSION_IDS);
+    for (const difficulty of DIFFICULTIES) {
+      const order = days.map((today) => today[difficulty - 1]!);
+      const { length } = MISSION_IDS.filter((id) => missions[id].difficulty === difficulty);
+      for (let start = 0; start < order.length; start += length) {
+        expect(new Set(order.slice(start, start + length)).size).toBe(length);
+      }
+    }
   });
 
   it("count only once the player has seen them", () => {

@@ -4,8 +4,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace WorksOnMyMachine.Compiler;
 
-/// <summary>A name that the player could write. <c>Kind</c> is one of the kinds in src/shared/computer.ts.</summary>
-internal sealed record Suggestion(string Name, string Kind, string Signature);
+/// <summary>
+/// A name that the player could write. <c>Kind</c> is one of the kinds in src/shared/computer.ts. <c>Symbol</c> is null for a
+/// keyword. A name is outdated when its library says so about every version of it.
+/// </summary>
+internal sealed record Suggestion(string Name, string Kind, string Signature, ISymbol? Symbol = null, bool IsOutdated = false);
 
 /// <summary>The versions of the method that is being called, and the parameter that the player is writing.</summary>
 internal sealed record CallHelp(IReadOnlyList<IMethodSymbol> Methods, int Active, int Parameter);
@@ -266,7 +269,8 @@ internal static class CodeCompletion
         }
 
         var more = symbol is IMethodSymbol && versions.Count > 1 ? $" (+ {versions.Count - 1} more)" : "";
-        return new Suggestion(name, KindOf(symbol), Describe(symbol) + more);
+        var isOutdated = versions.All(version => CodeDescription.OutdatedBecause(version) is not null);
+        return new Suggestion(name, KindOf(symbol), Describe(symbol) + more, symbol, isOutdated);
     }
 
     private static int Distance(ISymbol symbol) => symbol switch

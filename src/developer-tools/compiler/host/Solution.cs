@@ -17,7 +17,8 @@ internal sealed record Output(byte[]? Assembly, byte[]? Symbols, ImmutableArray<
 
 /// <summary>One .csproj file with the C# files in its folder. Remembers what the compiler found out about them.</summary>
 internal sealed class Project(
-    ProjectFile file, IReadOnlyList<SourceFile> files, IReadOnlyList<Project> references, CSharpCompilation compilation, EmitOptions? emitOptions = null)
+    ProjectFile file, IReadOnlyList<SourceFile> files, IReadOnlyList<Project> references, PackagesInUse packages, CSharpCompilation compilation,
+    EmitOptions? emitOptions = null)
 {
     private static readonly EmitOptions EmitOptions = new(debugInformationFormat: DebugInformationFormat.PortablePdb);
 
@@ -29,12 +30,23 @@ internal sealed class Project(
     public IReadOnlyList<Project> References { get; } = references;
     public CSharpCompilation Compilation { get; } = compilation;
 
-    /// <summary>Only looks for mistakes. This is faster than a build.</summary>
-    public ImmutableArray<Diagnostic> Mistakes => _output?.Diagnostics ?? (_mistakes ??= Compilation.GetDiagnostics());
+    /// <summary>The packages of this project and of all projects that it uses.</summary>
+    public PackagesInUse Packages { get; } = packages;
+
+    /// <summary>
+    /// Only looks for mistakes. This is faster than a build. Without its packages, half of a project would be underlined,
+    /// so what is wrong with the packages comes alone.
+    /// </summary>
+    public ImmutableArray<Diagnostic> Mistakes =>
+        Packages.Problems.IsEmpty ? _output?.Diagnostics ?? (_mistakes ??= Compilation.GetDiagnostics()) : Packages.Problems;
 
     public Output Build()
     {
-        if (_output is null)
+        if (_output is null && !Packages.Problems.IsEmpty)
+        {
+            _output = new Output(null, null, Packages.Problems);
+        }
+        else if (_output is null)
         {
             using var assembly = new MemoryStream();
             using var symbols = new MemoryStream();
@@ -49,26 +61,33 @@ internal sealed class Project(
 }
 
 /// <summary>What a .csproj file says, as far as the game needs it.</summary>
-internal sealed partial record ProjectFile(string Path, string Folder, string Name, bool IsProgram, IReadOnlyList<string> References, string? Config)
+internal sealed partial record ProjectFile(
+    string Path, string Folder, string Name, bool IsProgram, IReadOnlyList<string> References, PackagesInUse Packages, string? Config)
 {
     /// <summary>The code outside of every project. It can use all projects, and has no file of its own.</summary>
     public const string Loose = "";
 
-    public static ProjectFile Read(string path, string text, string? config)
+    /// <summary>Reads a project with the two files next to it, if it has them.</summary>
+    public static ProjectFile Read(string path, string text, string? config, string? packageList)
     {
         var folder = Address.FolderOf(path);
-        text = Comment().Replace(text, "");
+        text = WithoutComments(text);
         return new ProjectFile(
             path,
             folder,
             AssemblyName().Match(text) is { Success: true } name ? name.Groups[1].Value : System.IO.Path.GetFileNameWithoutExtension(path),
             OutputType().Match(text).Groups[1].Value.EndsWith("exe", StringComparison.OrdinalIgnoreCase),
             [.. Reference().Matches(text).Select(found => Address.Combine(folder, found.Groups[1].Value))],
+            PackagesInUse.Read(path, text, Address.Combine(folder, "packages.config"), packageList is null ? null : WithoutComments(packageList)),
             config);
     }
 
+    /// <summary>Every line and column stays where it is.</summary>
+    private static string WithoutComments(string text) =>
+        Comment().Replace(text, comment => string.Concat(comment.Value.Select(letter => letter == '\n' ? '\n' : ' ')));
+
     public bool Equals(ProjectFile? other) => other is not null && Path == other.Path && Name == other.Name && IsProgram == other.IsProgram
-        && Config == other.Config && References.SequenceEqual(other.References);
+        && Config == other.Config && References.SequenceEqual(other.References) && Packages.Equals(other.Packages);
 
     public override int GetHashCode() => Path.GetHashCode(StringComparison.Ordinal);
 
@@ -106,7 +125,7 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
     {
         var all = names.Zip(texts).ToDictionary(file => file.First, file => file.Second);
         var definitions = names.Where(name => name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
-            .Select(name => ProjectFile.Read(name, all[name], all.GetValueOrDefault(Address.Combine(Address.FolderOf(name), "App.config"))))
+            .Select(name => ProjectFile.Read(name, all[name], NextTo(name, "App.config"), NextTo(name, "packages.config")))
             .ToList();
         var code = names.Where(name => name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             .ToLookup(name => definitions.Where(project => name.StartsWith(project.Folder + "/", StringComparison.Ordinal)).MaxBy(project => project.Folder.Length)?.Path ?? ProjectFile.Loose);
@@ -121,7 +140,7 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
 
         if (code.Contains(ProjectFile.Loose))
         {
-            Add(new ProjectFile(ProjectFile.Loose, "", "Player", false, [.. result.Select(project => project.File.Path)], null), [.. result]);
+            Add(new ProjectFile(ProjectFile.Loose, "", "Player", false, [.. result.Select(project => project.File.Path)], PackagesInUse.None, null), [.. result]);
         }
 
         _recent.Insert(0, result);
@@ -131,6 +150,8 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
         }
 
         return result;
+
+        string? NextTo(string project, string name) => all.GetValueOrDefault(Address.Combine(Address.FolderOf(project), name));
 
         Project? OpenProject(ProjectFile definition)
         {
@@ -164,6 +185,8 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
             return same;
         }
 
+        var used = Everything(references).ToList();
+        var packages = definition.Packages.With(definition, used);
         var trees = files.Select(file => file.Tree);
         // Reading what .NET itself offers takes long. A compilation that starts from an earlier one does not do it again.
         var compilation = versions.Find(version => version.File.Equals(definition) && version.References.SequenceEqual(references)) is { } earlier
@@ -171,9 +194,9 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
             : CSharpCompilation.Create(
                 definition.Name,
                 trees,
-                [.. framework, .. Everything(references).Select(reference => reference.Compilation.ToMetadataReference())],
+                [.. framework, .. packages.All.Select(package => package.Reference), .. used.Select(reference => reference.Compilation.ToMetadataReference())],
                 definition.IsProgram ? LibraryOptions.WithOutputKind(OutputKind.ConsoleApplication) : LibraryOptions);
-        return new Project(definition, files, references, compilation);
+        return new Project(definition, files, references, packages, compilation);
     }
 
     /// <summary>The projects and all that they use. The compiler needs those too, to know every type in a signature.</summary>

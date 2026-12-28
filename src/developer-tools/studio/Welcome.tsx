@@ -12,6 +12,7 @@ export function Welcome() {
         <div><dt>F12</dt><dd>goes to the place where the C# name under the cursor is defined, in whichever file that is. Ctrl and a click does the same.</dd></div>
         <div><dt>Shift+F12</dt><dd>lists every place that uses the name. Ctrl+F12 goes to the code behind an interface, and Alt+Home to the interface. A right click on a name offers all of these.</dd></div>
         <div><dt>Git</dt><dd>shows what you changed. Commit keeps it on this computer, and Push sends it to the server and to Build Mule.</dd></div>
+        <div><dt>Packages</dt><dd>shows the code from other people that your project uses, and changes its version.</dd></div>
         <div><dt>Ctrl+M</dt><dd>decides whether the Tab key indents the code or leaves the editor. For days without a mouse.</dd></div>
       </dl>
       <p className={styles.tip}>Tip of the day: tips can be turned off in a later version.</p>

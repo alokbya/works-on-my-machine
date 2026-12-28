@@ -18,7 +18,7 @@
 
 .side { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: #f6f4fa; border-right: 1px solid #c9c2d8; }
 .sideTabs { display: flex; flex: none; border-bottom: 1px solid #c9c2d8; }
-.sideTabs button { flex: 1; padding: 7px; background: #e6e1f0; border: 0; border-bottom: 2px solid transparent; }
+.sideTabs button { flex: auto; padding: 7px 4px; background: #e6e1f0; border: 0; border-bottom: 2px solid transparent; }
 .sideTabs button[aria-selected="true"] { font-weight: 600; background: #f6f4fa; border-bottom-color: #e0962e; }
 .badge { display: inline-block; min-width: 16px; margin-left: 6px; padding: 0 4px; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; color: #fff; background: #5d4f8c; border-radius: 8px; }
 

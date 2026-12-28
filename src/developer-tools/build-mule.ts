@@ -19,6 +19,8 @@ interface Finished {
   readonly outcome: BuildOutcome;
   readonly log: string;
   readonly solved: readonly MissionId[];
+  /** Right, but without the test that the ticket asks for. */
+  readonly untested: readonly MissionId[];
 }
 
 const indent = (text: string) => text.replace(/^/gm, "    ");
@@ -87,14 +89,15 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
   async function run(build: MuleBuild): Promise<Finished> {
     const { files, result, log } = await test(build);
     const solved: MissionId[] = [];
+    const untested: MissionId[] = [];
     if (result.outcome === "passed") {
       for (const { id, mission } of missions) {
         if (await builds.solves(files, mission)) {
-          solved.push(id);
+          (await builds.testsLimit(files, mission) ? solved : untested).push(id);
         }
       }
     }
-    return { outcome: result.outcome, log, solved };
+    return { outcome: result.outcome, log, solved, untested };
   }
 
   function work(build: MuleBuild): void {
@@ -127,13 +130,13 @@ export function createBuildMule({ game, own, builds, freshDatabase, filesAt }: O
     if (current?.number !== build.number) {
       work(build);
     } else if (current.finished && minutes >= build.endsAt) {
-      const { outcome, log, solved } = current.finished;
+      const { outcome, log, solved, untested } = current.finished;
       current = undefined;
       const deployed = outcome === "passed";
       change(build.number, { status: outcome, log, deployed });
       game.send({ type: "build-mule/finished", commit: build.commit, outcome });
       if (deployed) {
-        game.send({ type: "site/deployed", commit: build.commit, solved });
+        game.send({ type: "site/deployed", commit: build.commit, solved, ...untested.length > 0 && { untested } });
       }
     }
   }

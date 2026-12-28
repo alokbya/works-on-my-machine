@@ -87,6 +87,7 @@ describe("saving (DAY-7)", () => {
     expect(today).toEqual(["mission-1", "mission-2", "mission-3"]);
     expect(missions["mission-1"].status).toBe("closed");
     expect(missions["mission-6"].status).toBe("waiting");
+    expect(missions["mission-7"].status).toBe("waiting"); // Newer than every day that was saved before it.
   });
 
   it("never holds the moment between an event and the events that follow from it", async () => {

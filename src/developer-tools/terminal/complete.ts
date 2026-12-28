@@ -1,6 +1,8 @@
 // The Tab key in Rash: the rest of a command, a file or a Git word, as in Bash. It offers only names that exist.
 
+import { findPackage, PACKAGES } from "../packages.ts";
 import { SWITCHES } from "./mule-command.ts";
+import { PACK_COMMANDS } from "./pack-command.ts";
 
 export interface Completion {
   readonly line: string;
@@ -82,6 +84,13 @@ async function choicesFor({ before: [command, ...args], text, afterArrow }: Retu
     }
     const projects = (await names.filesIn(folder)).filter(({ name, folder: isFolder }) => isFolder || /\.(sln|csproj)$/.test(name));
     return args.length === 0 && !folder ? [...words("build", "test"), ...projects] : projects;
+  }
+  if (command === "pack") {
+    const [what, name] = args;
+    return words(...what === undefined ? PACK_COMMANDS
+      : !["show", "update"].includes(what) ? []
+      : name === undefined ? PACKAGES.map(({ id }) => id)
+      : what === "update" && args.length === 2 ? findPackage(name)?.versions.map(({ version }) => version) ?? [] : []);
   }
   if (command === "git") {
     switch (args[0]) {

@@ -38,7 +38,7 @@ export interface StudioState {
   /** Open files, from left to right. */
   readonly tabs: readonly string[];
   readonly active: string | null;
-  readonly side: "files" | "search" | "git";
+  readonly side: "files" | "search" | "git" | "packages";
   /** Where the player has been in the code, for Back and Forward. Missing until the first file. */
   readonly visits?: Visits;
   /** The folders that are open in the list of files. Missing until the player opens or closes one. */

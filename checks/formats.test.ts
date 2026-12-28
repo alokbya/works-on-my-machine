@@ -63,6 +63,19 @@ describe("the mission format", () => {
     expect(problems({ difficulty: 1, failingTest: { ...failingTest!, file: "Nothing.cs" } })).toContain("no file Nothing.cs");
   });
 
+  it("wants an answer without the test for a new limit, but only if the ticket asks for that test", () => {
+    const path = (id: string, file: string) => `missions/${id}/${file}`;
+    const change = (id: string, file: string, edit: (json: any) => void) => {
+      const json = JSON.parse(content[path(id, file)]!);
+      edit(json);
+      return missionProblems({ ...content, [path(id, file)]: JSON.stringify(json) }, id).join("\n");
+    };
+    const limitTest = { limit: 65, step: 1, refused: "There is no test for 65." };
+    expect(change("example", "mission.json", (mission) => { mission.limitTest = limitTest; })).toContain('needs an answer of kind "untested"');
+    expect(change("example", "answers.json", ({ answers }) => { answers.find(({ id }: { id: string }) => id === "fix").kind = "untested"; })).toContain('cannot have an answer of kind "untested"');
+    expect(change("mission-7", "mission.json", (mission) => { mission.limitTest.step = 0; })).toContain("limitTest.step");
+  });
+
   it("puts the hidden tests in place of all tests that the player can edit", () => {
     const mission = readMission(content, "example");
     const files = withHiddenTests({ ...startingFiles([mission]), "tests/Mine.cs": "" }, mission);

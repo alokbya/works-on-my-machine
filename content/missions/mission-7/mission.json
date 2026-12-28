@@ -1,0 +1,220 @@
+{
+  "format": 1,
+  "title": "Mission 7: Rungs 2, and a price list that ends",
+  "codebase": "bank",
+  "difficulty": 3,
+  "ticket": {
+    "number": "TP-1056",
+    "from": "marcus",
+    "subject": "Update Rungs to version 2, and end the wire prices at $50,000",
+    "body": "**Where:** test site, [the fee for a wire of $1,000](test.thirdprairie.example/wires/1000)\n\n**Part 1:** `Rungs` is the package that finds the fee in our price list. We have version 1.4.2, and the current one is 2.1.0. Please update it. `pack` in Rash can do that, and so can the Packages tab in Studio. It's one number in two files.\n\n**Part 2:** From $50,000.00 on, a wire has no fee on the page anymore. It says `Ask the wire desk` there instead.\n\n**What stays:** Every other fee, to the cent. A wire of exactly $1,000.00 costs $15.00, and one of exactly $10,000.00 costs $25.00. The branches have a printed list, and it's laminated.\n\n**Tests:** Some of ours will fail on the way. Each time, find out who is wrong before you change anything: the code or the test. And please **add a test for the new limit**. If somebody moves that limit by one cent, up or down, a test has to fail.\n\n**Why:** The new price list starts on January 1, and it ends somewhere. In version 1, a price list can't end. It goes on forever, or it crashes. Neither is what the wire desk had in mind.\n\nRead the release notes first. I say that because I didn't, once.\n\nMarcus"
+  },
+  "problemSeenWhen": [
+    {
+      "event": "site/page-opened",
+      "path": "/wires/1000"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/wires/500"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/wires/5000"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/wires/10000"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/wires/25000"
+    },
+    {
+      "event": "site/page-opened",
+      "path": "/wires/50000"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Core/Wires/WireFee.cs"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "tests/CustomerLookup.Tests/WireFeeTests.cs"
+    },
+    {
+      "event": "code/file-opened",
+      "path": "src/CustomerLookup.Core/packages.config"
+    }
+  ],
+  "hints": [
+    "What does the new version do differently? Somebody wrote it down for you.",
+    "Which numbers come out wrong, and what do they have in common?",
+    "A rung can start at a number or right after it. Does your test know the last cent before the end?"
+  ],
+  "clues": [
+    "Don't look at the code yet. Look at the numbers in the failing tests. $250 is fine and $1,000.01 is fine. Only the ones that are exactly on a limit moved. Then read the release notes, the part about 2.0.0. rungs.example/releases.",
+    "In version 1, a limit belonged to the rung below it. In version 2, it belongs to the rung above. UpTo still compiles, and now it means something else. The tests are right and the code is wrong. Don't touch those two tests.",
+    "Every rung now says where it starts. From includes its number. Above starts right after it. Our first fee starts at 0, and the other two start above $1,000 and above $10,000. So you need one of these once and the other one twice.",
+    "Until ends the ladder, and the number you give it isn't on the ladder anymore. After that, Find throws. TryFind tells you that there's nothing there, and you decide what the page says. For the test, use two wires: the biggest one that still has a fee, and the smallest one that hasn't."
+  ],
+  "commands": [
+    {
+      "command": "pack show ThirdPrairie.Framework",
+      "change": "I wanted to know if there's anything newer than what we have. That one is our own package, and there never is. You need the other one. pack list has its name. And when you've read enough, the word isn't show anymore.",
+      "explained": "The last word is the name of the package. The one before it is what pack should do. pack help has all of them, and it's short."
+    }
+  ],
+  "messages": [
+    {
+      "from": "diane",
+      "when": {
+        "after": "mission/started",
+        "minutes": 13
+      },
+      "text": "The last one on your list, and it's from Marcus himself! He told me that it's one number in two files. He looked out of the window while he said it. How is it going?",
+      "clue": false,
+      "replies": [
+        {
+          "text": "The number is easy. Now I'm reading what it did.",
+          "opinion": 1
+        },
+        {
+          "text": "Two files down. A few to go.",
+          "opinion": 0
+        },
+        {
+          "text": "I'm stuck, and it's more than two files.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 16
+      },
+      "text": "I asked the branches what people really send. Most wires are $1,000 on the dot, and then $10,000 on the dot. People like round numbers. So if one of those costs more tomorrow, my phone will know before you do.",
+      "clue": true,
+      "replies": []
+    },
+    {
+      "from": "sam",
+      "when": {
+        "after": "mission/problem-seen",
+        "minutes": 34
+      },
+      "text": "I updated a package here once. Three tests failed, so I typed in the numbers that came out, and it was green. Then Marcus asked me what the tests were for now. How are yours?",
+      "clue": true,
+      "replies": [
+        {
+          "text": "Red, and right about it. I'm fixing the code.",
+          "opinion": 1
+        },
+        {
+          "text": "Colorful.",
+          "opinion": 0
+        },
+        {
+          "text": "Red, and I'm stuck.",
+          "opinion": 0,
+          "stuck": true
+        }
+      ]
+    },
+    {
+      "from": "gwen",
+      "when": {
+        "after": "mission/started",
+        "minutes": 50
+      },
+      "text": "Somebody put a wire form into the suggestion box. It's filled in and signed, and it's for four dollars. I don't know if that's a suggestion.",
+      "clue": false,
+      "replies": []
+    },
+    {
+      "from": "marcus",
+      "when": {
+        "after": "code/pushed",
+        "minutes": 2
+      },
+      "text": "When it's on the test site, open three pages for every limit: the cent before it, the limit, and the cent after it. The amount is the end of the address. It takes two minutes. I've skipped it exactly once.",
+      "clue": true,
+      "replies": []
+    }
+  ],
+  "coworkerCommits": [],
+  "pageChecks": [
+    {
+      "path": "/wires/0.50",
+      "shows": [
+        "$15.00"
+      ]
+    },
+    {
+      "path": "/wires/999.99",
+      "shows": [
+        "$15.00"
+      ]
+    },
+    {
+      "path": "/wires/1000",
+      "shows": [
+        "$15.00"
+      ]
+    },
+    {
+      "path": "/wires/1000.01",
+      "shows": [
+        "$25.00"
+      ]
+    },
+    {
+      "path": "/wires/10000",
+      "shows": [
+        "$25.00"
+      ]
+    },
+    {
+      "path": "/wires/10000.01",
+      "shows": [
+        "$40.00"
+      ]
+    },
+    {
+      "path": "/wires/49999.99",
+      "shows": [
+        "$40.00"
+      ]
+    },
+    {
+      "path": "/wires/50000",
+      "shows": [
+        "Ask the wire desk"
+      ],
+      "hides": [
+        "$40.00",
+        "$0.00"
+      ]
+    },
+    {
+      "path": "/wires/50000.01",
+      "shows": [
+        "Ask the wire desk"
+      ]
+    },
+    {
+      "path": "/wires/250000",
+      "shows": [
+        "Ask the wire desk"
+      ]
+    }
+  ],
+  "limitTest": {
+    "limit": 50000,
+    "step": 0.01,
+    "refused": "Marcus tried the test site, and every fee is right. Then he moved the new limit by one cent, up and down, and ran your tests. At least once, all of them passed. This ticket also needs a test that notices: commit it, push, and wait for Build Mule to deploy."
+  }
+}

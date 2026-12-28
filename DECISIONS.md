@@ -332,7 +332,7 @@ The owner asked for more tickets, picked by chance, with a difficulty that rises
 
 | Chosen | Why | To change it |
 |---|---|---|
-| Six tickets: two easy, two medium, two hard. The first three became one of each | Two days without a repeat, and eight possible days. More tickets are better written after the owner has judged how hard these are | A new folder in `content/missions`, described in `docs/mission-format.md` |
+| Six tickets: two easy, two medium, two hard. The first three became one of each. A seventh came later (below) | Two days without a repeat. More tickets are better written after the owner has judged how hard these are | A new folder in `content/missions`, described in `docs/mission-format.md` |
 | The difficulty is a number from 1 to 3 in each `mission.json`. A check in Chrome looks for it in the Tickets window | Moving a ticket to another level changes one number | `difficulty` in `mission.json` |
 | The game remembers in the browser how often the player had each ticket, and picks from those they had least. Chance decides the rest | Otherwise the second day could be the first one again | `chooseMissions` in `src/core/todays-missions.ts` |
 | A ticket counts only once it has arrived | A player who leaves after the first ticket has not seen the other two | `withToday` in the same file |
@@ -342,6 +342,30 @@ The owner asked for more tickets, picked by chance, with a difficulty that rises
 | A day that began before this change keeps its three tickets, its files and its code, and can still be finished | The owner was in the middle of a day | `upToDate` in `src/core/save.ts` |
 
 Nobody has judged the difficulty yet. The levels are an estimate from how many ideas a ticket needs, and whether an error message points at the mistake.
+
+## The seventh ticket, and packages with versions
+
+The owner asked for a ticket in which the player updates a package, tests fail because of that, and the player writes one more test. This section does not say what the package does, what changes in it, or what the test is about, because the owner wants to solve the ticket.
+
+```
+the player updates the package ──► the compiler uses the other version ──► old tests fail
+        ──► documentation and suggestions ──► fix ──► a new test ──► the ticket closes
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The package is real code in two versions, and both come with the game's C# compiler | The tests then fail because of what the package does, and suggestions and descriptions come from the version in use | `src/developer-tools/compiler/packages`, described in `docs/compiler.md` |
+| Three ways to change a version: a Packages tab in Studio, the command `pack` in Rash, and the two project files by hand | The owner wanted one way in Studio and one in Rash. Editing the files was the third way in 2015, and a mistake there gets an error that says how to repair it | `studio/PackagePanel.tsx` and `terminal/pack-command.ts` in `src/developer-tools` |
+| The place that packages come from is invented and called Packhouse | No real names in the game. The players' browser needs no network for it | `src/developer-tools/packages.ts` |
+| An update changes nothing but the version in the project's files. A step back works in the same way | Finding out what it means for the code is the ticket | `withVersion` in the same file |
+| Whether the player has written the wanted test is found out by trying: the game changes the code a little and runs the player's tests, which must notice | Any test that proves it counts, whatever it looks like. Reading the test would refuse good ones | `limitTest` in `docs/mission-format.md` |
+| When only that test is missing, the refused "Close ticket" says so | The player would otherwise look for a mistake in code that is right | `refused` in the ticket's `mission.json` |
+| The bank's app has one more page, and it is there every day | The same reason as for the other pages: the app does not give away which tickets a day has | `content/codebases/bank/code` |
+| `INTENT.md` does not say how difficult the ticket is | Nobody has judged it yet, and the owner wants to find out | `difficulty` in its `mission.json` |
+
+A day that began before this change keeps its tickets and its code. It has no packages, and `pack list` says so.
+
+**Download:** everything together adds 85 KB to the game's files, or 18 KB as a browser downloads them with Brotli. Before, that was about 9.9 MB. Without Brotli, with gzip, it is 28 KB more.
 
 ## The coffee boost
 

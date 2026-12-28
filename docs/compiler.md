@@ -12,7 +12,8 @@ Studio, Build Mule, test site ──► csharp/client.ts ──► csharp/worker
 |---|---|
 | `compiler/host` | Our wrapper around Roslyn: compile, run tests, open a page, line numbers in crashes, suggestions |
 | `compiler/bank-support` | What the bank's code compiles against: a small web framework (`WebServer`, `Controller`, `Page`), `Database`, `ConfigurationManager`, `[Test]` and `Assert` |
-| `compiler/build.ts` | Builds both into `public/compiler/`, which is not in Git |
+| `compiler/packages` | The packages that the bank's code can use, with one folder for each version |
+| `compiler/build.ts` | Builds all of them into `public/compiler/`, which is not in Git |
 | `csharp/` | The background worker, and the page's side of it |
 
 ## Build
@@ -43,6 +44,7 @@ The build copies the C# files to a short temporary folder first, because long fo
 | `compile(files)` | A build without tests, for the Build button |
 | `review(change)` | What Marcus could ask about the C# in a change. Runs nothing |
 | `testChange(change, database)` | Runs the tests of a change, and finds the player's lines that they do not reach. Only Marcus's review uses it |
+| `moveLimit(files, where, limit, step)` | The files with a limit moved a little, in the code or in its tests, or `null` if the number is not there. Runs nothing. [mission-format.md](mission-format.md) says what it is for |
 
 - Every call takes all files and a copy of the database. The test site runs an older commit than the code editor, so no call depends on an earlier one.
 - Calls wait for each other, because there is one worker. When code runs for more than 3 seconds, the result is `stopped`, and a new worker replaces the old one.
@@ -65,6 +67,26 @@ The build copies the C# files to a short temporary folder first, because long fo
 - A project whose files did not change keeps its result, so a build after a small change compiles only what it touches. `Solution.cs` remembers the last four solutions, because Studio, the test site and Build Mule ask about different commits.
 - A project with a mistake stops the projects that use it, as in a real build. Their mistakes appear once the first one is gone.
 - **Days that began before the bank had projects** keep their code: a list of files with `[Route]` on static methods. `bank-support/OldRoutes.cs` runs it, and suggestions do not mention it.
+
+## Packages
+
+A package is a real assembly in two or more versions, and the bank's project files decide which one its code gets.
+
+```
+packages.config ──► the version ──┐
+                                  ├─► Packages.cs: do both agree? ──► this version, for the compiler and for running
+.csproj ──► the package's folder ─┘             │ no
+                                                ▼
+                                       PACK01, PACK02 or PACK03
+```
+
+- Each folder in `compiler/packages` is one version, with its own code and `///` comments. `Compiler.csproj` builds them and embeds the assemblies and the comments, so they come with the compiler and need no download of their own.
+- Two versions have the same name and are never loaded together. Every run loads the bank's projects in a place of their own, and the package goes into the same place.
+- **Studio needs nothing special for a package.** Its suggestions and descriptions come from the assembly in use. The author's comments are shown with them, and names that are marked as `[Obsolete]` are crossed out.
+- A project whose version changes is compiled again, and so are the projects that use it.
+- `PACK01`: there is no such version. `PACK02`: the two files name different versions. `PACK03`: two projects of one program use different versions. Each message names both sides.
+
+To add a version, add its folder in `compiler/packages`, then its line in `src/developer-tools/packages.ts`. The cases are in `checks/compiler/packages.ts`.
 
 ## Suggestions while typing
 
@@ -135,3 +157,5 @@ Measured with `node checks/compiler/measure.ts` on December 25, 2026, with the b
 | Suggestions | 0.01 s, slowest 0.09 s | 0.01 s, slowest 0.06 s |
 
 The times are medians from this computer's own disk, so they do not contain a download over the internet.
+
+Packages with versions, and the search for a missing test, came later. On December 28, 2026, they added 40 KB to the compiler's download, or 7 KB with Brotli.

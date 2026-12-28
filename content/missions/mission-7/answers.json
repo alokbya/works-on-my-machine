@@ -1,0 +1,321 @@
+{
+  "format": 1,
+  "answers": [
+    {
+      "id": "original",
+      "label": "The code as the player finds it: version 1, and a ladder that never ends",
+      "kind": "start",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "RungsIsAtVersionTwo",
+          "The page /wires/50000 does not show \"Ask the wire desk\""
+        ]
+      }
+    },
+    {
+      "id": "solution",
+      "label": "The reference solution, with its tests",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix",
+      "label": "The fix: From, Above and Until, and TryFind for a wire without a fee",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-one-cent-later",
+      "label": "Another correct fix: only From, and every rung begins one cent after the old limit",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-half-moved",
+      "label": "Another correct fix: the first rung keeps its old name, and the compiler only warns",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-an-if",
+      "label": "Another correct fix: the ladder has no end, and an if comes first",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-a-constant",
+      "label": "Another correct fix: the limit has a name, and the test uses that name too",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-in-cents",
+      "label": "Another correct fix: the ladder counts whole cents",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-with-the-exception",
+      "label": "Another correct fix: Find throws, and the model knows what that means",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "fix-on-the-page",
+      "label": "Another correct fix: C# sends null, and the page has the words",
+      "kind": "correct",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "only-the-update",
+      "label": "Right so far: the new version, and two tests that say what it broke",
+      "kind": "step",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "CS0618",
+          "Expected: 15  But was: 25",
+          "Expected: 25  But was: 40"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/1000 does not show \"$15.00\"",
+          "The page /wires/10000 does not show \"$25.00\""
+        ]
+      }
+    },
+    {
+      "id": "without-the-end",
+      "label": "Right so far: the new version with the old fees, and no end yet",
+      "kind": "step",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/50000 does not show \"Ask the wire desk\""
+        ]
+      }
+    },
+    {
+      "id": "without-the-limit-test",
+      "label": "Right, but the old test only got a smaller number, and nothing tests the new limit",
+      "kind": "untested",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "test-far-from-the-limit",
+      "label": "Right, but the new test is far away from the limit",
+      "kind": "untested",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "test-on-one-side",
+      "label": "Right, but the new test only knows the first wire without a fee",
+      "kind": "untested",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "passed"
+      }
+    },
+    {
+      "id": "without-the-update",
+      "label": "Wrong: everything on the page is right, but the package is still the old one",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "RungsIsAtVersionTwo"
+        ]
+      }
+    },
+    {
+      "id": "changed-the-tests",
+      "label": "Wrong: the tests got the numbers that the new version returns",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/1000 does not show \"$15.00\"",
+          "The page /wires/10000 does not show \"$25.00\""
+        ]
+      }
+    },
+    {
+      "id": "renamed",
+      "label": "Wrong: the old names became From with the same numbers",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 15  But was: 25"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/1000 does not show \"$15.00\""
+        ]
+      }
+    },
+    {
+      "id": "one-dollar-later",
+      "label": "Wrong: from a page about shoe sizes, where the next number after 1000 is 1001",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 25  But was: 15"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/1000.01 does not show \"$25.00\""
+        ]
+      }
+    },
+    {
+      "id": "one-cent-too-late",
+      "label": "Wrong: the limit itself still has a fee",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/50000 does not show \"Ask the wire desk\"",
+          "The page /wires/50000 shows \"$40.00\""
+        ]
+      }
+    },
+    {
+      "id": "crash-at-the-end",
+      "label": "Wrong: Find throws at the end of the ladder, and nobody catches it",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "OffTheLadderException"
+        ]
+      }
+    },
+    {
+      "id": "ignored-the-answer",
+      "label": "Wrong: TryFind says no, and the page shows a fee of nothing",
+      "kind": "wrong",
+      "build": {
+        "outcome": "passed"
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/50000 does not show \"Ask the wire desk\"",
+          "The page /wires/50000 shows \"$0.00\""
+        ]
+      }
+    },
+    {
+      "id": "otherwise-as-the-end",
+      "label": "Wrong: the answer for version 1, a last rung with a special value",
+      "kind": "wrong",
+      "build": {
+        "outcome": "tests failed",
+        "shows": [
+          "Expected: 15  But was: 25"
+        ]
+      },
+      "hiddenTests": {
+        "outcome": "tests failed",
+        "shows": [
+          "The page /wires/1000 does not show \"$15.00\""
+        ]
+      }
+    },
+    {
+      "id": "pasted-postage",
+      "label": "Wrong: copied from the parcel question, with its names unchanged",
+      "kind": "wrong",
+      "build": {
+        "outcome": "did not compile",
+        "shows": [
+          "error CS0103: The name 'weight' does not exist in the current context"
+        ]
+      }
+    }
+  ]
+}

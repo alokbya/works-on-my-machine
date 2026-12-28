@@ -265,8 +265,8 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "code/pulled": changesNothing,
   "build-mule/started": changesNothing,
   "build-mule/finished": changesNothing,
-  "site/deployed": (state, { commit, solved }) => state.today.reduce<GameState>(
-    (next, id) => updateMission(next, id, { solved: solved.includes(id) }),
+  "site/deployed": (state, { commit, solved, untested = [] }) => state.today.reduce<GameState>(
+    (next, id) => updateMission(next, id, { solved: solved.includes(id), untested: untested.includes(id) }),
     { ...state, computer: { ...state.computer, deployed: commit } },
   ),
 

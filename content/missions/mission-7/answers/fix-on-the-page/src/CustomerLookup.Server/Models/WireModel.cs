@@ -1,0 +1,17 @@
+using CustomerLookup.Core.Wires;
+
+namespace CustomerLookup.Server.Models
+{
+    /// <summary>What WirePage.tsx receives.</summary>
+    public class WireModel
+    {
+        public WireModel(decimal amount)
+        {
+            Amount = amount.ToString("C");
+            Fee = WireFee.For(amount)?.ToString("C");
+        }
+
+        public string Amount { get; }
+        public string Fee { get; }
+    }
+}

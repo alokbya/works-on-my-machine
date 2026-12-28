@@ -4,7 +4,7 @@ import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts"
 import { HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
-import { canCrash, canLeaveOffice, type Crash, type GameState, isComputerDown, NO_COFFEE } from "../shared/state.ts";
+import { canCrash, canLeaveOffice, computerPhase, type Crash, type GameState, isComputerDown, NO_COFFEE, type Power } from "../shared/state.ts";
 import { type Stage, STAGES } from "../shared/story.ts";
 import { COFFEE_HELPS, WORKDAY_START } from "../shared/time.ts";
 
@@ -59,8 +59,18 @@ function moveCrash(state: GameState, from: Crash["phase"], to: Crash["phase"]): 
     : null;
 }
 
+/** PC-9: null means that the computer is simply on. */
+function setPower(state: GameState, phase: Power["phase"] | null): GameState {
+  const { power: _before, ...computer } = state.computer;
+  return { ...state, computer: phase ? { ...computer, power: { phase, since: Math.floor(state.clock.minutes) } } : computer };
+}
+
+/** The player sits in front of a computer that works. */
+const canUseComputer = (state: GameState): boolean => isFree(state) && state.player.view === "monitor" && !isComputerDown(state);
+
 /** The player turns to the monitor and sees whether the computer is back. */
-const lookAtMonitor = (state: GameState): GameState => moveCrash(state, "ready", "over") ?? state;
+const lookAtMonitor = (state: GameState): GameState =>
+  state.computer.power?.phase === "ready" ? setPower(state, null) : moveCrash(state, "ready", "over") ?? state;
 
 const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "clock/paused": (state) => state.clock.paused ? null : { ...state, clock: { ...state.clock, paused: true } },
@@ -213,7 +223,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     people: { ...state.people, opinion: Math.min(100, Math.max(0, state.people.opinion + by)) },
   }),
 
-  "computer/tool-opened": (state, { tool }) => isFree(state) && state.player.view === "monitor" && !isComputerDown(state)
+  "computer/tool-opened": (state, { tool }) => canUseComputer(state)
     ? { ...state, computer: { ...state.computer, openTool: tool } }
     : null,
   "computer/tool-closed": (state) => isFree(state) && state.computer.openTool
@@ -227,6 +237,19 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "computer/ready": (state) => {
     const next = moveCrash(state, "restarting", "ready");
     return next && next.player.view === "monitor" ? lookAtMonitor(next) : next;
+  },
+  "power/asleep": (state) => canUseComputer(state) ? setPower(state, "asleep") : null,
+  "power/awake": (state) => computerPhase(state) === "asleep" && state.player.view === "monitor" ? setPower(state, null) : null,
+  "power/off": (state) => canUseComputer(state) ? setPower({ ...state, computer: { ...state.computer, openTool: null } }, "off") : null,
+  "power/starting": (state) => canUseComputer(state) || computerPhase(state) === "off" && state.player.view === "monitor"
+    ? setPower({ ...state, computer: { ...state.computer, openTool: null } }, "restarting")
+    : null,
+  "power/on": (state) => {
+    if (state.computer.power?.phase !== "restarting") {
+      return null;
+    }
+    const next = setPower(state, "ready");
+    return next.player.view === "monitor" ? lookAtMonitor(next) : next;
   },
   "disk/opened": changesNothing,
   "browser/navigated": (state, { address }) => ({ ...state, computer: { ...state.computer, browserAddress: address } }),

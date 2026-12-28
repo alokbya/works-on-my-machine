@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { computerSign } from "../shared/computer-sign.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
+import { computerPhase } from "../shared/state.ts";
 import type { Hud, Prompt } from "./hud.ts";
 import { LOOP } from "./layout.ts";
 import styles from "./Office.module.css";
@@ -30,7 +31,7 @@ export function HudView({ hud }: { readonly hud: Hud }) {
   const active = useGameState(hasAttention);
   const place = useGameState((state) => state.player.place);
   const talking = useGameState((state) => state.people.visitor?.arrived === true && state.player.place === "desk");
-  const crash = useGameState((state) => state.computer.crash?.phase);
+  const phase = useGameState(computerPhase);
   const computer = useGameState(computerSign);
   const [{ loop, walked }] = useOwnData<OfficeState>("office");
   const [toast, setToast] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function HudView({ hud }: { readonly hud: Hud }) {
       setToast("All the way around. The view has not changed, but you have moved.");
     }
     // PC-6: the phone covers this, so it has the same news.
-    if (event.type === "computer/ready" && game.getState().player.place !== "desk") {
+    if ((event.type === "computer/ready" || event.type === "power/on") && game.getState().player.place !== "desk") {
       setToast("From your desk comes the sound of a computer that is ready.");
     }
   }), [game]);
@@ -54,7 +55,7 @@ export function HudView({ hud }: { readonly hud: Hud }) {
     <div className={styles.hud}>
       {cuts > 0 && <div key={cuts} className={styles.cut} />}
       {active && mouseCaught && <div className={styles.dot} />}
-      <div ref={(element) => { hud.marker = element; }} className={styles.marker} style={{ visibility: "hidden" }} data-computer={computer ? crash : undefined}>
+      <div ref={(element) => { hud.marker = element; }} className={styles.marker} style={{ visibility: "hidden" }} data-computer={computer ? phase : undefined}>
         Your desk{computer && `: ${computer}`}
       </div>
       {active && place === "window-loop" && loop.length > 0 && (

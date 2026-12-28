@@ -28,7 +28,7 @@ export const CRASH_CHANCE = 0.1;
 export const FIRST_CRASH: StoryMinutes = 10 * 60 + 30;
 export const LAST_CRASH: StoryMinutes = 16 * 60 + 24;
 
-/** PC-6: how long the screen stays blue, and how long the restart takes after that. Together that is one real minute. */
+/** PC-6: how long the screen stays blue, and how long the restart takes after that. Together that is one real minute. PC-9: as long as any other start. */
 export const BLUE_SCREEN_LASTS: StoryMinutes = 2;
 export const RESTART_LASTS: StoryMinutes = 4;
 

@@ -2,7 +2,7 @@
 
 **Owner:** step 3, then step 5. Section 10 of INTENT.md gives the desktop, Mail, Tickets, the Browser window and the bank's test site to no step 4 session, so no step 4 session changes this folder.
 
-**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), the start menu and the task bar (PC-7), Files (PC-8), and the bank's app in the Browser window: on the test site, and on the player's own machine.
+**Covers:** PC-1, PC-4, PC-5, the blue screen and the restart (PC-6), the start menu and the task bar (PC-7), Files (PC-8), sleep, restart and shutdown (PC-9), and the bank's app in the Browser window: on the test site, and on the player's own machine.
 
 ## Receives
 
@@ -12,12 +12,13 @@
 - `chat/message-received` and `state.people.unreadMessages`, for a notice and a count while Deskside is closed (PPL-1). `build-mule/finished` and `mission/started` give a notice too.
 - The services `csharp`, `database`, `repository` and `react`, to run the bank's app: `repository.filesAt(commit)` → `csharp.openPage(…)` → `Preview`. On the player's own machine the files come from `repository.workingFiles()`, and `react.check(…)` looks for mistakes first, because Build Mule has not done that yet. When the player clicks a link inside a page, `Preview` calls `onNavigate`, and the Browser window goes to that address of the test site.
 - The service `disk`: the player's files, for Files, Blotter and the icons of the folder Desktop (`useDisk()`). `disk/opened` asks for the program of a file or a folder. This folder opens Files and Blotter, and Developer tools opens Studio.
+- `state.computer.power`: what the player did with the start menu's power options. `computerPhase` in `src/shared/state.ts` says what the monitor shows, after a crash or because of the player.
 - `state.computer.crash`: whether a crash is planned today, and its phase. The game chooses it when a day starts. `code/build-started`, `code/built` and the events of Build Mule say when it has to wait.
 
 ## Provides
 
 - `Screen`: everything on the monitor. The Office folder decides where it goes and gives it a box of at least 900 by 560 pixels.
-- Events: `computer/tool-opened`, `computer/tool-closed`, `computer/crashed`, `computer/restarting`, `computer/ready`, `disk/opened`, `browser/navigated`, `site/page-opened`, `mission/ticket-closed`, `story/names-changed`.
+- Events: `computer/tool-opened`, `computer/tool-closed`, `computer/crashed`, `computer/restarting`, `computer/ready`, `power/asleep`, `power/awake`, `power/off`, `power/starting`, `power/on`, `disk/opened`, `browser/navigated`, `site/page-opened`, `mission/ticket-closed`, `story/names-changed`.
 
 ## May not touch
 
@@ -32,7 +33,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 | `fenestra/` | The task bar and the start menu. `today.ts` has the news, the horoscope and the stocks |
 | `state.ts` | What this folder saves, and the size and place of each window |
 | `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
-| `CrashScreen.tsx` | The blue screen and the restart. `start.ts` decides when |
+| `PowerScreens.tsx` | The blue screen, the start, and the dark monitor. `start.ts` decides when a crash comes and when a start is finished |
 | `mail/messages.ts` | Every email. All of them are background |
 | `Tickets.tsx` | The tickets, and why one cannot be closed yet |
 | `blotter/` | The player's notepad. `sheets.ts` has its rules |

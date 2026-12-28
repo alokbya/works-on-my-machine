@@ -17,6 +17,12 @@ export interface Crash {
   readonly since: StoryMinutes;
 }
 
+/** PC-9: what the player did with the computer's power. "ready": it is on again, and the player has not seen that yet. */
+export interface Power {
+  readonly phase: "asleep" | "off" | "restarting" | "ready";
+  readonly since: StoryMinutes;
+}
+
 export interface GameState {
   readonly clock: {
     readonly day: Day;
@@ -60,6 +66,8 @@ export interface GameState {
     readonly deployed: CommitId | null;
     /** PC-6: missing on nine days out of ten, and on days from an earlier version. */
     readonly crash?: Crash;
+    /** PC-9: missing while the computer is simply on. */
+    readonly power?: Power;
   };
   readonly phone: {
     readonly bestScore: number;
@@ -115,20 +123,31 @@ export const coffeeHelps = ({ clock, player }: GameState): boolean => clock.minu
  */
 export const clockPace = (state: GameState): number => coffeeHelps(state) ? COFFEE_PACE : 1;
 
-/** Whether the computer is of no use right now, because it crashed or is still starting (PC-6). */
-export const isComputerDown = ({ computer: { crash } }: GameState): boolean => crash?.phase === "blue" || crash?.phase === "restarting";
+/** What is special about the computer right now, because of a crash (PC-6) or because of the player (PC-9). */
+export type ComputerPhase = Power["phase"] | "blue";
+
+/** Undefined: the computer works, and the player knows that. */
+export const computerPhase = ({ computer: { crash, power } }: GameState): ComputerPhase | undefined =>
+  power?.phase ?? (crash?.phase === "planned" || crash?.phase === "over" ? undefined : crash?.phase);
+
+/** Whether the computer is of no use right now. */
+export const isComputerDown = (state: GameState): boolean => ![undefined, "ready"].includes(computerPhase(state));
+
+/** Whether that is the computer's own fault (PC-6). */
+export const hasCrashed = (state: GameState): boolean => isComputerDown(state) && !state.computer.power;
 
 /**
  * Whether this is a good moment for a planned crash (PC-6): at work, in front of the player's eyes, and not during a
  * visit. Nobody should come back to an empty desktop and wonder.
  */
-export const canCrash = ({ computer, people, player, story }: GameState): boolean => computer.crash?.phase === "planned"
+export const canCrash = ({ computer, people, player, story }: GameState): boolean => computer.crash?.phase === "planned" && !computer.power
   && story.stage === "work" && player.view === "monitor" && !player.holding && !people.visitor;
 
 /** How much of the restart is done, from 0 to 1, in steps of one story minute. */
-export const restartDone = ({ clock, computer: { crash } }: GameState): number => crash?.phase === "restarting"
-  ? Math.min(1, Math.floor(clock.minutes - crash.since) / RESTART_LASTS)
-  : 0;
+export function restartDone({ clock, computer: { crash, power } }: GameState): number {
+  const start = [power, crash].find((one) => one?.phase === "restarting");
+  return start ? Math.min(1, Math.floor(clock.minutes - start.since) / RESTART_LASTS) : 0;
+}
 
 /** Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). */
 export function canLeaveOffice(state: GameState): boolean {

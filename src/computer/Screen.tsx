@@ -4,16 +4,16 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "
 import type { ToolId } from "../shared/computer.ts";
 import { DESKTOP, listFolder, nameOf } from "../shared/disk.ts";
 import { useDisk, useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
-import { isComputerDown } from "../shared/state.ts";
+import { computerPhase } from "../shared/state.ts";
 import { Blotter } from "./blotter/Blotter.tsx";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
-import { CrashScreen } from "./CrashScreen.tsx";
 import { TaskBar } from "./fenestra/TaskBar.tsx";
 import { Files } from "./files/Files.tsx";
 import { kindOf } from "./files/FolderView.tsx";
 import { FileIcon, ToolIcon, Wallpaper } from "./icons.tsx";
 import { Mail } from "./mail/Mail.tsx";
+import { BlueScreen, DarkScreen, StartScreen } from "./PowerScreens.tsx";
 import { type ComputerState, type Notice, TOOL_ORDER, TOOLS, type WindowPlace } from "./state.ts";
 import { Tickets } from "./Tickets.tsx";
 import { closeWindow, fromBackToFront, minimizeWindow, useOpen } from "./windows.ts";
@@ -163,8 +163,13 @@ function DesktopFiles() {
 }
 
 export function Screen() {
-  const down = useGameState(isComputerDown);
-  return down ? <CrashScreen /> : <Desktop />;
+  switch (useGameState(computerPhase)) {
+    case "blue": return <BlueScreen />;
+    case "restarting": return <StartScreen />;
+    case "asleep": return <DarkScreen key="asleep" label="Wake the computer" event="power/awake" note="The computer is asleep. Your windows are, too." />;
+    case "off": return <DarkScreen key="off" label="Turn on the computer" event="power/starting" note="The computer is off. Messages can wait. People can walk." />;
+    default: return <Desktop />;
+  }
 }
 
 function Desktop() {

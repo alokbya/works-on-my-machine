@@ -2,7 +2,7 @@
 
 import type { MissionId } from "../shared/missions.ts";
 import type { PersonId } from "../shared/people.ts";
-import { isComputerDown } from "../shared/state.ts";
+import { hasCrashed } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import {
   change, type ChatMessage, type ConversationId, type Desk, fill, fillReplies, isFree, now, openMission, pickText,
@@ -48,7 +48,7 @@ export function deliver(desk: Desk, message: Pick<PlannedMessage, "from" | "text
 /** A question from Diane has to be answered, or she comes to the desk (PPL-2). */
 export function deliverQuestion(desk: Desk, message: Pick<PlannedMessage, "from" | "text" | "replies">, at: StoryMinutes): void {
   const id = deliver(desk, message, at);
-  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS, excused: isComputerDown(desk.game.getState()) } });
+  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS, excused: hasCrashed(desk.game.getState()) } });
 }
 
 /** PC-6: the player cannot answer Diane now, so the silence is not their fault. */

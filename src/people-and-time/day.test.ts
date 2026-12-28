@@ -20,6 +20,7 @@ import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
 import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
 import * as crashWords from "./words/crash.ts";
+import { darkOpenings, darkTopic } from "./words/power.ts";
 import * as commandWords from "./words/commands.ts";
 import * as duckWords from "./words/duck.ts";
 import * as reviewWords from "./words/review.ts";
@@ -1105,5 +1106,46 @@ describe("a crash of the player's computer (PC-6)", () => {
     day.pass(20);
     const texts: readonly string[] = crashWords.afterwards.map(({ text }) => text);
     expect(day.messages.filter(({ text }) => texts.includes(text))).toHaveLength(1);
+  });
+});
+
+describe("a computer that the player turned off (PC-9)", () => {
+  it.each(["power/off", "power/asleep"] as const)("%s: Diane comes to the dark desk, and the silence was the player's own choice", (type) => {
+    const day = new Day("modest");
+    day.send({ type });
+    while (!day.own.getState().talk) {
+      day.pass(0.25);
+    }
+    const { opinion } = day.state.people;
+    const [opening, ask] = day.own.getState().talk!.lines.map(({ text }) => text);
+    expect(darkOpenings).toContain(opening);
+    expect(ask).toBe(darkTopic.rounds[0].ask);
+    expect(day.own.getState().question).toBeNull();
+    day.pass(4, (now) => choose(now.desk, 0));
+    expect(day.times("visit/ended", "diane")).toHaveLength(1);
+    expect(day.state.people.opinion).toBe(opinion);
+    expect(day.messages.some(({ replies }) => replies.some(({ text }) => text === crashWords.crashReply.text))).toBe(false);
+  });
+
+  it("is not dark while it starts", () => {
+    const day = new Day("modest");
+    day.send({ type: "power/starting" });
+    while (!day.own.getState().talk) {
+      day.pass(0.25);
+    }
+    expect(darkOpenings).not.toContain(day.own.getState().talk!.lines[0]!.text);
+  });
+
+  it("is no blue screen: nobody writes about one afterwards", () => {
+    const day = new Day("modest");
+    day.send({ type: "power/starting" }, { type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "sam" });
+    expect(day.own.getState().talk!.lines[0]!.text).not.toBe(crashWords.whileDown.sam);
+    day.send({ type: "player/walked-away", person: "sam" });
+    day.pass(20);
+    expect(day.times("power/on")).toEqual([]); // Only the computer's own folder starts it.
+    day.send({ type: "power/on" });
+    day.pass(20);
+    const texts: readonly string[] = crashWords.afterwards.map(({ text }) => text);
+    expect(day.messages.filter(({ text }) => texts.includes(text))).toEqual([]);
   });
 });

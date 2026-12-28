@@ -403,6 +403,25 @@ Rash ────┘             └─► everything else below /home/dev
 | The folder Desktop is also on the desktop | That is what the name says | `DesktopFiles` in `src/computer/Screen.tsx` |
 | The disk is full at one million letters or 500 files, without the bank's code | The game saves the whole day after every change | `DISK_SIZE` in `src/developer-tools/disk.ts` |
 
+### Sleep, restart, shutdown
+
+```
+on ──► Sleep ─────► asleep ──► click or key ─────────────────────► on
+on ──► Shut down ─► off ─────► power button ─► starts, 4 minutes ► on
+on ──► Restart ──────────────────────────────► starts, 4 minutes ► on
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The start takes four story minutes, as after a crash, and the same sign above the desk shows how far it is | One start is enough to learn | `RESTART_LASTS` in `src/shared/time.ts` |
+| Two clicks lead to each of the three, and none of them asks | A click by accident would cost forty real seconds. Nothing gets lost, so a question has no use | `PowerOptions` in `src/computer/fenestra/StartMenu.tsx` |
+| Any key wakes the computer. Only its button turns it on | As with a real one | `DarkScreen` in `src/computer/PowerScreens.tsx` |
+| Notices that arrive meanwhile show up when the computer is back | Nothing is missed | `src/computer/start.ts` |
+| Silence because of a dark computer is not excused, unlike a crash. When Diane comes, she asks about the dark monitor, and no answer costs anything | It was the player's own choice, and she had to walk | `hasCrashed` in `src/shared/state.ts`, `words/power.ts` in `src/people-and-time/` |
+| A planned crash waits until the computer is on again | A blue screen on a computer that is off would be too much | `canCrash` in `src/shared/state.ts` |
+| Rash forgets its variables. A build that is running in Studio or Rash still finishes, and its result is there afterwards | Work must not get lost | `shellFor` in `src/developer-tools/terminal/shell.ts` |
+| The light on the monitor is green, amber while asleep, and dark when it is off | It shows from the chair which of the two it is | `PlayerDesk.tsx` in `src/office/scene/` |
+
 For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
 
 ## The blue screen
@@ -414,7 +433,7 @@ The owner asked for blue screens that are rare enough to be forgotten: one day i
 | Chance decides at the start of a day whether the computer crashes, and at which minute between 10:30 am and 4:24 pm | A reload cannot avoid the crash or bring a second one. A day that began before this change has none | `src/core/todays-crash.ts`, and the numbers in `src/shared/time.ts` |
 | The planned crash waits until the player looks at the monitor, nobody visits, and neither Studio, Rash nor Build Mule is building. If that never happens before 4:24 pm, there is no crash | Someone who comes back to an empty desktop would think that the game lost something. So crashes are slightly rarer than one day in ten | `canCrash` in `src/shared/state.ts`, `crashOrRestart` in `src/computer/start.ts` |
 | The screen is blue for two story minutes, and the restart takes four | Together that is one real minute: enough for a coffee, too short to be annoying | `BLUE_SCREEN_LASTS` and `RESTART_LASTS` in `src/shared/time.ts` |
-| Only the monitor changes. The office and its clock carry on | Nobody should think that the game itself broke | `src/computer/CrashScreen.tsx` |
+| Only the monitor changes. The office and its clock carry on | Nobody should think that the game itself broke | `src/computer/PowerScreens.tsx` |
 | The 3D monitor shows the blue screen and the restart too, and the sign "Your desk" says how far the computer is. The sign also appears in the restroom stall and under the phone | The cubicle walls hide the monitor from the kitchen and the windows | `src/shared/computer-sign.ts`, `#pointToDesk` in `src/office/scene/player-rig.ts` |
 | Messages that arrive during the crash show their notices when the computer is back | Nothing is missed | `src/computer/start.ts` |
 | A message from Diane that is open during the crash gets the reply "My computer crashed. It's back now.". If she comes to the desk because of it, the opinion stays as it is | The silence was not the player's fault | `offerExcuse` in `src/people-and-time/messages.ts`, `words/crash.ts` |

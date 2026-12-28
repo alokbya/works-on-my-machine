@@ -9,7 +9,7 @@
 - `clock/minute-passed`, to send messages and visits on time.
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
-- `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later.
+- `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later. A computer that the player turned off (PC-9) is no excuse, and Diane asks about it.
 - `code/reviewed`, for Marcus's questions about a change.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "../../checks/play.ts";
-import { holdClock, send, startWork, state, waitForCrash, waitForGame } from "../../checks/window-game.ts";
+import { holdClock, send, startWork, state, waitForCrash, waitForGame, waitForStart } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
 
 const CRASH = "InvalidOperationException: Nullable object must have a value.";
@@ -463,6 +463,79 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await openTool(page, "Blotter"); // The file is gone, and what was on the paper is not.
     await blotter.getByRole("button", { name: "Not saved: todo.txt" }).waitFor();
     assert.equal(await blotter.getByLabel("Notes").inputValue(), "Mine");
+  });
+
+  await check("The computer sleeps, shuts down and starts again, and the player at the desk turns it on (PC-9)", async () => {
+    const { page: other, problems } = await site.visit();
+    other.setDefaultTimeout(20_000);
+    await other.goto(site.url);
+    await waitForGame(other);
+    await holdClock(other);
+    await startWork(other);
+    await send(other, { type: "player/moved-to", place: "desk" });
+    const monitor = other.getByTestId("monitor");
+    const bar = monitor.getByRole("navigation", { name: "Task bar" });
+    const choose = async (option: string) => {
+      await bar.getByRole("button", { name: "Fenestra" }).click();
+      await monitor.getByRole("button", { name: "Power" }).click();
+      await monitor.getByRole("button", { name: option, exact: true }).click();
+    };
+    const blotter = await openTool(other, "Blotter");
+    await blotter.getByLabel("Notes").fill("Ask Marcus");
+    const rash = await openTool(other, "Rash");
+    const type = async (line: string) => {
+      await rash.getByLabel("Command").fill(line);
+      await other.keyboard.press("Enter");
+    };
+    await type("NOTE=here && echo kept > ~/Documents/kept.txt && echo saved $NOTE");
+    await rash.getByText("saved here", { exact: true }).waitFor();
+
+    await choose("Sleep");
+    await monitor.getByRole("button", { name: "Wake the computer" }).waitFor();
+    assert.equal(await bar.count(), 0, "The task bar is still there while the computer sleeps.");
+    await other.keyboard.press("a");
+    await rash.waitFor();
+    await blotter.waitFor();
+
+    await choose("Sleep");
+    await other.getByRole("button", { name: "Look around" }).click();
+    await other.getByRole("button", { name: "Look at the monitor" }).click();
+    await other.keyboard.press("Space");
+    await rash.waitFor();
+
+    await choose("Shut down");
+    const turnOn = monitor.getByRole("button", { name: "Turn on the computer" });
+    await turnOn.waitFor();
+    await other.keyboard.press("a");
+    await other.reload();
+    await waitForGame(other);
+    await holdClock(other);
+    const click = (name: string) => other.getByRole("button", { name }).click();
+    await click("Look around");
+    await click("The coffee machine");
+    await click("Back to your desk"); // PC-9: a dark monitor is no reason to stand.
+    await turnOn.click();
+    await monitor.getByRole("heading", { name: "Starting Fenestra" }).waitFor();
+    await click("Look around");
+    await other.getByText(/^Your desk: starting again, \d+%\.$/).waitFor();
+    await waitForStart(other);
+    await other.getByText("Your desk: the computer is ready.", { exact: true }).waitFor();
+    await click("Look at the monitor");
+    await bar.waitFor();
+    assert.equal(await monitor.getByRole("region").count(), 0, "A window is still open.");
+    await openTool(other, "Rash");
+    await type("cat ~/Documents/kept.txt; echo now $NOTE.");
+    await rash.getByText("kept\nnow .", { exact: true }).waitFor();
+    await openTool(other, "Blotter");
+    assert.equal(await blotter.getByLabel("Notes").inputValue(), "Ask Marcus");
+
+    await choose("Restart");
+    await monitor.getByRole("progressbar", { name: "Restart" }).waitFor();
+    await waitForStart(other);
+    await bar.waitFor();
+    assert.equal(await monitor.getByRole("region").count(), 0, "A window is still open.");
+    assert.deepEqual(problems, []);
+    await other.context().close();
   });
 
   await check("A crash takes the open windows and none of the work, and the player knows when the computer is back (PC-6)", async () => {

@@ -2,7 +2,7 @@
 
 import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from "three";
 import { PEOPLE, type PersonId } from "../../shared/people.ts";
-import type { Crash } from "../../shared/state.ts";
+import type { ComputerPhase } from "../../shared/state.ts";
 import { BOARD, CUBICLES, ELEVATOR, KITCHEN, PARTITION, PRINTER, STALL } from "../layout.ts";
 import { NOTES, PAINT } from "./paint.ts";
 
@@ -293,6 +293,10 @@ const blueScreen: Draw = (context, width, height) => {
   [[0.24, 0.5, 0.055], [0.38, 0.7, 0.025], [0.45, 0.62, 0.025], [0.56, 0.4, 0.025], [0.63, 0.34, 0.025], [0.75, 0.66, 0.025]]
     .forEach(([top, long, high]) => context.fillRect(width * 0.12, height * top!, width * long!, height * high!));
 };
+const darkScreen: Draw = (context, width, height) => {
+  context.fillStyle = "#0b0f10";
+  context.fillRect(0, 0, width, height);
+};
 const restart = (done: number): Draw => (context, width, height) => {
   context.fillStyle = "#10181a";
   context.fillRect(0, 0, width, height);
@@ -305,5 +309,12 @@ const restart = (done: number): Draw => (context, width, height) => {
 };
 
 /** What the player's monitor shows to someone who is not in front of it. `done`: how much of the restart, from 0 to 1. */
-export const playersScreen = (crash: Crash["phase"] | undefined, done: number): Draw =>
-  crash === "blue" ? blueScreen : crash === "restarting" ? restart(done) : playersDesktop;
+export function playersScreen(computer: ComputerPhase | undefined, done: number): Draw {
+  switch (computer) {
+    case "blue": return blueScreen;
+    case "restarting": return restart(done);
+    case "asleep":
+    case "off": return darkScreen;
+    default: return playersDesktop;
+  }
+}

@@ -1,11 +1,11 @@
-// A crash of the computer (PC-6), with the real rules, the real desktop and a fast clock.
+// A crash of the computer (PC-6), and sleep, restart and shutdown (PC-9), with the real rules, the real desktop and a fast clock.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createGame, type RunningGame } from "../core/game.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { OwnData, Parts } from "../shared/parts.ts";
 import { THEY } from "../shared/people.ts";
-import { restartDone } from "../shared/state.ts";
+import { computerPhase, hasCrashed, isComputerDown, restartDone } from "../shared/state.ts";
 import { LAST_CRASH, REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import { startComputer } from "./start.ts";
 import { type ComputerState, newComputerState } from "./state.ts";
@@ -133,5 +133,83 @@ describe("a crash", () => {
     expect(phase(again)).toBe("restarting");
     until(again, AT + 6);
     expect(phase(again)).toBe("over");
+  });
+});
+
+describe("the power of the computer", () => {
+  const send = (game: RunningGame, type: GameEvent["type"]) => game.send({ type } as GameEvent);
+  const refused = (game: RunningGame, type: GameEvent["type"]) => {
+    vi.mocked(console.warn).mockImplementationOnce(() => {});
+    return !send(game, type);
+  };
+  const power = (game: RunningGame) => computerPhase(game.getState());
+  const hello: GameEvent = { type: "chat/message-received", id: "a", from: "gwen", text: "Hello?" };
+
+  it("keeps the windows while the computer is asleep, and shows afterwards what arrived", () => {
+    const game = work(null);
+    const { windows, taskBar } = own(game);
+    send(game, "power/asleep");
+    game.send(hello); // Deskside is in front, but nobody can see it.
+    until(game, AT + 5);
+    expect([power(game), hasCrashed(game.getState())]).toEqual(["asleep", false]);
+    expect(refused(game, "power/off")).toBe(true);
+    send(game, "power/awake");
+    expect(power(game)).toBeUndefined();
+    expect(game.getState().computer.openTool).toBe("chat");
+    expect(own(game)).toMatchObject({ windows, taskBar, notices: [{ text: "Hello?" }] });
+    expect(own(game).notices[0]!.until).toBeGreaterThan(game.getState().clock.minutes + 0.5);
+  });
+
+  it("closes the windows when it is turned off, stays off, and takes four minutes to start", () => {
+    const game = work(null);
+    const { browser, blotter } = own(game);
+    send(game, "power/off");
+    expect(own(game)).toMatchObject({ windows: [], taskBar: [], browser });
+    expect(own(game).blotter).toEqual(blotter);
+    until(game, AT + 60);
+    game.send(hello);
+    expect(power(game)).toBe("off");
+    expect(refused(game, "power/awake")).toBe(true);
+    send(game, "power/starting");
+    until(game, AT + 62);
+    expect([power(game), restartDone(game.getState())]).toEqual(["restarting", 0.5]);
+    until(game, AT + 64);
+    expect(power(game)).toBeUndefined();
+    expect(own(game).notices).toMatchObject([{ text: "Hello?" }]);
+    game.send({ type: "computer/tool-opened", tool: "studio" });
+    expect(own(game).windows).toEqual(["studio"]);
+  });
+
+  it("starts while the player is away, also after a reload, and waits to be seen", () => {
+    const game = work(null);
+    send(game, "power/starting");
+    game.send({ type: "player/moved-to", place: "coffee-machine" });
+    until(game, AT + 1);
+    const again = createGame({ parts, save: structuredClone(game.toSave()) });
+    until(again, AT + 9);
+    expect([power(again), isComputerDown(again.getState())]).toEqual(["ready", false]);
+    again.send({ type: "player/moved-to", place: "desk" });
+    expect(power(again)).toBeUndefined();
+    expect(again.getState().computer).not.toHaveProperty("power");
+  });
+
+  it("can only be changed by a player who sits in front of it", () => {
+    const game = work(null);
+    send(game, "power/off");
+    game.send({ type: "player/moved-to", place: "window-loop" });
+    expect(refused(game, "power/starting")).toBe(true);
+    game.send({ type: "player/moved-to", place: "desk" });
+    expect(send(game, "power/starting")).toBe(true);
+  });
+
+  it("does not crash while it is off, and still can later", () => {
+    const game = work();
+    send(game, "power/off");
+    until(game, AT + 20);
+    expect(phase(game)).toBe("planned");
+    send(game, "power/starting");
+    until(game, AT + 26);
+    expect(phase(game)).toBe("blue");
+    expect(hasCrashed(game.getState())).toBe(true);
   });
 });

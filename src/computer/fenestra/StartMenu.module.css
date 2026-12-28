@@ -5,12 +5,18 @@
 .menu button { font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .menu h2, .menu p { margin: 0; }
 
-.applications { display: flex; flex: 0 0 236px; flex-direction: column; min-height: 0; padding: 12px 8px 8px; overflow: auto; color: #e6eeec; background: #2c4543; }
-.applications h2 { padding: 0 10px 6px; font-size: 12px; font-weight: 600; color: #a9c0bb; }
-.applications ul { margin: 0; padding: 0; list-style: none; }
-.applications button { display: flex; gap: 11px; align-items: center; width: 100%; padding: 6px 10px; }
-.applications button:hover, .applications button:focus-visible { background: #ffffff24; }
-.applications .player { margin-top: auto; padding: 10px 10px 2px; font-size: 12px; color: #a9c0bb; }
+.left { display: flex; flex: 0 0 236px; flex-direction: column; min-height: 0; padding: 12px 8px 8px; color: #e6eeec; background: #2c4543; }
+.left nav { min-height: 0; overflow: auto; }
+.left h2 { padding: 0 10px 6px; font-size: 12px; font-weight: 600; color: #a9c0bb; }
+.left ul { margin: 0; padding: 0; list-style: none; }
+.left button { display: flex; gap: 11px; align-items: center; width: 100%; padding: 6px 10px; }
+.left button:hover, .left button:focus-visible { background: #ffffff24; }
+.left .player { flex: none; margin-top: auto; padding: 10px 10px 2px; font-size: 12px; color: #a9c0bb; }
+
+.left .power { position: relative; flex: none; }
+.power ul { position: absolute; right: 0; bottom: 100%; left: 0; padding: 4px 0; background: #1f3331; box-shadow: 0 -2px 12px #0006; }
+.left .power li button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.power small { font-size: 11px; color: #a9c0bb; }
 
 .today { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 18px; overflow: auto; }
 .today header h2 { font-size: 30px; font-weight: 300; line-height: 1.1; color: #2c4543; }

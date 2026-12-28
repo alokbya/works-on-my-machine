@@ -4,7 +4,7 @@
 // talk, and a reload continues it.
 
 import type { PersonId } from "../shared/people.ts";
-import { isComputerDown } from "../shared/state.ts";
+import { hasCrashed } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import { commandInPerson } from "./commands.ts";
 import { clueInPerson, closeQuestion, hasFreshClue, planClue } from "./messages.ts";
@@ -16,6 +16,7 @@ import {
 } from "./timing.ts";
 import { ask as askForCommand } from "./words/commands.ts";
 import { crashChoice, crashOpening, crashTopic, whileDown } from "./words/crash.ts";
+import { darkOpenings, darkTopic } from "./words/power.ts";
 import { noMoreClues, tryItFirst } from "./words/marcus.ts";
 import * as words from "./words/talks.ts";
 import type { Choice, Round } from "./words/types.ts";
@@ -106,17 +107,20 @@ export function beginVisit(desk: Desk): void {
     return;
   }
   const waitedFor = now(desk) - visit.arrivedAt;
+  const { computer: { power }, player } = desk.game.getState();
+  const isDark = !visit.excused && (power?.phase === "asleep" || power?.phase === "off") && player.place === "desk"; // PC-9
   const opening = visit.metOnTheWay ? pickText(desk, "on-her-way", onHerWay)
     : waitedFor > LONG_WAIT ? pickText(desk, "waited-long", waitedLong)
     : waitedFor > 0.5 ? pickText(desk, "waited", waited)
     : visit.excused ? crashOpening
+    : isDark ? pickText(desk, "dark", darkOpenings)
     : desk.own.getState().duck ? pickText(desk, "during-duck", duringDuck)
     : pickText(desk, "opening", openings);
   if (waitedFor > LONG_WAIT) {
     desk.game.send({ type: "opinion/changed", by: OPINION.dianeWaitedLong, reason: "Diane waited at an empty desk for a long time" });
   }
   // A day has fewer visits than topics. window.game can still ask for more.
-  const topic = visit.excused ? crashTopic : pickUnused(desk, topics) ?? topics[Math.floor(roll(desk) * topics.length)]!;
+  const topic = visit.excused ? crashTopic : isDark && once(desk, "visit/dark") ? darkTopic : pickUnused(desk, topics) ?? topics[Math.floor(roll(desk) * topics.length)]!;
   begin(desk, "visit", person, [opening, topic.rounds[0].ask], topic.rounds[0].choices, topic.rounds[1]);
 }
 
@@ -164,7 +168,7 @@ function beginWalkUp(desk: Desk, person: PersonId): void {
     return;
   }
   const atCoffee = game.getState().people.whereabouts[person].place === "coffee-machine";
-  const isDown = isComputerDown(game.getState());
+  const isDown = hasCrashed(game.getState());
   const greeting = isDown && once(desk, `while-down/${person}`) ? whileDown[person] : pickText(desk, `greeting-${person}-${atCoffee ? "coffee" : "desk"}`, words.greetings[person][atCoffee ? "coffee" : "desk"]);
   begin(desk, "walk-up", person, [greeting], choicesFor(desk, person, helps), null);
 }
@@ -196,7 +200,7 @@ function choicesFor(desk: Desk, person: PersonId, helps: boolean): Choice[] {
         words.samGoodbye,
       ];
     case "diane": {
-      const crash = isComputerDown(game.getState()) ? [crashChoice] : [];
+      const crash = hasCrashed(game.getState()) ? [crashChoice] : [];
       if (!mission) {
         return [friendly(words.dianeNoTicket), ...crash, words.dianeGoodbye];
       }

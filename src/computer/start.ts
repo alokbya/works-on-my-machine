@@ -5,7 +5,7 @@ import { nameOf, programFor } from "../shared/disk.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { PEOPLE } from "../shared/people.ts";
-import { canCrash } from "../shared/state.ts";
+import { canCrash, isComputerDown } from "../shared/state.ts";
 import { BLUE_SCREEN_LASTS, LAST_CRASH, RESTART_LASTS, type StoryMinutes } from "../shared/time.ts";
 import { newSheets, openFile } from "./blotter/sheets.ts";
 import type { ComputerState } from "./state.ts";
@@ -37,10 +37,14 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
   /** What builds right now, and since when. A crash does not take that away from the player (PC-6). */
   const building = new Map<"here" | "build-mule", StoryMinutes>();
 
-  /** PC-6: a planned crash waits for a good moment. After that, the computer starts again by itself. */
+  /** PC-6: a planned crash waits for a good moment. After that, and after "Restart", the computer starts by itself. */
   function crashOrRestart(at: StoryMinutes): void {
-    const { crash } = game.getState().computer;
-    if (crash?.phase === "planned") {
+    const { crash, power } = game.getState().computer;
+    if (power?.phase === "restarting") {
+      if (at >= power.since + RESTART_LASTS) {
+        game.send({ type: "power/on" });
+      }
+    } else if (crash?.phase === "planned") {
       const isBuilding = [...building.values()].some((since) => at < since + LONGEST_BUILD);
       if (at >= crash.since && at <= LAST_CRASH && !isBuilding && canCrash(game.getState())) {
         game.send({ type: "computer/crashed" });
@@ -83,9 +87,15 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         crashOrRestart(event.minutes);
         break;
       case "computer/crashed":
+      case "power/off":
         update({ windows: [], taskBar: [], minimized: [], notices: [] });
         break;
-      case "computer/ready": {
+      case "power/starting": // What arrived while the computer was off is still waiting.
+        update({ windows: [], taskBar: [], minimized: [] });
+        break;
+      case "computer/ready":
+      case "power/on":
+      case "power/awake": {
         // What arrived in the meantime shows up now.
         const until = clock.minutes + NOTICE_STAYS;
         update({ notices: own.getState().notices.map((notice) => ({ ...notice, until })) });
@@ -127,7 +137,7 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         update({ closedAt: { ...closedAt, [event.mission]: clock.minutes } });
         break;
       case "chat/message-received":
-        if (computer.openTool !== "chat" || player.view !== "monitor") {
+        if (computer.openTool !== "chat" || player.view !== "monitor" || isComputerDown(game.getState())) {
           notify(PEOPLE[event.from].name, event.text, "chat");
         }
         break;

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
-import { holdClock, send, startWork, state, waitForCrash, waitForGame } from "../../checks/window-game.ts";
+import { holdClock, send, startWork, state, waitForCrash, waitForGame, waitForStart } from "../../checks/window-game.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { PERSON_IDS } from "../shared/people.ts";
 import { COWORKER_SPOTS, direction, distance, KITCHEN, LOOP, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "./layout.ts";
@@ -487,6 +487,62 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await until("the monitor is not blue anymore", async () => await blue() < 1000);
     await send(other, { type: "player/moved-to", place: "coffee-machine" });
     await until("the sign only shows the way", async () => await sign.isVisible() && await sign.innerText() === "Your desk");
+    await other.context().close();
+  });
+
+  await check("The monitor and its light show from the chair whether the computer sleeps, is off or starts (PC-9)", async () => {
+    const { page: other } = await site.visit({ viewport: SMALL });
+    other.setDefaultTimeout(20_000);
+    await other.goto(site.url);
+    await waitForGame(other);
+    await holdClock(other);
+    await sceneReady(other);
+    await startWork(other);
+    await send(other, { type: "player/moved-to", place: "desk" });
+    /** How many points are as dark as a screen that is off, and as green as the light on the monitor's frame. */
+    const look = async () => {
+      const picture = (await other.screenshot()).toString("base64");
+      return other.evaluate(async (data) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const { data: points } = context.getImageData(0, 0, image.width, image.height);
+        const count = { dark: 0, green: 0 };
+        for (let at = 0; at < points.length; at += 4) {
+          const [red, green, blue] = [points[at]!, points[at + 1]!, points[at + 2]!];
+          count.dark += Number(red + green + blue < 75);
+          count.green += Number(green > 150 && green > red * 1.3 && green > blue * 1.3);
+        }
+        return count;
+      }, picture);
+    };
+    await send(other, { type: "player/looked-at", view: "room" });
+    let on = await look();
+    await until("the camera stands still", async () => {
+      const before = on;
+      await other.waitForTimeout(300);
+      on = await look();
+      return on.dark === before.dark;
+    });
+    const isDark = async () => (await look()).dark > on.dark * 1.5;
+    /** What the player does at the monitor, and then looks at from the chair. */
+    const press = (type: "power/asleep" | "power/awake" | "power/off" | "power/starting") =>
+      send(other, { type: "player/looked-at", view: "monitor" }, { type }, { type: "player/looked-at", view: "room" });
+    await press("power/asleep");
+    await until("the sleeping monitor is dark", isDark);
+    await press("power/awake");
+    await until("the monitor shows the desktop again", async () => !await isDark());
+    await press("power/off");
+    await until("the monitor is off", isDark);
+    await send(other, { type: "player/looked-at", view: "monitor" });
+    await until("the light is off", async () => (await look()).green === 0);
+    await send(other, { type: "power/starting" });
+    await until("the light is on", async () => (await look()).green > 5);
+    await send(other, { type: "player/moved-to", place: "window-loop" });
+    const sign = other.getByText(/^Your desk/);
+    await until("the sign counts", async () => await sign.isVisible() && /^Your desk: starting again, \d+%$/.test(await sign.innerText()));
+    await waitForStart(other);
+    await until("the sign says that it is ready", async () => await sign.innerText() === "Your desk: the computer is ready");
     await other.context().close();
   });
 

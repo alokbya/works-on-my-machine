@@ -44,6 +44,20 @@ export async function waitForCrash(page: Page, phase: Crash["phase"]): Promise<v
   }
 }
 
+/** Moves the held clock in short steps until a computer that starts is ready (PC-9). */
+export async function waitForStart(page: Page): Promise<void> {
+  const phase = await page.evaluate(() => {
+    const game = window.game as unknown as Required<HeldGame>;
+    for (let step = 0; step < 40 && game.getState().computer.power?.phase === "restarting"; step++) {
+      game.advanceByHand(2500);
+    }
+    return game.getState().computer.power?.phase;
+  });
+  if (phase === "restarting") {
+    throw new Error("The computer does not finish starting");
+  }
+}
+
 /** From the commute to the start of the workday. */
 export async function startWork(page: Page): Promise<void> {
   await send(

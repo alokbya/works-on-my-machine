@@ -244,12 +244,18 @@ export type Shell = ReturnType<typeof createShell>;
 
 const allShells = new WeakMap<Game, Shell>();
 
-/** The shell of one running game. Closing its window does not end it. */
+/** The shell of one running game. Closing its window does not end it, but turning off the computer does. */
 export function shellFor(game: Game, tools: ShellTools, own: OwnData<DeveloperState>): Shell {
   let shell = allShells.get(game);
   if (!shell) {
     shell = createShell(game, tools, own.getState, (change) => own.setState({ ...own.getState(), ...change }));
     allShells.set(game, shell);
+    const stop = game.listen(({ type }) => {
+      if (type === "power/off" || type === "power/starting" || type === "computer/crashed") {
+        allShells.delete(game);
+        stop();
+      }
+    });
   }
   return shell;
 }

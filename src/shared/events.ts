@@ -70,6 +70,13 @@ export interface GameEvents {
   "computer/crashed": object;
   "computer/restarting": object;
   "computer/ready": object;
+  /** PC-9. The windows stay while the computer is asleep. */
+  "power/asleep": object;
+  "power/awake": object;
+  "power/off": object;
+  /** After "off", or instead of it when the player chose "Restart". It takes as long as after a crash. */
+  "power/starting": object;
+  "power/on": object;
   /** The player opened a file or a folder in Files, on the desktop, or in Rash. src/shared/disk.ts says which program gets it. */
   "disk/opened": { path: string };
   "browser/navigated": { address: string };

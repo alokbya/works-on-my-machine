@@ -8,7 +8,6 @@ const shapes: Readonly<Record<ToolId, ReactNode>> = {
     <>
       <rect x="2" y="6" width="28" height="20" rx="2" fill="#e8dcc0" />
       <path d="M2 8 16 19 30 8" fill="none" stroke="#a4793a" strokeWidth="2.4" />
-      <circle cx="26" cy="7" r="4.4" fill="#b5492f" />
     </>
   ),
   "tickets": (

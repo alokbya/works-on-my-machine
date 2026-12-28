@@ -172,8 +172,14 @@ public static partial class CompilerHost
     /// and <see cref="DescribeTests"/> tells.
     /// </summary>
     [JSExport]
-    internal static void RememberLines(string[] changed) =>
+    internal static void RememberLines(string[] changed)
+    {
         _built = [.. _built.Select(project => Coverage.CodeIn(project, changed).Any() ? Coverage.AddTo(project) : project)];
+        foreach (var project in _built)
+        {
+            project.Build(); // Now, because the player's code has only a few seconds once the tests start.
+        }
+    }
 
     /// <summary>
     /// After <see cref="RememberLines"/> and <see cref="RunTests"/>: the tests that the player wrote or changed, and the

@@ -126,7 +126,7 @@ src/Bank.Core/Money.cs(1,7): warning CS0001: Old code.
 0 errors, 1 warning
 `);
   expect(studio).toEqual([]);
-  expect(events).toEqual([{ type: "code/built", outcome: "passed", unchanged: expect.any(Boolean) }]);
+  expect(events).toEqual([{ type: "code/build-started" }, { type: "code/built", outcome: "passed", unchanged: expect.any(Boolean) }]);
   const tests = await run("cd tests/Bank.Tests && mule /t:Test /v:minimal");
   expect(tests).toEqual({ exitCode: 1, text: `  Bank.Core: nothing has changed, skipped
   Bank.Server: nothing has changed, skipped
@@ -148,7 +148,7 @@ test("Test builds first, and a filter picks the tests", async () => {
   expect(none.text).toContain('No test has "Monye" in its name.');
   expect(none.text).not.toContain("pushed");
   expect((await run("mule src/Bank.Core/Bank.Core.csproj /t:Test /v:minimal")).text).toContain("There are no tests in Bank.Core.csproj.");
-  expect(events).toHaveLength(3);
+  expect(events.map(({ type }) => type)).toEqual(Array(3).fill(["code/build-started", "code/built"]).flat());
 });
 
 test("mule build and mule test work in every folder, also on a day from before the solution", async () => {

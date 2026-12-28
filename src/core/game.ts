@@ -53,13 +53,15 @@ interface Options {
   readonly missions?: Partial<Record<MissionId, Mission>>;
   /** The tickets of a new game. A saved game has its own. */
   readonly today?: readonly MissionId[];
+  /** When the computer of a new game crashes at the earliest (PC-6). Left out: it does not. */
+  readonly crashAt?: StoryMinutes | undefined;
   /** Left out: a new game. */
   readonly save?: Save;
 }
 
-export function createGame({ parts, missions = {}, today, save }: Options): RunningGame {
+export function createGame({ parts, missions = {}, today, crashAt, save }: Options): RunningGame {
   const partList: readonly Part[] = Object.values(parts);
-  let state: GameState = save ? upToDate(save.state) : newGameState(today);
+  let state: GameState = save ? upToDate(save.state) : newGameState(today, crashAt);
   const stateChanges = createCallbacks<void>();
   const events = createCallbacks<GameEvent>();
   const changesToSave = createCallbacks<void>();

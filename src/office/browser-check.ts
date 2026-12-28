@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
-import { send, startWork, state, waitForGame } from "../../checks/window-game.ts";
+import { holdClock, send, startWork, state, waitForCrash, waitForGame } from "../../checks/window-game.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { PERSON_IDS } from "../shared/people.ts";
 import { COWORKER_SPOTS, direction, distance, KITCHEN, LOOP, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "./layout.ts";
@@ -441,6 +441,52 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await until("the last picture without steam", isStill);
     await send(other, { type: "player/looked-at", view: "room" });
     assert.ok(!await isStill(), "Nothing was drawn after looking up.");
+    await other.context().close();
+  });
+
+  await check("After a crash, the monitor and a sign above the desk show from afar when the computer is back (PC-6)", async () => {
+    const { page: other } = await site.visit({ viewport: SMALL });
+    other.setDefaultTimeout(20_000);
+    await other.addInitScript(() => { window.todaysCrash = 9 * 60 + 8; });
+    await other.goto(site.url);
+    await waitForGame(other);
+    await holdClock(other);
+    await sceneReady(other);
+    await startWork(other);
+    await send(other, { type: "player/moved-to", place: "desk" });
+    /** How many points of the picture are as blue as the blue screen. The sky is much brighter. */
+    const blue = async () => {
+      const picture = (await other.screenshot()).toString("base64");
+      return other.evaluate(async (data) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const { data: points } = context.getImageData(0, 0, image.width, image.height);
+        let count = 0;
+        for (let at = 0; at < points.length; at += 4) {
+          const [red, green, blueness] = [points[at]!, points[at + 1]!, points[at + 2]!];
+          count += Number(blueness > 110 && blueness > red * 3 && blueness > green * 1.8);
+        }
+        return count;
+      }, picture);
+    };
+    const sign = other.getByText(/^Your desk/);
+    await waitForCrash(other, "blue");
+    await send(other, { type: "player/looked-at", view: "room" });
+    await until("the monitor in the room is blue", async () => await blue() > 10_000);
+    assert.equal(await sign.isVisible(), false, "The sign covers the desk that it points to.");
+    await send(other, { type: "player/moved-to", place: "window-loop" });
+    await until("the sign says so", async () => await sign.isVisible() && await sign.innerText() === "Your desk: blue screen");
+    await waitForCrash(other, "restarting");
+    await until("the sign counts", async () => /^Your desk: starting again, \d+%$/.test(await sign.innerText()));
+    await send(other, { type: "player/moved-to", place: "bathroom-stall" });
+    await until("the sign shows in the stall", () => sign.isVisible());
+    await waitForCrash(other, "ready");
+    await until("the sign says that it is ready", async () => await sign.innerText() === "Your desk: the computer is ready");
+    await send(other, { type: "player/moved-to", place: "desk" }, { type: "player/looked-at", view: "room" });
+    await until("the monitor is not blue anymore", async () => await blue() < 1000);
+    await send(other, { type: "player/moved-to", place: "coffee-machine" });
+    await until("the sign only shows the way", async () => await sign.isVisible() && await sign.innerText() === "Your desk");
     await other.context().close();
   });
 

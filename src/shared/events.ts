@@ -66,6 +66,10 @@ export interface GameEvents {
   // The computer
   "computer/tool-opened": { tool: ToolId };
   "computer/tool-closed": object;
+  /** PC-6: the screen turns blue and every window is gone. Two minutes later the computer starts again. */
+  "computer/crashed": object;
+  "computer/restarting": object;
+  "computer/ready": object;
   "browser/navigated": { address: string };
   "web/searched": { query: string };
   /** Sent every time a page of the bank's app opens, also when it is the same page again. */
@@ -73,6 +77,8 @@ export interface GameEvents {
   "database/queried": { sql: string };
   /** Sent every time a file comes into view in the code editor, also when its tab was already open. */
   "code/file-opened": { path: string };
+  /** The player's own computer builds or runs tests now. "code/built" follows, unless the compiler itself fails. */
+  "code/build-started": object;
   /** `unchanged`: the code is exactly the last commit, so the result says nothing about new work. */
   "code/built": { outcome: BuildOutcome; unchanged?: boolean };
   "code/committed": { commit: CommitId };

@@ -2,13 +2,14 @@
 
 **Owner:** the People and time session (step 4). The clock itself is in `src/core`.
 
-**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-4, the talk with the rubber duck (OFF-8), the team's opinion in section 8, and DAY-4 in chat.
+**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-4, the talk with the rubber duck (OFF-8), what people say about a crash (PC-6), the team's opinion in section 8, and DAY-4 in chat.
 
 ## Receives
 
 - `clock/minute-passed`, to send messages and visits on time.
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
+- `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later.
 - `code/reviewed`, for Marcus's questions about a change.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.

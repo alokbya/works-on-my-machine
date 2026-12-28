@@ -178,6 +178,9 @@ export function createMuleCommand({ game, tools, state }: Options) {
       const kind = steps.includes("Test") ? "tests" : "build";
       // Studio shows the results of the whole solution, and nothing that is only a part of it.
       const isWhole = !isProject && !filter;
+      if (!isWhole) {
+        game.send({ type: "code/build-started" });
+      }
       const build = isWhole ? await tools.build(kind, configuration) : await tools.compileOrTest(kind, configuration, scope, !isProject);
       const mine = onlyAbout(build, isProject ? scope : null, all, isProject && !isTests(files, path!) ? null : filter);
       outcome = mine.outcome;

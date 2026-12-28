@@ -4,7 +4,7 @@ import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts"
 import { HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
-import { canLeaveOffice, type GameState, NO_COFFEE } from "../shared/state.ts";
+import { canCrash, canLeaveOffice, type Crash, type GameState, isComputerDown, NO_COFFEE } from "../shared/state.ts";
 import { type Stage, STAGES } from "../shared/story.ts";
 import { COFFEE_HELPS, WORKDAY_START } from "../shared/time.ts";
 
@@ -51,6 +51,16 @@ function drinkCoffee(state: GameState): GameState {
   const coffee = { cups: cups + 1, helpsUntil: Math.max(helpsUntil, state.clock.minutes) + (COFFEE_HELPS[cups] ?? 0) };
   return { ...state, player: { ...state.player, coffee } };
 }
+
+/** PC-6: the crash goes on to its next phase. */
+function moveCrash(state: GameState, from: Crash["phase"], to: Crash["phase"]): GameState | null {
+  return state.computer.crash?.phase === from
+    ? { ...state, computer: { ...state.computer, crash: { phase: to, since: Math.floor(state.clock.minutes) } } }
+    : null;
+}
+
+/** The player turns to the monitor and sees whether the computer is back. */
+const lookAtMonitor = (state: GameState): GameState => moveCrash(state, "ready", "over") ?? state;
 
 const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "clock/paused": (state) => state.clock.paused ? null : { ...state, clock: { ...state.clock, paused: true } },
@@ -136,13 +146,16 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     }
     // Someone who waits at the desk has the player's attention first (PPL-3).
     const view = place === "desk" && !state.people.visitor?.arrived ? "monitor" : "room";
-    return { ...state, player: { ...state.player, place, view, holding: null } };
+    const next: GameState = { ...state, player: { ...state.player, place, view, holding: null } };
+    return view === "monitor" ? lookAtMonitor(next) : next;
   },
   "player/looked-at": (state, { view }) => {
     const mustTalk = view === "monitor" && state.people.visitor?.arrived; // PPL-2
-    return isFree(state) && state.player.place === "desk" && !mustTalk
-      ? { ...state, player: { ...state.player, view } }
-      : null;
+    if (!isFree(state) || state.player.place !== "desk" || mustTalk) {
+      return null;
+    }
+    const next: GameState = { ...state, player: { ...state.player, view } };
+    return view === "monitor" ? lookAtMonitor(next) : next;
   },
   "player/picked-up": (state, { item }) => {
     const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7, OFF-8
@@ -200,17 +213,27 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     people: { ...state.people, opinion: Math.min(100, Math.max(0, state.people.opinion + by)) },
   }),
 
-  "computer/tool-opened": (state, { tool }) => isFree(state) && state.player.view === "monitor"
+  "computer/tool-opened": (state, { tool }) => isFree(state) && state.player.view === "monitor" && !isComputerDown(state)
     ? { ...state, computer: { ...state.computer, openTool: tool } }
     : null,
   "computer/tool-closed": (state) => isFree(state) && state.computer.openTool
     ? { ...state, computer: { ...state.computer, openTool: null } }
     : null,
+  "computer/crashed": (state) => {
+    const next = canCrash(state) ? moveCrash(state, "planned", "blue") : null;
+    return next && { ...next, computer: { ...next.computer, openTool: null } };
+  },
+  "computer/restarting": (state) => moveCrash(state, "blue", "restarting"),
+  "computer/ready": (state) => {
+    const next = moveCrash(state, "restarting", "ready");
+    return next && next.player.view === "monitor" ? lookAtMonitor(next) : next;
+  },
   "browser/navigated": (state, { address }) => ({ ...state, computer: { ...state.computer, browserAddress: address } }),
   "web/searched": changesNothing,
   "site/page-opened": changesNothing,
   "database/queried": changesNothing,
   "code/file-opened": changesNothing,
+  "code/build-started": changesNothing,
   "code/built": changesNothing,
   "code/reviewed": changesNothing,
   "code/committed": changesNothing,

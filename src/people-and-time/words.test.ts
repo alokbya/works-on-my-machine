@@ -8,6 +8,7 @@ import { writeAbout } from "../shared/player-text.ts";
 import * as checkIns from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import * as commands from "./words/commands.ts";
+import * as crash from "./words/crash.ts";
 import * as duck from "./words/duck.ts";
 import * as marcus from "./words/marcus.ts";
 import * as review from "./words/review.ts";
@@ -22,7 +23,7 @@ function textsIn(value: unknown, key = ""): string[] {
   }
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
 }
-const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, duck, marcus, review, talks, thoughts, visits]);
+const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, crash, duck, marcus, review, talks, thoughts, visits]);
 
 it("names no real brand and uses only placeholders that exist", () => {
   expect(all.length).toBeGreaterThan(300);
@@ -68,6 +69,13 @@ it("offers exactly one \"I'm stuck\" in every question about the ticket (PPL-5)"
   for (const { id, rounds } of visits.topics) {
     expect(rounds[0].choices.filter(({ stuck }) => stuck), id).toHaveLength(1);
   }
+});
+
+it("takes \"my computer crashed\" as a good answer, whoever hears it (PC-6)", () => {
+  const { crashReply, crashChoice, crashTopic, afterwards } = crash;
+  expect(crashReply.text.length).toBeLessThanOrEqual(45);
+  expect([crashReply, crashChoice, ...crashTopic.rounds.flatMap(({ choices }) => choices)].filter(({ opinion }) => opinion !== 0)).toEqual([]);
+  expect(afterwards.filter(({ text }) => text.length > 170)).toEqual([]);
 });
 
 it("has something from everyone, and something useful for every mission (PPL-4)", () => {

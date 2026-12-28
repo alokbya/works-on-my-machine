@@ -2,6 +2,7 @@
 // the story is in ../player.ts.
 
 import { type Camera, Euler, MathUtils, type Object3D, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { computerSign } from "../../shared/computer-sign.ts";
 import type { Game } from "../../shared/parts.ts";
 import { PEOPLE, type PersonId } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
@@ -443,7 +444,10 @@ export class PlayerRig {
       return;
     }
     const away = distance(this.pose, seat);
-    const shown = active && !this.pose.seat && away > 3 && state.player.place !== "outside";
+    // PC-6: someone who waits for the computer sees the sign everywhere else than on their own chair.
+    const waits = computerSign(state) !== null;
+    const inStall = this.pose.seat === "bathroom-stall";
+    const shown = active && (waits ? this.pose.seat !== "desk" && away > 1.2 : !this.pose.seat && away > 3) && state.player.place !== "outside";
     marker.style.visibility = shown ? "visible" : "hidden";
     if (!shown) {
       return;
@@ -453,7 +457,7 @@ export class PlayerRig {
     const side = behind ? -Math.sign(projected.x || 1) : projected.x;
     const outside = behind || Math.abs(side) > 0.9;
     const x = (outside ? Math.sign(side) * 0.9 : side) * 0.5 + 0.5;
-    const y = outside ? 0.42 : Math.max(0.1, Math.min(0.6, 0.5 - projected.y * 0.5));
+    const y = inStall ? 0.2 : outside ? 0.42 : Math.max(0.1, Math.min(0.6, 0.5 - projected.y * 0.5));
     marker.style.transform = `translate(${Math.round(x * width)}px, ${Math.round(y * height)}px) translate(-50%, -100%)`;
     marker.dataset["side"] = outside ? (side < 0 ? "left" : "right") : "ahead";
   }

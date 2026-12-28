@@ -1,6 +1,7 @@
 // The office without 3D: the same places and breaks as plain buttons. For browsers without WebGL, and for a player
 // who does not want to wait for the 3D scene.
 
+import { computerSign } from "../shared/computer-sign.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import { PEOPLE, PERSON_IDS } from "../shared/people.ts";
 import { coffeeHelps } from "../shared/state.ts";
@@ -26,6 +27,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
   const step = useGameState((state) => coffeeStep(ownState, state.clock.minutes));
   const people = useGameState((state) => state.people.whereabouts);
   const steaming = useGameState(coffeeHelps);
+  const computer = useGameState(computerSign);
   const button = (label: string, run: () => unknown) => <button key={label} type="button" onClick={run}>{label}</button>;
   const goTo = (to: "coffee-machine" | "window-loop") => {
     standUp(game, own);
@@ -38,6 +40,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
         <p className={styles.note} role="status">{note}</p>
         <h2>{HERE[place]}</h2>
         {steaming && ownState.cup === "desk" && place === "desk" && <p className={styles.note}>Your coffee is steaming.</p>}
+        {computer && <p className={styles.note} role="status">Your desk: {computer}.</p>}
         {active && !talking && (
           <>
             <div className={styles.choices}>

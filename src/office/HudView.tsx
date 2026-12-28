@@ -1,6 +1,7 @@
 // The writing on top of the 3D office: what the keys do, the way to the desk, and the window loop.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { computerSign } from "../shared/computer-sign.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { Hud, Prompt } from "./hud.ts";
 import { LOOP } from "./layout.ts";
@@ -29,12 +30,18 @@ export function HudView({ hud }: { readonly hud: Hud }) {
   const active = useGameState(hasAttention);
   const place = useGameState((state) => state.player.place);
   const talking = useGameState((state) => state.people.visitor?.arrived === true && state.player.place === "desk");
+  const crash = useGameState((state) => state.computer.crash?.phase);
+  const computer = useGameState(computerSign);
   const [{ loop, walked }] = useOwnData<OfficeState>("office");
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => game.listen((event) => {
     if (event.type === "break/finished" && event.kind === "window-loop") {
       setToast("All the way around. The view has not changed, but you have moved.");
+    }
+    // PC-6: the phone covers this, so it has the same news.
+    if (event.type === "computer/ready" && game.getState().player.place !== "desk") {
+      setToast("From your desk comes the sound of a computer that is ready.");
     }
   }), [game]);
   useEffect(() => {
@@ -47,7 +54,9 @@ export function HudView({ hud }: { readonly hud: Hud }) {
     <div className={styles.hud}>
       {cuts > 0 && <div key={cuts} className={styles.cut} />}
       {active && mouseCaught && <div className={styles.dot} />}
-      <div ref={(element) => { hud.marker = element; }} className={styles.marker} style={{ visibility: "hidden" }}>Your desk</div>
+      <div ref={(element) => { hud.marker = element; }} className={styles.marker} style={{ visibility: "hidden" }} data-computer={computer ? crash : undefined}>
+        Your desk{computer && `: ${computer}`}
+      </div>
       {active && place === "window-loop" && loop.length > 0 && (
         <div className={styles.loop} role="progressbar" aria-label="Window loop" aria-valuenow={loop.length} aria-valuemin={0} aria-valuemax={LOOP.length}>
           <span>Window loop</span>

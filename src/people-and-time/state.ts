@@ -103,8 +103,11 @@ export interface PeopleState {
   readonly checkIn: { readonly after: StoryMinutes; readonly share: number; readonly shift: number };
   /** Diane and the player last talked or wrote at this moment. */
   readonly dianeHeardAt: StoryMinutes | null;
-  /** Diane's unanswered message, and when she stands up because of it (PPL-2). */
-  readonly question: { readonly message: string; readonly comesAt: StoryMinutes } | null;
+  /**
+   * Diane's unanswered message, and when she stands up because of it (PPL-2). `excused`: the player's computer was down
+   * in the meantime, so the silence costs nothing (PC-6).
+   */
+  readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean } | null;
   /** The player said "nearly done" about this mission. */
   readonly promise: MissionId | null;
   /** When the player first saw the problem of the open mission. */
@@ -116,6 +119,8 @@ export interface PeopleState {
     readonly arrivedAt: StoryMinutes | null;
     /** The player walked up to the visitor before the visitor reached the desk. */
     readonly metOnTheWay: boolean;
+    /** Diane comes because of a message that the player could not answer (PC-6). */
+    readonly excused?: boolean;
   } | null;
   readonly talk: Talk | null;
   /** When the player last talked to each coworker in person. */

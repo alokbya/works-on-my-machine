@@ -104,6 +104,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | PC-3 | The bank's code contains C#, SQL, and React with TypeScript. C# is limited to version 6, the current version in 2015. It is laid out like a real solution: projects in folders, a `Program.cs` that starts the server, tests, configuration and a history. | Owner; the version limit is a Default |
 | PC-4 | Tool designs are original. They may feel like 2015 desktop software but do not imitate a specific product's layout, icons or colors. | Owner for Microsoft; every other product is a Default |
 | PC-5 | A plain notepad for notes, and for commands and code that the player wants to rearrange before using them. It has no colors, no suggestions and finds no mistakes. | Owner; the design is a Default |
+| PC-6 | On one day in ten, the computer stops with a blue screen and starts again, once. That costs about six story minutes and the open windows, but never any work. It does not happen in the first hour, in the last half hour, during a standup or a visit, or while code is building. Away from the desk, the player can see the blue screen, the restart, and when the computer is ready. "My computer crashed" is an honest answer to Diane and costs nothing. | Owner; the wording and the design are a Default |
 
 ---
 

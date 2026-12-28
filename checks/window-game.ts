@@ -2,7 +2,7 @@
 
 import type { Page } from "playwright-core";
 import type { GameEvent } from "../src/shared/events.ts";
-import type { GameState } from "../src/shared/state.ts";
+import type { Crash, GameState } from "../src/shared/state.ts";
 
 export async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => window.game);
@@ -17,6 +17,32 @@ export async function send(page: Page, ...events: GameEvent[]): Promise<void> {
 }
 
 export const state = (page: Page): Promise<GameState> => page.evaluate(() => window.game!.getState());
+
+type HeldGame = { advance(ms: number): void; advanceByHand?(ms: number): void; getState(): GameState };
+
+/**
+ * Stops the clock without a pause. Only waitForCrash moves it from now on, so a slow computer has time to look at a phase
+ * that lasts a few seconds, and nobody comes to the desk meanwhile.
+ */
+export const holdClock = (page: Page): Promise<void> => page.evaluate(() => {
+  const game = window.game as unknown as HeldGame;
+  game.advanceByHand = game.advance;
+  game.advance = () => {};
+});
+
+/** Moves the held clock in short steps until the player's computer is in this phase of its crash (PC-6). */
+export async function waitForCrash(page: Page, phase: Crash["phase"]): Promise<void> {
+  const reached = await page.evaluate((wanted) => {
+    const game = window.game as unknown as Required<HeldGame>;
+    for (let step = 0; step < 400 && game.getState().computer.crash?.phase !== wanted; step++) {
+      game.advanceByHand(2500);
+    }
+    return game.getState().computer.crash?.phase;
+  }, phase);
+  if (reached !== phase) {
+    throw new Error(`The computer's crash is "${reached}" and not "${phase}"`);
+  }
+}
 
 /** From the commute to the start of the workday. */
 export async function startWork(page: Page): Promise<void> {

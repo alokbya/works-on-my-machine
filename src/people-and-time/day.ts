@@ -11,7 +11,8 @@ import type { BreakKind } from "../shared/office.ts";
 import type { Stage } from "../shared/story.ts";
 import { COFFEE_HELPS, type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
 import {
-  closeQuestion, deliver, deliverQuestion, keepForeignMessage, onReplied, plan, planClue, takeFromPlan, writeNote,
+  closeQuestion, deliver, deliverQuestion, excuseQuestion, keepForeignMessage, offerExcuse, onReplied, plan, planClue,
+  takeFromPlan, writeNote,
 } from "./messages.ts";
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickUnused, type PlannedMessage, roll,
@@ -24,6 +25,7 @@ import {
 } from "./talks.ts";
 import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
+import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
@@ -74,6 +76,10 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return onDeployed(desk, event.solved);
     case "code/reviewed":
       return onReviewed(desk, event);
+    case "computer/crashed":
+      return excuseQuestion(desk);
+    case "computer/ready":
+      return onComputerReady(desk);
     case "chat/message-received":
       return keepForeignMessage(desk, event.id, event.from, event.text);
     case "chat/replied":
@@ -424,6 +430,12 @@ function onBuildFinished(desk: Desk, passed: boolean): void {
   } else if (!react(desk, "firstFailedBuild", reactions.firstFailedBuild, 1)) {
     react(desk, "secondFailedBuild", reactions.secondFailedBuild, 2);
   }
+}
+
+/** PC-6: the player can explain the silence, and someone has heard the computer start. */
+function onComputerReady(desk: Desk): void {
+  offerExcuse(desk);
+  react(desk, "crash", afterwards[Math.floor(roll(desk) * afterwards.length)]!, 3);
 }
 
 /** Returns whether this was the first time. After 5 pm nobody looks. */

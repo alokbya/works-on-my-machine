@@ -5,7 +5,17 @@ import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } fro
 import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
 import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
 import type { Introduction, Score, Stage, Update } from "./story.ts";
-import { COFFEE_PACE, type Day, type StoryMinutes, WORKDAY_START } from "./time.ts";
+import { COFFEE_PACE, type Day, RESTART_LASTS, type StoryMinutes, WORKDAY_START } from "./time.ts";
+
+/**
+ * The one crash of a day. It is planned when the day starts, and then waits for a moment when the player looks at the
+ * monitor and nobody visits. "ready": the computer works again, and the player has not seen that yet.
+ */
+export interface Crash {
+  readonly phase: "planned" | "blue" | "restarting" | "ready" | "over";
+  /** When this phase began. For a planned crash: the earliest moment for it. */
+  readonly since: StoryMinutes;
+}
 
 export interface GameState {
   readonly clock: {
@@ -48,6 +58,8 @@ export interface GameState {
     readonly browserAddress: string;
     /** The commit that the test site runs. */
     readonly deployed: CommitId | null;
+    /** PC-6: missing on nine days out of ten, and on days from an earlier version. */
+    readonly crash?: Crash;
   };
   readonly phone: {
     readonly bestScore: number;
@@ -71,7 +83,8 @@ export const NEW_MISSION: MissionProgress = { status: "waiting", problemSeen: fa
 
 export const NO_COFFEE: GameState["player"]["coffee"] = { cups: 0, helpsUntil: 0 };
 
-export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS): GameState {
+/** `crashAt`: the earliest moment for a crash (PC-6). Left out: the computer behaves today. */
+export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS, crashAt?: StoryMinutes): GameState {
   return {
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
@@ -84,7 +97,10 @@ export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS): Game
       whereabouts: forEach(PERSON_IDS, { place: "own-desk", from: "own-desk", arrivesAt: WORKDAY_START }),
       visitor: null,
     },
-    computer: { openTool: null, browserAddress: BROWSER_HOME, deployed: null },
+    computer: {
+      openTool: null, browserAddress: BROWSER_HOME, deployed: null,
+      ...crashAt !== undefined && { crash: { phase: "planned", since: crashAt } },
+    },
     phone: { bestScore: 0 },
   };
 }
@@ -98,6 +114,21 @@ export const coffeeHelps = ({ clock, player }: GameState): boolean => clock.minu
  * the player wait longer.
  */
 export const clockPace = (state: GameState): number => coffeeHelps(state) ? COFFEE_PACE : 1;
+
+/** Whether the computer is of no use right now, because it crashed or is still starting (PC-6). */
+export const isComputerDown = ({ computer: { crash } }: GameState): boolean => crash?.phase === "blue" || crash?.phase === "restarting";
+
+/**
+ * Whether this is a good moment for a planned crash (PC-6): at work, in front of the player's eyes, and not during a
+ * visit. Nobody should come back to an empty desktop and wonder.
+ */
+export const canCrash = ({ computer, people, player, story }: GameState): boolean => computer.crash?.phase === "planned"
+  && story.stage === "work" && player.view === "monitor" && !player.holding && !people.visitor;
+
+/** How much of the restart is done, from 0 to 1, in steps of one story minute. */
+export const restartDone = ({ clock, computer: { crash } }: GameState): number => crash?.phase === "restarting"
+  ? Math.min(1, Math.floor(clock.minutes - crash.since) / RESTART_LASTS)
+  : 0;
 
 /** Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). */
 export function canLeaveOffice(state: GameState): boolean {

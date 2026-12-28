@@ -3,10 +3,12 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useRef } from "react";
 import type { ToolId } from "../shared/computer.ts";
 import { useGame, useGameState, useOwnData, useParts } from "../shared/hooks.ts";
+import { isComputerDown } from "../shared/state.ts";
 import { formatTime } from "../shared/time.ts";
 import { Blotter } from "./blotter/Blotter.tsx";
 import { BrowserWindow } from "./browser/BrowserWindow.tsx";
 import styles from "./Computer.module.css";
+import { CrashScreen } from "./CrashScreen.tsx";
 import { ToolIcon, Wallpaper } from "./icons.tsx";
 import { Mail } from "./mail/Mail.tsx";
 import { useUnreadMail } from "./mail/messages.ts";
@@ -173,6 +175,11 @@ function TaskBar({ front, windows }: { readonly front: ToolId | null; readonly w
 }
 
 export function Screen() {
+  const down = useGameState(isComputerDown);
+  return down ? <CrashScreen /> : <Desktop />;
+}
+
+function Desktop() {
   const open = useOpen();
   const [{ windows, notices }] = useOwnData<ComputerState>("computer");
   const front = useGameState((state) => state.computer.openTool);

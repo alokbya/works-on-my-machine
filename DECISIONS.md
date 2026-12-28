@@ -348,3 +348,18 @@ The owner asked for a record of one good solution for each ticket: readable, sho
 | The explanations are folded up, one for each mission | The owner is still playing | `docs/solutions.md` |
 
 The repository is public, so somebody who looks there can read the solutions, as they could always read the other answers.
+
+## The blue screen
+
+The owner asked for blue screens that are rare enough to be forgotten: one day in ten. A crash costs time and never work (PC-6).
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Chance decides at the start of a day whether the computer crashes, and at which minute between 10:30 am and 4:24 pm | A reload cannot avoid the crash or bring a second one. A day that began before this change has none | `src/core/todays-crash.ts`, and the numbers in `src/shared/time.ts` |
+| The planned crash waits until the player looks at the monitor, nobody visits, and neither Studio, Rash nor Build Mule is building. If that never happens before 4:24 pm, there is no crash | Someone who comes back to an empty desktop would think that the game lost something. So crashes are slightly rarer than one day in ten | `canCrash` in `src/shared/state.ts`, `crashOrRestart` in `src/computer/start.ts` |
+| The screen is blue for two story minutes, and the restart takes four | Together that is one real minute: enough for a coffee, too short to be annoying | `BLUE_SCREEN_LASTS` and `RESTART_LASTS` in `src/shared/time.ts` |
+| Only the monitor changes. The office and its clock carry on | Nobody should think that the game itself broke | `src/computer/CrashScreen.tsx` |
+| The 3D monitor shows the blue screen and the restart too, and the sign "Your desk" says how far the computer is. The sign also appears in the restroom stall and under the phone | The cubicle walls hide the monitor from the kitchen and the windows | `src/shared/computer-sign.ts`, `#pointToDesk` in `src/office/scene/player-rig.ts` |
+| Messages that arrive during the crash show their notices when the computer is back | Nothing is missed | `src/computer/start.ts` |
+| A message from Diane that is open during the crash gets the reply "My computer crashed. It's back now.". If she comes to the desk because of it, the opinion stays as it is | The silence was not the player's fault | `offerExcuse` in `src/people-and-time/messages.ts`, `words/crash.ts` |
+| Gwen or Sam writes about it a few minutes later, and whoever the player walks up to during the restart mentions it | It is something that happened in the office, and not only on a screen | `words/crash.ts` |

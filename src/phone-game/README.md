@@ -12,7 +12,7 @@ The one button is the space bar, a click or a tap. A flight ends in the traffic,
 
 ## Receives
 
-- `paused`, `bestScore`, `onFinished` and `onClose`. It needs nothing else from the game.
+- `paused`, `bestScore`, `onFinished` and `onClose`. It needs nothing else from the game, except for one line below the phone: after a crash, the text of `src/shared/computer-sign.ts` says when the player's computer is ready (PC-6).
 
 ## Provides
 

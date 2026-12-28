@@ -45,7 +45,7 @@ A new day gets one mission of each difficulty, from easy to hard ([src/core/toda
 
 **Two missions of different difficulty never change the same file**, in a problem, an answer or a coworker's commit. Otherwise one would undo the other. `npm run check -- content` compares all of them, and `npm run check -- compiler` compiles every possible day.
 
-In the check build, `window.todaysMissions = ["mission-4", "mission-5", "mission-6"]` before the game loads decides which missions the day has, and `"by chance"` lets the game choose. Left out, it is the first three.
+In the check build, `window.todaysMissions = ["mission-4", "mission-5", "mission-6"]` before the game loads decides which missions the day has, and `"by chance"` lets the game choose. Left out, it is the first three. In the same way, `window.todaysCrash = 600` lets the computer crash at 10:00 am (PC-6). Left out, it does not crash there.
 
 ## The bank's solution
 

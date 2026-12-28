@@ -1,7 +1,8 @@
 // The phone in the player's hands, with Pigeon Commute on it (OFF-6).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useOwnData } from "../shared/hooks.ts";
+import { computerSign } from "../shared/computer-sign.ts";
+import { useGameState, useOwnData } from "../shared/hooks.ts";
 import type { PhoneGameProps } from "../shared/parts.ts";
 import { stopName } from "./draw-city.ts";
 import { createEffects, createPainter } from "./draw-game.ts";
@@ -214,9 +215,17 @@ export function PhoneGame({ paused, bestScore, onFinished, onClose }: PhoneGameP
         <button type="button" className={styles.putAway} onClick={onClose}>
           Put the phone away <kbd>Esc</kbd>
         </button>
+        <Desk />
       </div>
     </div>
   );
+}
+
+/** PC-6: the phone covers the sign that says how the player's computer is doing after a crash. */
+function Desk() {
+  const computer = useGameState(computerSign);
+  const isReady = useGameState((state) => state.computer.crash?.phase === "ready");
+  return computer && <p className={styles.desk} data-ready={isReady} role="status">Your desk: {computer}</p>;
 }
 
 function BagIcon() {

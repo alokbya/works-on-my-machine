@@ -2,7 +2,7 @@
 
 **Owner:** the Office session (step 4).
 
-**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, the steam over the coffee (BRK-4), and how coworkers look and move, including Diane's walk to the desk (PPL-2).
+**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, the steam over the coffee (BRK-4), what the player sees of a crashed computer from afar (PC-6), and how coworkers look and move, including Diane's walk to the desk (PPL-2).
 
 ## Receives
 
@@ -10,6 +10,7 @@
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
 - `state.player.coffee`: until when the coffee helps. The cup steams until then.
+- `state.computer.crash`: what the 3D monitor shows after a crash. The sign to the desk says it in words, from `src/shared/computer-sign.ts`.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
 
 During the standups the player stands in the standup area with all four coworkers and cannot walk. The bottom third of the view stays free for Story's panel. Nothing is drawn during the commute and the score, because Story covers them.

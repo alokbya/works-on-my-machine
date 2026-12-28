@@ -1,15 +1,15 @@
 // What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the rubber duck, the chair and the cup.
 
-import { useMemo } from "react";
-import { BufferAttribute, BufferGeometry, Color, Euler, LatheGeometry, type Material, Matrix4, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, Vector2, Vector3 } from "three";
-import type { GameState } from "../../shared/state.ts";
+import { useEffect, useMemo } from "react";
+import { BufferAttribute, BufferGeometry, Color, Euler, LatheGeometry, type Material, Matrix4, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, Vector2, Vector3 } from "three";
+import type { Crash, GameState } from "../../shared/state.ts";
 import { cubicleOf, DESK, DUCK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
 import { MONITOR } from "../monitor-view.ts";
 import type { OfficeState } from "../player.ts";
 import type { Furniture } from "./build-floor.ts";
 import { PAINT } from "./paint.ts";
 import { Shapes } from "./shapes.ts";
-import { notebookCover, playersDesktop, printOne, stallNotice } from "./signs.ts";
+import { notebookCover, playersScreen, printOne, stallNotice } from "./signs.ts";
 
 const { desk, seat } = insideCubicle(cubicleOf("player"));
 export const NOTEBOOK = { x: desk.x - 0.3, z: desk.z + 0.085, turn: 0.16, width: 0.17, height: 0.022, depth: 0.235 } as const;
@@ -134,6 +134,9 @@ interface PlayerDeskProps {
   readonly own: OfficeState;
   readonly furniture: Furniture;
   readonly material: Material;
+  /** PC-6: what the monitor shows. */
+  readonly crash: Crash["phase"] | undefined;
+  readonly restarted: number;
   /** Width divided by height of the monitor's page. */
   readonly shape: number;
   readonly notebook: React.RefObject<Object3D | null>;
@@ -141,13 +144,15 @@ interface PlayerDeskProps {
   readonly hand: React.RefObject<Object3D | null>;
 }
 
-export function PlayerDesk({ player, own, furniture, material, shape, notebook, duck, hand }: PlayerDeskProps) {
+export function PlayerDesk({ player, own, furniture, material, crash, restarted, shape, notebook, duck, hand }: PlayerDeskProps) {
   const monitor = useMemo(() => buildMonitor(shape), [shape]);
   const things = useMemo(() => buildDeskThings(furniture), [furniture]);
   const cup = useMemo(buildCup, []);
   const onDesk = useMemo(() => coffeeOnDesk(shape), [shape]);
   const duckShape = useMemo(buildDuck, []);
-  const picture = useMemo(() => new MeshBasicMaterial({ map: printOne(1024, 576, playersDesktop) }), []);
+  const isDown = crash === "blue" || crash === "restarting";
+  const map = useMemo(() => printOne(1024, 576, playersScreen(isDown ? crash : undefined, restarted)), [isDown && crash, restarted]);
+  useEffect(() => () => map.dispose(), [map]);
   const cover = useMemo(() => {
     const plain = new MeshLambertMaterial({ color: "#efe7d6" });
     const print = new MeshLambertMaterial({ map: printOne(384, 512, notebookCover) });
@@ -159,7 +164,7 @@ export function PlayerDesk({ player, own, furniture, material, shape, notebook, 
     <>
       <group position={[MONITOR.x, MONITOR.y, MONITOR.z]} rotation={[-MONITOR.lean, 0, 0]}>
         <mesh geometry={monitor} material={material} />
-        <mesh material={picture} scale={[MONITOR.height * shape, MONITOR.height, 1]}><planeGeometry /></mesh>
+        <mesh scale={[MONITOR.height * shape, MONITOR.height, 1]}><planeGeometry /><meshBasicMaterial map={map} /></mesh>
       </group>
       <mesh geometry={things} material={material} castShadow />
       <mesh

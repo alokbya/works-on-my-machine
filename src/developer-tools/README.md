@@ -15,7 +15,7 @@
 
 - `Studio`, `Rowkeeper`, `BuildMule` and `Terminal`: the contents of four windows.
 - The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`.
-- Events: `code/file-opened`, `code/built`, `code/committed`, `code/pushed`, `code/pulled`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`.
+- Events: `code/file-opened`, `code/build-started`, `code/built`, `code/committed`, `code/pushed`, `code/pulled`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`.
 
 `site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too.
 

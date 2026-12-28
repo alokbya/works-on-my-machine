@@ -2,6 +2,7 @@
 
 import type { MissionId } from "../shared/missions.ts";
 import type { PersonId } from "../shared/people.ts";
+import { isComputerDown } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import {
   change, type ChatMessage, type ConversationId, type Desk, fill, fillReplies, isFree, now, openMission, pickText,
@@ -9,6 +10,7 @@ import {
 } from "./state.ts";
 import { BETWEEN_CLUES, DIANE_WAITS } from "./timing.ts";
 import { answers } from "./words/check-ins.ts";
+import { crashReply } from "./words/crash.ts";
 import { directLeadIns, inWriting, leadIns, noMoreClues } from "./words/marcus.ts";
 
 export function add(desk: Desk, message: Omit<ChatMessage, "id">, id?: string): string {
@@ -46,7 +48,25 @@ export function deliver(desk: Desk, message: Pick<PlannedMessage, "from" | "text
 /** A question from Diane has to be answered, or she comes to the desk (PPL-2). */
 export function deliverQuestion(desk: Desk, message: Pick<PlannedMessage, "from" | "text" | "replies">, at: StoryMinutes): void {
   const id = deliver(desk, message, at);
-  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS } });
+  change(desk, { question: { message: id, comesAt: at + DIANE_WAITS, excused: isComputerDown(desk.game.getState()) } });
+}
+
+/** PC-6: the player cannot answer Diane now, so the silence is not their fault. */
+export function excuseQuestion(desk: Desk): void {
+  const { question } = desk.own.getState();
+  if (question) {
+    change(desk, { question: { ...question, excused: true } });
+  }
+}
+
+/** PC-6: the computer is back, and the player can tell Diane why there was no answer. */
+export function offerExcuse(desk: Desk): void {
+  const { question, messages } = desk.own.getState();
+  const replies = messages.find(({ id }) => id === question?.message)?.replies ?? [];
+  const plainest = replies.filter(({ stuck }) => !stuck).sort((one, other) => Math.abs(one.opinion) - Math.abs(other.opinion))[0];
+  if (question?.excused && plainest) {
+    update(desk, question.message, { replies: replies.map((reply) => reply === plainest ? crashReply : reply) });
+  }
 }
 
 /** A message that something else than this folder sent, such as window.game or a check. */

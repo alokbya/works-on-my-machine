@@ -7,7 +7,7 @@ import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, Directio
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
 import { PERSON_IDS } from "../../shared/people.ts";
-import { coffeeHelps, type GameState } from "../../shared/state.ts";
+import { coffeeHelps, type GameState, restartDone } from "../../shared/state.ts";
 import { type Light, lightAt } from "../daylight.ts";
 import type { Hud } from "../hud.ts";
 import { FLOOR, NEAREST } from "../layout.ts";
@@ -139,6 +139,8 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   const late = story.stage === "late";
   const paused = useGameState((state) => state.clock.paused);
   const steaming = useGameState(coffeeHelps);
+  const crash = useGameState((state) => state.computer.crash?.phase);
+  const restarted = useGameState(restartDone);
   const moving = useGameState(moves);
   const [ownState, own] = useOwnData<OfficeState>("office");
   const { camera, gl, scene, size, invalidate } = useThree();
@@ -223,7 +225,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
     pictures.current.settling = SPARING.settling;
     pictures.current.viewChanged = true;
     refresh();
-  }, [player, steaming, size, sparing, refresh]);
+  }, [player, steaming, crash, restarted, size, sparing, refresh]);
   useEffect(() => {
     // Another kind of shadow is another program for the graphics card.
     scene.traverse((child) => {
@@ -371,7 +373,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       {!late && <mesh geometry={surfaces.screens} material={lighting.screens} />}
       {coworkers.map(({ id, root }) => <primitive key={id} object={root} />)}
       <primitive object={steam} />
-      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} shape={shape} notebook={notebook} duck={duck} hand={hand} />
+      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} crash={crash} restarted={restarted} shape={shape} notebook={notebook} duck={duck} hand={hand} />
     </>
   );
 }

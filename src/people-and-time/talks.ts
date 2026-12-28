@@ -4,6 +4,7 @@
 // talk, and a reload continues it.
 
 import type { PersonId } from "../shared/people.ts";
+import { isComputerDown } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import { commandInPerson } from "./commands.ts";
 import { clueInPerson, closeQuestion, hasFreshClue, planClue } from "./messages.ts";
@@ -14,6 +15,7 @@ import {
   BETWEEN_TALKS, BETWEEN_UPDATES, LONG_WAIT, OPINION, PATIENCE, QUIET_AFTER_DIANE, timeToSay, WALK_TO_DESK,
 } from "./timing.ts";
 import { ask as askForCommand } from "./words/commands.ts";
+import { crashChoice, crashOpening, crashTopic, whileDown } from "./words/crash.ts";
 import { noMoreClues, tryItFirst } from "./words/marcus.ts";
 import * as words from "./words/talks.ts";
 import type { Choice, Round } from "./words/types.ts";
@@ -70,12 +72,14 @@ export function onVisitStarted(desk: Desk, person: PersonId): void {
 }
 
 export function onVisitArrived(desk: Desk, person: PersonId): void {
-  const { visit } = desk.own.getState();
-  const arrived = { person, reason: visit?.reason ?? "other", metOnTheWay: visit?.metOnTheWay ?? false, arrivedAt: now(desk) };
+  const { question, visit } = desk.own.getState();
+  const reason = visit?.reason ?? "other";
+  const excused = reason === "no reply" && question?.excused === true;
+  const arrived = { person, reason, metOnTheWay: visit?.metOnTheWay ?? false, arrivedAt: now(desk), excused };
   change(desk, { visit: arrived, lastInterruptionAt: now(desk) });
   if (arrived.reason === "no reply") {
     closeQuestion(desk, "Diane came to your desk instead.");
-    if (!arrived.metOnTheWay) {
+    if (!arrived.metOnTheWay && !excused) {
       desk.game.send({ type: "opinion/changed", by: OPINION.dianeHadToCome, reason: "Diane had to come to the desk for an answer" });
     }
   }
@@ -105,13 +109,14 @@ export function beginVisit(desk: Desk): void {
   const opening = visit.metOnTheWay ? pickText(desk, "on-her-way", onHerWay)
     : waitedFor > LONG_WAIT ? pickText(desk, "waited-long", waitedLong)
     : waitedFor > 0.5 ? pickText(desk, "waited", waited)
+    : visit.excused ? crashOpening
     : desk.own.getState().duck ? pickText(desk, "during-duck", duringDuck)
     : pickText(desk, "opening", openings);
   if (waitedFor > LONG_WAIT) {
     desk.game.send({ type: "opinion/changed", by: OPINION.dianeWaitedLong, reason: "Diane waited at an empty desk for a long time" });
   }
   // A day has fewer visits than topics. window.game can still ask for more.
-  const topic = pickUnused(desk, topics) ?? topics[Math.floor(roll(desk) * topics.length)]!;
+  const topic = visit.excused ? crashTopic : pickUnused(desk, topics) ?? topics[Math.floor(roll(desk) * topics.length)]!;
   begin(desk, "visit", person, [opening, topic.rounds[0].ask], topic.rounds[0].choices, topic.rounds[1]);
 }
 
@@ -159,7 +164,8 @@ function beginWalkUp(desk: Desk, person: PersonId): void {
     return;
   }
   const atCoffee = game.getState().people.whereabouts[person].place === "coffee-machine";
-  const greeting = pickText(desk, `greeting-${person}-${atCoffee ? "coffee" : "desk"}`, words.greetings[person][atCoffee ? "coffee" : "desk"]);
+  const isDown = isComputerDown(game.getState());
+  const greeting = isDown && once(desk, `while-down/${person}`) ? whileDown[person] : pickText(desk, `greeting-${person}-${atCoffee ? "coffee" : "desk"}`, words.greetings[person][atCoffee ? "coffee" : "desk"]);
   begin(desk, "walk-up", person, [greeting], choicesFor(desk, person, helps), null);
 }
 
@@ -190,13 +196,14 @@ function choicesFor(desk: Desk, person: PersonId, helps: boolean): Choice[] {
         words.samGoodbye,
       ];
     case "diane": {
+      const crash = isComputerDown(game.getState()) ? [crashChoice] : [];
       if (!mission) {
-        return [friendly(words.dianeNoTicket), words.dianeGoodbye];
+        return [friendly(words.dianeNoTicket), ...crash, words.dianeGoodbye];
       }
       const heardAt = own.getState().dianeHeardAt;
       const recently = heardAt !== null && now(desk) < heardAt + BETWEEN_UPDATES;
       const update = words.dianeUpdate[Math.floor(roll(desk) * words.dianeUpdate.length)]!;
-      return [recently ? { ...update, opinion: 0 } : update, words.dianeStuck, words.dianeGoodbye];
+      return [recently ? { ...update, opinion: 0 } : update, ...crash, words.dianeStuck, words.dianeGoodbye];
     }
   }
 }

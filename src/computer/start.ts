@@ -4,12 +4,16 @@ import type { ToolId } from "../shared/computer.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { PEOPLE } from "../shared/people.ts";
+import { canCrash } from "../shared/state.ts";
+import { BLUE_SCREEN_LASTS, LAST_CRASH, RESTART_LASTS, type StoryMinutes } from "../shared/time.ts";
 import type { ComputerState } from "./state.ts";
 
 /** In story minutes: 0.8 is about eight seconds. */
 const NOTICE_STAYS = 0.8;
 const MOST_NOTICES = 3;
 const LONGEST_HISTORY = 50;
+/** In story minutes. A build that takes longer than this has failed without a word, and the crash waits no more. */
+const LONGEST_BUILD = 10;
 
 const failures = {
   "tests failed": "a test failed",
@@ -27,10 +31,49 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
     update({ notices: [...notices, { id, title, text, tool, until }].slice(-MOST_NOTICES) });
   }
 
+  /** What builds right now, and since when. A crash does not take that away from the player (PC-6). */
+  const building = new Map<"here" | "build-mule", StoryMinutes>();
+
+  /** PC-6: a planned crash waits for a good moment. After that, the computer starts again by itself. */
+  function crashOrRestart(at: StoryMinutes): void {
+    const { crash } = game.getState().computer;
+    if (crash?.phase === "planned") {
+      const isBuilding = [...building.values()].some((since) => at < since + LONGEST_BUILD);
+      if (at >= crash.since && at <= LAST_CRASH && !isBuilding && canCrash(game.getState())) {
+        game.send({ type: "computer/crashed" });
+      }
+    } else if (crash?.phase === "blue" && at >= crash.since + BLUE_SCREEN_LASTS) {
+      game.send({ type: "computer/restarting" });
+    } else if (crash?.phase === "restarting" && at >= crash.since + RESTART_LASTS) {
+      game.send({ type: "computer/ready" });
+    }
+  }
+
   function hear(event: GameEvent): void {
     const { clock, computer, player } = game.getState();
     const { windows, browser, closedAt } = own.getState();
     switch (event.type) {
+      case "clock/minute-passed":
+        crashOrRestart(event.minutes);
+        break;
+      case "computer/crashed":
+        update({ windows: [], notices: [] });
+        break;
+      case "computer/ready": {
+        // What arrived in the meantime shows up now.
+        const until = clock.minutes + NOTICE_STAYS;
+        update({ notices: own.getState().notices.map((notice) => ({ ...notice, until })) });
+        break;
+      }
+      case "code/build-started":
+        building.set("here", clock.minutes);
+        break;
+      case "code/built":
+        building.delete("here");
+        break;
+      case "build-mule/started":
+        building.set("build-mule", clock.minutes);
+        break;
       case "computer/tool-opened":
         update({ windows: [...windows.filter((tool) => tool !== event.tool), event.tool] });
         break;
@@ -60,6 +103,7 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         }
         break;
       case "build-mule/finished":
+        building.delete("build-mule");
         if (event.outcome === "passed") {
           notify("Build Mule", "The build passed, and it is on the test site now.", "build-mule");
         } else {

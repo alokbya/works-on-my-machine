@@ -2,6 +2,7 @@
 
 import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from "three";
 import { PEOPLE, type PersonId } from "../../shared/people.ts";
+import type { Crash } from "../../shared/state.ts";
 import { BOARD, CUBICLES, ELEVATOR, KITCHEN, PARTITION, PRINTER, STALL } from "../layout.ts";
 import { NOTES, PAINT } from "./paint.ts";
 
@@ -282,4 +283,27 @@ export const stallNotice: Draw = lettering(PAINT.paper, "#39424a", [
   { text: "Especially quick ones.", size: 0.105, at: 0.8, font: HAND, color: "#a4402f" },
 ]);
 
-export const playersDesktop: Draw = desktop(false);
+const playersDesktop: Draw = desktop(false);
+
+/** PC-6: few and large shapes, because the player looks at them from far away. */
+const blueScreen: Draw = (context, width, height) => {
+  context.fillStyle = "#1c46a8";
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "#e9f0ff";
+  [[0.24, 0.5, 0.055], [0.38, 0.7, 0.025], [0.45, 0.62, 0.025], [0.56, 0.4, 0.025], [0.63, 0.34, 0.025], [0.75, 0.66, 0.025]]
+    .forEach(([top, long, high]) => context.fillRect(width * 0.12, height * top!, width * long!, height * high!));
+};
+const restart = (done: number): Draw => (context, width, height) => {
+  context.fillStyle = "#10181a";
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "#cfd8d6";
+  context.fillRect(width * 0.36, height * 0.3, width * 0.28, height * 0.06);
+  context.fillStyle = "#2b3a3c";
+  context.fillRect(width * 0.2, height * 0.46, width * 0.6, height * 0.1);
+  context.fillStyle = "#d9a441";
+  context.fillRect(width * 0.2, height * 0.46, width * 0.6 * Math.max(0.08, done), height * 0.1);
+};
+
+/** What the player's monitor shows to someone who is not in front of it. `done`: how much of the restart, from 0 to 1. */
+export const playersScreen = (crash: Crash["phase"] | undefined, done: number): Draw =>
+  crash === "blue" ? blueScreen : crash === "restarting" ? restart(done) : playersDesktop;

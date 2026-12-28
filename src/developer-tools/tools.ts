@@ -167,6 +167,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     async build(kind: StudioResult["kind"], configuration = "Debug"): Promise<CSharpBuild> {
       await whenReady();
       const { files } = own.getState();
+      game.send({ type: "code/build-started" });
       const build = await compileOrTest(kind, configuration, projectsIn(files), true);
       const broken = build.outcome === "did not compile";
       updateStudio({

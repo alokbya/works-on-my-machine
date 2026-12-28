@@ -6,11 +6,13 @@ import { loadMissions } from "../core/content.ts";
 import { createGame } from "../core/game.ts";
 import { canOpen, keepSaved } from "../core/save.ts";
 import { waitForOtherTabs } from "../core/single-tab.ts";
+import { chooseCrash } from "../core/todays-crash.ts";
 import { chooseMissions, withToday } from "../core/todays-missions.ts";
 import { GameContext } from "../shared/hooks.ts";
 import { FIRST_MISSIONS, type MissionId } from "../shared/missions.ts";
 import type { Game } from "../shared/parts.ts";
 import type { GameState } from "../shared/state.ts";
+import type { StoryMinutes } from "../shared/time.ts";
 import { parts } from "./parts.ts";
 import { NEW_DAY_QUESTION, Shell } from "./Shell.tsx";
 
@@ -20,6 +22,8 @@ declare global {
     game?: Game;
     /** Only in the build for the checks: the tickets of a new day. Left out, a new day there always has the first three. */
     todaysMissions?: readonly MissionId[] | "by chance";
+    /** Also only there: when the computer of a new day crashes at the earliest (PC-6). Left out, it does not. */
+    todaysCrash?: StoryMinutes;
   }
 }
 
@@ -70,7 +74,8 @@ async function start(): Promise<void> {
 
   const missions = await loadMissions();
   const today = stored === undefined ? await chooseToday(missions) : undefined;
-  const game = createGame({ parts, missions, today, save: stored });
+  const crashAt = stored !== undefined ? undefined : import.meta.env.MODE === "check" ? window.todaysCrash : chooseCrash();
+  const game = createGame({ parts, missions, today, crashAt, save: stored });
   if (import.meta.env.MODE !== "production") {
     window.game = game;
   }

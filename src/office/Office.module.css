@@ -31,11 +31,15 @@ button.prompt:focus-visible { outline: 2px solid #d8ad55; outline-offset: 2px; }
 .keys kbd { font-size: 11.5px; padding: 1px 5px; box-shadow: 0 1px 0 #a9a596; }
 .keys span { margin-right: 12px; white-space: nowrap; }
 
-.marker { position: absolute; left: 0; top: 0; padding: 3px 11px; border-radius: 8px; background: rgb(216 173 85 / 0.94); color: #20272b; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.marker { --paint: rgb(216 173 85 / 0.94); position: absolute; left: 0; top: 0; padding: 3px 11px; border-radius: 8px; background: var(--paint); color: #20272b; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .marker::after { content: ""; position: absolute; border: 6px solid transparent; }
-.marker[data-side="ahead"]::after { left: calc(50% - 6px); top: 100%; border-top-color: rgb(216 173 85 / 0.94); }
-.marker[data-side="left"]::after { right: 100%; top: calc(50% - 6px); border-right-color: rgb(216 173 85 / 0.94); }
-.marker[data-side="right"]::after { left: 100%; top: calc(50% - 6px); border-left-color: rgb(216 173 85 / 0.94); }
+.marker[data-side="ahead"]::after { left: calc(50% - 6px); top: 100%; border-top-color: var(--paint); }
+.marker[data-side="left"]::after { right: 100%; top: calc(50% - 6px); border-right-color: var(--paint); }
+.marker[data-side="right"]::after { left: 100%; top: calc(50% - 6px); border-left-color: var(--paint); }
+/* PC-6: the colors of the monitor, so that the sign and the screen say the same. */
+.marker[data-computer="blue"] { --paint: #1c46a8; color: #fff; }
+.marker[data-computer="restarting"] { --paint: #10181a; color: #f2efe6; }
+.marker[data-computer="ready"] { --paint: #2f7d4f; color: #fff; }
 
 .loop { position: absolute; left: 50%; top: 18px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 8px; background: rgb(24 29 32 / 0.8); font-size: 13.5px; transform: translateX(-50%); }
 .track { width: 150px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.18); overflow: hidden; }

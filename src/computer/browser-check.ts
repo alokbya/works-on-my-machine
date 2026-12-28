@@ -4,13 +4,13 @@
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, openTool, replaceFile } from "../../checks/play.ts";
-import { send, state, waitForGame } from "../../checks/window-game.ts";
+import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openTool, replaceFile } from "../../checks/play.ts";
+import { holdClock, send, startWork, state, waitForCrash, waitForGame } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
 
 const CRASH = "InvalidOperationException: Nullable object must have a value.";
 
-const run: RunFolderCheck = async ({ page, check }) => {
+const run: RunFolderCheck = async ({ page, check, site }) => {
   const reload = async () => {
     await page.reload();
     await waitForGame(page);
@@ -295,6 +295,62 @@ const run: RunFolderCheck = async ({ page, check }) => {
     await blotter.getByRole("button", { name: "New sheet" }).click();
     await blotter.getByRole("button", { name: "Throw away Empty sheet" }).click();
     assert.match(await paper.inputValue(), /^Did you/);
+  });
+
+  await check("A crash takes the open windows and none of the work, and the player knows when the computer is back (PC-6)", async () => {
+    const { page: other, problems } = await site.visit();
+    other.setDefaultTimeout(20_000);
+    await other.addInitScript(() => { window.todaysCrash = 9 * 60 + 8; });
+    await other.goto(site.url);
+    await waitForGame(other);
+    await holdClock(other);
+    await startWork(other);
+    await send(other, { type: "player/moved-to", place: "desk" });
+    const path = BANK.customersController;
+    const code = await other.evaluate(async (name) => (await window.game!.services.repository.workingFiles())[name]!, path);
+    await replaceFile(other, path, `${code}// Not finished yet`);
+    const rash = await openTool(other, "Rash");
+    await rash.getByRole("textbox").fill("echo still here");
+    await other.keyboard.press("Enter");
+    await rash.getByText("still here", { exact: true }).waitFor();
+    const rowkeeper = await openTool(other, "Rowkeeper");
+    await rowkeeper.getByLabel("SQL").fill("SELECT city FROM customers");
+    const blotter = await openTool(other, "Blotter");
+    await blotter.getByLabel("Notes").fill("Ask Marcus");
+
+    await waitForCrash(other, "blue");
+    const monitor = other.getByTestId("monitor");
+    await monitor.getByRole("heading", { name: "This computer has stopped." }).waitFor();
+    assert.equal(await monitor.getByRole("button").count(), 0, "Something on the blue screen can be clicked.");
+    await other.keyboard.type("Hello?");
+    await waitForCrash(other, "restarting");
+    await monitor.getByRole("progressbar", { name: "Restart" }).waitFor();
+
+    const click = (name: string) => other.getByRole("button", { name }).click();
+    await click("Look around");
+    await other.getByText(/^Your desk: starting again, \d+%\.$/).waitFor();
+    await click("The restroom");
+    await click("Take out your phone");
+    await other.getByText(/^Your desk: starting again/).last().waitFor();
+    await waitForCrash(other, "ready");
+    await other.getByText("Your desk: the computer is ready", { exact: true }).waitFor();
+    await click("Put the phone away");
+    await other.getByText("Your desk: the computer is ready.", { exact: true }).waitFor();
+    await click("Back to your desk");
+
+    await monitor.getByRole("navigation", { name: "Task bar" }).waitFor();
+    assert.deepEqual([await monitor.getByRole("region").count(), (await state(other)).computer.crash?.phase], [0, "over"]);
+    await openTool(other, "Blotter");
+    assert.equal(await blotter.getByLabel("Notes").inputValue(), "Ask Marcus");
+    await openTool(other, "Rowkeeper");
+    assert.equal(await rowkeeper.getByLabel("SQL").inputValue(), "SELECT city FROM customers");
+    await openTool(other, "Rash");
+    await rash.getByText("still here", { exact: true }).waitFor();
+    await openFile(other, path);
+    const now = await other.evaluate(async (name) => (await window.game!.services.repository.workingFiles())[name]!, path);
+    assert.equal(now, `${code}// Not finished yet`);
+    assert.deepEqual(problems, []);
+    await other.context().close();
   });
 };
 

@@ -19,6 +19,7 @@ import { explain } from "./rubber-duck.ts";
 import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
 import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
+import * as crashWords from "./words/crash.ts";
 import * as commandWords from "./words/commands.ts";
 import * as duckWords from "./words/duck.ts";
 import * as reviewWords from "./words/review.ts";
@@ -67,8 +68,8 @@ class Day {
   /** What happens at which minute. */
   readonly plan = new Map<number, readonly GameEvent[]>();
 
-  constructor(introduction: Introduction, seed = 1, own: Partial<PeopleState> = {}) {
-    this.game = createGame({ parts, missions });
+  constructor(introduction: Introduction, seed = 1, own: Partial<PeopleState> = {}, crashAt?: number) {
+    this.game = createGame({ parts, missions, crashAt });
     this.listen();
     this.own.setState({ ...this.own.getState(), seed, ...own });
     this.send({ type: "story/commute-finished" }, { type: "story/signature-created", name: "Alex", pronouns: THEY });
@@ -1023,5 +1024,76 @@ describe("events from elsewhere", () => {
       empty.advance(REAL_MS_PER_STORY_MINUTE / 4);
     }
     expect(empty.getState().story.stage).toBe(day.state.story.stage);
+  });
+});
+
+describe("a crash of the player's computer (PC-6)", () => {
+  /** Until Diane has asked something in the chat. */
+  function asked(): { day: Day; opinion: number } {
+    const day = new Day("modest", 1, {}, at(10));
+    while (!day.own.getState().question) {
+      day.pass(0.25);
+    }
+    return { day, opinion: day.state.people.opinion };
+  }
+  const restart = (day: Day) => {
+    day.pass(2);
+    day.send({ type: "computer/restarting" });
+    day.pass(4);
+    day.send({ type: "computer/ready" });
+  };
+  const openQuestion = (day: Day) => day.messages.find(({ id }) => id === day.own.getState().question?.message);
+
+  it("is an answer to Diane's message, and costs nothing", () => {
+    const { day, opinion } = asked();
+    expect(openQuestion(day)!.replies).not.toContainEqual(crashWords.crashReply);
+    day.send({ type: "computer/crashed" });
+    restart(day);
+    const { id, replies } = openQuestion(day)!;
+    expect(replies).toHaveLength(3);
+    expect(replies.filter(({ stuck }) => stuck)).toHaveLength(1);
+    day.send({ type: "chat/replied", id, reply: crashWords.crashReply.text });
+    day.pass(3);
+    expect(day.messageWith(crashWords.crashReply.answer!)).toBeDefined();
+    expect(day.state.people.opinion).toBe(opinion);
+    expect(day.times("visit/started")).toEqual([]);
+  });
+
+  it("excuses the player when Diane comes to the desk, also after a reload", () => {
+    const { day, opinion } = asked();
+    day.pass(13);
+    day.send({ type: "computer/crashed" });
+    day.reload();
+    while (!day.own.getState().talk) {
+      day.pass(0.25);
+    }
+    expect(day.state.computer.crash!.phase).toBe("blue");
+    expect(day.own.getState().talk!.lines.map(({ text }) => text)).toEqual([crashWords.crashOpening, crashWords.crashTopic.rounds[0].ask]);
+    day.pass(4, (now) => choose(now.desk, 0));
+    expect(day.times("visit/ended", "diane")).toHaveLength(1);
+    expect(day.state.people.opinion).toBe(opinion);
+  });
+
+  it("excuses a question that Diane asks during the restart", () => {
+    const day = new Day("modest", 1, {}, at(9));
+    while (day.minutes < nextCheckInAt(day.desk) - 3) {
+      day.pass(0.25);
+    }
+    day.send({ type: "computer/crashed" });
+    restart(day);
+    expect(openQuestion(day)?.replies).toContainEqual(crashWords.crashReply);
+  });
+
+  it("is something to talk about, during the restart and once afterwards", () => {
+    const day = new Day("modest", 1, {}, at(10));
+    day.until(at(9, 20));
+    day.send({ type: "computer/crashed" }, { type: "player/moved-to", place: "walking" }, { type: "player/approached", person: "sam" });
+    expect(day.own.getState().talk!.lines[0]!.text).toBe(crashWords.whileDown.sam);
+    day.send({ type: "player/walked-away", person: "sam" }, { type: "player/approached", person: "diane" });
+    expect(day.own.getState().talk!.choices).toContainEqual(crashWords.crashChoice);
+    restart(day);
+    day.pass(20);
+    const texts: readonly string[] = crashWords.afterwards.map(({ text }) => text);
+    expect(day.messages.filter(({ text }) => texts.includes(text))).toHaveLength(1);
   });
 });

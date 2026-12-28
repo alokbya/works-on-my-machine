@@ -20,7 +20,8 @@ if (!address?.startsWith("https://")) {
   console.error("Say which website to check, for example: npm run check-published -- https://works-on-my-machine-game.netlify.app/");
   process.exit(1);
 }
-const url = new URL("/", address).href;
+/** Where a player arrives. A domain can lead to the same domain with www. */
+const url = new URL("/", (await fetch(address)).url).href;
 const { check, finish } = createReport();
 /** A check that needs the page. If it fails, a picture shows what was on the screen. */
 const checkPage = (page: Page, name: string, action: () => Promise<void>) => check(name, async () => {

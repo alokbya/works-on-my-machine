@@ -35,7 +35,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |
 | `builds.ts` | Compiles C# and TypeScript together, and decides whether code solves a mission |
 | `build-mule.ts`, `BuildMule.tsx` | The queue, the logs and the deployment. How long a build takes is at the top of `build-mule.ts` |
-| `review.ts` | Finds what Marcus will ask about the change that solved a ticket (PPL-7). `compiler/host/CodeReview.cs` reads the C# |
+| `review.ts` | Finds what Marcus will ask about the change that solved a ticket (PPL-7). `compiler/host/CodeReview.cs` reads the C#, and `Coverage.cs` finds lines that no test reaches |
 | `studio/` | Lanternworks Studio. `monaco.ts` is the only file that knows Monaco, `MergeScreen.tsx` is the screen for conflicts, `FileTree.tsx` and `SearchPanel.tsx` find files, `visits.ts` remembers the places for Back and Forward, and `code-search.ts` decides how to show references and implementations |
 | `csharp/`, `compiler/` | The C# compiler: [docs/compiler.md](../../docs/compiler.md) |
 | `database/`, `Rowkeeper.tsx` | SQLite in a background worker |
@@ -48,7 +48,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - In a new game, `start()` commits the `startingFiles` of the day's three missions, fills the database with its `seedSql`, and sends `site/deployed` with the commit before the last one and `solved: []`. The last commit is the `failingTest` of the easy mission, so Build Mule is red from the start.
 - **Studio's tests use the player's own database, and Build Mule uses a new one.** So changing data in Rowkeeper never solves a ticket.
 - A build passes only if C# and TypeScript both compile. `solves` in `builds.ts` then runs the hidden tests and the page checks.
-- After `site/deployed` with a ticket solved, `review.ts` compares that commit with the code from when the ticket arrived, and sends `code/reviewed`. It does the same after every later push until the next ticket is solved.
+- After `site/deployed` with a ticket solved, `review.ts` compares that commit with the code from when the ticket arrived, and sends `code/reviewed`. For that it also runs the tests twice, with the change and with the old C#. It does the same after every later push until the next ticket is solved.
 - A coworker's commit is pushed when its `when` is due, only while its mission is open. Build Mule builds it too. [docs/mission-format.md](../../docs/mission-format.md) says why a commit that changes an existing file is due at once.
 - Studio saves every change at once. A pull is refused while changes are not committed.
 - Every answer from Git (`GitAnswer` in `repository.ts`) can name the button that goes on from there, and the Git panel highlights that button.

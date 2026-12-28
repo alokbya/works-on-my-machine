@@ -24,6 +24,11 @@ export type CSharpRequest =
     readonly changed: string[]; readonly lines: string[]; readonly customers: string[]; readonly failingTests: string;
   }
   | { readonly type: "build"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array }
+  /** A build that also says which of the player's lines its tests reach. `changed` and `lines` are the same as for a review. */
+  | {
+    readonly type: "test change"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array;
+    readonly changed: string[]; readonly lines: string[];
+  }
   | { readonly type: "open page"; readonly names: string[]; readonly texts: string[]; readonly database: Uint8Array; readonly path: string };
 
 export type CSharpAnswer =
@@ -49,7 +54,9 @@ interface Host {
     oldNames: string[], oldTexts: string[], names: string[], texts: string[], changed: string[], lines: string[], customers: string[], failingTests: string,
   ): string;
   Compile(names: string[], texts: string[]): string;
+  RememberLines(changed: string[]): void;
   RunTests(): string;
+  DescribeTests(changed: string[], lines: string[]): string;
   OpenPage(path: string): string;
 }
 
@@ -173,11 +180,15 @@ function handle(request: Exclude<CSharpRequest, { type: "start" }>): void {
     say({ type: "done", compiled: compiled as unknown as Json, ran: null });
     return;
   }
+  if (request.type === "test change") {
+    host.RememberLines(request.changed);
+  }
   database?.close();
   database = sqlite.fromBytes(request.database);
   say({ type: "running" });
-  const ran = request.type === "build" ? host.RunTests() : host.OpenPage(request.path);
-  say({ type: "done", compiled: compiled as unknown as Json, ran: JSON.parse(ran) as Json });
+  const ran = JSON.parse(request.type === "open page" ? host.OpenPage(request.path) : host.RunTests()) as { readonly [name: string]: Json };
+  const more = request.type === "test change" ? JSON.parse(host.DescribeTests(request.changed, request.lines)) as typeof ran : {};
+  say({ type: "done", compiled: compiled as unknown as Json, ran: { ...ran, ...more } });
 }
 
 self.onmessage = async ({ data }: MessageEvent<CSharpRequest>) => {

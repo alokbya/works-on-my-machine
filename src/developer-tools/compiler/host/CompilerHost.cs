@@ -17,6 +17,7 @@ public static partial class CompilerHost
 {
     private static Solution _solution = new([]);
     private static IReadOnlyList<Project> _built = [];
+    private static RunningCode? _tested;
     private static CodeDescription _descriptions = new(new Dictionary<string, string>());
 
     /// <summary>Runs one SQL statement in the SQLite database that the worker holds.</summary>
@@ -147,8 +148,7 @@ public static partial class CompilerHost
     internal static string Review(
         string[] oldNames, string[] oldTexts, string[] names, string[] texts, string[] changed, string[] lines, string[] customers, string failingTests)
     {
-        var own = changed.Zip(lines).ToDictionary(file => file.First, file => file.Second.Split(',').Select(int.Parse).ToHashSet());
-        var remarks = CodeReview.Read(_solution.Open(oldNames, oldTexts), _solution.Open(names, texts), own, customers, failingTests);
+        var remarks = CodeReview.Read(_solution.Open(oldNames, oldTexts), _solution.Open(names, texts), ReadLines(changed, lines), customers, failingTests);
         return WriteJson(json =>
         {
             json.WriteStartArray("remarks");
@@ -165,6 +165,45 @@ public static partial class CompilerHost
 
             json.WriteEndArray();
         });
+    }
+
+    /// <summary>
+    /// Compiles the projects of these files once more. The next <see cref="RunTests"/> then remembers which lines it reaches,
+    /// and <see cref="DescribeTests"/> tells.
+    /// </summary>
+    [JSExport]
+    internal static void RememberLines(string[] changed) =>
+        _built = [.. _built.Select(project => Coverage.CodeIn(project, changed).Any() ? Coverage.AddTo(project) : project)];
+
+    /// <summary>
+    /// After <see cref="RememberLines"/> and <see cref="RunTests"/>: the tests that the player wrote or changed, and the
+    /// player's lines in the bank's code that no test reached.
+    /// </summary>
+    [JSExport]
+    internal static string DescribeTests(string[] changed, string[] lines)
+    {
+        var own = ReadLines(changed, lines);
+        var projects = _built.Zip(_tested!.Assemblies).Where(project => project.First.Files.Any(file => own.ContainsKey(file.Path))).ToList();
+        return WriteJson(json =>
+        {
+            Write(json, "ownTests", projects.SelectMany(project => CodeReview.OwnTests(project.First, own)));
+            Write(json, "notRun", projects.SelectMany(project => Coverage.LinesNotRun(project.First, project.Second, own)));
+        });
+
+        static void Write(Utf8JsonWriter json, string name, IEnumerable<CodeLine> found)
+        {
+            json.WriteStartArray(name);
+            foreach (var line in found)
+            {
+                json.WriteStartObject();
+                json.WriteString("file", line.File);
+                json.WriteNumber("line", line.Line + 1);
+                json.WriteString("name", line.Name);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+        }
     }
 
     /// <summary>
@@ -202,7 +241,7 @@ public static partial class CompilerHost
     [JSExport]
     internal static string RunTests()
     {
-        var code = Load();
+        var code = _tested = Load();
         var results = new List<TestResult>();
         foreach (var (project, assembly) in _built.Zip(code.Assemblies))
         {
@@ -276,6 +315,10 @@ public static partial class CompilerHost
         Site.OldApp = code.Assemblies[^1];
         return code;
     }
+
+    /// <summary>The player's lines in each file, counted from 0. They arrive as "0,4,5".</summary>
+    private static Dictionary<string, HashSet<int>> ReadLines(string[] changed, string[] lines) =>
+        changed.Zip(lines).ToDictionary(file => file.First, file => file.Second.Split(',').Select(int.Parse).ToHashSet());
 
     private static string Search(
         string[] names, string[] texts, string file, int line, int column, Func<CodeSearch, SyntaxToken, ISymbol, FoundNames> search)

@@ -65,8 +65,28 @@ const cases: readonly (readonly [label: string, changes: Changes, expected: read
   ["the bank's code moved into another block", { [SERVICE]: [["            var ", "                var "]] }, []],
 ];
 
+const STATEMENT = "src/CustomerLookup.Core/Statements/Statement.cs";
+const guard = (then: string) => `            if (customerId == 0) { return null; }\n            if (customerId < 0)\n            {\n                ${then}\n            }\n\n            var `;
+const inStatement = (code: string) => ({ [STATEMENT]: [["    public class Statement\n    {\n", `    public class Statement\n    {\n${code}\n`]] } as const);
+/** A fix that brings its tests, and one that brings none. */
+const [WITH_TESTS, WITHOUT] = ["mission-2/solution", "mission-3/fix"];
+/** What a player adds to a fix, and what running the tests finds in it. */
+const tested: readonly (readonly [label: string, fix: string, changes: Changes, expected: readonly (readonly [kind: ReviewKind, name: string, line: string])[]])[] = [
+  ["a test that fails without the fix", WITH_TESTS, {}, []],
+  ["a test that checks nothing", WITHOUT, { [TESTS]: newTest("Assert.AreEqual(1, 1);") }, [["passes anyway", "IsNew", "IsNew()"]]],
+  ["an empty test", WITHOUT, { [TESTS]: newTest("") }, [["passes anyway", "IsNew", "IsNew()"]]],
+  ["a test that opens the page, and only looks whether it is there", WITHOUT, { [TESTS]: newTest("Assert.AreEqual(true, new TransactionRepository(TestDatabase.Open()).ForCustomer(3).Count > 0);") }, [["passes anyway", "IsNew", "IsNew()"]]],
+  ["a new test that checks nothing beside one that does", WITH_TESTS, { [TESTS]: newTest("Assert.AreEqual(1, 1);") }, []],
+  ["a file of the tests that changed, without a test", WITHOUT, { [TESTS]: [["using System;\n", "using System;\nusing System.Linq;\n"]] }, [["no test", "", ""]]],
+  ["a test that the old code cannot run", WITHOUT, { ...inStatement("        public static int One() { return 1; }"), [TESTS]: newTest("Assert.AreEqual(1, Statement.One());") }, [["only tests", "One", "One()"]]],
+  ["a case that no test has", WITH_TESTS, { [SERVICE]: [["            var ", guard("return null;")]] }, [["not run", "ForMonth", "return null;"]]],
+  ["a text in the middle of a case that no test has", WITH_TESTS, { [SERVICE]: [["            var ", guard("throw new ArgumentException(\n                    \"No such customer\");")]] }, [["not run", "ForMonth", "throw new ArgumentException("]]],
+  ["properties that no test reads", WITH_TESTS, inStatement("        public string Owner => Name;\n        public string Name { get; set; }\n        public string Upper => Name.ToUpper();"), [["not run", "Upper", "Upper =>"]]],
+  ["a method that nobody calls, and that therefore never runs", WITH_TESTS, inStatement("        private static int One()\n        {\n            return 1;\n        }"), [["unused", "One", "One()"]]],
+];
+
 /** What a correct answer may still give a reason to ask about. "No test" is only a question where the ticket brings none. */
-const EXPECTED: Readonly<Record<string, readonly ReviewKind[]>> = { "mission-3/fix-with-any": ["any"] };
+const EXPECTED: Readonly<Record<string, readonly ReviewKind[]>> = { "mission-3/fix-with-any": ["any"], "mission-6/fix": ["not run"] };
 
 function change(files: SourceFiles, changes: Changes): SourceFiles {
   return Object.entries(changes).reduce((all, [path, pieces]) => ({
@@ -78,14 +98,26 @@ function change(files: SourceFiles, changes: Changes): SourceFiles {
   }), files);
 }
 
-export async function checkReview(
-  page: Page, check: (name: string, action: () => unknown) => Promise<void>, content: ContentFiles,
-): Promise<void> {
-  const review = (before: SourceFiles, after: SourceFiles, mission: Mission): Promise<readonly ReviewRemark[]> => page.evaluate((input) => {
-    const [older, newer, ticket] = JSON.parse(input) as [SourceFiles, SourceFiles, Mission];
-    return window.compilerPage.review(older, newer, ticket);
-  }, JSON.stringify([before, after, mission]));
+type Check = (name: string, action: () => unknown) => Promise<void>;
 
+/** The bank's code on a day with only this ticket, with what coworkers push meanwhile. */
+const withoutTheFix = (mission: Mission): SourceFiles => Object.assign({}, startingFiles([mission]), ...mission.coworkerCommits.map((commit) => commit.files));
+
+function createReview(page: Page) {
+  const warnings: string[] = [];
+  page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+  return async (before: SourceFiles, after: SourceFiles, mission: Mission): Promise<readonly ReviewRemark[]> => {
+    const remarks = await page.evaluate((input) => {
+      const [older, newer, ticket] = JSON.parse(input) as [SourceFiles, SourceFiles, Mission];
+      return window.compilerPage.review(older, newer, ticket);
+    }, JSON.stringify([before, after, mission]));
+    assert.deepEqual(warnings.splice(0), []); // Tests that could not run would find nothing, and nobody would notice.
+    return remarks;
+  };
+}
+
+export async function checkReview(page: Page, check: Check, content: ContentFiles): Promise<void> {
+  const review = createReview(page);
   const statements = readMission(content, "mission-2");
   const files = statements.healthyFiles;
   for (const [label, changes, expected] of cases) {
@@ -97,6 +129,19 @@ export async function checkReview(
       }
     });
   }
+  for (const [label, fix, changes, expected] of tested) {
+    await check(`Marcus runs the tests: ${label}`, async () => {
+      const [id, answer] = fix.split("/") as [string, string];
+      const mission = readMission(content, id);
+      const after = change(filesWithAnswer(content, id, answer), changes);
+      const remarks = await review(withoutTheFix(mission), after, mission);
+      assert.deepEqual(remarks.map(({ kind, name }) => [kind, name]), expected.map(([kind, name]) => [kind, name]));
+      for (const [index, [, , line]] of expected.entries()) {
+        const { file, line: number } = remarks[index]!;
+        assert.ok((after[file]?.split("\n")[number - 1] ?? "").includes(line), `Line ${number} of ${file} is not: ${line}`);
+      }
+    });
+  }
   await check("Marcus reads: the test that came with the ticket", async () => {
     const crash = readMission(content, "mission-1");
     const before = startingFiles([crash]);
@@ -105,9 +150,13 @@ export async function checkReview(
     assert.deepEqual(await kinds("Assert.AreEqual(1, 1);"), ["test changed"]);
     assert.deepEqual(await kinds(`${assertion}\n            Assert.AreEqual(1, 1);`), []);
   });
+}
+
+export async function checkReviewOfAnswers(page: Page, check: Check, content: ContentFiles): Promise<void> {
+  const review = createReview(page);
   for (const id of MISSION_IDS) {
     const mission = readMission(content, id);
-    const before: SourceFiles = Object.assign({}, startingFiles([mission]), ...mission.coworkerCommits.map((commit) => commit.files));
+    const before = withoutTheFix(mission);
     for (const answer of readAnswers(content, id).answers.filter(({ kind }) => kind === "correct")) {
       await check(`Marcus has nothing wrong to say about ${id}, ${answer.label}`, async () => {
         const remarks = await review(before, filesWithAnswer(content, id, answer.id), mission);

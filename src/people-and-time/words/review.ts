@@ -39,6 +39,10 @@ export const questions: Readonly<Record<ReviewKind, { readonly ask: string; read
     ask: "[file], line [line], knows about \"[name]\". What does it do for everything else?",
     instead: "I'd pass it in as a parameter. The page already knows which customer and which month it wants. Otherwise the next ticket is the same one with another name.",
   },
+  "passes anyway": {
+    ask: "I put the old code back and ran [name]. It still passes. What does it check?",
+    instead: "I'd take the fix out for a minute and change the test until it fails. Then I'd put the fix back. A test that has never failed is only a rumor.",
+  },
   "only tests": {
     ask: "Who calls [name] in [file], apart from the tests?",
     instead: "I'd leave [name] out of the bank's code. The test can call what the page calls, and pick out what it needs by itself. Then we only look after code that somebody uses.",
@@ -50,6 +54,10 @@ export const questions: Readonly<Record<ReviewKind, { readonly ask: string; read
   "no test": {
     ask: "I didn't see a test. If somebody breaks this again in March, what tells them?",
     instead: "I'd add a test that fails without your fix and passes with it. The ones that are already there are a good start. All of mine began as a copy of somebody else's.",
+  },
+  "not run": {
+    ask: "No test gets as far as line [line] in [file]. Is that on purpose?",
+    instead: "I'd look for the case that needs that line, and write a test for it. If I can't find one, I'd delete the line. So far, it has always been one of the two.",
   },
   "any": {
     ask: "[file], line [line], says \"[name]\". What is it really? That's where the type checker stops looking.",

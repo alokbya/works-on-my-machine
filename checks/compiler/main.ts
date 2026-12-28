@@ -106,9 +106,9 @@ window.compilerPage = {
   test: async (sources) => builds.test(sources, await database.service.copy()),
   solves: builds.solves,
   checkPages,
-  review: (before, after, mission) => reviewChange(csharp, {
-    before, after, lines: ownLines(before, after, []), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "",
-  }),
+  review: (before, after, mission) => reviewChange({ csharp, solves: builds.solves, freshDatabase: database.create }, {
+    before, after, lines: ownLines(before, after), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "",
+  }, mission),
   openPage: async (sources, path) => csharp.openPage(sources, await database.service.copy(), path),
   query: database.service.query,
   longestFreeze: () => longestFreeze,

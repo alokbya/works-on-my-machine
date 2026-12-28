@@ -2,15 +2,19 @@
 // rule 3), so this only runs after Build Mule has found the ticket solved, and it changes no score.
 //
 //   the code when the ticket arrived ─┐
-//   coworkers' commits since then ────┼─► the player's own lines ─► CodeReview.cs, and the rules for TypeScript below
-//   the commit on the test site ──────┘
+//   coworkers' commits since then ────┴─► the code without the player's work ─┐
+//   the commit on the test site ──────────────────────────────────────────────┴─► the player's own lines
+//
+// CodeReview.cs and the rules for TypeScript below read those lines. Then the tests run twice: with the change, to find
+// lines that no test reaches (Coverage.cs), and with the old code, where at least one test should fail.
 
 import { type CommitId, REVIEW_KINDS, type ReviewKind, type ReviewRemark, type SourceFiles } from "../shared/computer.ts";
 import type { GameEventOf } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
-import type { CodeChange, CSharp } from "./csharp/client.ts";
+import type { Builds } from "./builds.ts";
+import { type CodeChange, type CSharp, isCSharp } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
 import type { BankRepository } from "./repository.ts";
 import type { DeveloperState } from "./state.ts";
@@ -47,11 +51,60 @@ const readTypeScript = ({ before, after, lines, names }: CodeChange): ReviewRema
       .map(([kind, name]) => ({ kind, file, line: line + 1, name, other: "" })));
   });
 
+/** Files with tests, and what they need to run. CodeReview.cs decides it in nearly the same way. */
+const isTest = (path: string, text: string): boolean => /tests\//i.test(path) || text.includes("[Test]");
+
+/** The player's tests and pages, together with the C# from before the change. */
+const withOldCode = ({ before, after }: CodeChange): SourceFiles => Object.fromEntries([
+  ...Object.entries(after).filter(([path, text]) => !isCSharp(path) || isTest(path, text)),
+  ...Object.entries(before).filter(([path, text]) => isCSharp(path) && !isTest(path, text)),
+]);
+
+export interface ReviewTools {
+  readonly csharp: Pick<CSharp, "review" | "testChange" | "build">;
+  readonly solves: Builds["solves"];
+  freshDatabase(seedSql: string): Promise<Uint8Array>;
+}
+
+/** What only shows when the tests run. Where the game cannot tell, for example because the old code does not compile with the new tests, it finds nothing. */
+async function runTests({ csharp, solves, freshDatabase }: ReviewTools, change: CodeChange, mission: Mission): Promise<ReviewRemark[]> {
+  const oldCode = withOldCode(change);
+  if (Object.entries({ ...oldCode, ...change.after }).every(([path, text]) => oldCode[path] === text && change.after[path] === text)) {
+    return []; // The fix is not in the C#, and the bank has no other tests.
+  }
+  const database = await freshDatabase(mission.seedSql);
+  const now = await csharp.testChange(change, database);
+  if (!now) {
+    return [];
+  }
+  const notRun = now.notRun.map((place) => ({ kind: "not run", ...place, other: "" }) as const);
+  const before = await csharp.build(oldCode, database);
+  const failedBefore = before.tests.filter(({ crash }) => crash).map(({ name }) => name);
+  if (!["passed", "tests failed"].includes(before.outcome) || now.tests.some(({ name, crash }) => !crash && failedBefore.includes(name))) {
+    return notRun;
+  }
+  // Perhaps the ticket was solved somewhere else, and this C# has nothing to do with it.
+  if (await solves(oldCode, mission)) {
+    return notRun;
+  }
+  const [own] = now.ownTests;
+  return [own ? { kind: "passes anyway", ...own, other: "" } : { kind: "no test", file: "", line: 1, name: "", other: "" }, ...notRun];
+}
+
 /** Every remark about a change, the most important ones first. A ticket that came with a test needs no second one. */
-export async function reviewChange(csharp: Pick<CSharp, "review">, change: CodeChange): Promise<readonly ReviewRemark[]> {
-  const remarks = [...await csharp.review(change), ...readTypeScript(change)]
+export async function reviewChange(tools: ReviewTools, change: CodeChange, mission: Mission): Promise<readonly ReviewRemark[]> {
+  const read = [...await tools.csharp.review(change), ...readTypeScript(change)]
     .filter(({ kind }) => kind !== "no test" || !change.failingTests);
-  return remarks.sort((one, other) => REVIEW_KINDS.indexOf(one.kind) - REVIEW_KINDS.indexOf(other.kind));
+  const has = (kind: ReviewKind, { file, name }: Partial<ReviewRemark> = {}) =>
+    read.some((remark) => remark.kind === kind && (file === undefined || remark.file === file && remark.name === name));
+  // One question about the same thing is enough.
+  const ran = has("no test") ? [] : (await runTests(tools, change, mission).catch((error: unknown) => {
+    console.warn("Marcus could not run the tests of the change.", error);
+    return [];
+  })).filter((remark) => remark.kind === "not run"
+    ? !has("unused", remark)
+    : !has("test changed") && !has("test removed"));
+  return [...read, ...ran].sort((one, other) => REVIEW_KINDS.indexOf(one.kind) - REVIEW_KINDS.indexOf(other.kind));
 }
 
 /** Names in the ticket that are also in the bank's database: customers and branches. */
@@ -60,28 +113,24 @@ export function namesIn({ ticket, seedSql }: Pick<Mission, "ticket" | "seedSql">
   return [...new Set(names)].filter((name) => seedSql.includes(`'${name}'`));
 }
 
-/** The player's own lines: new since `before`, and not from one of the commits by coworkers, as [older files, newer files]. */
-export function ownLines(before: SourceFiles, after: SourceFiles, byCoworkers: readonly (readonly [SourceFiles, SourceFiles])[]): CodeChange["lines"] {
-  return Object.fromEntries(Object.entries(after).filter(([file, text]) => before[file] !== text).flatMap(([file, text]) => {
-    const theirs = new Set(byCoworkers.flatMap(([older, newer]) => {
-      const lines = (newer[file] ?? "").split("\n");
-      return newLines(older[file] ?? "", newer[file] ?? "").map((line) => lines[line]!.trim());
-    }));
-    const lines = text.split("\n");
-    const own = newLines(before[file] ?? "", text).filter((line) => !theirs.has(lines[line]!.trim()));
-    return own.length > 0 ? [[file, own]] : [];
-  }));
-}
+/** The code without the player's work: the files from before, and what each coworker's commit did to them, as [older files, newer files]. */
+export const withCoworkers = (before: SourceFiles, commits: readonly (readonly [SourceFiles, SourceFiles])[]): SourceFiles =>
+  Object.assign({}, before, ...commits.map(([older, newer]) => Object.fromEntries(Object.entries(newer).filter(([file, text]) => older[file] !== text))));
 
-interface Options {
+/** The player's own lines. */
+export const ownLines = (before: SourceFiles, after: SourceFiles): CodeChange["lines"] =>
+  Object.fromEntries(Object.entries(after).filter(([file, text]) => before[file] !== text)
+    .map(([file, text]) => [file, newLines(before[file] ?? "", text)] as const)
+    .filter(([, lines]) => lines.length > 0));
+
+interface Options extends ReviewTools {
   readonly game: Game;
   readonly own: OwnData<DeveloperState>;
-  readonly csharp: CSharp;
   readonly repository: Pick<BankRepository, "service" | "commitsSince">;
   whenReady(): Promise<void>;
 }
 
-export function createReviewer({ game, own, csharp, repository, whenReady }: Options) {
+export function createReviewer({ game, own, repository, whenReady, ...tools }: Options) {
   /** The last commit on the server when the ticket arrived. Every push has a build, so the builds know it. */
   function commitBefore(id: MissionId): CommitId | undefined {
     const { builds, heard } = own.getState();
@@ -91,12 +140,13 @@ export function createReviewer({ game, own, csharp, repository, whenReady }: Opt
 
   async function changeSince(older: CommitId, commit: CommitId, mission: Mission): Promise<CodeChange> {
     const { filesAt } = repository.service;
-    const [before, after] = [await filesAt(older), await filesAt(commit)];
+    const [arrived, after] = [await filesAt(older), await filesAt(commit)];
     const theirs = game.getState().today.flatMap((id) => game.missions[id]?.coworkerCommits.map(({ message }) => message.trim()) ?? []);
-    const byCoworkers = await Promise.all((await repository.commitsSince(older, commit))
+    const byCoworkers = await Promise.all((await repository.commitsSince(older, commit)).toReversed()
       .filter(({ message }) => theirs.includes(message))
       .map(async ({ commit: newer, parents: [parent] }) => [parent ? await filesAt(parent) : {}, await filesAt(newer)] as const));
-    return { before, after, lines: ownLines(before, after, byCoworkers), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "" };
+    const before = withCoworkers(arrived, byCoworkers);
+    return { before, after, lines: ownLines(before, after), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "" };
   }
 
   async function review({ commit, solved }: Pick<GameEventOf<"site/deployed">, "commit" | "solved">): Promise<void> {
@@ -109,7 +159,7 @@ export function createReviewer({ game, own, csharp, repository, whenReady }: Opt
       return;
     }
     await whenReady();
-    const remarks = await reviewChange(csharp, await changeSince(older, commit, mission));
+    const remarks = await reviewChange(tools, await changeSince(older, commit, mission), mission);
     const state = own.getState();
     const again = state.reviewed?.includes(id) ?? false;
     if (!again) {

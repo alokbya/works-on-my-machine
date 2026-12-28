@@ -39,7 +39,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
   const repository = createRepository({ game, own, whenReady, onPushed: (commit) => mule.add(commit) });
   const mule = createBuildMule({ game, own, builds, freshDatabase, filesAt: repository.service.filesAt });
 
-  const reviewer = createReviewer({ game, own, csharp, repository, whenReady });
+  const reviewer = createReviewer({ game, own, csharp, solves: builds.solves, freshDatabase, repository, whenReady });
 
   const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
 

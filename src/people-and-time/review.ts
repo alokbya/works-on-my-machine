@@ -1,7 +1,7 @@
 // Marcus reads the change that solved a ticket, and asks about at most two things in it (PPL-7). Developer tools finds
 // them, and this file decides what he says. The fix counts whatever he writes, and so does every reply.
 
-import type { ReviewRemark } from "../shared/computer.ts";
+import type { ReviewKind, ReviewRemark } from "../shared/computer.ts";
 import type { GameEventOf } from "../shared/events.ts";
 import { plan, takeFromPlan } from "./messages.ts";
 import { change, type Desk, now, pickText } from "./state.ts";
@@ -21,6 +21,13 @@ function write(text: string, values: Readonly<Record<string, string | number>>):
 }
 
 const about = (text: string, { name, other, file, line }: ReviewRemark) => write(text, { name, other, line, file: file.split("/").at(-1)! });
+
+const ABOUT_TESTS: readonly ReviewKind[] = ["passes anyway", "no test", "not run"];
+const WITHOUT_PROOF: readonly ReviewKind[] = ["passes anyway", "no test"];
+
+/** Whether the newer version still gives a reason for the same question. A useless test with a new name does, and so does a test that is gone. */
+const isStillThere = (asked: Pick<ReviewRemark, "kind" | "name">, remarks: readonly ReviewRemark[]): boolean => remarks.some(({ kind, name }) =>
+  kind === asked.kind && name === asked.name || ABOUT_TESTS.includes(asked.kind) && WITHOUT_PROOF.includes(kind));
 
 function planReview(desk: Desk, { mission, remarks }: GameEventOf<"code/reviewed">): void {
   const { game } = desk;
@@ -54,7 +61,7 @@ export function onReviewed(desk: Desk, event: GameEventOf<"code/reviewed">): voi
     takeFromPlan(desk, waiting); // He has not written yet, so he reads the newer version.
     planReview(desk, event);
   } else if (review?.mission === event.mission && review.asked.length > 0
-    && !review.asked.some((asked) => event.remarks.some(({ kind, name }) => kind === asked.kind && name === asked.name))) {
+    && !review.asked.some((asked) => isStillThere(asked, event.remarks))) {
     change(desk, { review: null });
     plan(desk, { kind: "review", from: "marcus", text: pickText(desk, "review-thanks", words.thanks), due: now(desk) + READS_CHANGE_AGAIN, useful: true });
   }

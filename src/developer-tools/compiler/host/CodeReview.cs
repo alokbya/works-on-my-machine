@@ -59,6 +59,16 @@ internal static partial class CodeReview
         ];
     }
 
+    /// <summary>The tests that have at least one of the player's lines.</summary>
+    /// <param name="lines">As in <see cref="Read"/>.</param>
+    public static IEnumerable<CodeLine> OwnTests(Project project, IReadOnlyDictionary<string, HashSet<int>> lines) =>
+        from file in project.Files
+        where lines.ContainsKey(file.Path)
+        from test in Tests(file.Tree.GetRoot())
+        let place = test.GetLocation().GetLineSpan()
+        where lines[file.Path].Any(line => line >= place.StartLinePosition.Line && line <= place.EndLinePosition.Line)
+        select new CodeLine(file.Path, LineOf(test.Identifier.GetLocation()), test.Identifier.ValueText);
+
     /// <summary>Methods that the older version does not have. One with another name or another number of parameters is new, too.</summary>
     private static IEnumerable<(Change Change, MethodDeclarationSyntax Method)> NewMethods(IReadOnlyList<Project> before, List<Change> code)
     {
@@ -241,7 +251,7 @@ internal static partial class CodeReview
     private static IEnumerable<MethodDeclarationSyntax> Tests(SyntaxNode root) =>
         Methods(root).Where(method => method.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => attribute.Name.ToString().Split('.')[^1] is "Test" or "TestAttribute"));
 
-    private static bool IsTest(Project project, SourceFile file) => project.File.Name.EndsWith("Tests", StringComparison.Ordinal) || Tests(file.Tree.GetRoot()).Any();
+    public static bool IsTest(Project project, SourceFile file) => project.File.Name.EndsWith("Tests", StringComparison.Ordinal) || Tests(file.Tree.GetRoot()).Any();
 
     private static string KeyOf(MethodDeclarationSyntax method) =>
         $"{(method.Parent as BaseTypeDeclarationSyntax)?.Identifier.ValueText}.{method.Identifier.ValueText}({method.ParameterList.Parameters.Count})";

@@ -68,9 +68,11 @@ export const REVIEW_KINDS = [
   "test removed",
   "swallowed", // A catch that hides a mistake
   "fixed value", // A customer or a date from the ticket
+  "passes anyway", // A new test that does not notice when the fix is missing
   "only tests", // A new method that only tests call
   "copied",
   "no test",
+  "not run", // A new line that no test reaches
   "any", // The type that turns the type checker off
   "unused",
   "debug output",

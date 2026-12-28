@@ -283,17 +283,35 @@ What he can ask about, from the most to the least important:
 | `test removed` | There are fewer tests than before |
 | `swallowed` | A `catch` that is empty, or that hides a mistake in the code |
 | `fixed value` | A customer, a branch, an ID or a month from the ticket is written into the code |
+| `passes anyway` | The player wrote or changed a test, but every test also passes with the old code |
 | `only tests` | A new method that only tests call, also if its interface has it |
 | `copied` | A new method that is another one with a few words changed |
 | `no test` | The C# changed and no test did. Not for a ticket that came with a test |
+| `not run` | No test reaches one of the player's new lines in the C# |
 | `any` | The type `any` or `@ts-ignore` in TypeScript |
 | `unused` | A new method that nobody calls |
 | `debug output` | `Console.WriteLine` or `console.log` |
 | `commented out` | Code in a comment |
 
-Every correct answer in `content/` is read in a check, and none of them may bring up anything but `no test`, with one exception that really has an `any`. Code that is hard to read, or a solution that is too clever, goes unnoticed.
+Every correct answer in `content/` is read in a check, and none of them may bring up anything but `no test`, with two exceptions: one really has an `any`, and one really changes a line that its tests do not reach. Code that is hard to read, or a solution that is too clever, goes unnoticed.
 
 One old text had to go: Marcus used to say that he read the last change when the third ticket was closed.
+
+### What the tests are worth
+
+The owner asked for code coverage as a way to judge tests. Coverage alone only shows that a line ran, and not that a test checks anything, so there are two questions: `passes anyway` and `not run`.
+
+| Chosen | Why | To change it |
+|---|---|---|
+| The tests also run with the C# from before the change, with what coworkers pushed since. At least one has to fail there | That is what a test for a fix is for. Before this, even an empty test kept Marcus quiet | `runTests` in `src/developer-tools/review.ts` |
+| It does not have to be the player's own test. One that came with the ticket counts too | The question is whether anybody would notice if the fix got lost | The same function |
+| Marcus says nothing when the new tests do not compile with the old code, when that code never ends, or when the ticket is also solved without the C# change | In these cases the game cannot tell, or the test has nothing to do with the fix | The same function |
+| Coverage comes from the C# compiler that the game already has | The usual tool is part of the normal .NET build, which does not run in a browser. This way there is nothing new to download | `src/developer-tools/compiler/host/Coverage.cs` |
+| A line counts as run if any part of it ran. A property that only passes a value on is left out | The question has to be true, and nobody writes a test for such a property | `LinesNotRun` in the same file |
+| No percentage anywhere | It would be a grade, and people work for the number | `words/review.ts` |
+| A useless test that got a new name, or was deleted, does not count as an answer | Marcus would say thank you for nothing | `isStillThere` in `src/people-and-time/review.ts` |
+
+The bank's tests are all C#. So nothing measures a change in a React page.
 
 ## Blotter, the notepad
 

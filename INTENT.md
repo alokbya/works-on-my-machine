@@ -222,7 +222,7 @@ transactions.Where(t => t.PostedAt >= monthStart && t.PostedAt <= monthEnd)
 | PPL-4 | A few messages contain a real clue, so ignoring every message is a bad strategy. | Default |
 | PPL-5 | "I'm stuck" is one of the replies. Marcus then sends a clue. | Default |
 | PPL-6 | The player can ask Marcus for a command. He pastes one from his own terminal: it works as it is, but it does his job, not the player's. He says what has to change, and the player changes it. When asked again, he explains which part. Some problems have no command, and then he says so. | Owner; when he has which command is a Default |
-| PPL-7 | After a fix is on the test site, Marcus reads the change and asks about at most two things in it, such as a method that only a test calls. If he finds nothing, he says that. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
+| PPL-7 | After a fix is on the test site, Marcus reads the change and asks about at most two things in it, such as a method that only a test calls, a new test that also passes without the fix, or a new line that no test runs. If he finds nothing, he says that. There is no grade: the fix counts in any case (firm rule 3), and neither the score nor the opinion changes. | Owner; what he looks for is a Default |
 
 ### Breaks
 

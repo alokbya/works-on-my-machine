@@ -787,6 +787,7 @@ describe("Marcus's questions about a change (PPL-7)", () => {
     const day = dayWithReview(remark("only tests", "InOctober"), remark("no test"));
     day.pass(6);
     day.send(reviewed([remark("no test")], true));
+    day.send(reviewed([remark("passes anyway", "IsNew")], true)); // A test that checks nothing is no better than none.
     day.pass(10);
     expect(thanked(day)).toEqual([]);
     day.reload();

@@ -41,6 +41,8 @@ The build copies the C# files to a short temporary folder first, because long fo
 | `findDefinition(files, file, line, column)` | Where the name at the cursor is written down. Only Studio uses it |
 | `search(what, files, file, line, column)` | Every place that uses the name at the cursor, what implements it, or what it is based on. Only Studio uses it |
 | `compile(files)` | A build without tests, for the Build button |
+| `review(change)` | What Marcus could ask about the C# in a change. Runs nothing |
+| `testChange(change, database)` | Runs the tests of a change, and finds the player's lines that they do not reach. Only Marcus's review uses it |
 
 - Every call takes all files and a copy of the database. The test site runs an older commit than the code editor, so no call depends on an earlier one.
 - Calls wait for each other, because there is one worker. When code runs for more than 3 seconds, the result is `stopped`, and a new worker replaces the old one.
@@ -101,6 +103,21 @@ The cases are in `checks/compiler/projects.ts`.
 - `studio/code-search.ts` decides what the player sees: another file, a list below the code, or a short text at the cursor.
 
 The cases are in `checks/compiler/search.ts`.
+
+## Which lines the tests reach
+
+`compiler/host/Coverage.cs` finds the player's lines that no test reaches, for one of Marcus's questions (PPL-7).
+
+```
+the player's version ──► RememberLines: compiles once more, and each statement notes that it ran ──► RunTests ──► DescribeTests
+```
+
+- Roslyn can do this by itself (`InstrumentationKind.TestCoverage`). It calls a class with a fixed name, `Instrumentation`, which `Coverage.cs` adds to each project that needs it.
+- The places of all statements are in a table inside the assembly. Roslyn's reader for that table is only in its own tests, so `Coverage.cs` has a small one. It stops with an error if a new version of Roslyn writes another format.
+- Only the projects with the player's lines are compiled again. Everything else keeps its result.
+- `review.ts` then builds the old C# with the new tests, through the ordinary `build`. That needs nothing special from the compiler.
+
+The cases are in `checks/compiler/review.ts`.
 
 ## Size and speed
 

@@ -16,7 +16,8 @@ internal sealed record SourceFile(string Path, string Text, SyntaxTree Tree);
 internal sealed record Output(byte[]? Assembly, byte[]? Symbols, ImmutableArray<Diagnostic> Diagnostics);
 
 /// <summary>One .csproj file with the C# files in its folder. Remembers what the compiler found out about them.</summary>
-internal sealed class Project(ProjectFile file, IReadOnlyList<SourceFile> files, IReadOnlyList<Project> references, CSharpCompilation compilation)
+internal sealed class Project(
+    ProjectFile file, IReadOnlyList<SourceFile> files, IReadOnlyList<Project> references, CSharpCompilation compilation, EmitOptions? emitOptions = null)
 {
     private static readonly EmitOptions EmitOptions = new(debugInformationFormat: DebugInformationFormat.PortablePdb);
 
@@ -37,7 +38,7 @@ internal sealed class Project(ProjectFile file, IReadOnlyList<SourceFile> files,
         {
             using var assembly = new MemoryStream();
             using var symbols = new MemoryStream();
-            var result = Compilation.Emit(assembly, symbols, options: EmitOptions);
+            var result = Compilation.Emit(assembly, symbols, options: emitOptions ?? EmitOptions);
             _output = result.Success
                 ? new Output(assembly.ToArray(), symbols.ToArray(), result.Diagnostics)
                 : new Output(null, null, result.Diagnostics);
@@ -93,7 +94,7 @@ internal sealed class Solution(IReadOnlyList<MetadataReference> framework)
 {
     private const int Remembered = 4;
 
-    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.CSharp6, DocumentationMode.None);
+    public static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.CSharp6, DocumentationMode.None);
 
     private static readonly CSharpCompilationOptions LibraryOptions =
         new(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug, concurrentBuild: false);

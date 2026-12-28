@@ -44,9 +44,12 @@ export interface FoundNames {
   readonly elsewhere: string | null;
 }
 
+/** Whether a file is C#, or belongs to a C# project. */
+export const isCSharp = (path: string): boolean => /(\.cs|\.csproj|(^|\/)App\.config)$/.test(path);
+
 /** Only the C# files and what belongs to their projects, in two lists, because that is what .NET can receive. */
 function sources(files: SourceFiles): { names: string[]; texts: string[] } {
-  const code = Object.entries(files).filter(([name]) => /(\.cs|\.csproj|(^|\/)App\.config)$/.test(name));
+  const code = Object.entries(files).filter(([name]) => isCSharp(name));
   return { names: code.map(([name]) => name), texts: code.map(([, text]) => text) };
 }
 
@@ -56,6 +59,7 @@ const compiledOf = ({ compiled }: Done) =>
 
 /** The player's change, for a review. */
 export interface CodeChange {
+  /** The code without the player's work. */
   readonly before: SourceFiles;
   readonly after: SourceFiles;
   /** The lines that the player wrote, counted from 0. */
@@ -64,6 +68,21 @@ export interface CodeChange {
   readonly names: readonly string[];
   /** The file with the test that came with the ticket, or "". */
   readonly failingTests: string;
+}
+
+/** What the tests do with a change. */
+export interface TestedChange {
+  readonly tests: readonly TestResult[];
+  /** The tests that the player wrote or changed. */
+  readonly ownTests: readonly Omit<ReviewRemark, "kind" | "other">[];
+  /** In each of the bank's methods, the first of the player's lines that no test reached. */
+  readonly notRun: readonly Omit<ReviewRemark, "kind" | "other">[];
+}
+
+/** The player's lines in the C# files, in two lists for .NET. */
+function linesIn(names: readonly string[], lines: CodeChange["lines"]): { changed: string[]; lines: string[] } {
+  const changed = names.filter((name) => lines[name]?.length);
+  return { changed, lines: changed.map((name) => lines[name]!.join(",")) };
 }
 
 type AtCursor = "complete" | "describe call" | "find definition" | "describe name" | `find ${CodeSearch}`;
@@ -157,14 +176,21 @@ export class CSharp implements CSharpCompiler {
   async review({ before, after, lines, names, failingTests }: CodeChange): Promise<readonly ReviewRemark[]> {
     const { names: oldNames, texts: oldTexts } = sources(before);
     const code = sources(after);
-    const changed = code.names.filter((name) => lines[name]?.length);
-    const answer = await this.#ask({
-      type: "review", oldNames, oldTexts, ...code, changed, lines: changed.map((name) => lines[name]!.join(",")), customers: [...names], failingTests,
-    });
+    const answer = await this.#ask({ type: "review", oldNames, oldTexts, ...code, ...linesIn(code.names, lines), customers: [...names], failingTests });
     if (answer.type === "stopped") {
       throw new Error(answer.reason);
     }
     return (answer.ran as unknown as { readonly remarks: readonly ReviewRemark[] }).remarks;
+  }
+
+  /** Runs the tests of a change, and finds the lines that they do not reach. Null if the code does not compile. */
+  async testChange({ after, lines }: CodeChange, database: Uint8Array): Promise<TestedChange | null> {
+    const code = sources(after);
+    const answer = await this.#ask({ type: "test change", ...code, ...linesIn(code.names, lines), database });
+    if (answer.type === "stopped") {
+      throw new Error(answer.reason);
+    }
+    return answer.ran as unknown as TestedChange | null;
   }
 
   /** Null when the question was replaced by a newer one of the same type, or when the compiler had to be stopped. */

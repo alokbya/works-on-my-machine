@@ -1,15 +1,15 @@
 // Which lines are the player's own, what stands in TypeScript, and when a change is read. The C# rules are checked in a
 // real browser, by checks/compiler/review.ts.
 
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFolder } from "../../checks/files.ts";
-import type { ReviewRemark, SourceFiles } from "../shared/computer.ts";
+import type { CSharpBuild, ReviewRemark, SourceFiles } from "../shared/computer.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { type Mission, readMission } from "../shared/formats/mission.ts";
 import type { Game } from "../shared/parts.ts";
-import type { CodeChange, CSharp } from "./csharp/client.ts";
+import type { CodeChange, TestedChange } from "./csharp/client.ts";
 import { newLines } from "./git/conflicts.ts";
-import { createReviewer, namesIn, ownLines, reviewChange } from "./review.ts";
+import { createReviewer, namesIn, ownLines, reviewChange, type ReviewTools, withCoworkers } from "./review.ts";
 import { type DeveloperState, type MuleBuild, newDeveloperState } from "./state.ts";
 
 const content = readFolder("content");
@@ -24,8 +24,8 @@ it("leaves out what coworkers wrote, also in a file that both changed", () => {
   const before = { "List.tsx": "head\nrow\nend", "Other.cs": "a" };
   const byGwen = { ...before, "List.tsx": "head\nrow\nbranch\nend", "New.cs": "x" };
   const after = { "List.tsx": "head\nrow\nbranch\nmine\nend", "New.cs": "x\ny", "Other.cs": "a" };
-  expect(ownLines(before, after, [[before, byGwen]])).toEqual({ "List.tsx": [3], "New.cs": [1] });
-  expect(ownLines(before, after, [])).toEqual({ "List.tsx": [2, 3], "New.cs": [0, 1] });
+  expect(ownLines(withCoworkers(before, [[before, byGwen]]), after)).toEqual({ "List.tsx": [3], "New.cs": [1] });
+  expect(ownLines(before, after)).toEqual({ "List.tsx": [2, 3], "New.cs": [0, 1] });
 });
 
 it("knows the customers and branches that a ticket names", () => {
@@ -33,11 +33,21 @@ it("knows the customers and branches that a ticket names", () => {
   expect(namesIn(readMission(content, "mission-2"))).toEqual(["Priscilla Boone"]);
 });
 
+const mission = readMission(content, "mission-3") as Mission;
+const NOTHING_TESTED: TestedChange = { tests: [], ownTests: [], notRun: [] };
+const build = (outcome: CSharpBuild["outcome"], tests: CSharpBuild["tests"] = []): CSharpBuild => ({ outcome, tests, diagnostics: [], reason: null, milliseconds: 1 });
+/** A compiler that finds nothing, apart from what a test says. */
+const tools = (found: Partial<{ [Name in "review" | "testChange" | "build" | "solves"]: unknown }> = {}) => {
+  const answer = (name: keyof typeof found, nothing: unknown) => vi.fn(async () => name in found ? found[name] : nothing);
+  const csharp = { review: answer("review", []), testChange: answer("testChange", NOTHING_TESTED), build: answer("build", build("passed")) };
+  return { csharp, solves: answer("solves", false), freshDatabase: async () => new Uint8Array() } as unknown as ReviewTools;
+};
+
 const NO_TEST: ReviewRemark = { kind: "no test", file: "a.cs", line: 1, name: "", other: "" };
 
 async function read(line: string, before = ""): Promise<string[]> {
   const change: CodeChange = { before: { "a.tsx": before }, after: { "a.tsx": `${before}${line}` }, lines: { "a.tsx": [before.split("\n").length - 1] }, names: ["Walter Lindqvist"], failingTests: "" };
-  return (await reviewChange({ review: async () => [] }, change)).map(({ kind, name }) => name ? `${kind}: ${name}` : kind);
+  return (await reviewChange(tools(), change, mission)).map(({ kind, name }) => name ? `${kind}: ${name}` : kind);
 }
 
 it.each([
@@ -66,9 +76,64 @@ it("does not mind a value that the file already had", async () => {
 it("begins with what matters most, and asks for no test when the ticket came with one", async () => {
   const change: CodeChange = { before: {}, after: { "a.ts": "console.log(1);\nconst id: any = 1;" }, lines: { "a.ts": [0, 1] }, names: [], failingTests: "" };
   const kinds = async (more: Partial<CodeChange>) =>
-    (await reviewChange({ review: async () => [NO_TEST] }, { ...change, ...more })).map(({ kind }) => kind);
+    (await reviewChange(tools({ review: [NO_TEST] }), { ...change, ...more }, mission)).map(({ kind }) => kind);
   expect(await kinds({})).toEqual(["no test", "any", "debug output"]);
   expect(await kinds({ failingTests: "tests/a.cs" })).toEqual(["any", "debug output"]);
+});
+
+const crash = { exception: "AssertException", message: "Expected 1", stackTrace: "" };
+const [passes, fails] = [{ name: "PageTests.Opens", crash: null, output: "" }, { name: "PageTests.Opens", crash, output: "" }];
+const ownTest = { file: "tests/PageTests.cs", line: 3, name: "Opens" };
+const unreached = { file: "src/Page.cs", line: 2, name: "Open" };
+
+describe("the tests of a change", () => {
+  const change: CodeChange = {
+    before: { "src/Page.cs": "old", "src/Page.tsx": "old", "tests/PageTests.cs": "[Test] old", "tests/GoneTests.cs": "[Test]" },
+    after: { "src/Page.cs": "new", "src/New.cs": "new", "src/Page.tsx": "new", "tests/PageTests.cs": "[Test] new", "tests/TestDatabase.cs": "new" },
+    lines: {}, names: [], failingTests: "",
+  };
+  const tested = { ...NOTHING_TESTED, tests: [passes], ownTests: [ownTest] };
+
+  it("runs them with the old C#, and with the player's tests and pages", async () => {
+    const all = tools({ testChange: tested });
+    await reviewChange(all, change, mission);
+    const oldCode = { "src/Page.cs": "old", "src/Page.tsx": "new", "tests/PageTests.cs": "[Test] new", "tests/TestDatabase.cs": "new" };
+    expect(vi.mocked(all.csharp.build).mock.calls[0]![0]).toEqual(oldCode);
+    expect(all.solves).toHaveBeenCalledWith(oldCode, mission);
+  });
+
+  it.each<[label: string, answers: Parameters<typeof tools>[0], expected: string[]]>([
+    ["one fails without the fix", { testChange: tested, build: build("tests failed", [fails]) }, []],
+    ["all pass without the fix", { testChange: tested, build: build("passed", [passes]) }, ["passes anyway: Opens"]],
+    ["one fails with the fix and without it", { testChange: { ...tested, tests: [fails] }, build: build("tests failed", [fails]) }, ["passes anyway: Opens"]],
+    ["all pass, and none is the player's", { testChange: { ...tested, ownTests: [] }, build: build("passed", [passes]) }, ["no test"]],
+    ["they do not compile with the old code", { testChange: tested, build: build("did not compile") }, []],
+    ["the old code never ends", { testChange: tested, build: build("stopped") }, []],
+    ["the old C# solves the ticket too", { testChange: tested, solves: true }, []],
+    ["they do not reach a line", { testChange: { ...tested, notRun: [unreached] }, build: build("tests failed", [fails]) }, ["not run: Open"]],
+    ["they reach nothing and prove nothing", { testChange: { ...tested, notRun: [unreached] } }, ["passes anyway: Opens", "not run: Open"]],
+    ["nobody calls the method that they do not reach", { review: [{ ...NO_TEST, ...unreached, kind: "unused" }], testChange: { ...tested, notRun: [unreached] }, solves: true }, ["unused: Open"]],
+    ["the ticket's own test is gone", { review: [{ ...NO_TEST, kind: "test removed", name: "Old" }], testChange: tested }, ["test removed: Old"]],
+  ])("%s", async (_label, answers, expected) => {
+    expect((await reviewChange(tools(answers), change, mission)).map(({ kind, name }) => name ? `${kind}: ${name}` : kind)).toEqual(expected);
+  });
+
+  it("does not run them when there are none, or when no C# changed", async () => {
+    const [without, onlyPage] = [tools({ review: [NO_TEST] }), tools()];
+    await reviewChange(without, change, mission);
+    await reviewChange(onlyPage, { ...change, after: { ...change.before, "src/Page.tsx": "new" } }, mission);
+    expect(without.csharp.testChange).not.toHaveBeenCalled();
+    expect(onlyPage.csharp.testChange).not.toHaveBeenCalled();
+  });
+
+  it("still asks about everything else when they cannot run", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const all = tools({ review: [{ ...NO_TEST, kind: "unused", name: "Open" }] });
+    vi.mocked(all.csharp.testChange).mockRejectedValue(new Error("The compiler took too long."));
+    expect((await reviewChange(all, change, mission)).map(({ kind }) => kind)).toEqual(["unused"]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
 });
 
 /** Three commits: the morning, a coworker's, and the player's. */
@@ -93,7 +158,7 @@ function dayWithCommits(state: Partial<DeveloperState> = {}, status = "open") {
   } as unknown as Game;
   const review = vi.fn(async (_change: CodeChange): Promise<readonly ReviewRemark[]> => []);
   createReviewer({
-    game, csharp: { review } as unknown as CSharp, whenReady: async () => {},
+    ...tools(), game, csharp: { ...tools().csharp, review }, whenReady: async () => {},
     own: { getState: () => own, setState: (next: DeveloperState) => { own = next; } } as never,
     repository: {
       service: { workingFiles: async () => ({}), filesAt: async (commit) => commits[commit]! },
@@ -109,7 +174,7 @@ it("reads a solved ticket after a reload, against the code from before the ticke
   const { sent, review, state, deploy } = dayWithCommits();
   await settled();
   expect(sent).toEqual([{ type: "code/reviewed", mission: "mission-3", remarks: [console3], again: false }]);
-  expect(review.mock.calls[0]![0]).toMatchObject({ before: { "a.ts": "one" }, lines: { "a.ts": [2] } });
+  expect(review.mock.calls[0]![0]).toMatchObject({ before: { "a.ts": "one\ntwo" }, lines: { "a.ts": [2] } });
   expect(state().reviewed).toEqual(["mission-3"]);
   deploy("clean");
   await settled();

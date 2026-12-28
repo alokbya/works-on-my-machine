@@ -604,10 +604,10 @@ async function playReview(page: Page): Promise<void> {
   const interfaceBefore = await file(page, withInterface);
   const fix = answer("mission-2", "fix", BANK.statement);
   const tests = answer("mission-2", "fix", BANK.statementTests);
-  await step("He accepts a method that only a test calls, and asks about it", async () => {
+  await step("He accepts a method that only a test calls and a case without a test, and asks about both", async () => {
     const { opinion: earlier } = (await state(page)).people;
     await push("TP-1047: Count the last day of the month", {
-      [BANK.statement]: fix,
+      [BANK.statement]: fix.replace("            var inMonth", "            if (monthEnd < monthStart)\n            {\n                return 0m;\n            }\n\n            var inMonth"),
       [withInterface]: interfaceBefore.replace(/( +)IList<Transaction> ForCustomer\(int customerId\);\n/, (line, indent: string) => `${line}\n${indent}IList<Transaction> InOctober(int customerId);\n`),
       [BANK.transactionRepository]: before.replace(/( +)public IList<Transaction> ForCustomer/, (line, indent: string) =>
         `${indent}public IList<Transaction> InOctober(int customerId)\n${indent}{\n${indent}    return ForCustomer(customerId).Where(transaction => transaction.PostedAt.Month == 10).ToList();\n${indent}}\n\n${line}`),
@@ -617,14 +617,15 @@ async function playReview(page: Page): Promise<void> {
     await closeTicket(page, "mission-2");
     const { opinion } = (await state(page)).people;
     assert.ok(opinion > earlier, "A closed ticket is a closed ticket");
-    await readMarcus(/TP-1047.*One question\./);
+    await readMarcus(/TP-1047.*Two questions\./);
     await readMarcus("Who calls InOctober in TransactionRepository.cs, apart from the tests?");
+    await readMarcus(/No test gets as far as line \d+ in Statement\.cs\. Is that on purpose\?/);
     await chat.getByRole("button", { name: "What would you do instead?" }).click();
     await readMarcus(/^I'd leave InOctober out of the bank's code\./);
     assert.equal((await state(page)).people.opinion, opinion);
   });
-  await step("He notices when the method is gone", async () => {
-    await push("Leave out what only a test needed", { [withInterface]: interfaceBefore, [BANK.transactionRepository]: before, [BANK.statementTests]: tests });
+  await step("He notices when both are gone", async () => {
+    await push("Leave out what only a test needed", { [BANK.statement]: fix, [withInterface]: interfaceBefore, [BANK.transactionRepository]: before, [BANK.statementTests]: tests });
     await readMarcus(/What I asked about is gone|You changed what I asked about/);
   });
 }

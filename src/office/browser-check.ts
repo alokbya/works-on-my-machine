@@ -17,7 +17,7 @@ import { findPath } from "./paths.ts";
 const SMALL = { width: 960, height: 600 };
 const SCREENS = [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
 
-type Steered = HTMLCanvasElement & { officePose?: () => Pose };
+type Steered = HTMLCanvasElement & { officePose?: () => Pose; officeMoves?: () => boolean };
 const pose = (page: Page): Promise<Pose> => page.evaluate(() => (document.querySelector("[data-scene] canvas") as Steered).officePose!());
 const sceneReady = (page: Page) => page.waitForSelector('[data-scene="ready"]', { timeout: 60_000 });
 const prompt = (page: Page, label: string) => page.getByRole("button", { name: label });
@@ -85,6 +85,12 @@ async function standStill(page: Page): Promise<Pose> {
   });
   return last;
 }
+
+/** Waits until the view is where it belongs, for example after the player looked up from the monitor. */
+const viewArrives = (page: Page) => until("the view arrives", () => page.evaluate(() => new Promise<boolean>((resolve) => {
+  // The scene notices a change with its next picture.
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(!(document.querySelector("[data-scene] canvas") as Steered).officeMoves!())));
+})));
 
 /** Turns with short presses. On a busy computer a key can stay down much longer than this check wants. */
 async function lookAt(page: Page, target: Point): Promise<void> {
@@ -191,16 +197,23 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     // The strip on the right of the monitor, near the bottom of the window. The cursor shows where the duck is.
     const { x, width } = (await monitor.boundingBox())!;
     const middle = (x + width + SCREENS[2]!.width) / 2;
-    await until("the mouse finds the duck", async () => {
+    const findDuck = async () => {
       for (let y = 780; y < 1060; y += 20) {
         await page.mouse.move(middle, y);
         if (await page.evaluate(() => document.querySelector<HTMLElement>("[data-scene] canvas")!.style.cursor) === "pointer") {
-          await page.mouse.click(middle, y);
-          return true;
+          return y;
         }
       }
-      return false;
+      return null;
+    };
+    await viewArrives(page); // Before that, the duck is somewhere else a moment later.
+    let last: number | null = null;
+    await until("the mouse finds the duck", async () => {
+      const before = last;
+      last = await findDuck();
+      return last !== null && last === before;
     });
+    await page.mouse.click(middle, last!);
     await talk.waitFor();
     assert.equal(await monitor.count(), 0);
     await talk.getByRole("button", { name: "Leave the duck" }).click();

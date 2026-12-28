@@ -100,7 +100,7 @@ export class PlayerRig {
     });
     if (import.meta.env.MODE !== "production") {
       // The browser check steers with this. The saved pose is up to a second old.
-      Object.assign(surface, { officePose: () => this.pose });
+      Object.assign(surface, { officePose: () => this.pose, officeMoves: () => this.isMoving });
     }
     // Saves the exact spot when the page closes. This runs before the game's own last save, because it catches the
     // event first.

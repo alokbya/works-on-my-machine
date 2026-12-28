@@ -69,4 +69,4 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 - No picture is drawn while the browser's own time stands still. The website check moves a fake clock by hours, and would otherwise ask for hundreds of thousands of pictures.
 - The conversations of Story and People and time cover the bottom of the view, up to about 290 pixels. The prompts stay above them, the explanation of the keys stays to their left, and talking to someone turns the view so that the face is above the middle.
 - Raise `stateVersion` in `index.tsx` when `OfficeState` changes.
-- In development and in the checks, `document.querySelector("[data-scene] canvas").officePose()` returns where the player stands.
+- In development and in the checks, `document.querySelector("[data-scene] canvas").officePose()` returns where the player stands, and `officeMoves()` whether the player or the view is still moving.

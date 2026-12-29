@@ -489,9 +489,9 @@ headphones on the desk ──► on the player's head ──► the music goes a
 
 | Chosen | Why | To change it |
 |---|---|---|
-| 18 songs, 66 minutes, by five musicians and bands. Ten are by Kevin MacLeod, whose sound the owner likes best for this game. All are from 2021 or earlier | The owner wants real musicians and no songs that were written with AI. Programs that write whole songs became common in 2023. **The owner listens to them later** | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
-| The songs come from the musicians' own websites and the Internet Archive, and all allow this use under CC BY | They cost nothing, and the license only asks for the names | [CREDITS.md](CREDITS.md) |
-| The songs are files of the website, 49 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
+| 18 songs, 73 minutes, all by Kevin MacLeod and from 2017 or earlier | The owner listened to a first list with four other musicians and bands, found one song very intense, and prefers his sound for this game. No song may be written with AI | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
+| The songs come from the musician's own website, which allows this use under CC BY | They cost nothing, and the license only asks for the name | [CREDITS.md](CREDITS.md) |
+| The songs are files of the website, 54 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
 | Play puts the headphones on. The player can also put them on with H or a click | One step less. Without the headphones there is no sound, so the two always belong together | `play` in `src/music/player.ts` |
 | Headphones go on and off only at the desk, and stay there overnight | Their stand is there | `src/core/rules.ts` |
 | The music waits during a pause, a standup, and while someone talks to the player in person. Then it goes on by itself | A person is more important. The chat does not stop it | `canHear` in `src/music/player.ts` |
@@ -499,7 +499,7 @@ headphones on the desk ──► on the player's head ──► the music goes a
 | A blue screen does not stop it, and neither does turning the computer off | The sound comes from the phone | |
 | After a reload it is paused, at the same place in the song | A browser allows no sound before the first click | The end of `createPlayer` in `src/music/player.ts` |
 | Each day begins with another song. After that, the order is always the same | Most days are shorter than the list | `newMusicState` |
-| All songs are about equally loud | One is 14 dB louder than another, which hurts in real headphones | `loudness` in `songs.ts`, `QUIETEST` for all of them |
+| All songs are about equally loud | One is 8 dB louder than another, which is unpleasant in real headphones | `loudness` in `songs.ts`, `QUIETEST` for all of them |
 | The phone comes out anywhere with P, not only in the restroom stall. A visitor at the desk makes the player put it away | Otherwise the music could only be changed at the desk. *Pigeon Commute* still costs time, and only the stall counts as a break | `player/picked-up` in `src/core/rules.ts` |
 | The phone has a start screen, and remembers what was open | There are two applications now | `src/phone-game/Phone.tsx` |
 | Music has no effect on hints, the clock, the opinion or the score, and nobody mentions it | The owner wants it inconspicuous | |

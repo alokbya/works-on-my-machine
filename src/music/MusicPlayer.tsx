@@ -56,8 +56,8 @@ function Credits() {
   return (
     <div className={css.credits}>
       <p>
-        Real people wrote and recorded these songs, and let everyone use them for free. For this game, the files were made
-        smaller, and all songs about equally loud.
+        Kevin MacLeod (incompetech.com) wrote and recorded these songs, and lets everyone use them for free. For this game,
+        the files were made smaller, and all songs about equally loud.
       </p>
       <ul>
         {SONGS.map((song) => (

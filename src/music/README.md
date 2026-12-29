@@ -42,7 +42,7 @@ Every other folder. The headphones on the desk belong to Office, the phone to Ph
 
 ## Add a song
 
-Only songs that a person wrote and recorded, without AI, and with a license that allows this game to use and change them: CC0 or CC BY. NC and ND do not. The owner decides, and likes Kevin MacLeod's calm songs best. "Around the Mountain" by Spinning Clocks was too intense.
+Only songs that a person wrote and recorded, without AI, and with a license that allows this game to use and change them: CC0 or CC BY. NC and ND do not. The owner decides, and wants only calm songs by Kevin MacLeod. An earlier song by someone else was too intense.
 
 Read what the musician writes about the song. A date before 2023 is not enough: in "On Hold for You" from 2020, an AI plays the saxophone.
 

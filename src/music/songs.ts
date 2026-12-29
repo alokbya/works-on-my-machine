@@ -13,7 +13,7 @@ export interface Song {
   /** The player does not show it, because the day is in 2015 and some songs are not. */
   readonly year: number;
   readonly seconds: number;
-  /** In LUFS, measured over the whole song. The songs come from many years and studios, and one is 14 dB louder than another. */
+  /** In LUFS, measured over the whole song. The songs come from many years, and one is 8 dB louder than another. */
   readonly loudness: number;
   readonly license: LicenseVersion;
   /** Where the musician offers the song. */
@@ -29,9 +29,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/bossa-antigua.m4a", import.meta.url).href,
   },
   {
-    id: "aim-to-stay", title: "Aim to Stay", musician: "William Ross Chernoff's Nomads", year: 2016, seconds: 250, loudness: -17.3,
-    license: "4.0", page: "https://archive.org/details/aimtostay",
-    file: new URL("./songs/aim-to-stay.m4a", import.meta.url).href,
+    id: "george-street-shuffle", title: "George Street Shuffle", musician: "Kevin MacLeod", year: 2013, seconds: 268, loudness: -16.2,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300035",
+    file: new URL("./songs/george-street-shuffle.m4a", import.meta.url).href,
   },
   {
     id: "casa-bossa-nova", title: "Casa Bossa Nova", musician: "Kevin MacLeod", year: 2016, seconds: 242, loudness: -15,
@@ -39,14 +39,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/casa-bossa-nova.m4a", import.meta.url).href,
   },
   {
-    id: "silver-ufos", title: "Silver UFOs", musician: "Spinning Clocks", year: 2015, seconds: 182, loudness: -16.4,
-    license: "4.0", page: "https://archive.org/details/Spirits_in_the_Juice-17450",
-    file: new URL("./songs/silver-ufos.m4a", import.meta.url).href,
-  },
-  {
-    id: "its-not-over-til-the-bossa-nova", title: "It's Not Over 'Til The Bossa Nova", musician: "Shane Ivers", year: 2016, seconds: 115, loudness: -7.6,
-    license: "4.0", page: "https://www.silvermansound.com/free-music/its-not-over-til-the-bossa-nova",
-    file: new URL("./songs/its-not-over-til-the-bossa-nova.m4a", import.meta.url).href,
+    id: "backed-vibes", title: "Backed Vibes", musician: "Kevin MacLeod", year: 2008, seconds: 228, loudness: -13.9,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100479",
+    file: new URL("./songs/backed-vibes.m4a", import.meta.url).href,
   },
   {
     id: "airport-lounge", title: "Airport Lounge", musician: "Kevin MacLeod", year: 2011, seconds: 308, loudness: -15.8,
@@ -54,9 +49,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/airport-lounge.m4a", import.meta.url).href,
   },
   {
-    id: "ashes-of-paradise", title: "Ashes Of Paradise", musician: "Pierce Murphy", year: 2021, seconds: 275, loudness: -12.6,
-    license: "3.0", page: "https://archive.org/details/jamendo-201715",
-    file: new URL("./songs/ashes-of-paradise.m4a", import.meta.url).href,
+    id: "jazz-brunch", title: "Jazz Brunch", musician: "Kevin MacLeod", year: 2017, seconds: 323, loudness: -17.8,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700074",
+    file: new URL("./songs/jazz-brunch.m4a", import.meta.url).href,
   },
   {
     id: "samba-isobel", title: "Samba Isobel", musician: "Kevin MacLeod", year: 2017, seconds: 250, loudness: -16.8,
@@ -69,9 +64,19 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/local-forecast-elevator.m4a", import.meta.url).href,
   },
   {
+    id: "smooth-lovin", title: "Smooth Lovin", musician: "Kevin MacLeod", year: 2017, seconds: 259, loudness: -21.9,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700077",
+    file: new URL("./songs/smooth-lovin.m4a", import.meta.url).href,
+  },
+  {
     id: "backbay-lounge", title: "Backbay Lounge", musician: "Kevin MacLeod", year: 2017, seconds: 267, loudness: -21.2,
     license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068",
     file: new URL("./songs/backbay-lounge.m4a", import.meta.url).href,
+  },
+  {
+    id: "sidewalk-shade", title: "Sidewalk Shade", musician: "Kevin MacLeod", year: 2012, seconds: 183, loudness: -15.5,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200104",
+    file: new URL("./songs/sidewalk-shade.m4a", import.meta.url).href,
   },
   {
     id: "bossabossa", title: "BossaBossa", musician: "Kevin MacLeod", year: 2016, seconds: 167, loudness: -17.1,
@@ -79,9 +84,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/bossabossa.m4a", import.meta.url).href,
   },
   {
-    id: "ahmad", title: "Ahmad", musician: "William Ross Chernoff's Nomads", year: 2016, seconds: 284, loudness: -11.6,
-    license: "4.0", page: "https://archive.org/details/aimtostay",
-    file: new URL("./songs/ahmad.m4a", import.meta.url).href,
+    id: "ultralounge", title: "Ultralounge", musician: "Kevin MacLeod", year: 2015, seconds: 317, loudness: -15.9,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500017",
+    file: new URL("./songs/ultralounge.m4a", import.meta.url).href,
   },
   {
     id: "modern-jazz-samba", title: "Modern Jazz Samba", musician: "Kevin MacLeod", year: 2004, seconds: 249, loudness: -14.8,
@@ -89,19 +94,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/modern-jazz-samba.m4a", import.meta.url).href,
   },
   {
-    id: "lunar-dunes", title: "Lunar Dunes", musician: "Spinning Clocks", year: 2015, seconds: 96, loudness: -13.8,
-    license: "3.0/us", page: "https://archive.org/details/Spirits_in_the_Juice-17450",
-    file: new URL("./songs/lunar-dunes.m4a", import.meta.url).href,
-  },
-  {
     id: "cool-vibes", title: "Cool Vibes", musician: "Kevin MacLeod", year: 2011, seconds: 218, loudness: -22,
     license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100863",
     file: new URL("./songs/cool-vibes.m4a", import.meta.url).href,
-  },
-  {
-    id: "rendezvous", title: "Rendezvous", musician: "Shane Ivers", year: 2016, seconds: 129, loudness: -11.8,
-    license: "4.0", page: "https://www.silvermansound.com/free-music/rendezvous",
-    file: new URL("./songs/rendezvous.m4a", import.meta.url).href,
   },
   {
     id: "lobby-time", title: "Lobby Time", musician: "Kevin MacLeod", year: 2016, seconds: 193, loudness: -16.9,
@@ -109,9 +104,14 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/lobby-time.m4a", import.meta.url).href,
   },
   {
-    id: "circle-round", title: "Circle Round", musician: "Spinning Clocks", year: 2015, seconds: 277, loudness: -15.4,
-    license: "4.0", page: "https://archive.org/details/Spirits_in_the_Juice-17450",
-    file: new URL("./songs/circle-round.m4a", import.meta.url).href,
+    id: "long-stroll", title: "Long Stroll", musician: "Kevin MacLeod", year: 2006, seconds: 255, loudness: -21.2,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100174",
+    file: new URL("./songs/long-stroll.m4a", import.meta.url).href,
+  },
+  {
+    id: "daybreak", title: "Daybreak", musician: "Kevin MacLeod", year: 2005, seconds: 201, loudness: -21.9,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100266",
+    file: new URL("./songs/daybreak.m4a", import.meta.url).href,
   },
 ];
 

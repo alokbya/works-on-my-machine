@@ -79,7 +79,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | OFF-6 | The phone is always in the player's pocket. On it, the player can play *Pigeon Commute*, an original one-button flying game, sitting in a bathroom stall or anywhere else. It copies no names, art or sounds from existing games. | Owner |
 | OFF-7 | A training notebook on the desk explains each tool in a page or two, written as the character's own notes. It replaces a tutorial. | Owner |
 | OFF-8 | A rubber duck stands on the desk, and the player can explain the current problem to it in their own words. The duck never answers. At the end, the character may notice a step of the work that they skipped, such as looking at the data. It is never a clue about the solution. | Owner; what the character notices is a Default |
-| OFF-9 | The player has headphones and a music player, *Hold Music*, with about an hour of bossa nova, lounge and calm jazz. It runs on the phone and on the monitor, always with the same song, and the headphones take the music along through the office. The songs are free, by real musicians whose names the game shows, and none was written with AI. The music is easy to overlook: it starts only when the player presses play, and changes nothing else in the game. | Owner |
+| OFF-9 | The player has headphones and a music player, *Hold Music*, with about an hour of bossa nova, lounge and calm jazz. It runs on the phone and on the monitor, always with the same song, and the headphones take the music along through the office. The songs are free, and all are by Kevin MacLeod, whose name the game shows. None was written with AI. The music is easy to overlook: it starts only when the player presses play, and changes nothing else in the game. | Owner |
 
 ---
 

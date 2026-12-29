@@ -22,34 +22,32 @@ None. Every drawing on the phone and in *Pigeon Commute* is made in code, and th
 
 ### Music
 
-People wrote and recorded all of these songs. The newest is from 2021, two years before programs that write whole songs became common. The game shows this list too: **Credits** in *Hold Music*.
+All songs are by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The newest is from 2017, and he does not mention AI in the description of any of them. The game shows this list too: **Credits** in *Hold Music*.
 
-What was changed: the files in `src/music/songs` are smaller copies in another format (AAC, 96 kbit/s) without the original's cover picture. The game plays the loud ones more quietly, so that all are about equally loud. *Cool Vibes* was very quiet, so its file is louder than the original. No musician has anything to do with this game or approves of it.
+What was changed: the files in `src/music/songs` are smaller copies in another format (AAC, 96 kbit/s) without the original's cover picture. The game plays the loud ones more quietly, so that all are about equally loud. *Cool Vibes*, *Daybreak* and *Smooth Lovin* were very quiet, so their files are louder than the originals. Kevin MacLeod has nothing to do with this game and does not approve or disapprove of it.
 
 | File | Song | Musician | Year | License |
 |---|---|---|---|---|
 | `bossa-antigua.m4a` | [Bossa Antigua](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `aim-to-stay.m4a` | [Aim to Stay](https://archive.org/details/aimtostay) | William Ross Chernoff's Nomads | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `george-street-shuffle.m4a` | [George Street Shuffle](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300035) | Kevin MacLeod | 2013 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `casa-bossa-nova.m4a` | [Casa Bossa Nova](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `silver-ufos.m4a` | [Silver UFOs](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `its-not-over-til-the-bossa-nova.m4a` | [It's Not Over 'Til The Bossa Nova](https://www.silvermansound.com/free-music/its-not-over-til-the-bossa-nova) | Shane Ivers | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `backed-vibes.m4a` | [Backed Vibes](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100479) | Kevin MacLeod | 2008 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `airport-lounge.m4a` | [Airport Lounge](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) | Kevin MacLeod | 2011 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `ashes-of-paradise.m4a` | [Ashes Of Paradise](https://archive.org/details/jamendo-201715) | Pierce Murphy | 2021 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `jazz-brunch.m4a` | [Jazz Brunch](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700074) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `samba-isobel.m4a` | [Samba Isobel](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700071) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `local-forecast-elevator.m4a` | [Local Forecast - Elevator](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012) | Kevin MacLeod | 2013 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `smooth-lovin.m4a` | [Smooth Lovin](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700077) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `backbay-lounge.m4a` | [Backbay Lounge](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `sidewalk-shade.m4a` | [Sidewalk Shade](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200104) | Kevin MacLeod | 2012 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `bossabossa.m4a` | [BossaBossa](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600055) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `ahmad.m4a` | [Ahmad](https://archive.org/details/aimtostay) | William Ross Chernoff's Nomads | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ultralounge.m4a` | [Ultralounge](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500017) | Kevin MacLeod | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `modern-jazz-samba.m4a` | [Modern Jazz Samba](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100153) | Kevin MacLeod | 2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `lunar-dunes.m4a` | [Lunar Dunes](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) |
 | `cool-vibes.m4a` | [Cool Vibes](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100863) | Kevin MacLeod | 2011 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `rendezvous.m4a` | [Rendezvous](https://www.silvermansound.com/free-music/rendezvous) | Shane Ivers | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `lobby-time.m4a` | [Lobby Time](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `circle-round.m4a` | [Circle Round](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `long-stroll.m4a` | [Long Stroll](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100174) | Kevin MacLeod | 2006 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `daybreak.m4a` | [Daybreak](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100266) | Kevin MacLeod | 2005 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-- **Kevin MacLeod:** [incompetech.com](https://incompetech.com)
-- **Shane Ivers:** [silvermansound.com](https://www.silvermansound.com)
-- **Spinning Clocks:** all three songs are from the album *Spirits in the Juice*
+His website calls two of them "Backed Vibes (clean)" and "Sidewalk Shade - slower".
 
 ### Invented web
 

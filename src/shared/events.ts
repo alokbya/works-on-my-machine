@@ -4,6 +4,7 @@
 // folder hears the event. An event that is not possible right now, such as walking away during the first standup
 // (DAY-5), is dropped: nothing changes and nobody hears it.
 
+import type { DeskAction } from "./desk.ts";
 import type { BuildOutcome, CommitId, ReviewRemark, ToolId } from "./computer.ts";
 import type { MissionId } from "./missions.ts";
 import type { BreakKind, HandheldItem, PersonPlace, Place, View } from "./office.ts";
@@ -12,6 +13,7 @@ import type { Introduction, Score, Stage, Update } from "./story.ts";
 import type { StoryMinutes } from "./time.ts";
 
 export interface GameEvents {
+  "desk/acted": { action: DeskAction };
   // Clock. Only src/core sends the last two.
   "clock/paused": object;
   "clock/resumed": object;

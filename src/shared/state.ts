@@ -1,5 +1,6 @@
 // The state that every folder may read. Only events change it. It is saved with the game, so it holds plain data only.
 
+import { newDesk, type DeskState } from "./desk.ts";
 import type { CommitId, ToolId } from "./computer.ts";
 import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
 import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
@@ -24,6 +25,7 @@ export interface Power {
 }
 
 export interface GameState {
+  readonly desk: DeskState;
   readonly clock: {
     readonly day: Day;
     readonly minutes: StoryMinutes;
@@ -107,6 +109,7 @@ export const NO_COFFEE: GameState["player"]["coffee"] = { cups: 0, helpsUntil: 0
 /** `crashAt`: the earliest moment for a crash (PC-6). Left out: the computer behaves today. */
 export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS, crashAt?: StoryMinutes): GameState {
   return {
+    desk: newDesk(),
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
     player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null, coffee: NO_COFFEE },
@@ -174,3 +177,9 @@ export function canLeaveOffice(state: GameState): boolean {
       return false;
   }
 }
+
+export function subject(state: GameState): MissionId | undefined {
+  const id = state.desk.focus;
+  return id && state.missions[id].status === "open" ? id : currentMission(state);
+}
+

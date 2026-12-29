@@ -1,12 +1,13 @@
 // What a saved game holds, and how it stays up to date (DAY-7). The save never leaves the player's browser.
 
+import { newDesk, cosmetics } from "../shared/desk.ts";
 import type { Played } from "./todays-missions.ts";
 import { PART_IDS, type PartId, type Parts } from "../shared/parts.ts";
 import { FIRST_MISSIONS, MISSION_IDS } from "../shared/missions.ts";
 import { type GameState, NEW_MISSION, NO_COFFEE } from "../shared/state.ts";
 
 /** Raise this when the shape of GameState or Save changes. Saves from before the change no longer open. */
-export const SAVE_FORMAT = 1;
+export const SAVE_FORMAT = 2;
 
 export interface PartSave {
   readonly version: number;
@@ -45,10 +46,22 @@ export function upToDate(state: GameState): GameState {
   const { player, missions, today } = state;
   return {
     ...state,
+    desk: state.desk ? { ...state.desk, ...cosmetics(state.desk) } : newDesk(),
     player: { ...player, fullName: player.fullName ?? player.name, coffee: player.coffee ?? NO_COFFEE },
     today: today ?? FIRST_MISSIONS,
     missions: Object.fromEntries(MISSION_IDS.map((id) => [id, missions[id] ?? NEW_MISSION])) as GameState["missions"],
   };
+}
+
+/** Format 1 used the same private part versions. Refuse unrelated or newer builds. */
+export function prepareDay(raw: unknown, parts: Parts): Save | undefined {
+  if (canOpen(raw, parts)) return raw;
+  if ((raw as Partial<Save> | null)?.format !== 1) return undefined;
+  const old = structuredClone(raw) as Save;
+  if (!old.state?.clock || !old.state.player || !old.state.missions || !old.state.story) return undefined;
+  const candidate = { ...old, format: SAVE_FORMAT, state: upToDate({ ...old.state, desk: newDesk() }) };
+  if (!canOpen(candidate, parts) || !PART_IDS.every(id => candidate.parts[id].files && "state" in candidate.parts[id])) return undefined;
+  return candidate;
 }
 
 interface Changing {

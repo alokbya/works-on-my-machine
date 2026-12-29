@@ -4,7 +4,8 @@ import { createBrowserStorage } from "../core/browser-storage.ts";
 import { runClock } from "../core/clock.ts";
 import { loadMissions } from "../core/content.ts";
 import { createGame } from "../core/game.ts";
-import { canOpen, keepSaved } from "../core/save.ts";
+import { cosmetics, newDesk, type Preferences } from "../shared/desk.ts";
+import { prepareDay, keepSaved } from "../core/save.ts";
 import { waitForOtherTabs } from "../core/single-tab.ts";
 import { chooseCrash } from "../core/todays-crash.ts";
 import { chooseMissions, withToday } from "../core/todays-missions.ts";
@@ -61,8 +62,9 @@ async function start(): Promise<void> {
     root.render(<p role="status">The game is open in another tab. Close that tab to play here.</p>);
   });
 
-  const stored = await loadSave();
-  if (stored !== undefined && !canOpen(stored, parts)) {
+  const original = await loadSave();
+  const stored = prepareDay(original, parts);
+  if (original !== undefined && !stored) {
     root.render(
       <main>
         <p role="alert">Your saved day comes from a different version of the game, and this version cannot open it.</p>
@@ -72,10 +74,35 @@ async function start(): Promise<void> {
     return;
   }
 
+  if (stored && stored !== original) {
+    try {
+      await storage.upgrade(original, stored);
+    } catch {
+      root.render(<main><p role="alert">Your original day is still saved. Free some browser storage to keep your progress.</p>
+        <button onClick={() => location.reload()}>Retry</button></main>);
+      return;
+    }
+  }
   const missions = await loadMissions();
   const today = stored === undefined ? await chooseToday(missions) : undefined;
   const crashAt = stored !== undefined ? undefined : import.meta.env.MODE === "check" ? window.todaysCrash : chooseCrash();
-  const game = createGame({ parts, missions, today, crashAt, save: stored });
+  const key = "works-on-my-machine/look/v1";
+  let look: Preferences | undefined;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) look = cosmetics(JSON.parse(raw));
+  } catch { /* Preferences are optional. */ }
+  const returning = Object.keys(await storage.loadPlayed().catch(() => ({}))).length > 0;
+  const game = createGame({ parts, missions, today, crashAt, save: stored, desk: newDesk(look, returning) });
+  game.listen(event => {
+    if (event.type !== "story/signature-created" && !(event.type === "desk/acted" &&
+        ["forget", "decorate"].includes(event.action.type))) return;
+    const { desk } = game.getState();
+    try {
+      if (desk.remember) localStorage.setItem(key, JSON.stringify(cosmetics(desk)));
+      else localStorage.removeItem(key);
+    } catch { /* Game saves still use IndexedDB. */ }
+  });
   if (import.meta.env.MODE !== "production") {
     window.game = game;
   }

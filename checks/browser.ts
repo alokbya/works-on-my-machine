@@ -59,6 +59,50 @@ await Promise.all([
       await reload(page);
       await page.getByRole("button", { name: "Continue", exact: true }).waitFor();
     });
+    await check("A paused day upgrades once and keeps the original save", async () => {
+      await page.route("**/favicon.ico", (route) => route.fulfill({ status: 204 }));
+      await page.goto(`${website.url}react-preview-frame.js`);
+      // No game running on this page, so no autosave can race the old-format fixture.
+      await page.evaluate(() => new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open("works-on-my-machine");
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const transaction = opening.result.transaction("saves", "readwrite");
+          const store = transaction.objectStore("saves");
+          const reading = store.get("current");
+          reading.onsuccess = () => {
+            const day = reading.result;
+            day.format = 1;
+            delete day.state.desk;
+            day.parts["people-and-time"].version = 2;
+            delete day.parts["people-and-time"].state.report;
+            store.put(day, "current");
+          };
+          transaction.oncomplete = () => { opening.result.close(); resolve(); };
+          transaction.onabort = () => reject(transaction.error);
+        };
+      }));
+      await page.goto(website.url);
+      await page.getByRole("button", { name: "Continue", exact: true }).waitFor();
+      await reload(page);
+      await page.getByRole("button", { name: "Continue", exact: true }).waitFor();
+      const versions = await page.evaluate(() => new Promise<number[]>((resolve, reject) => {
+        const opening = indexedDB.open("works-on-my-machine");
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const transaction = opening.result.transaction("saves");
+          const store = transaction.objectStore("saves");
+          const before = store.get("before-desk");
+          const after = store.get("current");
+          transaction.oncomplete = () => {
+            opening.result.close();
+            resolve([before.result?.format, after.result?.format, after.result?.parts["people-and-time"].version]);
+          };
+          transaction.onabort = () => reject(transaction.error);
+        };
+      }));
+      assert.deepEqual(versions, [1, 2, 3]);
+    });
     await check("It does not contain window.game", async () => {
       assert.equal(await page.evaluate(() => typeof window.game), "undefined");
     });

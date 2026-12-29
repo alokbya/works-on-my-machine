@@ -21,7 +21,7 @@ import { openSite } from "./browser-page.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
 import { type Hands, playPackageInRash, playPackageInStudio } from "./package-ticket.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, mergeAndDeploy, mergeInRash, openFile, openRequest, openTool, replaceFile, runInRash, ticketCloses } from "./play.ts";
+import { BUILD_MS, DOCUMENT_START, clickIntoCode, commitAndPush, mergeAndDeploy, mergeInRash, openFile, openRequest, openTool, replaceFile, runInRash, ticketCloses } from "./play.ts";
 import { createReport } from "./report.ts";
 import { makeOldDay, send, startWork, state, waitForGame } from "./window-game.ts";
 
@@ -63,14 +63,14 @@ async function goTo(page: Page, address: string) {
 
 async function goToStart(page: Page): Promise<void> {
   await clickIntoCode(page.getByRole("region", { name: "Lanternworks Studio", exact: true }));
-  await page.keyboard.press("Control+Home");
+  await page.keyboard.press(DOCUMENT_START);
 }
 
 /** Selects the first place where the open file contains a text, with the editor's own search. */
 async function find(page: Page, text: string): Promise<void> {
   await goToStart(page);
-  await page.keyboard.press("Control+f");
-  await page.keyboard.press("Control+a"); // The search box may still hold the last search.
+  await page.keyboard.press("ControlOrMeta+f");
+  await page.keyboard.press("ControlOrMeta+a"); // The search box may still hold the last search.
   await page.keyboard.insertText(text);
   await page.locator(".find-widget.visible .matchesCount").filter({ hasText: /^1 of/ }).waitFor();
   await page.keyboard.press("Escape");
@@ -363,7 +363,7 @@ async function playMission3(page: Page): Promise<void> {
     await openFile(page, LIST);
     for (const marker of [...MARKERS, ...MARKERS, ...MARKERS]) {
       await find(page, marker);
-      await page.keyboard.press("Control+Shift+K"); // Deletes the line.
+      await page.keyboard.press("ControlOrMeta+Shift+K"); // Deletes the line.
     }
     await studio.getByText("No errors in the code").waitFor();
     assert.equal(await file(page, LIST), answer("mission-3", "crash-never-contacted", LIST));
@@ -573,7 +573,7 @@ async function playCommands(page: Page): Promise<void> {
     await chat.getByRole("button", { name: "Copy" }).click({ timeout: 4 * REAL_MS_PER_STORY_MINUTE });
     await openTool(page, "Rash");
     await input.click();
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press("ControlOrMeta+v");
     await page.keyboard.press("Enter");
     await rash.getByRole("log").locator("pre").last().getByText("Savings").waitFor();
   });

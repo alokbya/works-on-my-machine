@@ -606,7 +606,6 @@ async function pause({ page, check }: FolderCheck): Promise<void> {
   });
 }
 
-/** PC-11 with the buttons of Studio. The missions check does every ticket with the commands of Rash. */
 /** Makes the Browser window this many pixels wide, or puts it back to where it was. */
 const resizeBrowser = (page: Page, width: number | null): Promise<void> => page.evaluate((wanted) => {
   interface Places { readonly places: Readonly<Record<string, object>> }
@@ -616,6 +615,7 @@ const resizeBrowser = (page: Page, width: number | null): Promise<void> => page.
   own.setState({ ...own.getState(), places: wanted === null ? places : { ...places, browser: { x: 0.01, y: 0.01, width: wanted / desk, height: 0.9, full: false } } });
 }, width);
 
+/** PC-11 with the buttons of Studio. The missions check does every ticket with the commands of Rash. */
 async function branches({ page, check }: FolderCheck): Promise<void> {
   const studio = await openTool(page, "Lanternworks Studio");
   const browser = page.getByRole("region", { name: "Browser", exact: true });

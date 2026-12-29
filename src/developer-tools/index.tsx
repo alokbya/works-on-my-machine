@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import type { CSharpCompiler } from "../shared/computer.ts";
+import type { CSharpCompiler, Repository } from "../shared/computer.ts";
 import { notBuiltYet } from "../shared/not-built.ts";
 import type { DeveloperToolsPart } from "../shared/parts.ts";
 import { BuildMule } from "./BuildMule.tsx";
@@ -27,7 +27,7 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
       return {
         csharp: notBuiltYet<CSharpCompiler>("csharp", { start: async () => {} }),
         database: notBuiltYet("database"),
-        repository: notBuiltYet("repository"),
+        repository: notBuiltYet<Repository>("repository", {work:workFeed(own)}),
         disk: createDisk(own),
       };
     }

@@ -105,3 +105,5 @@
 @media (prefers-reduced-motion: reduce) {
   .dots i { animation: none; }
 }
+.report {background:#e5f2eb;border:1px solid #8cafa6;color:#254f44;cursor:pointer;text-align:left;padding:7px 15px;font:inherit}
+.report:disabled {background:#f4f3ee;color:#53635e;cursor:default}

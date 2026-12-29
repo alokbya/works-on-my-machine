@@ -236,8 +236,8 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     people: { ...state.people, opinion: Math.min(100, Math.max(0, state.people.opinion + by)) },
   }),
 
-  "computer/tool-opened": (state, { tool }) => canUseComputer(state)
-    ? { ...state, computer: { ...state.computer, openTool: tool } }
+  "computer/tool-opened": (state, { tool, number }) => canUseComputer(state)
+    ? { ...state, computer: { ...state.computer, openTool: tool, showBuild: number } }
     : null,
   "computer/tool-closed": (state) => isFree(state) && state.computer.openTool
     ? { ...state, computer: { ...state.computer, openTool: null } }

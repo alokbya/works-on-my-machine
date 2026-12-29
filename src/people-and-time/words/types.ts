@@ -40,6 +40,7 @@ export interface Chatter {
 
 /** One thing that the player can say in a conversation. */
 export interface Choice {
+  readonly invite?: true;
   readonly text: string;
   readonly opinion: number;
   readonly answer: string;

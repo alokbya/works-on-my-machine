@@ -55,6 +55,8 @@ export interface Part<State = unknown> {
   readonly id: PartId;
   /** Raise this when the shape of the private state or files changes. Saves from before the change no longer open. */
   readonly stateVersion: number;
+  /** Upgrade a known private snapshot, leaving unknown versions untouched. */
+  upgrade?(version: number, state: unknown): State | undefined;
   /** The private state of a new game: plain data only. */
   newState(): State;
   /** Runs once, after a new or saved game has loaded and before anything is on screen. */

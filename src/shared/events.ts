@@ -73,7 +73,7 @@ export interface GameEvents {
   "opinion/changed": { by: number; reason: string };
 
   // The computer
-  "computer/tool-opened": { tool: ToolId };
+  "computer/tool-opened": { tool: ToolId; number?: number };
   "computer/tool-closed": object;
   /** PC-6: the screen turns blue and every window is gone. Two minutes later the computer starts again. */
   "computer/crashed": object;

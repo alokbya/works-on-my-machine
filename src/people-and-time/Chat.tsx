@@ -22,6 +22,9 @@ const MOTTOS: Readonly<Record<PersonId, string>> = {
   sam: "Headphones on means busy",
 };
 
+import { useWork } from "../shared/hooks.ts";
+import { subject } from "../shared/state.ts";
+import { progressOption, reportProgress } from "./progress.ts";
 import { StaffPhoto } from "../shared/StaffPhoto.tsx";
 
 function Tile({ conversation }: { readonly conversation: ConversationId | "player" }) {
@@ -197,10 +200,22 @@ function ReplyTray({ person, question }: { readonly person: PersonId; readonly q
   );
 }
 
+function ReportButton() {
+  const game = useGame();
+  const [,own] = useOwnData<PeopleState>("people-and-time");
+  useGameState(s=>Math.floor(s.clock.minutes));
+  useGameState(s=>s.clock.paused);
+  const desk={game,own};
+  const option=progressOption(desk,useWork().builds);
+  return option ? <button className={styles.report} type="button" disabled={option.disabled}
+    onClick={()=>reportProgress(desk,option.number)}>{option.disabled ? "Waiting on build #"+option.number : option.text}</button> : null;
+}
+
 export function Chat() {
   const game = useGame();
   const [{ messages, open }, own] = useOwnData<PeopleState>("people-and-time");
   const name = useGameState((state) => state.player.name);
+  const topic = useGameState(subject);
   const unreadOnTaskbar = useGameState((state) => state.people.unreadMessages);
   const visible = useGameState(({ player, computer }) =>
     player.place === "desk" && player.view === "monitor" && computer.openTool === "chat");
@@ -253,11 +268,12 @@ export function Chat() {
         <header className={styles.about}>
           {open === "notes" ? <><h3>Notes to self</h3><p>Ideas from your breaks. Nobody else can see them.</p></> : (
             <>
-              <h3>{PEOPLE[open].name}</h3>
+              <h3>{PEOPLE[open].name}{open==="marcus" && topic && " · "+game.missions[topic]?.ticket.number}</h3>
               <p>{PEOPLE[open].role} · “{MOTTOS[open]}”</p>
             </>
           )}
         </header>
+        {open==="diane" && <ReportButton/>}
         <Log conversation={open} messages={shown} />
         {open !== "notes" && (
           <>

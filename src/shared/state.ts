@@ -63,6 +63,7 @@ export interface GameState {
   };
   readonly computer: {
     readonly openTool: ToolId | null;
+    readonly showBuild?: number;
     readonly browserAddress: string;
     /** The commit that the test site runs. */
     readonly deployed: CommitId | null;

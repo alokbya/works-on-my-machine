@@ -8,7 +8,11 @@ import { Visit } from "./Visit.tsx";
 
 export const peopleAndTime: PeopleAndTimePart<PeopleState> = {
   id: "people-and-time",
-  stateVersion: 2,
+  stateVersion: 3,
+  upgrade(version, state) {
+    if (version !== 2 || !state || typeof state !== "object" || !("messages" in state) || !Array.isArray(state.messages)) return;
+    return { ...state as PeopleState, report: null, invitedAt: null };
+  },
   newState: newPeopleState,
   start: runDay,
   Chat,

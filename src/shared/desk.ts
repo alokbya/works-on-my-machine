@@ -41,10 +41,22 @@ export interface DeskState {
 }
 export function newDesk(prefs?: Preferences, practice = false): DeskState {
   return {
-    look: prefs?.look ?? initialLook, remember: !!prefs, passDraft: null,
-    decor: prefs?.decor ?? emptyDesk, unpacked: prefs?.unpacked ?? false,
-    section: null, strip: "absent", due: null, crossed: false, lost: "printer",
-    focus: null, pins: {}, drafts: {}, practice, jobs: [], example: null,
+    look: prefs?.look ?? initialLook,
+    remember: !!prefs,
+    passDraft: null,
+    decor: prefs?.decor ?? emptyDesk,
+    unpacked: prefs?.unpacked ?? false,
+    section: null,
+    strip: "absent",
+    due: null,
+    crossed: false,
+    lost: "printer",
+    focus: null,
+    pins: {},
+    drafts: {},
+    practice,
+    jobs: [],
+    example: null,
   };
 }
 export type DeskAction =
@@ -65,10 +77,17 @@ function option(value: number, values: string[], fallback: number): number {
 }
 export function cosmetics({ look: l, decor: d, unpacked }: Preferences): Preferences {
   return {
-    look: { skin: option(l.skin, skin, 1), hair: option(l.hair, hair, 1), shirt: option(l.shirt, shirts, 0),
-      style: option(l.style, styles, 0), glasses: !!l.glasses, beard: !!l.beard, round: !!l.round, silhouette: !!l.silhouette },
+    look: {
+      skin: option(l.skin, skin, 1),
+      hair: option(l.hair, hair, 1),
+      shirt: option(l.shirt, shirts, 0),
+      style: option(l.style, styles, 0),
+      glasses: !!l.glasses,
+      beard: !!l.beard,
+      round: !!l.round,
+      silhouette: !!l.silhouette,
+    },
     decor: { photo: option(d.photo, pictures, 0), mug: option(d.mug, mugs, 0), plant: !!d.plant, turned: !!d.turned, lamp: !!d.lamp },
     unpacked: !!unpacked,
   };
 }
-

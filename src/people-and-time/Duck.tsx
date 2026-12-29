@@ -1,6 +1,7 @@
 // The conversation with the rubber duck (OFF-8). Only one of the two says anything.
 
 import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
+import { subject } from "../shared/state.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { DuckProps } from "../shared/parts.ts";
 import { explain, isReady, LONGEST_SENTENCE } from "./rubber-duck.ts";
@@ -19,7 +20,9 @@ export function Duck({ onClose }: DuckProps) {
   const [sentence, setSentence] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const [id] = useState(()=>duck?.topic ?? subject(game.getState()));
   const lines = duck?.lines ?? [];
+  const last = lines.findLast(line=>line.who==="player");
   const question = duck?.questions[0];
   const ready = !duck || isReady(duck, minutes);
   const finished = !question && ready;
@@ -52,7 +55,12 @@ export function Duck({ onClose }: DuckProps) {
   return (
     <section className={`${talk.panel} ${styles.duck}`} style={{ "--person": "#f0c02e" } as CSSProperties} aria-label="Talking to the rubber duck">
       <header>
-        <strong>Rubber duck</strong>
+        <strong>Rubber duck {id && game.missions[id]?.ticket.number}</strong>
+        {last && id && <button type="button" onClick={()=>{
+          game.send({type:"desk/acted",action:{type:"draft",id,text:last.text}});
+          onClose();
+          game.send({type:"desk/acted",action:{type:"view",section:"notes"}});
+        }}>Pin last line</button>}
         <span>Listening, as far as anyone can tell</span>
         <button type="button" className={styles.leave} onClick={onClose}><kbd>Esc</kbd>Leave the duck</button>
       </header>

@@ -4,6 +4,7 @@
 // The game does not understand what the player writes, and does not pretend to. What the character notices comes from
 // what the player has done since the ticket arrived.
 
+import { subject } from "../shared/state.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { LATEST } from "../shared/time.ts";
 import { plan } from "./messages.ts";
@@ -23,7 +24,7 @@ const later = (desk: Desk, minutes: number): number => Math.min(now(desk) + wait
 function begin(desk: Desk): void {
   const text = once(desk, "duck/met") ? words.firstMeeting : pickText(desk, "duck-meeting", words.meetings);
   const questions = openMission(desk) ? words.questions : words.questionsWithoutTicket;
-  change(desk, { duck: { lines: [{ who: "story", text, at: now(desk) }], questions } });
+  change(desk, { duck: { topic:subject(desk.game.getState()), lines: [{ who: "story", text, at: now(desk) }], questions } });
 }
 
 /** Whether the duck has finished saying nothing. */
@@ -48,7 +49,7 @@ export function explain(desk: Desk, sentence: string): boolean {
       plan(desk, { kind: "reaction", ...reactions.duck, due: now(desk) + 3 });
     }
   }
-  change(desk, { duck: { lines: [...duck.lines, ...lines], questions } });
+  change(desk, { duck: { topic:duck.topic, lines: [...duck.lines, ...lines], questions } });
   return true;
 }
 
@@ -66,8 +67,9 @@ const ABOUT_CODE = {
 } as const satisfies Record<Work["code"], keyof typeof words.noticed | null>;
 
 /** What is true right now, from the most to the least useful. */
+const duckTopic = (desk: Desk) => desk.own.getState().duck?.topic ?? subject(desk.game.getState());
 function possibleNotices(desk: Desk): (keyof typeof words.noticed)[] {
-  const mission = openMission(desk);
+  const mission = duckTopic(desk);
   if (!mission) {
     return ["noTicket"];
   }
@@ -79,7 +81,7 @@ function possibleNotices(desk: Desk): (keyof typeof words.noticed)[] {
     return ["notSeen"];
   }
   const { work } = desk.own.getState();
-  if (!work) {
+  if (!work || mission !== openMission(desk)) {
     return []; // The ticket arrived in a version of the game without the duck.
   }
   const aboutCode = ABOUT_CODE[work.code];
@@ -92,7 +94,7 @@ function possibleNotices(desk: Desk): (keyof typeof words.noticed)[] {
 }
 
 function notice(desk: Desk): string {
-  const mission = openMission(desk);
+  const mission = duckTopic(desk);
   const found = possibleNotices(desk).find((name) => once(desk, `duck/${mission ?? "no ticket"}/${name}`));
   return found ? words.noticed[found] : pickText(desk, "duck-nothing-noticed", words.nothingNoticed);
 }

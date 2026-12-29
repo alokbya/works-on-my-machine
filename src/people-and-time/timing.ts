@@ -134,6 +134,8 @@ export const OPINION = {
   brokenPromise: -3,
   /** PC-11: a reason against Marcus's change that he can check, and that is not true. */
   falseReason: -2,
+  /** PPL-8: the player's review found what was wrong in a coworker's pull request. */
+  foundMistake: 2,
 } as const;
 /** "Waited long" at an empty desk. */
 export const LONG_WAIT = 10;

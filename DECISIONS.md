@@ -642,7 +642,8 @@ The owner decided these:
 | Chosen | Why | To change it |
 |---|---|---|
 | All developers are reviewers of every pull request, and one approval is enough | So nobody ever waits for the player | `otherReviewers` in `src/shared/coworker-requests.ts` |
-| Reviewing is optional, and approving a mistake costs nothing | The review is there to learn from, and the tickets are the game | `src/people-and-time/coworker-requests.ts` never sends `opinion/changed`. That is the place for a small bonus, if the owner wants one |
+| Reviewing is optional, and approving a mistake costs nothing | The review is there to learn from, and the tickets are the game | Only `take` in `src/people-and-time/coworker-requests.ts` changes the opinion |
+| A review that finds a real mistake raises the team's opinion | The owner's wish: a small bonus | `OPINION.foundMistake` in `src/people-and-time/timing.ts` |
 | The player marks a line and picks a concern from a list of six | The game cannot read sentences without AI | `CONCERNS` in `src/shared/coworker-requests.ts` |
 | The code is from two other programs of the bank | The player's own program would give hints about the tickets, or get in their way | `content/coworker-requests` |
 | Four pull requests, all of the same difficulty | A start. Harder ones, or better answers by more senior engineers, are only more folders | [docs/coworker-request-format.md](docs/coworker-request-format.md) |
@@ -653,6 +654,7 @@ I decided these:
 |---|---|---|
 | One review for each pull request, with up to three remarks. They wait below their lines until the player sends them all at once | With an answer after every remark, trying all six concerns on every line would be a strategy | `MOST_REMARKS` in `src/shared/coworker-requests.ts`, `canReview` in the same file |
 | A remark is right when its line and its concern fit. Several lines and several concerns count, such as the cause, its effect, and the test that should have found it | Any correct answer counts (firm rule 3) | `mistake.counts` in each `request.json` |
+| The bonus is 2 points of opinion, which is half a point of the final score. It comes with the author's correction, once for each pull request, and nobody mentions it | It is a third of what a closed ticket brings, so the tickets stay the game. One review with three remarks leaves little room for guessing | `OPINION.foundMistake`, and `take` in `src/people-and-time/coworker-requests.ts` |
 | A remark that is not the mistake gets a true and friendly answer, and no "wrong" | Nobody should regret a question | `answers` in each `request.json` |
 | Marcus always says what he noticed, also when there was nothing. If the player was faster, he agrees | The owner's wish: afterwards the player sees what an experienced person saw | `stepsOf` in `src/people-and-time/coworker-requests.ts` |
 | Marcus and Sam ask around 10 am and 2 pm, one each, and in an order that chance decides | One in the morning and one in the afternoon. It must not be clear from the time whose it is | `ASKS_FOR_REVIEW` in `src/people-and-time/timing.ts` |

@@ -4,17 +4,18 @@
 //                                 └─► nobody comes ─► after a while ──────────────────────────┴─► Marcus says what he
 //   noticed ─► if something was wrong: a correction ─► an approval, if there is none ─► merged
 //
-// What comes next follows from what the saved day already has, so there is no second plan that could get out of step. No
-// answer costs or brings points, and nobody mentions a review that never came.
+// What comes next follows from what the saved day already has, so there is no second plan that could get out of step. The
+// team likes a player who finds a real mistake a little more. Nothing else about a review costs or brings anything, and
+// nobody mentions a review that never came.
 
 import {
-  addressOf, type CoworkerComment, type CoworkerRequest, type CoworkerRequestProgress, isReading, isRight, otherReviewers,
+  addressOf, type CoworkerComment, type CoworkerRequest, type CoworkerRequestProgress, isReading, isRight, nameOfRequest, otherReviewers,
 } from "../shared/coworker-requests.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import { plan } from "./messages.ts";
 import { write } from "./review.ts";
 import { around, change, type Desk, now, pickText, wait } from "./state.ts";
-import { ASKS_FOR_REVIEW, COWORKER_REQUEST } from "./timing.ts";
+import { ASKS_FOR_REVIEW, COWORKER_REQUEST, OPINION } from "./timing.ts";
 import { words } from "./words/coworker-requests.ts";
 
 interface Step {
@@ -77,11 +78,23 @@ function dueAt(desk: Desk, progress: CoworkerRequestProgress, step: Step): numbe
   return Math.floor(review ? review.at + wait(desk, COWORKER_REQUEST.firstAnswer) : openedAt + COWORKER_REQUEST.withoutThePlayer);
 }
 
-const take = (desk: Desk, { id }: CoworkerRequest, { does }: Step): boolean => desk.game.send(
-  typeof does === "object" ? { type: "coworker-request/commented", request: id, ...does } : { type: `coworker-request/${does}`, request: id });
+interface Open {
+  readonly request: CoworkerRequest;
+  readonly progress: CoworkerRequestProgress;
+  /** Everything that is still to come. */
+  readonly steps: readonly Step[];
+}
 
-/** Those that are open, with everything that is still to come. */
-const openOnes = ({ game }: Desk) => (game.getState().coworkerRequests ?? []).flatMap((progress) => {
+function take({ game }: Desk, { request, progress: { review } }: Open, { does }: Step): void {
+  const { id } = request;
+  const happened = game.send(typeof does === "object" ? { type: "coworker-request/commented", request: id, ...does } : { type: `coworker-request/${does}`, request: id });
+  // There is only one correction, so the bonus comes once, whatever else the player said.
+  if (happened && does === "corrected" && review?.remarks.some((remark) => isRight(request, remark))) {
+    game.send({ type: "opinion/changed", by: OPINION.foundMistake, reason: `Found the mistake in ${nameOfRequest(request)}` });
+  }
+}
+
+const openOnes = ({ game }: Desk): readonly Open[] => (game.getState().coworkerRequests ?? []).flatMap((progress) => {
   const request = game.coworkerRequests[progress.id];
   const done = progress.comments.length + (progress.correctedAt === undefined ? 0 : 1);
   return progress.status === "open" && request ? [{ request, progress, steps: stepsOf(request, progress.review).slice(done) }] : [];
@@ -96,12 +109,13 @@ export function followCoworkerRequests(desk: Desk, at: StoryMinutes): void {
   if (state.story.stage !== "work") {
     return;
   }
-  for (const { request, progress, steps: [step] } of openOnes(desk)) {
+  for (const open of openOnes(desk)) {
+    const { request, progress, steps: [step] } = open;
     const mayBegin = progress.review !== undefined || progress.comments.length > 0 || !isReading(state, request);
     if (!step || !mayBegin || at < dueAt(desk, progress, step)) {
       continue;
     }
-    take(desk, request, step);
+    take(desk, open, step);
     if (step.does === "merged" && progress.review && !isReading(state, request)) {
       plan(desk, { kind: "reaction", from: request.author, text: tell(request, words[request.author].merged), due: at });
     }
@@ -110,8 +124,8 @@ export function followCoworkerRequests(desk: Desk, at: StoryMinutes): void {
 
 /** Everybody goes home at five, and nobody leaves a pull request open. */
 export function finishCoworkerRequests(desk: Desk): void {
-  for (const { request, steps } of openOnes(desk)) {
-    steps.forEach((step) => take(desk, request, step));
+  for (const open of openOnes(desk)) {
+    open.steps.forEach((step) => take(desk, open, step));
   }
 }
 

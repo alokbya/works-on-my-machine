@@ -22,11 +22,15 @@ const MOTTOS: Readonly<Record<PersonId, string>> = {
   sam: "Headphones on means busy",
 };
 
+import { StaffPhoto } from "../shared/StaffPhoto.tsx";
+
 function Tile({ conversation }: { readonly conversation: ConversationId | "player" }) {
   const name = useGameState((state) => state.player.name);
+  const look = useGameState(state => state.desk.look);
   const [letter, color] = conversation === "notes" ? ["✎", "#6d6252"]
     : conversation === "player" ? [name.charAt(0).toUpperCase() || "?", "#4a5568"]
     : [firstName(conversation).charAt(0), COLORS[conversation]];
+  if (conversation === "player") return <StaffPhoto look={look} width={32}/>;
   return <span className={styles.tile} style={{ "--tile": color } as CSSProperties} aria-hidden="true">{letter}</span>;
 }
 

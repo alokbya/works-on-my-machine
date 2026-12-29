@@ -44,6 +44,9 @@ function startNewDay(): void {
   buttons.find(({ textContent }) => textContent === "Start a new day")?.click();
 }
 
+import { StaffPhoto } from "../../shared/StaffPhoto.tsx";
+import { pictures, mugs } from "../../shared/desk.ts";
+
 export function ScoreScreen() {
   const game = useGame();
   const [{ facts }] = useOwnData<StoryState>("story");
@@ -84,6 +87,14 @@ export function ScoreScreen() {
               </div>
             ))}
           </dl>
+          <div className={styles.keepsake}>
+            <StaffPhoto look={state.desk.look} width={60}/>
+            <div><b>{state.player.name}</b> · Developer<br/>
+              <small>{state.desk.strip !== "absent" ? <>Under the brass plate, your paper strip reads “<s>New</s> developer”.</> : "Facilities put your name up before you arrived."}</small>
+              {state.desk.unpacked && <small>{[pictures[state.desk.decor.photo],mugs[state.desk.decor.mug],state.desk.decor.plant && "Window plant"].filter(item=>item && item!=="Empty").join(" · ")}</small>}
+            </div>
+          </div>
+          {state.desk.example && <p>You showed Sam a print sequence that broke his fix.</p>}
           <p className={styles.facts}>{describeDay(facts)}</p>
           <button type="button" onClick={startNewDay}>Start a new day</button>
         </section>

@@ -38,3 +38,16 @@
 .card button { padding: 10px 20px; font: 600 16px/1.4 system-ui, sans-serif; color: #fbf6ea; cursor: pointer; background: #22303b; border: 0; }
 .card button:hover { background: #35495a; }
 .card button:focus-visible { outline: 3px solid #e08a2e; outline-offset: 2px; }
+
+.keepsake { display:flex;align-items:center;gap:16px;color:#fff3d7;background:#254d45;border-bottom:5px solid #d8ad55;padding:10px 16px;margin:14px 0;overflow-wrap:anywhere; }
+.keepsake svg {flex:none}
+.keepsake b {font: bold 20px Georgia;color:#ffdf91}
+.keepsake small {display:block;font-size:13px}
+@media (max-height: 850px) {
+  .card {padding:16px 28px}
+  .card dl {margin-top:12px}
+  .card dl > div {padding:7px 0}
+  .total strong {font-size:65px}
+  .facts {margin-bottom:10px}
+  .keepsake {margin:6px 0;padding:5px 13px}
+}

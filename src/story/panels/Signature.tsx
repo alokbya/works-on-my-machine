@@ -1,7 +1,9 @@
 // The email signature (DAY-3, DAY-4): a settings window of the bank's mail program.
 
 import { type FormEvent, useRef, useState } from "react";
-import { useGame, useOwnData } from "../../shared/hooks.ts";
+import { BuildingPass } from "./BuildingPass.tsx";
+import { StaffPhoto } from "../../shared/StaffPhoto.tsx";
+import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
 import { type Pronouns, shortName } from "../../shared/people.ts";
 import { writeAbout } from "../../shared/player-text.ts";
 import { useFocus } from "../keys.ts";
@@ -24,6 +26,7 @@ const CUSTOM_FIELDS: readonly { readonly id: "subject" | "object" | "possessive"
 
 export function Signature() {
   const game = useGame();
+  const desk = useGameState(s => s.desk);
   const [{ signature: draft }, own] = useOwnData<StoryState>("story");
   const [error, setError] = useState<"name" | "pronouns" | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
@@ -39,6 +42,8 @@ export function Signature() {
     setError(null);
   }
   const changeCustom = (changes: Partial<Pronouns>) => change({ custom: { ...draft.custom, ...changes } });
+
+  if (desk.passDraft) return <div className={styles.shade}><BuildingPass name={name} draft={desk.passDraft} /></div>;
 
   function save(event: FormEvent): void {
     event.preventDefault();
@@ -152,6 +157,8 @@ export function Signature() {
         </div>
         <footer className={styles.buttons}>
           <button type="submit">Save signature</button>
+          <button type="button" onClick={()=>game.send({type:"desk/acted",action:{type:"pass",draft:desk.look}})}>Building pass</button>
+          <StaffPhoto look={desk.look} width={35}/>
           <span>Standup starts when you're done.</span>
         </footer>
       </form>

@@ -7,6 +7,7 @@ import { createDisk } from "./disk.ts";
 import { PullRequests } from "./requests/PullRequests.tsx";
 import { Rowkeeper } from "./Rowkeeper.tsx";
 import { type DeveloperState, newDeveloperState } from "./state.ts";
+import { workFeed } from "./work-feed.ts";
 import { toolsFor } from "./tools.ts";
 
 /** Tests of the rules run without a browser. The compiler and the database cannot run there. */
@@ -31,7 +32,7 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
       };
     }
     const { csharp, database, repository, disk } = toolsFor(game, own);
-    return { csharp, database: database.service, repository: repository.service, disk };
+    return { csharp, database: database.service, repository: { ...repository.service, work: workFeed(own) }, disk };
   },
   start(game, own) {
     if (hasWorkers) {

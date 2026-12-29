@@ -406,7 +406,7 @@ The owner asked for a start menu, a task bar with open windows that can be minim
 | Mail and Deskside are always next to the clock, with a count | The task bar no longer has them while they are closed, and a missed message brings Diane to the desk | `TaskBar.tsx` |
 | The icons on the desktop stay | They are the second way to open an application | `Screen.tsx` |
 | News, horoscope and stocks are the same every day, because it is always the same Tuesday. Only the prices move, while the market is open | The owner wants to build these websites later | `src/computer/fenestra/today.ts` |
-| Three websites are blocked, each with a category. The rest of the invented web stays open, also its newspaper | Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts` |
+| The bank's network blocks every website that the game does not have, and says so. News, horoscope and stocks have a category of their own, and the rest is "Everything else". The whole invented web stays open, also its newspaper | The owner finds a block sillier and more believable than an address that nobody answers. Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts`, `Blocked` in `src/invented-web/WebPage.tsx` |
 
 ### Files
 

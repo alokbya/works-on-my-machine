@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MISSION_IDS } from "../shared/missions.ts";
 import { searchAddress } from "../shared/web-search.ts";
-import { readSearch, tidyAddress } from "./addresses.ts";
+import { isAddress, readSearch, tidyAddress } from "./addresses.ts";
 import { type WebPage, pageAt, pages } from "./pages.ts";
 
 const files = readdirSync(join(import.meta.dirname, "pages")).filter((name) => name !== "example-greeting.md");
@@ -65,4 +65,13 @@ it("reads and writes addresses", () => {
   expect(readSearch("lookabout.example/search?q=a+b")).toEqual({ query: "a b", page: 1 });
   expect(readSearch("lookabout.example/search?q=%E0%A4%A&page=-3")?.page).toBe(1);
   expect(readSearch("lookabout.example")).toBeNull();
+});
+
+it("knows an address from a search that was typed in the wrong place", () => {
+  for (const typed of ["google.com", " HTTPS://www.Google.com/ ", "google.com?q=null date", "maps.somewhere.org:8080/find?q=lunch near me"]) {
+    expect(isAddress(typed), typed).toBe(true);
+  }
+  for (const typed of ["null date c#", "google", "how to use google.com", "system.nullreferenceexception: object reference", "?"]) {
+    expect(isAddress(typed), typed).toBe(false);
+  }
 });

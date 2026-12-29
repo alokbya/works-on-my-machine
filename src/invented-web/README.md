@@ -11,7 +11,7 @@
 
 ## Provides
 
-- `WebPage`: everything in the Browser window except the bank's test site. This includes Lookabout, Heap Underflow, blogs, documentation, a page for addresses that do not exist, and one for websites that the bank blocks (PC-7, `src/shared/blocked-sites.ts`).
+- `WebPage`: everything in the Browser window except the bank's test site. This includes Lookabout, Heap Underflow, blogs, documentation, and the page of the bank's network for every website that the game does not have (PC-7, `src/shared/blocked-sites.ts`).
 - `Notebook`: the training notebook.
 - The event `web/searched`.
 

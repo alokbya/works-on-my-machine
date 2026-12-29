@@ -62,7 +62,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 
 - **The duck knows only what the player did**, from events such as `database/queried` and `code/pushed`. Nothing reads the player's sentences. What the character notices is always a skipped step of the work, and never a clue about a ticket.
 - **A step of a coworker's pull request is due once a minute, never on every tick.** An event that is sent from inside a listener waits for its turn, so a second look before that would do the same step again. What comes next is counted from the comments that are there already, so nothing about it is saved here.
-- **Nobody may ever mention a review that the player did not do**, and none of it changes the opinion.
+- **Nobody may ever mention a review that the player did not do.** The opinion changes only when the player's review found a real mistake, once, together with the correction.
 - `visit/arrived` comes from here when the story reaches `arrivesAt`. Nobody waits for Office.
 - After `visit/arrived`, the player cannot look at the monitor or open the notebook until `visit/ended`. A player who is away from the desk keeps their phone, and finds Diane waiting (PPL-3). Other visitors leave after 3 minutes.
 - After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.

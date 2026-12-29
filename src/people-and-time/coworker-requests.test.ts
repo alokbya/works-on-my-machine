@@ -5,7 +5,7 @@ import { readCoworkerRequests } from "../../checks/coworker-request-format.ts";
 import { readContent } from "../../checks/files.ts";
 import { createGame, type RunningGame } from "../core/game.ts";
 import type { Save } from "../core/save.ts";
-import { addressOf, CONCERN_IDS, type CoworkerRequest, isRight, type Remark } from "../shared/coworker-requests.ts";
+import { addressOf, CONCERN_IDS, type CoworkerRequest, isRight, nameOfRequest, type Remark } from "../shared/coworker-requests.ts";
 import type { GameEvent } from "../shared/events.ts";
 import { readMission } from "../shared/formats/mission.ts";
 import type { OwnData, Parts } from "../shared/parts.ts";
@@ -13,7 +13,7 @@ import { THEY } from "../shared/people.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import { runDay } from "./day.ts";
 import { newPeopleState, type PeopleState } from "./state.ts";
-import { COWORKER_REQUEST, QUIET_TIMES } from "./timing.ts";
+import { COWORKER_REQUEST, OPINION, QUIET_TIMES } from "./timing.ts";
 import { at } from "./words/types.ts";
 
 const part = (id: string, more: object = {}) => ({ id, stateVersion: 1, newState: () => null, ...more });
@@ -57,6 +57,12 @@ class Day {
     this.game = createGame({ parts, missions, coworkerRequests, save: structuredClone(this.game.toSave()) as Save });
     this.listen();
   }
+  /** Nothing happens in between. */
+  jumpTo(minutes: number): void {
+    const save = structuredClone(this.game.toSave()) as Save;
+    this.game = createGame({ parts, missions, coworkerRequests, save: { ...save, state: { ...save.state, clock: { ...save.state.clock, minutes } } } });
+    this.listen();
+  }
   send(...events: GameEvent[]): void {
     for (const event of events) {
       expect(this.game.send(event), JSON.stringify(event)).toBe(true);
@@ -83,6 +89,10 @@ class Day {
   /** Why the opinion has changed, apart from the answers that this test gives Diane. */
   get otherReasons() {
     return this.heard.flatMap(({ event }) => event.type === "opinion/changed" && !event.reason.startsWith("Answered diane") ? [event.reason] : []);
+  }
+  /** What a review has changed. */
+  get bonuses() {
+    return this.heard.flatMap(({ event }) => event.type === "opinion/changed" && event.reason.startsWith("Found") ? [event.by] : []);
   }
   comments = (id: string) => this.requests.find((request) => request.id === id)!.comments;
 }
@@ -148,12 +158,43 @@ describe("after the player's review", () => {
         expect(day.requests[0]!.correctedAt !== undefined, id).toBe(mistake !== undefined);
         expect(comments.every(({ from, approves: approval }) => !approval || from !== request.author), id).toBe(true);
         expect(approves && !mistake || comments.at(-1)!.approves === true, id).toBe(true);
-        expect(day.otherReasons, id).toEqual([]);
+        // Only a real mistake makes a difference: not an approval, and not a remark about something else.
+        expect(day.otherReasons, id).toEqual(found ? [`Found the mistake in ${nameOfRequest(request)}`] : []);
+        expect(day.bonuses, id).toEqual(found ? [OPINION.foundMistake] : []);
 
         day.pass(8);
         expect(day.messages.filter(({ from, text }) => from === request.author && text.includes(addressOf(request))), id).toHaveLength(2);
       }
     }
+  });
+
+  it("the bonus for a real mistake comes once, also for two right remarks, after a reload and at 5 pm", () => {
+    const request = Object.values(coworkerRequests).find(({ mistake }) => mistake)!;
+    const { file, line, counts } = request.mistake!;
+    const [{ concerns }] = counts as [(typeof counts)[number]];
+    const right: Remark[] = [{ file, line, concern: concerns[0]! }, { file: counts.at(-1)!.file, line: counts.at(-1)!.to, concern: counts.at(-1)!.concerns.at(-1)! }];
+    expect(right.every((remark) => isRight(request, remark))).toBe(true);
+    const review = () => {
+      const day = new Day([request.id]);
+      openAt(day);
+      day.send({ type: "coworker-request/reviewed", request: request.id, approves: false, remarks: right });
+      return day;
+    };
+    const reloaded = review();
+    for (let minute = 0; minute < 16; minute++) {
+      reloaded.pass(1);
+      reloaded.reload();
+    }
+    expect(reloaded.requests[0]!.status).toBe("merged");
+    expect(reloaded.bonuses).toEqual([OPINION.foundMistake]);
+
+    const late = review();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    late.jumpTo(at(16, 59));
+    late.pass(3);
+    expect(late.requests[0]!.status).toBe("merged");
+    expect(late.bonuses).toEqual([OPINION.foundMistake]);
+    vi.restoreAllMocks();
   });
 
   it("nobody writes in the chat while the player has the page open", () => {
@@ -224,8 +265,7 @@ describe("without the player's review", () => {
     openAt(day);
     const first = day.requests[0]!.id;
     // The clock jumps to the end of the day, before the second one arrives.
-    const save = structuredClone(day.game.toSave()) as Save;
-    day.game = createGame({ parts, missions, coworkerRequests, save: { ...save, state: { ...save.state, clock: { ...save.state.clock, minutes: at(16, 59) } } } });
+    day.jumpTo(at(16, 59));
     day.own.setState({ ...day.own.getState(), planned: [] });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     day.pass(3);

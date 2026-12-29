@@ -125,7 +125,7 @@ async function reviewWithButtons(page: Page, request: CoworkerRequest, picture: 
       await browser.getByRole("button", { name: "The first version" }).click();
       await changes.waitFor();
     }
-    // The answers that this check gives Diane count. The review does not.
+    // The answers that this check gives Diane count. A remark that is not the mistake does not.
     const reasons = await page.evaluate(() => (window as unknown as { reasons: string[] }).reasons);
     assert.deepEqual(reasons.filter((reason) => !reason.startsWith("Answered diane")), []);
     await comments.scrollIntoViewIfNeeded();

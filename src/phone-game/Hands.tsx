@@ -1,7 +1,7 @@
 // The player's hands around the phone, drawn in the phone's own measures: the phone is 1000 wide and 510 high.
 
 import type { Ref } from "react";
-import styles from "./PhoneGame.module.css";
+import styles from "./Phone.module.css";
 
 const VIEW_BOX = "-220 -60 1440 900";
 const SKIN = "#b07a58";

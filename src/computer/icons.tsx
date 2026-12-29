@@ -74,6 +74,16 @@ const shapes: Readonly<Record<ToolId, ReactNode>> = {
       <path d="M12 21h8" stroke="#9a6d22" strokeWidth="2.200" strokeLinecap="round" />
     </>
   ),
+  "music": (
+    <>
+      <path d="M7 19v-3a9 9 0 0 1 18 0v3" fill="none" stroke="#2c4543" strokeWidth="2.600" />
+      <rect x="4" y="17" width="6" height="10" rx="2.400" fill="#d9a441" />
+      <rect x="22" y="17" width="6" height="10" rx="2.400" fill="#d9a441" />
+      <path d="M14 25v-7l6-1.200v7" fill="none" stroke="#b5492f" strokeWidth="1.600" />
+      <circle cx="12.700" cy="25" r="1.900" fill="#b5492f" />
+      <circle cx="18.700" cy="23.800" r="1.900" fill="#b5492f" />
+    </>
+  ),
   "build-mule": (
     <>
       <path d="M9 13 7 3l6 6zM23 13l2-10-6 6z" fill="#8a6f56" />

@@ -1,9 +1,10 @@
 import type { PhoneGamePart } from "../shared/parts.ts";
-import { PhoneGame, type PhoneGameState } from "./PhoneGame.tsx";
+import { Phone } from "./Phone.tsx";
+import type { PhoneGameState } from "./PigeonCommute.tsx";
 
 export const phoneGame: PhoneGamePart<PhoneGameState> = {
   id: "phone-game",
   stateVersion: 1,
   newState: () => null,
-  PhoneGame,
+  Phone,
 };

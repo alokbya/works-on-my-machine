@@ -50,6 +50,52 @@ describe("the player's names (DAY-3)", () => {
   });
 });
 
+describe("the phone and the headphones (OFF-6, OFF-9)", () => {
+  it("lets the player take the phone out anywhere, but not during a talk", () => {
+    const game = startWork();
+    for (const place of ["walking", "coffee-machine", "bathroom-stall", "desk"] as const) {
+      game.send({ type: "player/moved-to", place });
+      expect(game.send({ type: "player/picked-up", item: "phone" }), place).toBe(true);
+      game.send({ type: "player/put-down" });
+    }
+    game.send({ type: "player/moved-to", place: "walking" });
+    expect(refuses(game, { type: "player/picked-up", item: "notebook" }), "the notebook stays on the desk").toBe(true);
+    game.send({ type: "player/picked-up", item: "phone" });
+    game.send({ type: "talk/started" });
+    expect(game.getState().player.holding).toBeNull();
+    expect(refuses(game, { type: "player/picked-up", item: "phone" })).toBe(true);
+    game.send({ type: "talk/ended" });
+    expect(game.getState().people).not.toHaveProperty("talking");
+    expect(game.send({ type: "player/picked-up", item: "phone" })).toBe(true);
+  });
+
+  it("remembers what is open on the phone, also after a flight of the pigeon", () => {
+    const game = startWork();
+    expect(refuses(game, { type: "phone/app-opened", app: "pigeon" }), "the phone is in the pocket").toBe(true);
+    game.send({ type: "player/picked-up", item: "phone" });
+    game.send({ type: "phone/app-opened", app: "pigeon" });
+    game.send({ type: "phone/game-finished", score: 7 });
+    game.send({ type: "player/put-down" });
+    expect(game.getState().phone).toEqual({ bestScore: 7, app: "pigeon" });
+  });
+
+  it("keeps the headphones on until the player is back at the desk, or goes home", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "walking" });
+    expect(refuses(game, { type: "headphones/put-on" })).toBe(true);
+    game.send({ type: "player/moved-to", place: "desk" });
+    expect(refuses(game, { type: "headphones/taken-off" })).toBe(true);
+    expect(game.send({ type: "headphones/put-on" })).toBe(true);
+    expect(refuses(game, { type: "headphones/put-on" })).toBe(true);
+    game.send({ type: "player/moved-to", place: "window-loop" });
+    expect(refuses(game, { type: "headphones/taken-off" })).toBe(true);
+    expect(game.getState().player.headphones).toBe(true);
+    game.advance(minutes(8 * 60));
+    game.send({ type: "story/left-office" });
+    expect(game.getState().player.headphones).toBe(false);
+  });
+});
+
 describe("the clock (DAY-6, DAY-7)", () => {
   it("runs one game hour in ten real minutes", () => {
     const game = startWork();
@@ -256,6 +302,17 @@ describe("visits (PPL-2, PPL-3)", () => {
     game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
     game.send({ type: "visit/arrived", person: "diane" });
     expect(game.getState().player.holding).toBe("phone");
+  });
+
+  it("takes the phone out of the player's hands at the desk", () => {
+    const game = startWork();
+    game.send({ type: "player/moved-to", place: "desk" });
+    game.send({ type: "player/picked-up", item: "phone" });
+    game.send({ type: "visit/started", person: "diane", arrivesAt: 542 });
+    game.send({ type: "visit/arrived", person: "diane" });
+    expect(game.getState().player.holding).toBeNull();
+    expect(refuses(game, { type: "player/picked-up", item: "phone" })).toBe(true);
+    expect(refuses(game, { type: "phone/app-opened", app: "music" })).toBe(true);
   });
 
   it("keeps the visitor waiting when the desk is empty", () => {

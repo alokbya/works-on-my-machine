@@ -76,9 +76,10 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | OFF-3 | The desk has reserved spots for later decorations: a plant and a photo. The items themselves are not in this version. | Owner |
 | OFF-4 | One floor is walkable: the player's cubicle, coworkers' cubicles, a standup area, a coffee machine, a bathroom, and a loop past the windows. | Owner |
 | OFF-5 | The player can get coffee, walk the loop and look out of the windows. | Owner |
-| OFF-6 | In a bathroom stall, the player can sit and play *Pigeon Commute*, an original one-button flying game, on their phone. It copies no names, art or sounds from existing games. | Owner |
+| OFF-6 | The phone is always in the player's pocket. On it, the player can play *Pigeon Commute*, an original one-button flying game, sitting in a bathroom stall or anywhere else. It copies no names, art or sounds from existing games. | Owner |
 | OFF-7 | A training notebook on the desk explains each tool in a page or two, written as the character's own notes. It replaces a tutorial. | Owner |
 | OFF-8 | A rubber duck stands on the desk, and the player can explain the current problem to it in their own words. The duck never answers. At the end, the character may notice a step of the work that they skipped, such as looking at the data. It is never a clue about the solution. | Owner; what the character notices is a Default |
+| OFF-9 | The player has headphones and a music player, *Hold Music*, with about an hour of bossa nova, lounge and calm jazz. It runs on the phone and on the monitor, always with the same song, and the headphones take the music along through the office. The songs are free, by real musicians whose names the game shows, and none was written with AI. The music is easy to overlook: it starts only when the player presses play, and changes nothing else in the game. | Owner |
 
 ---
 
@@ -98,6 +99,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Chat | Deskside | Messages from the manager and coworkers |
 | Notepad | Blotter | Plain sheets for notes, commands and code that is not ready yet. They can be saved as files |
 | File explorer | Files | The folders and files on the computer: the bank's code, and what the player saved |
+| Music player | Hold Music | About an hour of real songs, also on the player's phone |
 | Email and tickets | Mail, Tickets | The email signature, the three tickets, small background messages |
 
 | ID | Requirement | From |
@@ -398,6 +400,6 @@ None of these block step 1.
 
 1. **Safeguards:** should the three proposed safeguards in section 9 become firm rules?
 2. **Code license:** a public repository without a license lets people read the code but not reuse it.
-3. **Sound:** not discussed yet. Suggested default: quiet office sounds and keyboard clicks, with a mute button.
+3. **Sound:** the music is decided (OFF-9). Everything else is not discussed yet. Suggested default: quiet office sounds and keyboard clicks, with a mute button.
 4. **Accessibility:** not discussed yet. Suggested default: adjustable text size, reduced camera motion, and no information shown by color alone.
 5. **Names:** a quick web search found no matching products for the invented names. That is not a trademark check.

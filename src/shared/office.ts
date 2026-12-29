@@ -20,6 +20,9 @@ export type View = "monitor" | "room";
  */
 export type HandheldItem = "phone" | "notebook" | "duck";
 
+/** What the phone shows: *Pigeon Commute* (OFF-6), or the music player (OFF-9). */
+export type PhoneApp = "pigeon" | "music";
+
 export type BreakKind = "coffee" | "window-loop" | "bathroom";
 
 export type PersonPlace = "own-desk" | "player-desk" | "standup-area" | "coffee-machine" | "gone-home";

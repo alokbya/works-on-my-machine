@@ -70,7 +70,7 @@ export function HudView({ hud }: { readonly hud: Hud }) {
       )}
       {active && !talking && (mouseCaught ? walked < LEARNED && !seated : true) && (
         <div className={styles.keys}>
-          {!seated && <><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span> <span><kbd>Shift</kbd> hurry</span> </>}
+          {!seated && <><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span> <span><kbd>Shift</kbd> hurry</span> <span><kbd>P</kbd> phone</span> </>}
           {mouseCaught
             ? <div>Move the mouse to look around. <span><kbd>Esc</kbd> frees it.</span></div>
             : <div>{seated ? "Click" : "Click, or start walking,"} to look around with the mouse.</div>}

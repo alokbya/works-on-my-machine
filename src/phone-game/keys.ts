@@ -1,4 +1,4 @@
-// While the phone is in the player's hands, key presses reach only the phone.
+// While the phone is in the player's hands, key presses reach only the phone. Its buttons and sliders work as usual.
 
 interface PhoneKeys {
   /** The space bar. Holding it down counts as one press. */
@@ -8,7 +8,7 @@ interface PhoneKeys {
 }
 
 const isTextField = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
+  target instanceof HTMLElement && (target.isContentEditable || target.matches("input:not([type=range]), textarea, select"));
 
 /** Listens until the returned function is called. The browser's own shortcuts keep working. */
 export function listenToKeys(phone: HTMLElement, { onPress, onClose }: PhoneKeys): () => void {

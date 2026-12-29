@@ -2,13 +2,14 @@
 
 **Owner:** the Office session (step 4).
 
-**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8), DAY-9, the steam over the coffee (BRK-4), what the player sees of a computer that crashed or starts, from afar (PC-6, PC-9), and how coworkers look and move, including Diane's walk to the desk (PPL-2).
+**Covers:** OFF-1 to OFF-6, where the rubber duck stands (OFF-8) and the headphones hang (OFF-9), DAY-9, the steam over the coffee (BRK-4), what the player sees of a computer that crashed or starts, from afar (PC-6, PC-9), and how coworkers look and move, including Diane's walk to the desk (PPL-2).
 
 ## Receives
 
 - `screen`: the monitor's contents. They lie flat over the 3D monitor and are only on the page while the player looks at the monitor (OFF-1, OFF-2). Their box has whole pixels, no transform, and at least 900 by 560 pixels in a window of 1366 by 768. In a lower window the strips around the monitor get thinner first.
 - `state.player`: the place, and whether the player looks at the monitor or around the room.
 - `state.people.whereabouts`: where each coworker is, where they came from, and when they arrive. Office only draws the walk. People and time decides it.
+- `state.player.headphones`: whether the player wears them. Otherwise they hang on their stand.
 - `state.player.coffee`: until when the coffee helps. The cup steams until then.
 - `computerPhase(state)`: what the 3D monitor shows after a crash, during a start, and while the computer sleeps or is off. The sign to the desk says it in words, from `src/shared/computer-sign.ts`.
 - `state.clock` and `state.story.stage`, for the light outside and the empty office in the evening.
@@ -18,13 +19,13 @@ During the standups the player stands in the standup area with all four coworker
 ## Provides
 
 - `Office`: the whole 3D view, or plain buttons where the browser has no WebGL 2.
-- Events: `player/moved-to`, `player/looked-at`, `player/picked-up`, `player/approached`, `player/walked-away`, `break/finished`.
+- Events: `player/moved-to`, `player/looked-at`, `player/picked-up`, `headphones/put-on`, `headphones/taken-off`, `player/approached`, `player/walked-away`, `break/finished`.
 
 Another folder may also send `player/moved-to`. The player then stands at the starting spot of that place.
 
 ## May not touch
 
-Every other folder. The phone game, the notebook and the talk with the duck appear by themselves after `player/picked-up`.
+Every other folder. The phone, the notebook and the talk with the duck appear by themselves after `player/picked-up`.
 
 ## Keys
 
@@ -38,12 +39,14 @@ Every other folder. The phone game, the notebook and the talk with the duck appe
 | E, or a click | Uses the thing in front of the player |
 | T, or a click on someone | Talks to the coworker in front of the player, or to the rubber duck at the desk |
 | N | Opens the notebook, at the desk |
+| H, or a click on them | Puts the headphones on or off, at the desk |
+| P | Takes out the phone, everywhere |
 | W | Gets up from the desk or the stall |
 | F9 | Looks up from the monitor. It works while the player types in the code editor. A click beside the monitor does the same. |
 
 ## Files
 
-- `layout.ts`: the floor plan. Walls, furniture that blocks the way, starting spots, coworkers' spots, the window loop, `DUCK`, and `RESERVED_ON_DESK`, the two spots on the player's desk that stay empty for a plant and a photo.
+- `layout.ts`: the floor plan. Walls, furniture that blocks the way, starting spots, coworkers' spots, the window loop, `DUCK`, `HEADPHONES`, and `RESERVED_ON_DESK`, the two spots on the player's desk that stay empty for a plant and a photo.
 - `player.ts`: what the player does, without 3D. The 3D scene and the plain buttons both use it, so the story hears the same events from both.
 - `daylight.ts`: sun, sky and lamps for each minute of the day.
 - `monitor-box.ts`, `monitor-view.ts`: where the monitor's page is, and the camera that puts the 3D monitor exactly behind it.

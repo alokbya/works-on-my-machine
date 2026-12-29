@@ -2,7 +2,7 @@
 
 import type { CommitId, ToolId } from "./computer.ts";
 import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
-import type { HandheldItem, Place, View, Whereabouts } from "./office.ts";
+import type { HandheldItem, PhoneApp, Place, View, Whereabouts } from "./office.ts";
 import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
 import type { Introduction, Score, Stage, Update } from "./story.ts";
 import { COFFEE_PACE, type Day, RESTART_LASTS, type StoryMinutes, WORKDAY_START } from "./time.ts";
@@ -45,6 +45,8 @@ export interface GameState {
     readonly place: Place;
     readonly view: View;
     readonly holding: HandheldItem | null;
+    /** OFF-9: the headphones are on the player's head, and not on the desk. Missing until the player puts them on. */
+    readonly headphones?: boolean;
     /** BRK-4: how many cups the player has had today, and until when they help. */
     readonly coffee: { readonly cups: number; readonly helpsUntil: StoryMinutes };
   };
@@ -58,6 +60,8 @@ export interface GameState {
     readonly whereabouts: Readonly<Record<PersonId, Whereabouts>>;
     /** Someone who is walking to the player's desk or waiting there. */
     readonly visitor: { readonly person: PersonId; readonly arrived: boolean } | null;
+    /** Someone and the player talk in person right now. Missing while nobody does. */
+    readonly talking?: true;
   };
   readonly computer: {
     readonly openTool: ToolId | null;
@@ -71,6 +75,8 @@ export interface GameState {
   };
   readonly phone: {
     readonly bestScore: number;
+    /** What the phone shows when the player takes it out. Missing or null: its start screen. */
+    readonly app?: PhoneApp | null;
   };
 }
 

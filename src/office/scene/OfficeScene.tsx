@@ -149,6 +149,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   const peopleModels = useLoader(GLTFLoader, PEOPLE_URLS);
   const notebook = useRef<Object3D>(null);
   const duck = useRef<Object3D>(null);
+  const headphones = useRef<Object3D>(null);
   const hand = useRef<Group>(null);
 
   const material = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
@@ -188,7 +189,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
 
   useEffect(() => {
     const walker = createWalker(rapier, world);
-    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, onDesk: { notebook: () => notebook.current, duck: () => duck.current } });
+    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, onDesk: { notebook: () => notebook.current, duck: () => duck.current, headphones: () => headphones.current } });
     rig.current = created;
     onRig(created);
     refresh();
@@ -373,7 +374,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       {!late && <mesh geometry={surfaces.screens} material={lighting.screens} />}
       {coworkers.map(({ id, root }) => <primitive key={id} object={root} />)}
       <primitive object={steam} />
-      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} computer={computer} restarted={restarted} shape={shape} notebook={notebook} duck={duck} hand={hand} />
+      <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} computer={computer} restarted={restarted} shape={shape} notebook={notebook} duck={duck} headphones={headphones} hand={hand} />
     </>
   );
 }

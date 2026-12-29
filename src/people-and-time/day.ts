@@ -50,6 +50,21 @@ export function runDay(game: Game, own: OwnData<PeopleState>): void {
     endTalkWhenDue(desk);
     writeComments(desk);
   });
+  tellAboutTalks(desk);
+}
+
+/** Whoever has to be quiet during a conversation, such as the music (OFF-9), hears when one begins and ends. */
+function tellAboutTalks({ game, own }: Desk): void {
+  const isTalking = () => own.getState().talk?.away === false;
+  let told = game.getState().people.talking === true;
+  const tell = () => {
+    if (isTalking() !== told) {
+      told = !told;
+      game.send({ type: told ? "talk/started" : "talk/ended" });
+    }
+  };
+  own.subscribe(tell);
+  tell(); // A day from an earlier version can begin in the middle of a talk.
 }
 
 function onEvent(desk: Desk, event: GameEvent): void {

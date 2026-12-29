@@ -1,9 +1,10 @@
-// What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the rubber duck, the chair and the cup.
+// What belongs to the player: the monitor, the keyboard, the mouse, the notebook, the rubber duck, the headphones, the
+// chair and the cup.
 
 import { useEffect, useMemo } from "react";
-import { BufferAttribute, BufferGeometry, Color, Euler, LatheGeometry, type Material, Matrix4, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, LatheGeometry, type Material, Matrix4, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
 import type { ComputerPhase, GameState } from "../../shared/state.ts";
-import { cubicleOf, DESK, DUCK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
+import { cubicleOf, DESK, DUCK, HEADPHONES, insideCubicle, KITCHEN, STALL } from "../layout.ts";
 import { MONITOR } from "../monitor-view.ts";
 import type { OfficeState } from "../player.ts";
 import type { Furniture } from "./build-floor.ts";
@@ -56,6 +57,10 @@ function buildDeskThings(furniture: Furniture): BufferGeometry {
   shapes.box({ x: MONITOR.x, y: DESK.height, z: MONITOR.z - 0.075 }, 0.06, 0.2, 0.03, PAINT.screenOff);
   keyboard(shapes, MONITOR.x, MONITOR.z + 0.05);
   shapes.box({ x: MONITOR.x + 0.28, y: DESK.height, z: MONITOR.z + 0.13 }, 0.15, 0.004, 0.17, "#46565d");
+  const stand = { x: HEADPHONES.x, z: HEADPHONES.z, turn: HEADPHONES.yaw };
+  shapes.box({ ...stand, y: DESK.height }, STAND.base, 0.012, STAND.base * 0.8, PAINT.wood);
+  shapes.box({ ...stand, y: DESK.height + 0.01 }, 0.016, STAND.height - 0.03, 0.016, PAINT.woodDark);
+  shapes.box({ ...stand, y: DESK.height + STAND.height - 0.02 }, 0.034, 0.012, 0.03, PAINT.woodDark);
   shapes.model(furniture["mouse"]!, { x: MONITOR.x + 0.265, y: DESK.height + 0.004, z: MONITOR.z + 0.115, turn: -0.12, scale: [1, 0.6, 1] });
   return shapes.toGeometry();
 }
@@ -80,6 +85,34 @@ function buildCup(): BufferGeometry {
   return geometry.setAttribute("color", new BufferAttribute(colors, 3));
 }
 
+/** The stand for the headphones stays on the desk while the player wears them. */
+const STAND = { height: 0.178, base: 0.1 } as const;
+/** How much higher than wide the band of the headphones is. */
+const STRETCH = 1.2;
+
+interface PaintedShape {
+  readonly shape: BufferGeometry;
+  readonly place: Matrix4;
+  readonly paint: string;
+}
+
+/** Many shapes as one, with their colors in the corners. */
+function joinShapes(shapes: readonly PaintedShape[]): BufferGeometry {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  for (const { shape, place, paint } of shapes) {
+    const corner = shape.toNonIndexed().applyMatrix4(place).getAttribute("position");
+    const color = new Color(paint).toArray();
+    for (let index = 0; index < corner.count; index++) {
+      positions.push(corner.getX(index), corner.getY(index), corner.getZ(index));
+      colors.push(...color);
+    }
+  }
+  return new BufferGeometry()
+    .setAttribute("position", new BufferAttribute(new Float32Array(positions), 3))
+    .setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+}
+
 /** One rounded part of the duck: its middle, its half width, height and length, how it leans, and its color. */
 type DuckPart = readonly [middle: readonly [number, number, number], size: readonly [number, number, number], lean: number, paint: string, corners: number];
 const DUCK_PARTS: readonly DuckPart[] = [
@@ -95,21 +128,28 @@ const DUCK_PARTS: readonly DuckPart[] = [
 
 /** The rubber duck (OFF-8). It looks to +z and stands on 0. */
 function buildDuck(): BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  for (const [middle, size, lean, paint, corners] of DUCK_PARTS) {
-    const place = new Matrix4().compose(new Vector3(...middle), new Quaternion().setFromEuler(new Euler(lean, 0, 0)), new Vector3(...size));
-    const part = new SphereGeometry(1, corners, Math.round(corners * 0.7)).toNonIndexed().applyMatrix4(place);
-    const corner = part.getAttribute("position");
-    const color = new Color(paint).toArray();
-    for (let index = 0; index < corner.count; index++) {
-      positions.push(corner.getX(index), corner.getY(index), corner.getZ(index));
-      colors.push(...color);
-    }
-  }
-  return new BufferGeometry()
-    .setAttribute("position", new BufferAttribute(new Float32Array(positions), 3))
-    .setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+  return joinShapes(DUCK_PARTS.map(([middle, size, lean, paint, corners]) => ({
+    shape: new SphereGeometry(1, corners, Math.round(corners * 0.7)),
+    place: new Matrix4().compose(new Vector3(...middle), new Quaternion().setFromEuler(new Euler(lean, 0, 0)), new Vector3(...size)),
+    paint,
+  })));
+}
+
+/** The headphones (OFF-9), as they hang on their stand. */
+function buildHeadphones(): BufferGeometry {
+  const half = 0.074;
+  const middle = STAND.height - half * STRETCH;
+  const at = (x: number, y: number, turn: Euler, size = new Vector3(1, 1, 1)) =>
+    new Matrix4().compose(new Vector3(x, y, 0), new Quaternion().setFromEuler(turn), size);
+  const cup = (radius: number, thick: number, x: number, paint: string): PaintedShape[] => [-1, 1].map((side) => ({
+    shape: new CylinderGeometry(radius, radius, thick, 18), place: at(side * x, middle, new Euler(0, 0, Math.PI / 2)), paint,
+  }));
+  return joinShapes([
+    { shape: new TorusGeometry(half, 0.0075, 7, 22, Math.PI), place: at(0, middle, new Euler(), new Vector3(1, STRETCH, 1.7)), paint: PAINT.headphones },
+    ...cup(0.038, 0.02, half + 0.004, PAINT.headphones),
+    ...cup(0.024, 0.005, half + 0.0155, PAINT.wheat),
+    ...cup(0.034, 0.018, half - 0.0145, PAINT.cushion),
+  ]);
 }
 
 /** The door of the first stall. It closes when the player sits down. */
@@ -141,16 +181,18 @@ interface PlayerDeskProps {
   readonly shape: number;
   readonly notebook: React.RefObject<Object3D | null>;
   readonly duck: React.RefObject<Object3D | null>;
+  readonly headphones: React.RefObject<Object3D | null>;
   readonly hand: React.RefObject<Object3D | null>;
 }
 
-export function PlayerDesk({ player, own, furniture, material, computer, restarted, shape, notebook, duck, hand }: PlayerDeskProps) {
+export function PlayerDesk({ player, own, furniture, material, computer, restarted, shape, notebook, duck, headphones, hand }: PlayerDeskProps) {
   const light = computer === "asleep" ? "#d9a441" : computer === "off" ? "#39424a" : "#7fd08a";
   const monitor = useMemo(() => buildMonitor(shape, light), [shape, light]);
   const things = useMemo(() => buildDeskThings(furniture), [furniture]);
   const cup = useMemo(buildCup, []);
   const onDesk = useMemo(() => coffeeOnDesk(shape), [shape]);
   const duckShape = useMemo(buildDuck, []);
+  const headphonesShape = useMemo(buildHeadphones, []);
   const map = useMemo(() => printOne(1024, 576, playersScreen(computer, restarted)), [computer, restarted]);
   useEffect(() => () => map.dispose(), [map]);
   const cover = useMemo(() => {
@@ -177,6 +219,7 @@ export function PlayerDesk({ player, own, furniture, material, computer, restart
         <boxGeometry args={[NOTEBOOK.width, NOTEBOOK.height, NOTEBOOK.depth]} />
       </mesh>
       <mesh ref={duck as React.Ref<never>} geometry={duckShape} material={material} position={[DUCK.x, DESK.height, DUCK.z]} rotation={[0, DUCK.yaw + Math.PI, 0]} castShadow />
+      <mesh ref={headphones as React.Ref<never>} visible={!player.headphones} geometry={headphonesShape} material={material} position={[HEADPHONES.x, DESK.height, HEADPHONES.z]} rotation={[0, HEADPHONES.yaw, 0]} castShadow />
       {!seated && (
         <mesh geometry={(furniture["chair"] as unknown as { geometry: BufferGeometry }).geometry} material={material} position={[seat.x, 0, seat.z]} rotation={[0, -0.4, 0]} />
       )}

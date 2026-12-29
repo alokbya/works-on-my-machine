@@ -18,7 +18,37 @@ Everything else in the office is made in code.
 
 ### Phone game
 
-None. Every drawing in *Pigeon Commute* is made in code, and there is no sound.
+None. Every drawing on the phone and in *Pigeon Commute* is made in code, and the game has no sound.
+
+### Music
+
+People wrote and recorded all of these songs. The newest is from 2021, two years before programs that write whole songs became common. The game shows this list too: **Credits** in *Hold Music*.
+
+What was changed: the files in `src/music/songs` are smaller copies in another format (AAC, 96 kbit/s) without the original's cover picture. The game plays the loud ones more quietly, so that all are about equally loud. No musician has anything to do with this game or approves of it.
+
+| File | Song | Musician | Year | License |
+|---|---|---|---|---|
+| `bossa-antigua.m4a` | [Bossa Antigua](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `aim-to-stay.m4a` | [Aim to Stay](https://archive.org/details/aimtostay) | William Ross Chernoff's Nomads | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `casa-bossa-nova.m4a` | [Casa Bossa Nova](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `silver-ufos.m4a` | [Silver UFOs](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `its-not-over-til-the-bossa-nova.m4a` | [It's Not Over 'Til The Bossa Nova](https://www.silvermansound.com/free-music/its-not-over-til-the-bossa-nova) | Shane Ivers | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `airport-lounge.m4a` | [Airport Lounge](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) | Kevin MacLeod | 2011 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ashes-of-paradise.m4a` | [Ashes Of Paradise](https://archive.org/details/jamendo-201715) | Pierce Murphy | 2021 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `samba-isobel.m4a` | [Samba Isobel](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700071) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `around-the-mountain.m4a` | [Around the Mountain](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `backbay-lounge.m4a` | [Backbay Lounge](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068) | Kevin MacLeod | 2017 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `bossabossa.m4a` | [BossaBossa](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600055) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ahmad.m4a` | [Ahmad](https://archive.org/details/aimtostay) | William Ross Chernoff's Nomads | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `modern-jazz-samba.m4a` | [Modern Jazz Samba](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100153) | Kevin MacLeod | 2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `lunar-dunes.m4a` | [Lunar Dunes](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) |
+| `rendezvous.m4a` | [Rendezvous](https://www.silvermansound.com/free-music/rendezvous) | Shane Ivers | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `lobby-time.m4a` | [Lobby Time](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054) | Kevin MacLeod | 2016 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `circle-round.m4a` | [Circle Round](https://archive.org/details/Spirits_in_the_Juice-17450) | Spinning Clocks | 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+- **Kevin MacLeod:** [incompetech.com](https://incompetech.com)
+- **Shane Ivers:** [silvermansound.com](https://www.silvermansound.com)
+- **Spinning Clocks:** all four songs are from the album *Spirits in the Juice*
 
 ### Invented web
 

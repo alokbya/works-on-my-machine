@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { ToolId } from "../../shared/computer.ts";
 import { useContextMenu } from "../../shared/context-menu.ts";
-import { useGame, useGameState, useOwnData } from "../../shared/hooks.ts";
+import { useGame, useGameState, useOwnData, useParts } from "../../shared/hooks.ts";
 import { formatTime } from "../../shared/time.ts";
 import { FenestraIcon, ToolIcon } from "../icons.tsx";
 import { useUnreadMail } from "../mail/messages.ts";
@@ -27,6 +27,7 @@ function TrayIcon({ tool, unread }: { readonly tool: ToolId; readonly unread: nu
 export function TaskBar() {
   const game = useGame();
   const open = useOpen();
+  const { music } = useParts();
   const [state, own] = useOwnData<ComputerState>("computer");
   const [menu, setMenu] = useState(false);
   const start = useRef<HTMLButtonElement>(null);
@@ -69,6 +70,7 @@ export function TaskBar() {
           ))}
         </ul>
         <div className={css.tray}>
+          <music.Tray onOpen={() => open("music")} />
           <TrayIcon tool="chat" unread={unreadChat} />
           <TrayIcon tool="mail" unread={unreadMail} />
           <p className={css.clock}>

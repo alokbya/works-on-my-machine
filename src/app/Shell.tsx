@@ -66,7 +66,7 @@ function InHands() {
     case "phone":
       return (
         <Guard name="The phone">
-          <phoneGame.PhoneGame
+          <phoneGame.Phone
             paused={paused}
             bestScore={bestScore}
             onFinished={(score) => game.send({ type: "phone/game-finished", score })}

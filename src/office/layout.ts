@@ -125,6 +125,9 @@ export const RESERVED_ON_DESK = {
 const duck: Point = { x: player.desk.x + 0.352, z: player.desk.z - 0.09 };
 export const DUCK: Spot = { ...duck, yaw: direction(duck, player.seat) };
 
+/** OFF-9: the headphones hang on a small stand on the left, where neither the photo nor the notebook needs the space. */
+export const HEADPHONES: Spot = { x: player.desk.x - 0.61, z: player.desk.z - 0.1, yaw: 0.95 };
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Everything that stops the player
 

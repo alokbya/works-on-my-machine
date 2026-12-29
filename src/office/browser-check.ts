@@ -223,10 +223,60 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await send(page, { type: "player/looked-at", view: "room" });
   });
 
-  await check("The player walks to the coffee machine and gets a coffee (OFF-5, OFF-6)", async () => {
+  await check("H puts the headphones on and off, and so does a click on them (OFF-9)", async () => {
+    const worn = async () => (await state(page)).player.headphones === true;
+    await prompt(page, "Put on your headphones").waitFor();
+    await page.keyboard.press("KeyH");
+    await until("the headphones are on", worn);
+    await prompt(page, "Take off your headphones").waitFor();
+    await page.keyboard.press("KeyH");
+    await until("the headphones are off", async () => !(await worn()));
+
+    // They hang on the left, behind the notebook. The cursor shows where, as soon as the mouse is free.
+    await viewArrives(page);
+    await page.keyboard.press("Escape");
+    await until("Escape gives the mouse back", async () => !(await caught(page)));
+    let found = { x: 0, y: 0 };
+    await until("the mouse finds the headphones", async () => {
+      for (let x = 60; x < SMALL.width / 3; x += 20) {
+        for (let y = SMALL.height * 0.6; y < SMALL.height * 0.95; y += 20) {
+          await page.mouse.move(x, y);
+          if (await page.evaluate(() => document.querySelector<HTMLElement>("[data-scene] canvas")!.style.cursor) === "pointer") {
+            found = { x: x + 15, y };
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+    await page.mouse.click(found.x, found.y);
+    await until("the headphones are on", worn);
+    await page.mouse.click(found.x, found.y);
+    await until("the headphones are on their stand", async () => !(await worn()));
+    await page.keyboard.press("KeyH");
+    await until("the headphones are on", worn);
+  });
+
+  await check("P takes out the phone at the desk and on the way, and the headphones stay on (OFF-9)", async () => {
+    const holds = async () => (await state(page)).player.holding;
+    await prompt(page, "Take out your phone").waitFor();
+    await page.keyboard.press("KeyP");
+    await until("the phone is out", async () => (await holds()) === "phone");
+    await page.keyboard.press("KeyW");
+    assert.equal(await place(page), "desk");
+    await page.keyboard.press("Escape");
+    await until("the phone is away", async () => (await holds()) === null);
     await prompt(page, "Get up").waitFor();
     await page.keyboard.press("KeyW");
     await until("the player gets up", async () => (await pose(page)).seat === null);
+    await page.keyboard.press("KeyP");
+    await until("the phone is out", async () => (await holds()) === "phone");
+    await page.keyboard.press("Escape");
+    await until("the phone is away", async () => (await holds()) === null);
+    assert.equal((await state(page)).player.headphones, true);
+  });
+
+  await check("The player walks to the coffee machine and gets a coffee (OFF-5, OFF-6)", async () => {
     await walk(page, { x: KITCHEN.machine.x, z: 14.1 });
     await until("the story hears it", async () => (await place(page)) === "coffee-machine");
     await lookAt(page, KITCHEN.machine);
@@ -574,6 +624,10 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await other.getByTestId("monitor").waitFor();
     await other.getByRole("button", { name: "Look around" }).click();
     await other.getByText("Your coffee is steaming.").waitFor();
+    await click("Put on your headphones");
+    await click("Take off your headphones");
+    await click("Take out your phone");
+    await other.getByRole("button", { name: "Put the phone away" }).click();
     await click("Look at the monitor");
     await other.getByTestId("monitor").waitFor();
     await other.context().close();

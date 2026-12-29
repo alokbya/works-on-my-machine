@@ -165,4 +165,7 @@ export function useCoffeeMachine(game: Game, own: Own): void {
 
 export const look = (game: Game, view: "monitor" | "room"): boolean => game.send({ type: "player/looked-at", view });
 export const approach = (game: Game, person: PersonId): boolean => game.send({ type: "player/approached", person });
+/** OFF-9. Possible at the desk only, where the headphones have their place. */
+export const useHeadphones = (game: Game): boolean => game.send({ type: game.getState().player.headphones ? "headphones/taken-off" : "headphones/put-on" });
+export const HEADPHONES_LABEL = { on: "Take off your headphones", off: "Put on your headphones" } as const;
 export const takeOut = (game: Game, item: Extract<GameEvent, { type: "player/picked-up" }>["item"]): boolean => game.send({ type: "player/picked-up", item });

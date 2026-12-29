@@ -67,8 +67,9 @@ export const TOOLS: Readonly<Record<ToolId, { readonly name: string; readonly pl
   "terminal": { name: "Rash", place: { x: 0.16, y: 0.08, width: 0.7, height: 0.78, full: false } },
   "notepad": { name: "Blotter", place: { x: 0.38, y: 0.05, width: 0.56, height: 0.8, full: false } },
   "files": { name: "Files", place: { x: 0.2, y: 0.07, width: 0.64, height: 0.74, full: false } },
+  "music": { name: "Hold Music", place: { x: 0.34, y: 0.12, width: 0.42, height: 0.6, full: false } },
   "build-mule": { name: "Build Mule", place: { x: 0.18, y: 0.08, width: 0.74, height: 0.82, full: false } },
 };
 
 /** The order on the desktop. */
-export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad", "files"];
+export const TOOL_ORDER: readonly ToolId[] = ["mail", "tickets", "chat", "browser", "studio", "rowkeeper", "build-mule", "terminal", "notepad", "files", "music"];

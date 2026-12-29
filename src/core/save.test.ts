@@ -44,7 +44,7 @@ describe("saving (DAY-7)", () => {
     own.files.write("map.bin", new Uint8Array([1, 2, 3]));
     own.files.write("old.bin", new Uint8Array([9]));
     own.files.remove("old.bin");
-    await vi.waitFor(async () => expect((await storage.load() as Save | undefined)?.parts["phone-game"].files).toHaveProperty(["map.bin"]));
+    await vi.waitFor(async () => expect((await storage.load() as Save | undefined)?.parts["phone-game"]?.files).toHaveProperty(["map.bin"]));
     await saving.stop();
 
     const stored = await storage.load();
@@ -75,6 +75,18 @@ describe("saving (DAY-7)", () => {
     const older = { ...save, state: { ...save.state, player } };
     expect(canOpen(older, parts)).toBe(true);
     expect(createGame({ parts, save: older as Save }).getState()).toEqual(first.getState());
+  });
+
+  it("opens a day from before there was music, and the new part starts from the beginning", () => {
+    const first = createGame({ parts });
+    first.send({ type: "story/commute-finished" });
+    const save = first.toSave();
+    const { music: _, ...others } = save.parts;
+    const older = { ...save, parts: others };
+    expect(canOpen(older, parts)).toBe(true);
+    const game = createGame({ parts, save: older });
+    expect(game.getState()).toEqual(first.getState());
+    expect(game.ownData("music").getState()).toMatchObject({ playing: false, at: 0 });
   });
 
   it("opens a day from before there were tickets to choose from, with the three that it had", () => {

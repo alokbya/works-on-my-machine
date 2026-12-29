@@ -1,4 +1,4 @@
-// Plays Pigeon Commute in Chrome. The check controls the time in the page, so it presses the button at the right moment on
+// Opens the phone in Chrome, and plays Pigeon Commute. The check controls the time in the page, so it presses the button at the right moment on
 // a slow computer too. A twin of the game runs here with the same random seed, to know when that is.
 
 import assert from "node:assert/strict";
@@ -15,6 +15,7 @@ const RANDOM = 0.5;
 const FRAME_MS = 16;
 const START_TIME = 1_600_000;
 
+/** What was open on the phone is still open. */
 const takeOutPhone = (page: Page) => send(page, { type: "player/moved-to", place: "bathroom-stall" }, { type: "player/picked-up", item: "phone" });
 /** Only the phone's own picture. The 3D office behind it is a canvas too. */
 const phoneScreen = (page: Page) => page.getByRole("group", { name: "Your phone" }).locator("canvas");
@@ -73,8 +74,26 @@ const run: RunFolderCheck = async ({ site, check }) => {
     assert.ok(twin.flight().stop > from, "The pilot found no wire.");
   }
 
-  await check("The phone starts with the rules of the game", async () => {
+  const app = async () => (await state(page)).phone.app ?? null;
+
+  await check("The phone opens with the time and its applications, and the round button leads back there (OFF-9)", async () => {
     await takeOutPhone(page);
+    await pass(100);
+    const phone = page.getByRole("group", { name: "Your phone" });
+    await phone.getByText("9:00 am").waitFor();
+    await phone.getByText("Tuesday, November 17").waitFor();
+    await page.keyboard.press("Space"); // No pigeon is waiting for it.
+    assert.equal(await app(), null);
+    await phone.getByRole("button", { name: "Hold Music" }).focus();
+    await page.keyboard.press("Enter");
+    await phone.getByRole("button", { name: "Play", exact: true }).waitFor();
+    assert.equal(await app(), "music");
+    await phone.getByRole("button", { name: "Start screen" }).click();
+    await phone.getByRole("button", { name: "Pigeon Commute" }).click();
+    assert.equal(await app(), "pigeon");
+  });
+
+  await check("The game on the phone starts with its rules", async () => {
     await pass(100);
     await page.getByRole("heading", { name: "Pigeon Commute" }).waitFor();
     await page.getByText("Land on a wire to eat them.").waitFor();

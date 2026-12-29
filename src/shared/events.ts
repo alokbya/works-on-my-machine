@@ -6,7 +6,7 @@
 
 import type { BuildOutcome, CommitId, ReviewRemark, ToolId } from "./computer.ts";
 import type { MissionId } from "./missions.ts";
-import type { BreakKind, HandheldItem, PersonPlace, Place, View } from "./office.ts";
+import type { BreakKind, HandheldItem, PersonPlace, PhoneApp, Place, View } from "./office.ts";
 import type { PersonId, Pronouns } from "./people.ts";
 import type { Introduction, Score, Stage, Update } from "./story.ts";
 import type { StoryMinutes } from "./time.ts";
@@ -63,6 +63,9 @@ export interface GameEvents {
   "player/looked-at": { view: View };
   "player/picked-up": { item: HandheldItem };
   "player/put-down": object;
+  /** OFF-9: the headphones have their place on the player's desk, so both are possible only there. */
+  "headphones/put-on": object;
+  "headphones/taken-off": object;
   /** The player walked up to a coworker or clicked on one. */
   "player/approached": { person: PersonId };
   /** The player and a coworker who talked are too far apart now, whoever of the two walked. */
@@ -79,6 +82,9 @@ export interface GameEvents {
   /** The player has to look away from the monitor until the visit ends. */
   "visit/arrived": { person: PersonId };
   "visit/ended": { person: PersonId };
+  /** Someone and the player begin to talk in person, at the desk or anywhere else, or stop. Only People and time sends these. */
+  "talk/started": object;
+  "talk/ended": object;
   "person/went-to": { person: PersonId; place: PersonPlace; arrivesAt: StoryMinutes };
   "opinion/changed": { by: number; reason: string };
 
@@ -166,7 +172,9 @@ export interface GameEvents {
     reopened?: readonly MissionId[];
   };
 
-  // Phone game
+  // The phone
+  /** Null: back to the start screen. */
+  "phone/app-opened": { app: PhoneApp | null };
   "phone/game-finished": { score: number };
 }
 

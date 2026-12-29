@@ -1,0 +1,65 @@
+/* The player has the same shape on the phone and in its window. `--u` is one pixel in the window, and on the phone a share
+   of the phone's width, because the phone grows with the page. */
+
+.player { --u: 1px; display: grid; grid-template-columns: 41% 1fr; height: 100%; box-sizing: border-box; overflow: hidden; font: 400 calc(14 * var(--u))/1.35 "Segoe UI", system-ui, sans-serif; color: #f3ead2; background: #1d2f31; cursor: default; user-select: none; }
+.player[data-on="phone"] { --u: 0.112cqw; }
+.player h3, .player p, .player ul, .player ol { margin: 0; padding: 0; list-style: none; }
+.player button, .small button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.player button:disabled, .small button:disabled { opacity: 0.4; cursor: default; }
+.player :focus-visible, .small :focus-visible { outline: 2px solid #d9a441; outline-offset: 1px; }
+.player svg, .small svg { display: block; width: 100%; }
+
+.now { display: flex; flex-direction: column; gap: calc(4 * var(--u)); min-width: 0; min-height: 0; padding: calc(16 * var(--u)); background: #22383a; text-align: center; }
+.cover { flex: 0 1 calc(150 * var(--u)); display: flex; justify-content: center; min-height: calc(70 * var(--u)); margin-bottom: calc(6 * var(--u)); }
+.player .cover svg { width: auto; height: 100%; }
+.now h3 { overflow: hidden; font-size: calc(17 * var(--u)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.now > p { color: #b9ccc6; }
+
+.progress, .volume { display: flex; gap: calc(8 * var(--u)); align-items: center; }
+.progress { margin-top: calc(6 * var(--u)); font-size: calc(12 * var(--u)); font-variant-numeric: tabular-nums; color: #b9ccc6; }
+.progress input, .volume input { flex: 1; min-width: 0; height: calc(18 * var(--u)); margin: 0; accent-color: #d9a441; cursor: pointer; }
+.volume { width: 62%; margin: 0 auto; color: #b9ccc6; }
+.volume svg { flex: 0 0 calc(17 * var(--u)); }
+div.small .volume svg { width: 17px; }
+
+.buttons { display: flex; gap: calc(8 * var(--u)); justify-content: center; align-items: center; }
+.player .buttons button, div.small .buttons button { display: grid; place-items: center; width: calc(36 * var(--u)); height: calc(36 * var(--u)); padding: calc(8 * var(--u)); border-radius: 50%; }
+.player .buttons button:nth-child(2) { width: calc(46 * var(--u)); height: calc(46 * var(--u)); padding: calc(12 * var(--u)); color: #22383a; background: #d9a441; }
+.player .buttons button:enabled:hover { background: #ffffff24; }
+.player .buttons button:nth-child(2):enabled:hover { background: #ecbd62; }
+
+.now .headphones { margin-top: auto; font-size: calc(12 * var(--u)); }
+.headphones button { padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+
+.all { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.all header { display: flex; flex: none; gap: calc(10 * var(--u)); align-items: center; justify-content: space-between; padding: calc(9 * var(--u)) calc(12 * var(--u)); font-size: calc(12 * var(--u)); color: #b9ccc6; }
+.all header button { flex: none; padding: calc(3 * var(--u)) calc(10 * var(--u)); border: 1px solid #ffffff3a; border-radius: calc(12 * var(--u)); }
+.all header button:hover { background: #ffffff1c; }
+
+.songs { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: #56706c transparent; }
+.songs button { display: flex; gap: calc(10 * var(--u)); align-items: center; justify-content: space-between; width: 100%; padding: calc(6 * var(--u)) calc(12 * var(--u)); text-align: left; }
+.songs button:enabled:hover { background: #ffffff14; }
+.songs button[aria-current="true"] { background: #ffffff1f; box-shadow: inset calc(3 * var(--u)) 0 #d9a441; }
+.songs button > span:first-child { display: flex; flex-direction: column; min-width: 0; font-size: calc(12 * var(--u)); color: #b9ccc6; }
+.songs strong { overflow: hidden; font-size: calc(14 * var(--u)); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; color: #f3ead2; }
+.songs button > span:last-child { font-size: calc(12 * var(--u)); font-variant-numeric: tabular-nums; color: #b9ccc6; }
+
+.credits { flex: 1; min-height: 0; padding: 0 calc(12 * var(--u)) calc(12 * var(--u)); overflow-y: auto; font-size: calc(13 * var(--u)); scrollbar-color: #56706c transparent; user-select: text; }
+.player .credits ul { margin-top: calc(10 * var(--u)); }
+.credits li { padding: calc(4 * var(--u)) 0; border-top: 1px solid #ffffff1c; }
+.credits a { color: #ecc777; }
+
+/* Next to the clock. The task bar gives its buttons their size and color. */
+.tray { display: flex; }
+.tray > button { opacity: 0.55; }
+.tray > button[data-playing="true"] { color: #e3b45c; opacity: 1; }
+.tray > button:hover, .tray > button[aria-expanded="true"] { opacity: 1; }
+
+/* The task bar is 40 pixels high, and it does not place anything itself, so this stands above it. */
+div.small { --u: 1px; position: absolute; right: 8px; bottom: 48px; z-index: 102; box-sizing: border-box; width: 214px; padding: 12px 14px 10px; font: 400 13px/1.35 "Segoe UI", system-ui, sans-serif; text-align: center; color: #f3ead2; background: #22383a; border: 1px solid #3d5956; box-shadow: 0 6px 20px #0007; }
+div.small p { margin: 0 0 4px; color: #b9ccc6; }
+.small strong { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: #f3ead2; }
+div.small .buttons button:enabled:hover { background: #ffffff24; }
+div.small .volume { width: 100%; margin: 4px 0; }
+div.small button.whole { display: block; width: 100%; height: auto; padding: 5px 0; color: #ecc777; font-size: 13px; }
+div.small button.whole:hover { background: #ffffff14; }

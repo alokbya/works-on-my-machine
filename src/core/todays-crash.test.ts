@@ -8,7 +8,7 @@ import { chooseCrash } from "./todays-crash.ts";
 
 const part = (id: string) => ({ id, stateVersion: 1, newState: () => null, createServices: () => ({}) });
 const parts = Object.fromEntries(
-  ["story", "computer", "developer-tools", "react-preview", "office", "people-and-time", "invented-web", "phone-game"]
+  ["story", "computer", "developer-tools", "react-preview", "office", "people-and-time", "invented-web", "phone-game", "music"]
     .map((id) => [id.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase()), part(id)]),
 ) as unknown as Parts;
 

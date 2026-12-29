@@ -18,6 +18,7 @@ export const PART_IDS = [
   "people-and-time",
   "invented-web",
   "phone-game",
+  "music",
 ] as const;
 export type PartId = (typeof PART_IDS)[number];
 
@@ -160,7 +161,7 @@ export interface InventedWebPart<State = unknown> extends Part<State> {
   readonly Notebook: ComponentType<NotebookProps>;
 }
 
-export interface PhoneGameProps {
+export interface PhoneProps {
   readonly paused: boolean;
   readonly bestScore: number;
   readonly onFinished: (score: number) => void;
@@ -169,7 +170,25 @@ export interface PhoneGameProps {
 
 /** Owner: Phone game (step 4). */
 export interface PhoneGamePart<State = unknown> extends Part<State> {
-  readonly PhoneGame: ComponentType<PhoneGameProps>;
+  /** The phone in the player's hands: its start screen, Pigeon Commute (OFF-6), and around the music player (OFF-9). */
+  readonly Phone: ComponentType<PhoneProps>;
+}
+
+export interface MusicPlayerProps {
+  /** Both show the same song, and both fill the box that they get. */
+  readonly on: "phone" | "monitor";
+}
+
+export interface MusicTrayProps {
+  /** The player wants the whole window. */
+  readonly onOpen: () => void;
+}
+
+/** Owner: Music (OFF-9). The sound itself needs no component: it starts with the part. */
+export interface MusicPart<State = unknown> extends Part<State> {
+  readonly Player: ComponentType<MusicPlayerProps>;
+  /** The button next to the clock in the task bar, and the small player that it opens. */
+  readonly Tray: ComponentType<MusicTrayProps>;
 }
 
 export interface Parts {
@@ -181,4 +200,5 @@ export interface Parts {
   readonly peopleAndTime: PeopleAndTimePart;
   readonly inventedWeb: InventedWebPart;
   readonly phoneGame: PhoneGamePart;
+  readonly music: MusicPart;
 }

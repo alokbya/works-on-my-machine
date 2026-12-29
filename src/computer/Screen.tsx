@@ -25,7 +25,7 @@ import { closeWindow, fromBackToFront, minimizeWindow, useOpen, useWindowItems }
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
-  const { developerTools, peopleAndTime } = useParts();
+  const { developerTools, music, peopleAndTime } = useParts();
   switch (tool) {
     case "studio": return <developerTools.Studio />;
     case "rowkeeper": return <developerTools.Rowkeeper />;
@@ -37,6 +37,7 @@ function ToolContent({ tool }: { readonly tool: ToolId }): ReactNode {
     case "files": return <Files />;
     case "mail": return <Mail />;
     case "tickets": return <Tickets />;
+    case "music": return <music.Player on="monitor" />;
   }
 }
 

@@ -39,6 +39,7 @@ const parts = {
   peopleAndTime: part("people-and-time", { newState: newPeopleState, start: runDay }),
   inventedWeb: part("invented-web"),
   phoneGame: part("phone-game"),
+  music: part("music"),
 } as unknown as Parts;
 
 const example = readMission(readContent(), "example");
@@ -418,6 +419,29 @@ describe("a player who is away when Diane arrives (PPL-3)", () => {
     expect(day.own.getState().talk, "the time to answer starts again").not.toBeNull();
     day.pass(3, ignores(1));
     expect(day.state.people.visitor).toBeNull();
+  });
+
+  it("tells the other parts when someone talks to the player, and when nobody does any more (OFF-9)", () => {
+    const day = new Day("joking").planMissions();
+    const agrees = () => expect(day.state.people.talking === true, String(day.minutes)).toBe(day.own.getState().talk?.away === false);
+    day.until(at(16), (now) => {
+      ignores(0)(now);
+      agrees();
+    });
+    const [started, ended] = [day.times("talk/started"), day.times("talk/ended")];
+    expect(started.length).toBeGreaterThan(0);
+    expect(started.length - ended.length).toBe(day.state.people.talking ? 1 : 0);
+  });
+
+  it("says so again after a reload in the middle of a talk, also on a day from before there was music", () => {
+    const day = new Day("joking");
+    while (!day.own.getState().talk) {
+      day.pass(0.25, silent);
+    }
+    const save = structuredClone(day.game.toSave()) as Save;
+    const { talking: _, ...people } = save.state.people;
+    expect(createGame({ parts, missions, save }).getState().people.talking).toBe(true);
+    expect(createGame({ parts, missions, save: { ...save, state: { ...save.state, people } } }).getState().people.talking).toBe(true);
   });
 
   it("can meet her on the way", () => {

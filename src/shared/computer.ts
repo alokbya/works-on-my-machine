@@ -14,6 +14,7 @@ export const TOOL_IDS = [
   "terminal",
   "notepad", // Blotter
   "files",
+  "music", // Hold Music
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 

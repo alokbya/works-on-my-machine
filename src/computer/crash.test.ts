@@ -20,6 +20,7 @@ const parts = {
   peopleAndTime: part("people-and-time"),
   inventedWeb: part("invented-web"),
   phoneGame: part("phone-game"),
+  music: part("music"),
 } as unknown as Parts;
 
 beforeEach(() => {

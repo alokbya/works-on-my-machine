@@ -1,16 +1,11 @@
-// The phone in the player's hands, with Pigeon Commute on it (OFF-6).
+// Pigeon Commute, one of the two applications on the player's phone (OFF-6).
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { computerSign } from "../shared/computer-sign.ts";
-import { useGameState, useOwnData } from "../shared/hooks.ts";
-import type { PhoneGameProps } from "../shared/parts.ts";
-import { computerPhase } from "../shared/state.ts";
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { useOwnData } from "../shared/hooks.ts";
 import { stopName } from "./draw-city.ts";
 import { createEffects, createPainter } from "./draw-game.ts";
 import { bagValue, type Ending, type Flight } from "./flight.ts";
-import { HandsBehind, Thumbs } from "./Hands.tsx";
-import { listenToKeys } from "./keys.ts";
-import styles from "./PhoneGame.module.css";
+import styles from "./Phone.module.css";
 import { createSession, type Session } from "./session.ts";
 
 /** A flight that the player interrupted by pausing, by putting the phone away or by closing the page. */
@@ -61,19 +56,30 @@ type Look = ReturnType<typeof look>;
 
 const isSame = (one: Look, other: Look) => (Object.keys(one) as (keyof Look)[]).every((key) => one[key] === other[key]);
 
-export function PhoneGame({ paused, bestScore, onFinished, onClose }: PhoneGameProps) {
+/** Where the player pressed: the space bar, the phone, or the room next to it. */
+export type Press = "key" | "phone" | "beside";
+
+export interface PigeonProps {
+  readonly paused: boolean;
+  readonly bestScore: number;
+  readonly onFinished: (score: number) => void;
+  /** The game used a press, so the thumb moves. */
+  readonly onPress: () => void;
+  /** The phone calls this for each press. */
+  readonly press: Ref<(from: Press) => void>;
+}
+
+export function PigeonCommute({ paused, bestScore, onFinished, onPress, press }: PigeonProps) {
   const [, own] = useOwnData<PhoneGameState>("phone-game");
-  const phone = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const thumb = useRef<SVGGElement>(null);
   const away = useAway();
   const still = paused || away;
 
   /** The best score before this flight, to know whether the flight beat it. */
   const [bestBefore, setBestBefore] = useState(bestScore);
-  const latest = useRef({ onFinished, onClose, bestScore });
+  const latest = useRef({ onFinished, bestScore });
   useLayoutEffect(() => {
-    latest.current = { onFinished, onClose, bestScore };
+    latest.current = { onFinished, bestScore };
   });
 
   const [{ session, effects }] = useState(() => {
@@ -99,10 +105,13 @@ export function PhoneGame({ paused, bestScore, onFinished, onClose }: PhoneGameP
     }
   }
 
-  function press(): void {
-    session.press();
-    thumb.current?.animate([{ transform: "translate(-7px, 9px)" }, { transform: "none" }], 140);
-  }
+  useImperativeHandle(press, () => (from) => {
+    // During a flight, a click next to the phone counts too, because looking for the mouse would be unfair.
+    if (from !== "beside" || session.screen() === "flying") {
+      session.press();
+      onPress();
+    }
+  });
 
   // The picture. While the game stands still, nothing runs here.
   const painter = useRef<ReturnType<typeof createPainter>>(null);
@@ -161,72 +170,30 @@ export function PhoneGame({ paused, bestScore, onFinished, onClose }: PhoneGameP
     };
   }, []);
 
-  // While the game is paused, the keyboard belongs to the "Continue" button.
-  useEffect(() => {
-    if (paused) {
-      return;
-    }
-    phone.current!.focus({ preventScroll: true });
-    return listenToKeys(phone.current!, { onPress: press, onClose: () => latest.current.onClose() });
-  }, [paused]);
-
   const { screen } = view;
   const best = Math.max(bestScore, screen === "result" ? view.score : 0);
   return (
-    <div
-      className={styles.view}
-      data-still={still}
-      onPointerDown={(event) => {
-        const target = event.target as Element;
-        // During a flight, a click next to the phone counts too, because looking for the mouse would be unfair.
-        if (event.button === 0 && !target.closest("button") && (screen === "flying" || target.closest(`.${styles.device}`))) {
-          press();
-        }
-      }}
-    >
-      <div className={styles.phone} ref={phone} tabIndex={-1} role="group" aria-label="Your phone">
-        <HandsBehind />
-        <div className={styles.device}>
-          <span className={styles.speaker} />
-          <span className={styles.camera} />
-          <span className={styles.homeButton} />
-          <div className={styles.screen} data-screen={screen}>
-            <canvas ref={canvas} className={styles.picture} />
-            {screen === "start" && <Start best={best} />}
-            {screen === "flying" && (
-              <>
-                <p className={styles.score}><b data-testid="pigeon-score">{view.score}</b> {points(view.score)}</p>
-                <p className={styles.bag} data-empty={view.bag === 0}>
-                  <BagIcon />
-                  <span data-testid="pigeon-bag">{view.bag}</span>
-                  {view.bag > 0 && <small>worth {bagValue(view.bag)}</small>}
-                </p>
-                {view.resting && <p className={styles.prompt}>Press to fly on</p>}
-              </>
-            )}
-            {screen === "result" && (
-              <Result score={view.score} best={best} isBest={view.score > bestBefore} bag={view.bag} stop={view.stop} ending={view.ending!} />
-            )}
-            {still && screen === "flying" && <p className={styles.middle}>Paused</p>}
-            {!still && view.count > 0 && <p className={styles.middle} key={view.count}>{view.count}</p>}
-            <span className={styles.glass} />
-          </div>
-        </div>
-        <Thumbs right={thumb} />
-        <button type="button" className={styles.putAway} onClick={onClose}>
-          Put the phone away <kbd>Esc</kbd>
-        </button>
-        <Desk />
-      </div>
+    <div className={styles.pigeon} data-still={still}>
+      <canvas ref={canvas} className={styles.picture} />
+      {screen === "start" && <Start best={best} />}
+      {screen === "flying" && (
+        <>
+          <p className={styles.score}><b data-testid="pigeon-score">{view.score}</b> {points(view.score)}</p>
+          <p className={styles.bag} data-empty={view.bag === 0}>
+            <BagIcon />
+            <span data-testid="pigeon-bag">{view.bag}</span>
+            {view.bag > 0 && <small>worth {bagValue(view.bag)}</small>}
+          </p>
+          {view.resting && <p className={styles.prompt}>Press to fly on</p>}
+        </>
+      )}
+      {screen === "result" && (
+        <Result score={view.score} best={best} isBest={view.score > bestBefore} bag={view.bag} stop={view.stop} ending={view.ending!} />
+      )}
+      {still && screen === "flying" && <p className={styles.middle}>Paused</p>}
+      {!still && view.count > 0 && <p className={styles.middle} key={view.count}>{view.count}</p>}
     </div>
   );
-}
-
-/** PC-6: the phone covers the sign that says how the player's computer is doing after a crash. */
-function Desk() {
-  const computer = useGameState(computerSign);
-  const isReady = useGameState((state) => computerPhase(state) === "ready");
-  return computer && <p className={styles.desk} data-ready={isReady} role="status">Your desk: {computer}</p>;
 }
 
 function BagIcon() {

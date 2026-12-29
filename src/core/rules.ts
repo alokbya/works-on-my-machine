@@ -118,7 +118,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     ? enterStage({
       ...state,
       clock: { ...state.clock, day: "wednesday", minutes: WORKDAY_START },
-      player: { ...state.player, coffee: NO_COFFEE },
+      player: { ...state.player, coffee: NO_COFFEE, headphones: false },
     }, "final-standup")
     : null,
   "story/update-given": (state, { update }) => state.story.stage === "final-standup" && !state.story.update
@@ -186,14 +186,21 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     return view === "monitor" ? lookAtMonitor(next) : next;
   },
   "player/picked-up": (state, { item }) => {
-    const where = item === "phone" ? "bathroom-stall" : "desk"; // OFF-6, OFF-7, OFF-8
-    const mustTalk = where === "desk" && state.people.visitor?.arrived; // PPL-2
-    return isFree(state) && state.player.place === where && !state.player.holding && !mustTalk
+    const atDesk = state.player.place === "desk";
+    const isHere = item === "phone" || atDesk; // OFF-6, OFF-7, OFF-8, OFF-9
+    const mustTalk = (atDesk && state.people.visitor?.arrived) || state.people.talking; // PPL-2
+    return isFree(state) && isHere && !state.player.holding && !mustTalk
       ? { ...state, player: { ...state.player, holding: item } }
       : null;
   },
   "player/put-down": (state) => state.player.holding
     ? { ...state, player: { ...state.player, holding: null } }
+    : null,
+  "headphones/put-on": (state) => isFree(state) && state.player.place === "desk" && !state.player.headphones
+    ? { ...state, player: { ...state.player, headphones: true } }
+    : null,
+  "headphones/taken-off": (state) => state.player.place === "desk" && state.player.headphones
+    ? { ...state, player: { ...state.player, headphones: false } }
     : null,
   "player/approached": (state) => isFree(state) ? state : null,
   "player/walked-away": changesNothing,
@@ -209,6 +216,16 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     : null,
   "chat/replied": changesNothing,
   "chat/read": (state) => ({ ...state, people: { ...state.people, unreadMessages: 0 } }),
+  "talk/started": (state) => ({
+    ...state,
+    // The phone would cover the one who talks. Nobody talks to the player in the stall.
+    player: { ...state.player, holding: state.player.holding === "phone" ? null : state.player.holding },
+    people: { ...state.people, talking: true },
+  }),
+  "talk/ended": (state) => {
+    const { talking: _, ...people } = state.people;
+    return { ...state, people };
+  },
   "visit/started": (state, { person, arrivesAt }) => {
     if (!isFree(state) || state.people.visitor || state.people.whereabouts[person].place === "gone-home") {
       return null;
@@ -295,9 +312,10 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     { ...state, computer: { ...state.computer, deployed: commit } },
   ),
 
+  "phone/app-opened": (state, { app }) => state.player.holding === "phone" ? { ...state, phone: { ...state.phone, app } } : null,
   "phone/game-finished": (state, { score }) => ({
     ...state,
-    phone: { bestScore: Math.max(state.phone.bestScore, score) },
+    phone: { ...state.phone, bestScore: Math.max(state.phone.bestScore, score) },
   }),
 };
 

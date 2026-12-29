@@ -22,7 +22,7 @@
 - `Visit`: talking in person, at the bottom of the view. It shows a visitor when `state.people.visitor` has arrived and the player is at the desk, and a short talk after `player/approached`. The keys 1 to 3 choose an answer, so it also works while the mouse is captured for walking.
 - `Thought`: the idea after a break. It waits while the player holds the phone or talks to the duck.
 - `Duck`: explaining the problem to the rubber duck. The app shows it while `state.player.holding` is `"duck"`.
-- Events: `chat/message-received`, `chat/replied`, `chat/read`, `visit/started`, `visit/arrived`, `visit/ended`, `pull-request/commented`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
+- Events: `chat/message-received`, `chat/replied`, `chat/read`, `talk/started` and `talk/ended` around everything that someone says to the player in person, `visit/started`, `visit/arrived`, `visit/ended`, `pull-request/commented`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
 Computer shows the notification for a new message, so that it also appears while Deskside is closed.
 

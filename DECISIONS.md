@@ -42,7 +42,7 @@ Each decision says what was chosen, why, and how to undo it.
 
 These are not being decided while the owner is away:
 
-- **Section 13 of `INTENT.md`:** whether the three safeguards become firm rules, the code license, sound, accessibility, and a trademark check of the names.
+- **Section 13 of `INTENT.md`:** whether the three safeguards become firm rules, the code license, sounds other than the music, accessibility, and a trademark check of the names.
 - **Installing machine-wide tools** or .NET workloads.
 
 ## What nobody has tested yet
@@ -75,8 +75,8 @@ A pigeon collects crumbs on its way to work. Each crumb is worth more than the l
 |---|---|---|
 | Difficulty set by calculation and an automatic pilot, not by a person playing | Nobody was there to play it. **Worth trying yourself** | The numbers at the top of `src/phone-game/flight.ts`, and `src/phone-game/city.ts` |
 | The hands holding the phone have one medium brown skin tone and blue sleeves | `INTENT.md` does not describe the player | The colors at the top of `src/phone-game/Hands.tsx` |
-| A flight that Diane or 5 pm interrupts is kept for later | An interruption should not cost the player their score | `save` in `src/phone-game/PhoneGame.tsx` |
-| No sound | Section 13 leaves sound to the owner | Not built |
+| A flight that Diane or 5 pm interrupts is kept for later | An interruption should not cost the player their score | `save` in `src/phone-game/PigeonCommute.tsx` |
+| No sound in the game itself | Section 13 leaves sound to the owner. The phone has music now: [Headphones and Hold Music](#headphones-and-hold-music) | Not built |
 
 ### People and time: chat, visits, hints and opinion ([pull request 4](https://github.com/alokbya/works-on-my-machine/pull/4))
 
@@ -475,7 +475,36 @@ What it does not do:
 - While the computer sleeps, is off, or shows the blue screen, a right-click opens the browser's own menu. There is nothing to choose on these screens.
 - In a text field on a page of the bank's app, the menu has no Cut and Paste, because that page is in a closed frame. The keys work there.
 
-For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network.
+For later, set aside by the owner: more applications on the player's own phone, which does not need the bank's network. The first one is the music player below.
+
+## Headphones and Hold Music
+
+The owner asked for a soundtrack on 28 December 2026: headphones that belong to the player's phone, and a music player that runs on the phone and on the monitor at the same time (OFF-9). It should not distract from the work.
+
+```
+headphones on the desk ──► on the player's head ──► the music goes along through the office
+                                   ▲
+        phone, window on the monitor, button next to the clock: one player, always the same song
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| 17 songs, 64 minutes, by five musicians and bands. All are from 2021 or earlier | The owner wants real musicians and no songs that were written with AI. Programs that write whole songs became common in 2023. **The owner listens to them later** | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
+| The songs come from the musicians' own websites and the Internet Archive, and all allow this use under CC BY | They cost nothing, and the license only asks for the names | [CREDITS.md](CREDITS.md) |
+| The songs are files of the website, 47 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
+| Play puts the headphones on. The player can also put them on with H or a click | One step less. Without the headphones there is no sound, so the two always belong together | `play` in `src/music/player.ts` |
+| Headphones go on and off only at the desk, and stay there overnight | Their stand is there | `src/core/rules.ts` |
+| The music waits during a pause, a standup, and while someone talks to the player in person. Then it goes on by itself | A person is more important. The chat does not stop it | `canHear` in `src/music/player.ts` |
+| It also waits while the player looks at another browser tab | The game's clock does the same | `isHeard` in `src/music/player.ts` |
+| A blue screen does not stop it, and neither does turning the computer off | The sound comes from the phone | |
+| After a reload it is paused, at the same place in the song | A browser allows no sound before the first click | The end of `createPlayer` in `src/music/player.ts` |
+| Each day begins with another song. After that, the order is always the same | Most days are shorter than the list | `newMusicState` |
+| All songs are about equally loud | One is 14 dB louder than another, which hurts in real headphones | `loudness` in `songs.ts`, `QUIETEST` for all of them |
+| The phone comes out anywhere with P, not only in the restroom stall. A visitor at the desk makes the player put it away | Otherwise the music could only be changed at the desk. *Pigeon Commute* still costs time, and only the stall counts as a break | `player/picked-up` in `src/core/rules.ts` |
+| The phone has a start screen, and remembers what was open | There are two applications now | `src/phone-game/Phone.tsx` |
+| Music has no effect on hints, the clock, the opinion or the score, and nobody mentions it | The owner wants it inconspicuous | |
+
+**Traffic:** a song loads only when it is about to play. A player who listens the whole time downloads about 45 MB per hour, four times as much as the game itself. The website's free plan allows 100 GB a month, or about 2,000 such hours.
 
 ## Branches and a protected master
 
@@ -610,6 +639,6 @@ push to main ──► all checks pass on GitHub ──► build ──► Netli
 | Each device has its own day | The day is saved in the browser, and there are no accounts (section 12 of `INTENT.md`). The `netlify.app` address and the owner's domain also count as two different websites | Needs a server, so it is not planned |
 
 - **Moving the domain:** Netlify allows three changes of the domain per hour on this plan, and one move is two changes: away from one project, and to the other. After the third one, it refuses even the way back for an hour, and the domain leads nowhere. A request with the new domain and "force HTTPS" together was refused. The domain alone went through, and forcing HTTPS worked after that.
-- **Traffic:** a first visit downloads about 10 MB, and a reload almost nothing. The free plan of this account allows 100 GB a month, which is about 10,000 first visits. At the limit, Netlify pauses every project of the account, the blog too. It does not charge anything by itself.
+- **Traffic:** a first visit downloads about 10 MB without music, and a reload almost nothing. The free plan of this account allows 100 GB a month, which is about 10,000 first visits. At the limit, Netlify pauses every project of the account, the blog too. It does not charge anything by itself.
 - **Netlify's badge:** Netlify adds a small "Hosted on Netlify" badge to the pages of new projects on the free plan. The game's security policy does not let it run, so nobody sees it. That policy was there before, and section 11 of `INTENT.md` wants no real brand on the screen. Netlify's agreement does not mention the badge.
 - **Found on the way:** over the internet, the start page of the game's browser arrives a moment late. Its search box then took the cursor out of the address bar while the player was typing. It no longer does that.

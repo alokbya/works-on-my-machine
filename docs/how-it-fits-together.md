@@ -33,7 +33,7 @@ Each folder exports one part from its `index.tsx`. Now it holds placeholders. Re
 - **An event that you send while you hear another one waits** until every folder has heard the first. Until then, `getState()` does not show it. `send` already tells you whether it will be accepted.
 - **Use story time for anything the player waits for.** Save the minute when it is due, such as `arrivesAt`, and compare it on `clock/minute-passed`. A `setTimeout` is lost when the page reloads.
 - **Respect `state.clock.paused`.** While paused, the page ignores clicks, but your own animations and keyboard listeners keep running unless you stop them.
-- **Share the keyboard.** Listen to keys only while your part has the player's attention: Office while the player looks around the room with empty hands, the phone game while the phone is in the player's hand. Ignore keys that go to a text field.
+- **Share the keyboard.** Listen to keys only while your part has the player's attention: Office while the player looks around the room with empty hands, the phone while it is in the player's hand. Ignore keys that go to a text field.
 - **Load heavy libraries later.** Import Three.js, Monaco or TypeScript with `lazy()` or `import()`, not at the top of `index.tsx`. Otherwise the first screen waits for them.
 
 ## What your part looks like

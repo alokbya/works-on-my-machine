@@ -66,7 +66,8 @@ The game is at <https://works-on-my-machine-game.netlify.app>. The website is th
 | [src/office](src/office/README.md) | 3D floor, walking, desk, people | Step 4, Office |
 | [src/people-and-time](src/people-and-time/README.md) | Deskside chat, visits, hints, opinion | Step 4, People and time |
 | [src/invented-web](src/invented-web/README.md) | Search, pages, training notebook | Step 4, Invented web |
-| [src/phone-game](src/phone-game/README.md) | *Pigeon Commute* | Step 4, Phone game |
+| [src/phone-game](src/phone-game/README.md) | The phone, and *Pigeon Commute* on it | Step 4, Phone game |
+| [src/music](src/music/README.md) | *Hold Music* and its songs | After the first version |
 | [content](docs/mission-format.md) | Missions and the bank's code | Step 3, then step 5 |
 | [checks](checks), build settings, `package.json`, `public` | The automated checks and the build | Step 3, then only in a separate pull request |
 | [prototype](prototype/README.md) | What step 1 found out about the C# compiler, which now lives in [src/developer-tools](docs/compiler.md) | Step 1 |

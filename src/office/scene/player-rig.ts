@@ -1,7 +1,7 @@
 // The player's eyes and feet: keys and mouse become steps and turns, and the camera follows. What the steps mean for
 // the story is in ../player.ts.
 
-import { type Camera, Euler, MathUtils, type Object3D, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import { Box3, type Camera, Euler, MathUtils, type Object3D, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { computerSign } from "../../shared/computer-sign.ts";
 import type { Game } from "../../shared/parts.ts";
 import { PEOPLE, type PersonId } from "../../shared/people.ts";
@@ -10,7 +10,7 @@ import { Controls } from "../controls.ts";
 import type { Hud, Prompt } from "../hud.ts";
 import { DESK, cubicleOf, direction, distance, DUCK, EYES, insideCubicle, KITCHEN, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "../layout.ts";
 import { monitorView, type View } from "../monitor-view.ts";
-import { approach, atDuck, atMonitor, coffeeStep, hasAttention, isFree, look, type Own, rememberPose, sitDown, standUp, takeOut, useCoffeeMachine, walkedTo } from "../player.ts";
+import { approach, atDuck, atMonitor, coffeeStep, hasAttention, isFree, look, type Own, HEADPHONES_LABEL, rememberPose, sitDown, standUp, takeOut, useCoffeeMachine, useHeadphones, walkedTo } from "../player.ts";
 import type { Walker } from "../walker.ts";
 import type { Coworker } from "./coworker.ts";
 
@@ -46,6 +46,7 @@ const duckView: View = {
 const angles = new Euler(0, 0, 0, "YXZ");
 const goal = { position: new Vector3(), quaternion: new Quaternion(), fov: ROOM_FOV };
 const pointer = new Vector2();
+const around = new Box3();
 const projected = new Vector3();
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,7 +64,7 @@ interface Options {
   readonly onDesk: Readonly<Record<OnDesk, () => Object3D | null>>;
 }
 
-type OnDesk = "notebook" | "duck";
+type OnDesk = "notebook" | "duck" | "headphones";
 type Mode = "monitor" | "duck" | "seat" | "feet";
 
 export class PlayerRig {
@@ -95,7 +96,8 @@ export class PlayerRig {
     this.#controls = new Controls({
       surface,
       isActive: () => hasAttention(game.getState()),
-      onKey: (key) => hud.press(key),
+      // The phone is always in the player's pocket, so its key works everywhere and not only where a sign shows it.
+      onKey: (key) => hud.press(key) || (key === "P" && takeOut(game, "phone")),
       onClick: (at) => this.#click(at),
       onMouseCaught: (mouseCaught) => hud.set({ mouseCaught }),
     });
@@ -172,8 +174,12 @@ export class PlayerRig {
     const { surface, camera, onDesk } = this.#options;
     pointer.set((x / surface.clientWidth) * 2 - 1, 1 - (y / surface.clientHeight) * 2);
     this.#raycaster.setFromCamera(pointer, camera as Camera);
-    return (["duck", "notebook"] as const).find((item) => {
+    return (["duck", "notebook", "headphones"] as const).find((item) => {
       const thing = onDesk[item]();
+      if (item === "headphones") {
+        // Most of them is a gap, and the stand under it takes them back.
+        return thing && this.#raycaster.ray.intersectsBox(around.setFromObject(thing));
+      }
       return thing?.visible && this.#raycaster.intersectObject(thing, true).length > 0;
     });
   }
@@ -188,7 +194,7 @@ export class PlayerRig {
       // With a caught mouse, the player aims with the dot in the middle.
       const item = this.#onDeskAt(at?.x ?? surface.clientWidth / 2, at?.y ?? surface.clientHeight / 2);
       if (item) {
-        return takeOut(game, item) ? "done" : "catch-mouse";
+        return (item === "headphones" ? useHeadphones(game) : takeOut(game, item)) ? "done" : "catch-mouse";
       }
     }
     if (atMonitor(state)) {
@@ -403,6 +409,8 @@ export class PlayerRig {
         { key: "E", label: "Look at the monitor", run: () => look(game, "monitor") },
         { key: "N", label: "Open the notebook", run: () => takeOut(game, "notebook") },
         { key: "T", label: "Talk to the duck", run: () => takeOut(game, "duck") },
+        { key: "H", label: HEADPHONES_LABEL[state.player.headphones ? "on" : "off"], run: () => useHeadphones(game) },
+        { key: "P", label: "Take out your phone", run: () => takeOut(game, "phone") },
         { key: "W", label: "Get up", run: () => this.#leaveSeat() },
       ];
     }

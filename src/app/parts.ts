@@ -3,6 +3,7 @@
 import { computer } from "../computer/index.tsx";
 import { developerTools } from "../developer-tools/index.tsx";
 import { inventedWeb } from "../invented-web/index.tsx";
+import { music } from "../music/index.tsx";
 import { office } from "../office/index.tsx";
 import { peopleAndTime } from "../people-and-time/index.tsx";
 import { phoneGame } from "../phone-game/index.tsx";
@@ -19,4 +20,5 @@ export const parts: Parts = {
   peopleAndTime,
   inventedWeb,
   phoneGame,
+  music,
 };

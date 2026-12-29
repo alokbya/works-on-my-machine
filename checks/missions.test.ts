@@ -109,7 +109,7 @@ interface Message {
 function heardDuringTheDay(seed: number): Message[] {
   const part = (id: string, more: object = {}) => ({ id, stateVersion: 1, newState: () => null, ...more });
   const parts = {
-    story: part("story"), computer: part("computer"), office: part("office"), inventedWeb: part("invented-web"), phoneGame: part("phone-game"),
+    story: part("story"), computer: part("computer"), office: part("office"), inventedWeb: part("invented-web"), phoneGame: part("phone-game"), music: part("music"),
     developerTools: part("developer-tools", { createServices: () => ({}) }),
     reactPreview: part("react-preview", { createServices: () => ({}) }),
     peopleAndTime: part("people-and-time", { newState: () => ({ ...newPeopleState(), seed }), start: runDay }),

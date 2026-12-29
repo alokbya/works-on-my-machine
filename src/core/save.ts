@@ -17,7 +17,8 @@ export interface PartSave {
 export interface Save {
   readonly format: number;
   readonly state: GameState;
-  readonly parts: Readonly<Record<PartId, PartSave>>;
+  /** A day from an earlier version does not have every part. */
+  readonly parts: Readonly<Partial<Record<PartId, PartSave>>>;
 }
 
 export interface SaveStorage {
@@ -37,7 +38,8 @@ export function canOpen(stored: unknown, parts: Parts): stored is Save {
     return false;
   }
   const versions = new Map(Object.values(parts).map((part) => [part.id, part.stateVersion]));
-  return PART_IDS.every((id) => save.parts?.[id]?.version === versions.get(id));
+  // A part that is newer than the day starts from the beginning, as on a new day.
+  return PART_IDS.every((id) => [undefined, versions.get(id)].includes(save.parts?.[id]?.version));
 }
 
 /** Fills in what a day from an earlier version does not have yet, so that the player can go on with it. */

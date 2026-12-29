@@ -365,6 +365,7 @@ export const notes: readonly Note[] = [
         <ul>
           <li>Coffee machine: the left button makes coffee. The right button makes a noise</li>
           <li>As long as the coffee steams, the clock seems to go slower. The second cup does half of that. The third one is a walk to the bathroom</li>
+          <li>My headphones work with the computer</li>
           <li>Dale's across the street. Go before 12</li>
           <li>The second stall has the good lock</li>
           <li>Around 4:40 the sun goes down behind the grain elevator. Best seen from the far windows</li>

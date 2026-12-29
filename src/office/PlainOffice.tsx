@@ -6,7 +6,7 @@ import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import { PEOPLE, PERSON_IDS } from "../shared/people.ts";
 import { coffeeHelps } from "../shared/state.ts";
 import styles from "./Office.module.css";
-import { approach, coffeeStep, hasAttention, look, type OfficeState, sitDown, standUp, takeOut, useCoffeeMachine } from "./player.ts";
+import { approach, coffeeStep, hasAttention, HEADPHONES_LABEL, look, type OfficeState, sitDown, standUp, takeOut, useCoffeeMachine, useHeadphones } from "./player.ts";
 
 const HERE = {
   "outside": "Outside",
@@ -27,6 +27,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
   const step = useGameState((state) => coffeeStep(ownState, state.clock.minutes));
   const people = useGameState((state) => state.people.whereabouts);
   const steaming = useGameState(coffeeHelps);
+  const headphones = useGameState((state) => state.player.headphones ? "on" : "off");
   const computer = useGameState(computerSign);
   const button = (label: string, run: () => unknown) => <button key={label} type="button" onClick={run}>{label}</button>;
   const goTo = (to: "coffee-machine" | "window-loop") => {
@@ -47,6 +48,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
               {place === "desk" && button("Look at the monitor", () => look(game, "monitor"))}
               {place === "desk" && button("Open the notebook", () => takeOut(game, "notebook"))}
               {place === "desk" && button("Talk to the duck", () => takeOut(game, "duck"))}
+              {place === "desk" && button(HEADPHONES_LABEL[headphones], () => useHeadphones(game))}
               {place === "coffee-machine" && step === "start" && button("Make a coffee", () => useCoffeeMachine(game, own))}
               {place === "coffee-machine" && step === "wait" && <p>The coffee machine is thinking about it.</p>}
               {place === "coffee-machine" && step === "take" && button("Take your coffee", () => useCoffeeMachine(game, own))}
@@ -54,7 +56,7 @@ export function PlainOffice({ note }: { readonly note: string }) {
                 game.send({ type: "player/moved-to", place: "walking" });
                 game.send({ type: "break/finished", kind: "window-loop" });
               })}
-              {place === "bathroom-stall" && button("Take out your phone", () => takeOut(game, "phone"))}
+              {button("Take out your phone", () => takeOut(game, "phone"))}
               {place === "bathroom-stall" && button("Leave the stall", () => standUp(game, own))}
             </div>
             <h3>Go somewhere else</h3>

@@ -27,6 +27,7 @@ Each folder exports one part from its `index.tsx`. Now it holds placeholders. Re
 | Offer a menu for a right-click on the computer | `onContextMenu={(event) => menu.open(event, […])}` with `useContextMenu()` |
 | Keep your own data | `useOwnData("office")` in a component, or `own` in `start` |
 | Read a mission's text, hints or messages | `game.missions["mission-1"]` |
+| Read a coworker's pull request, and how far it is | `game.coworkerRequests["nightly-job-118"]` and `state.coworkerRequests` |
 | Put the player's name or pronouns in a text | `writeAbout(state.player, "{They} {is\|are} new.")` |
 
 - **An event can be refused.** Walking away during the first standup is not possible (DAY-5), so `send` returns `false`, nothing changes and nobody hears the event. The rules are in `src/core/rules.ts`.

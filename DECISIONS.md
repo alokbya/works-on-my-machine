@@ -528,7 +528,7 @@ new branch ─► commit ─► push the branch ─► a pull request opens ─�
 | A merge needs a passed build of the branch, one approval by another developer, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves in the end (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` and `APPROVALS_NEEDED` in `src/developer-tools/pull-requests.ts` |
 | The push opens the pull request. Its title is the message of the first commit | The owner's wish, and one form less to fill in | `openWith` in the same file |
 | The ticket of a pull request is the one whose number is in the branch's name, or in a commit message, or else the one that the player works on | The player never has to link anything, and can still say it | `ticketFor` in the same file |
-| A merged pull request closes its ticket when the test site is right. Otherwise the ticket stays open, and whoever reported it says so in the chat | The hidden checks decide, as always (firm rule 3) | `closeTickets` in the same file, `onNotSolved` in `src/people-and-time/day.ts` |
+| A merged pull request closes its ticket when the test site is right. Otherwise the ticket stays open, and whoever reported it says so in the chat | The hidden checks decide, as always (firm rule 3) | `closeTickets` in the same file, `onNeedsWork` in `src/people-and-time/day.ts` |
 | The next ticket arrives when the pull request for the last one opens. When a build fails, the older ticket comes first again. **The owner has not confirmed this** | Otherwise the player waits for the review with nothing to do | `NEXT_WHILE_IN_REVIEW` in `src/story/day.ts`: with `false`, the next ticket waits until the last one is closed |
 | After 5 pm nobody approves. On Wednesday Marcus reads and merges what is open, before the standup, the oldest first. He leaves a failed build and a conflict alone. His ticket counts | The owner's wish. Going home with an open pull request is no loss, so nobody has to stay late for a review | `morning` in `src/developer-tools/pull-requests.ts`, `marcusMorning` in `src/story/conversations.ts` |
 | The standup waits for his builds, which takes a few seconds, and for a minute at most | A compiler that did not load must not stop the day | `MORNING_ENDS_MS` in `src/developer-tools/pull-requests.ts` |
@@ -546,9 +546,30 @@ new branch ─► commit ─► push the branch ─► a pull request opens ─�
 
 From the commit to the closed ticket, a ticket takes 2.2 story minutes, which is about 22 real seconds. On a day from before branches it is 1.1 story minutes. The difference is the second build, the one of `master`. The player does not have to wait for it, because the next ticket is there right after the push, 0.1 story minutes after the commit.
 
-Not built: pull requests by coworkers that the player reviews. A pull request already has what that needs: its repository, an author, reviewers, and comments that can name a file and a line and can ask for a change.
+The player also reviews what the others write: [The player reviews the others](#the-player-reviews-the-others).
 
 How the words of Rash were checked: a real Git 2.45 played the same 111 commands, with the same exit codes and the same commit IDs. Where Git 2.7 worded something differently, the words follow its source, because it did not run here.
+
+### The page of a pull request
+
+The owner played with the page and found it disorganized: the reviewers were only names, and the commits stood right above the change. It has two columns now, and the player's own pull requests and those of coworkers share the same page.
+
+```
+title, state, branch, author
+checks, buttons, comments  │  Reviewers: who approved, who asked for a change
+                           │  Ticket
+the changed files, over the whole width
+the commits
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| "Reviewers" has one line for each person, and says in words what they did | The color alone would not be enough, and the answer to "who approved it?" was further down in the comments | `src/developer-tools/requests/reviewers.ts` |
+| After one approval, the others are "Not needed". On a coworker's pull request, the player's own line says "If you like" | One approval is enough, so nobody should look late | The same file |
+| The changed files use the whole width, below both columns | Code needs the room most. Beside a column, it would get less than before in a window of the usual size | `RequestPage.tsx` in the same folder |
+| The commits come last | They repeat the title most of the time. Whoever wants them finds them after the change | `Changes.tsx` in the same folder |
+| When the page is less than 720 pixels wide, the reviewers and the ticket stand above the checks, side by side | The page measures itself and not the screen, because the player can make the Browser window small on a large screen | `@container` in `PullRequests.module.css` |
+| It keeps the colors and the shapes of Hitching Post | Firm rule 4: it must not look like a real website | The same file |
 
 ## Marcus asks for a change
 
@@ -603,6 +624,46 @@ The owner's idea: the player can close a ticket when the work is done, and forge
 | The next ticket also arrives after closing. With every ticket closed, the player can go home before 5 pm, also when some are not merged | Closed is closed for the player. Marcus merges on Wednesday, so this is a shortcut only for code that is right | `canLeaveOffice` and `currentMission` in `src/shared/state.ts` |
 | If the build of the branch fails, the ticket stays closed until somebody merges or gives up | The pull request is still there, and the player can push to it | `mission/needs-work` with `"build"` in `src/core/rules.ts` |
 | `hitch ticket` shows the tickets, and `hitch ticket close` closes one, also a ticket without a pull request | The owner's wish: everything works in Rash, too | `src/developer-tools/terminal/hitch-command.ts` |
+
+## The player reviews the others
+
+The owner's idea: in a real team, a developer also reads what the others write. The player can do that, and does not have to (PC-14, PPL-8).
+
+```
+a coworker asks in the chat ─┬─► the player sends one review ─► the author answers ─┐
+                             └─► the player does nothing ─► 2.5 hours later ────────┴─► Marcus says what he noticed ─┐
+                                                                                                                      │
+             merged ◄── approved ◄── corrected ◄── something was wrong ───────────────────────────────────────────────┤
+             merged ◄── approved ◄── nothing was wrong ───────────────────────────────────────────────────────────────┘
+```
+
+The owner decided these:
+
+| Chosen | Why | To change it |
+|---|---|---|
+| All developers are reviewers of every pull request, and one approval is enough | So nobody ever waits for the player | `otherReviewers` in `src/shared/coworker-requests.ts` |
+| Reviewing is optional, and approving a mistake costs nothing | The review is there to learn from, and the tickets are the game | `src/people-and-time/coworker-requests.ts` never sends `opinion/changed`. That is the place for a small bonus, if the owner wants one |
+| The player marks a line and picks a concern from a list of six | The game cannot read sentences without AI | `CONCERNS` in `src/shared/coworker-requests.ts` |
+| The code is from two other programs of the bank | The player's own program would give hints about the tickets, or get in their way | `content/coworker-requests` |
+| Four pull requests, all of the same difficulty | A start. Harder ones, or better answers by more senior engineers, are only more folders | [docs/coworker-request-format.md](docs/coworker-request-format.md) |
+
+I decided these:
+
+| Chosen | Why | To change it |
+|---|---|---|
+| One review for each pull request, with up to three remarks. They wait below their lines until the player sends them all at once | With an answer after every remark, trying all six concerns on every line would be a strategy | `MOST_REMARKS` in `src/shared/coworker-requests.ts`, `canReview` in the same file |
+| A remark is right when its line and its concern fit. Several lines and several concerns count, such as the cause, its effect, and the test that should have found it | Any correct answer counts (firm rule 3) | `mistake.counts` in each `request.json` |
+| A remark that is not the mistake gets a true and friendly answer, and no "wrong" | Nobody should regret a question | `answers` in each `request.json` |
+| Marcus always says what he noticed, also when there was nothing. If the player was faster, he agrees | The owner's wish: afterwards the player sees what an experienced person saw | `stepsOf` in `src/people-and-time/coworker-requests.ts` |
+| Marcus and Sam ask around 10 am and 2 pm, one each, and in an order that chance decides | One in the morning and one in the afternoon. It must not be clear from the time whose it is | `ASKS_FOR_REVIEW` in `src/people-and-time/timing.ts` |
+| They wait while a question from Diane is open, and during the times of the day when nobody chats without a reason | Two things that want something at once are too many, and the player also needs time to work in peace | `sendPlanned` in `src/people-and-time/day.ts`, `QUIET_TIMES` in `src/people-and-time/timing.ts` |
+| Without the player, the others begin after 150 story minutes, or 25 real ones. They wait while the player has the page open | Long enough for a break between two tickets. Nobody should lose a review that is half done | `COWORKER_REQUEST` in `src/people-and-time/timing.ts`, `isReading` in `src/shared/coworker-requests.ts` |
+| After a review, everything is over in less than 14 story minutes, which is about two real ones | The player can stay and watch, or go on and come back | The same numbers |
+| At 5 pm the others finish what is open, all at once | Tomorrow has only the standup, and nobody should look at something half done | `finishCoworkerRequests` in `src/people-and-time/coworker-requests.ts` |
+| The code of each pull request really runs in a check, with and without its mistake | A text that claims something untrue about the code would teach the wrong thing | `checks/compiler/coworker-requests.ts` |
+| `hitch` in Rash can do all of it: `hitch diff 60`, `hitch comment 60 Count.cs:12 1`, `hitch review 60`, `hitch approve 60` | Everything works in Rash, too | `src/developer-tools/terminal/hitch-command.ts` |
+| Their numbers start at 50 | The player's own start at 1, and Rash must not mix them up | `number` in `src/shared/formats/coworker-request-schema.ts` |
+| A day from before this change has none. They begin with the next day | A day keeps the rules that it began with | `coworkerRequests` in `newGameState()`. Without it, a day is an old one |
 
 ## The blue screen
 

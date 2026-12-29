@@ -2,12 +2,12 @@ import "./style.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserStorage } from "../core/browser-storage.ts";
 import { runClock } from "../core/clock.ts";
-import { loadMissions } from "../core/content.ts";
+import { loadCoworkerRequests, loadMissions } from "../core/content.ts";
 import { createGame } from "../core/game.ts";
 import { canOpen, keepSaved } from "../core/save.ts";
 import { waitForOtherTabs } from "../core/single-tab.ts";
 import { chooseCrash } from "../core/todays-crash.ts";
-import { chooseMissions, withToday } from "../core/todays-missions.ts";
+import { chooseCoworkerRequests, chooseMissions, withToday } from "../core/todays-missions.ts";
 import { GameContext } from "../shared/hooks.ts";
 import { FIRST_MISSIONS, type MissionId } from "../shared/missions.ts";
 import type { Game } from "../shared/parts.ts";
@@ -24,6 +24,8 @@ declare global {
     todaysMissions?: readonly MissionId[] | "by chance";
     /** Also only there: when the computer of a new day crashes at the earliest (PC-6). Left out, it does not. */
     todaysCrash?: StoryMinutes;
+    /** Also only there: the coworkers' pull requests of a new day (PC-14). Left out, there are none. */
+    todaysCoworkerRequests?: readonly string[];
   }
 }
 
@@ -55,6 +57,11 @@ async function chooseToday(missions: Game["missions"]): Promise<readonly Mission
   return chooseMissions(missions, await storage.loadPlayed().catch(() => ({})));
 }
 
+async function chooseToReview(requests: Game["coworkerRequests"]): Promise<readonly string[]> {
+  return import.meta.env.MODE === "check" ? window.todaysCoworkerRequests ?? []
+    : chooseCoworkerRequests(requests, await storage.loadPlayed().catch(() => ({})));
+}
+
 async function start(): Promise<void> {
   root.render(<p>Loading…</p>);
   await waitForOtherTabs(() => {
@@ -75,7 +82,9 @@ async function start(): Promise<void> {
   const missions = await loadMissions();
   const today = stored === undefined ? await chooseToday(missions) : undefined;
   const crashAt = stored !== undefined ? undefined : import.meta.env.MODE === "check" ? window.todaysCrash : chooseCrash();
-  const game = createGame({ parts, missions, today, crashAt, save: stored });
+  const coworkerRequests = loadCoworkerRequests();
+  const toReview = stored === undefined ? await chooseToReview(coworkerRequests) : undefined;
+  const game = createGame({ parts, missions, today, crashAt, coworkerRequests, toReview, save: stored });
   if (import.meta.env.MODE !== "production") {
     window.game = game;
   }

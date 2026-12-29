@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "repository": "loan-application",
+  "number": 64,
+  "author": "sam",
+  "branch": "newest-first",
+  "title": "Show the newest loan applications first",
+  "text": "The branches read this list from the top, and the newest applications were at the bottom.\n\nNow each row says when the application came in, and the newest one comes first. I tried it with everything that we got last week, and the order was right.",
+  "answers": {
+    "wrong result": "Hm, I don't see it at that line. What would the page show there? I'll go through the values once more, though.",
+    "crash": "Every application has a date, the database insists on it. So there's always something to show and to compare. An empty list is just an empty table.",
+    "twice": "The page only shows things. You can open it as often as you like, and nothing changes. I open it a lot.",
+    "silent": "If the list doesn't load, the page shows the error, same as before. There's nothing here that swallows one.",
+    "slow": "It's a few hundred applications, and most of them are from people who wanted a tractor. The browser sorts that before you notice.",
+    "exposed": "The list is only for the loan desk, and they see all of this already. The only new thing is the date."
+  },
+  "mistake": {
+    "counts": [
+      { "concerns": ["wrong result"], "file": "src/LoanApplication.Pages/pages/ApplicationList.tsx", "from": "receivedOn: string;", "to": "b.receivedOn.localeCompare" },
+      { "concerns": ["wrong result"], "file": "src/LoanApplication.Pages/pages/ApplicationList.tsx", "from": "newestFirst(applications).map", "to": "{application.receivedOn}" },
+      { "concerns": ["wrong result"], "file": "src/LoanApplication.Server/Models/ApplicationListModel.cs", "from": "ReceivedOn = application.ReceivedOn", "to": "public string ReceivedOn { get; }" }
+    ],
+    "place": { "file": "src/LoanApplication.Pages/pages/ApplicationList.tsx", "line": "b.receivedOn.localeCompare" },
+    "found": "Oh no, you're right. By the time the page sorts them, the dates are text. So \"9/30/2015\" comes before \"11/16/2015\", because a 9 is more than a 1. Last week every day had two digits, and that's the only reason it looked right. The server still has real dates, so it gets to sort them. Thank you!",
+    "noticed": "One thing before the merge. By the time the page sorts them, the dates are text. As text, \"9/30/2015\" is more than \"11/16/2015\", so September comes out on top of November. Last week every day had two digits, and that's why it looked right. The server still has real dates. I'd let it do the sorting.",
+    "agrees": "I had the same line on my list. Dates that became text are how I lost most of 2009. Sorting on the server is right.",
+    "correction": "Sort by the real date, on the server"
+  }
+}

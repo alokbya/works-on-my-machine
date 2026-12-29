@@ -28,7 +28,7 @@ const fail = (stderr: string, exitCode = 1) => ({ stdout: "", stderr: stderr.end
 const COMPILED = "MZ\u0090 This program cannot be run in DOS mode. It has tried.\n";
 
 /** What Rash uses of the player's tools. */
-export type ShellTools = Pick<Tools, "repository" | "requests" | "ticketNumber" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "whenReady">;
+export type ShellTools = Pick<Tools, "repository" | "requests" | "reviews" | "ticketNumber" | "git" | "build" | "compileOrTest" | "keepOutputs" | "database" | "whenReady">;
 
 export function createShell(game: Game, tools: ShellTools, state: () => DeveloperState, update: (change: Partial<DiskState>) => void) {
   const fs = new InMemoryFs();
@@ -213,7 +213,7 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
   const names: Names = {
     gitCommands: () => commandsIn(state()),
     branch: () => currentBranch(state()),
-    requests: () => state().requests?.map(({ number }) => String(number)) ?? [],
+    requests: () => [...state().requests?.map(({ number }) => String(number)) ?? [], ...tools.reviews.all().map(({ request }) => String(request.number))],
     tickets: () => game.getState().today.flatMap((id) => {
       const progress = game.getState().missions[id];
       return progress.status === "open" && !progress.closedEarly ? game.missions[id]?.ticket.number ?? [] : [];

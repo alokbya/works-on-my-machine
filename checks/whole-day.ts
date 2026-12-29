@@ -9,12 +9,13 @@ import { TEST_SITE } from "../src/shared/state.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesOfAnswer, filesWithAnswer } from "./answers.ts";
 import { openSite } from "./browser-page.ts";
+import { coworkerRequestIds } from "./coworker-request-format.ts";
 import { readContent } from "./files.ts";
 import { BANK } from "./bank-files.ts";
 import { commitAndPush, mergeAndDeploy, openRequest, openTool, replaceFile, ticketCloses } from "./play.ts";
 import { createReport } from "./report.ts";
 import { pose, turnTo, walkTo } from "./walk.ts";
-import { state, waitForGame } from "./window-game.ts";
+import { passUntil, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
 const site = await openSite("dist-checks/game");
@@ -80,6 +81,9 @@ async function finishTicket(mission: MissionId): Promise<void> {
   await ticketCloses(page, mission);
   await openTool(page, "Tickets");
 }
+
+/** Two coworkers ask for a review on this day, too. The player never answers them, and nothing has to wait for that (PC-14). */
+await page.addInitScript((ids) => { window.todaysCoworkerRequests = ids; }, coworkerRequestIds(content).filter((_, index) => index % 2 === 0));
 
 await step("The commute can be skipped as soon as the compiler is ready, and the signature form opens", async () => {
   await page.goto(site.url);
@@ -177,6 +181,10 @@ await step("Ticket 3: from the missing column over a merge conflict to the close
   await picture("mission-3-both-columns");
 });
 
+await step("A coworker asks for a review, which the player leaves to the others", async () => {
+  await passUntil(page, async () => (await state(page)).coworkerRequests!.some(({ status }) => status === "open"), 120);
+  await picture("asked-for-a-review");
+});
 await step("With three closed tickets the player goes home early", async () => {
   await page.getByRole("button", { name: "Go home" }).first().click();
   await panel("Go home").getByRole("button", { name: "Go home" }).click();
@@ -192,6 +200,12 @@ await step("The final standup leads to a score that adds up", async () => {
   await picture("score");
   const { story, people } = await state(page);
   assert.deepEqual(story.score, { tickets: 60, opinion: Math.round(people.opinion / 4), update: 15 });
+});
+await step("What the coworkers wanted to have reviewed is done without the player", async () => {
+  const { coworkerRequests } = await state(page);
+  assert.equal(coworkerRequests?.length, 2);
+  assert.ok(coworkerRequests.some(({ status }) => status === "merged"));
+  assert.ok(coworkerRequests.every(({ status, review }) => status !== "open" && !review));
 });
 await step("Nothing went wrong on the page during the whole day", () => Promise.resolve(assert.deepEqual(problems, [])));
 

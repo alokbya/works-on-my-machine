@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "repository": "nightly-job",
+  "number": 121,
+  "author": "marcus",
+  "branch": "paper-fee-once",
+  "title": "Let the paper fee survive a second start",
+  "text": "When the nightly job stops at 2:13, somebody starts it again by hand in the morning, and it begins with the first step. The first step is the fee for paper statements.\n\nThe table takes one fee per account and month (there is a UNIQUE on both), so the second start failed right there. Now the step leaves out the accounts that already have their fee, and the log says how many have one.",
+  "answers": {
+    "wrong result": "I counted by hand for November, on paper, which felt right for this one. Everybody with paper statements has the fee, and nobody else does. The amount is the same two dollars as before.",
+    "crash": "It used to, on the second start. The table refuses a second fee, and NOT EXISTS makes sure that nobody asks for one. Without any accounts it inserts nothing and counts zero.",
+    "twice": "That's the right question for this job. Here it's the point of the change: NOT EXISTS leaves out everybody who has the fee for that month. And if I got that wrong, the UNIQUE on the table would still refuse a second one.",
+    "silent": "If the database says no, the exception goes all the way up and the job turns red. I didn't touch that. The log has a number now, so a night with zero fees looks odd to whoever reads it.",
+    "slow": "It looks like a query inside a query, and it is one. But the UNIQUE comes with an index on exactly these two columns, so it's one short look per account. The job has all night, except for 2:13.",
+    "exposed": "The log gets a number and a month. No names and no accounts."
+  },
+  "fine": "For whoever reads this later: the NOT EXISTS is about the same account and the same month, so a run that stopped halfway gets completed, and a run that finished changes nothing. December starts from zero again. I looked for a hole in that for longer than it took me to write it, and I didn't find one."
+}

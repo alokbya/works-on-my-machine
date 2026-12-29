@@ -2,12 +2,13 @@
 
 **Owner:** step 3 first, because it moves the C# compiler here and needs the first version of every tool. Then the Developer tools session (step 4).
 
-**Covers:** PC-1 to PC-4 for Lanternworks Studio, Rowkeeper, Git and Build Mule, branches and pull requests (PC-11), DAY-2, what a right-click offers in these windows (PC-10), and "an infinite loop does not freeze the game" from section 11.
+**Covers:** PC-1 to PC-4 for Lanternworks Studio, Rowkeeper, Git and Build Mule, branches and pull requests (PC-11), the player's review of coworkers' pull requests (PC-14), DAY-2, what a right-click offers in these windows (PC-10), and "an infinite loop does not freeze the game" from section 11.
 
 ## Receives
 
 - `code/pushed` and `code/branch-pushed` from its own Git, which start Build Mule.
 - `pull-request/commented`, for what Marcus says about a pull request. People and time decides what he says and when, and whether he asks for a change (`asksForChange`). An open request blocks the merge until the player pushes or sends `pull-request/replied`.
+- `state.coworkerRequests` and `game.coworkerRequests`: the pull requests of coworkers, and how far each one is. People and time decides when they open, and everything that the coworkers say and do.
 - `story/left-office`: Marcus reads and merges what is open, and `pull-request/morning-over` lets Story begin the standup.
 - The service `react`, for type errors in `.tsx` files and for a mission's `pageChecks`.
 - `game.missions`: the hidden tests and `seedSql` of each mission. `withHiddenTests` in `src/shared/formats/mission.ts` puts the hidden tests in place.
@@ -18,7 +19,7 @@
 - `Studio`, `Rowkeeper`, `BuildMule` and `Terminal`: the contents of four windows.
 - `PullRequests`: the website of Hitching Post. The Browser window shows it at `REQUESTS_SITE`. The command `hitch` in Rash does the same.
 - The services `csharp`, `database` and `repository`, described in `src/shared/computer.ts`, and `disk`, described in `src/shared/disk.ts`.
-- Events: `code/file-opened`, `code/build-started`, `code/built`, `code/committed`, `code/pushed` (something new is on the server's `master`), `code/branch-pushed`, `code/pulled`, `pull-request/opened`, `pull-request/reviewed`, `pull-request/replied`, `pull-request/merged`, `pull-request/morning-over`, `mission/in-review`, `mission/needs-work`, `mission/closed-early`, `mission/ticket-closed`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`.
+- Events: `code/file-opened`, `code/build-started`, `code/built`, `code/committed`, `code/pushed` (something new is on the server's `master`), `code/branch-pushed`, `code/pulled`, `pull-request/opened`, `pull-request/reviewed`, `pull-request/replied`, `pull-request/merged`, `pull-request/morning-over`, `mission/in-review`, `mission/needs-work`, `mission/closed-early`, `mission/ticket-closed`, `build-mule/started`, `build-mule/finished`, `site/deployed`, `code/reviewed`, `database/queried`, `coworker-request/reviewed`.
 
 `site/deployed` decides whether a ticket can be closed. Build Mule sends it after a build that passes, with every mission whose hidden checks pass too. If only the test is missing that a ticket asks for, the mission is under `untested`. Then `pull-requests.ts` closes the tickets of merged pull requests that are solved, and sends `mission/needs-work` for the others.
 
@@ -36,6 +37,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `repository.ts`, `git/` | Commit, push, pull, merge and everything about branches, with real Git objects from isomorphic-git |
 | `branches.ts` | Reads and changes the names of branches: on the player's computer, on the server, and what the player's computer last heard from the server |
 | `pull-requests.ts`, `requests/` | The rules for a merge into `master`, which ticket a pull request closes, Wednesday morning, and the website of Hitching Post |
+| `coworker-requests.ts` | The player's review of a coworker's pull request, for the website and for Rash: the remarks that are not sent yet, what can be marked, and what stands on the page in which order. `requests/CoworkerRequest.tsx` has what only its page has. `requests/RequestPage.tsx` is the layout for both kinds of pull requests, `requests/reviewers.ts` says what each reviewer has done, and `requests/ChangedFiles.tsx` shows a change |
 | `disk.ts` | The player's files in one place (PC-8): the bank's code from `files`, and everything else from `home` and `folders` |
 | `paths.ts` | Folders, file names, and the search in all files |
 | `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |
@@ -61,6 +63,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 - **More than one ticket can be open**, because the next one arrives while the last one is in review. `currentMission` in `src/shared/state.ts` says which one the player works on. Events about commits, pushes and builds have a `mission`, except on an old day and for coworkers.
 - **A ticket that the player closed before the merge is still `open` in the state**, with `closedEarly`. Show its status with `describeStatus` in `src/shared/missions.ts`. `mission/needs-work` with `reopened` says that such a ticket is open again. `hasRequest` says whether the ticket has an open pull request, also when its build failed and `inReview` is false. Days from before this have no `hasRequest`, and then `inReview` counts.
 - A day from the first version of PC-11 has pull requests without `ticket`, `reviewers` and `repository`. `start` in `pull-requests.ts` adds the ticket to the open ones.
+- **Coworkers' pull requests are not in `state.requests`.** They have no branch, no build and no commits, only two or three versions of a few files from `content/coworker-requests`. `reviewDrafts` in `state.ts` keeps the remarks until the player sends them. Neither the page nor Rash may show whether a remark is right: the answer of the author does that.
 - When a pull request is opened or gets a new commit, `review.ts` compares it with the place where its branch left `master`, and sends `pull-request/reviewed`. On an old day: after `site/deployed` with a ticket solved, it compares that commit with the code from when the ticket arrived, and sends `code/reviewed`, and does the same after every later push until the next ticket is solved. In both cases it runs the tests twice, with the change and with the old C#.
 - A coworker's commit is pushed when its `when` is due, only while its mission is open. Build Mule builds it too. [docs/mission-format.md](../../docs/mission-format.md) says why a commit that changes an existing file waits for the player's first one.
 - Studio saves every change at once. A pull is refused while changes are not committed.

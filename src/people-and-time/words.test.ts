@@ -8,6 +8,7 @@ import { writeAbout } from "../shared/player-text.ts";
 import * as checkIns from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import * as commands from "./words/commands.ts";
+import * as coworkerRequests from "./words/coworker-requests.ts";
 import * as crash from "./words/crash.ts";
 import * as power from "./words/power.ts";
 import * as duck from "./words/duck.ts";
@@ -26,7 +27,7 @@ function textsIn(value: unknown, key = ""): string[] {
   }
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
 }
-const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, commands.general(true), commands.general(false), requests, changes, crash, duck, marcus, power, review, talks, thoughts, visits]);
+const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, commands.general(true), commands.general(false), coworkerRequests, requests, changes, crash, duck, marcus, power, review, talks, thoughts, visits]);
 
 it("names no real brand and uses only placeholders that exist", () => {
   expect(all.length).toBeGreaterThan(300);

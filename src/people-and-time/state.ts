@@ -40,6 +40,8 @@ export interface PlannedMessage {
   readonly useful: boolean;
   readonly replies: readonly Reply[];
   readonly needsTicket?: boolean;
+  /** PC-14: the coworker's pull request that opens when this message arrives. */
+  readonly opens?: string;
 }
 
 export interface Line {

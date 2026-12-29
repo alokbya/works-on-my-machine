@@ -8,6 +8,7 @@ import type { Game, OwnData } from "../shared/parts.ts";
 import { currentMission } from "../shared/state.ts";
 import { createBuildMule } from "./build-mule.ts";
 import { createBuilds } from "./builds.ts";
+import { createReviews } from "./coworker-requests.ts";
 import { CSharp } from "./csharp/client.ts";
 import { createDatabase } from "./database/client.ts";
 import { applyDecisions, type Decisions } from "./git/conflicts.ts";
@@ -64,6 +65,8 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     onChanged: reviewer.addRequest,
     finishBuilds: mule.finishAll,
   });
+
+  const reviews = createReviews({ game, own });
 
   const keepOutputs = (outputs: NonNullable<DeveloperState["outputs"]>) => update({ outputs });
 
@@ -157,6 +160,7 @@ function createTools(game: Game, own: OwnData<DeveloperState>) {
     database,
     repository,
     requests,
+    reviews,
     disk,
     updateStudio,
     studioState: () => own.getState().studio,

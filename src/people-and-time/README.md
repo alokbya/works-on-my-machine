@@ -2,7 +2,7 @@
 
 **Owner:** the People and time session (step 4). The clock itself is in `src/core`.
 
-**Covers:** PPL-1 to PPL-7, BRK-1 to BRK-4, the talk with the rubber duck (OFF-8), what people say about a crash (PC-6), the team's opinion in section 8, and DAY-4 in chat.
+**Covers:** PPL-1 to PPL-8, BRK-1 to BRK-4, the talk with the rubber duck (OFF-8), what people say about a crash (PC-6), the team's opinion in section 8, and DAY-4 in chat.
 
 ## Receives
 
@@ -13,6 +13,7 @@
 - `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. For some things he asks for a change first, and approves after a push or a reason (PPL-7). He writes nothing after 5 pm. What he merges on Wednesday morning is in Developer tools. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
 - `mission/needs-work`: when merged code does not solve its ticket, or when the test is missing that the ticket asks for, whoever reported the ticket says so in the chat. For a ticket that was closed before the merge, Marcus says it when its pull request was closed or when the build of `master` failed.
 - `mission/closed-early`: a few minutes later, Diane or Marcus asks why the pull request is not merged, once per ticket.
+- `game.coworkerRequests`, the pull requests that coworkers want to have reviewed today (PC-14), and `coworker-request/reviewed` for the player's review.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 
@@ -22,7 +23,7 @@
 - `Visit`: talking in person, at the bottom of the view. It shows a visitor when `state.people.visitor` has arrived and the player is at the desk, and a short talk after `player/approached`. The keys 1 to 3 choose an answer, so it also works while the mouse is captured for walking.
 - `Thought`: the idea after a break. It waits while the player holds the phone or talks to the duck.
 - `Duck`: explaining the problem to the rubber duck. The app shows it while `state.player.holding` is `"duck"`.
-- Events: `chat/message-received`, `chat/replied`, `chat/read`, `talk/started` and `talk/ended` around everything that someone says to the player in person, `visit/started`, `visit/arrived`, `visit/ended`, `pull-request/commented`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
+- Events: `chat/message-received`, `chat/replied`, `chat/read`, `talk/started` and `talk/ended` around everything that someone says to the player in person, `visit/started`, `visit/arrived`, `visit/ended`, `pull-request/commented`, `coworker-request/opened`, `coworker-request/commented`, `coworker-request/corrected`, `coworker-request/merged`, `person/went-to`, `opinion/changed`, `mission/hint-given`.
 
 Computer shows the notification for a new message, so that it also appears while Deskside is closed.
 
@@ -41,6 +42,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `commands.ts` | The commands that Marcus pastes. A line of a message that starts with `$ ` is a command, and gets a Copy button |
 | `pull-requests.ts` | What Marcus writes in a pull request: a request for a change, his approval, and what he thinks of a reason. `words/pull-requests.ts` has the words around his questions, and `words/requested-changes.ts` has what he wants changed, with the player's reasons |
 | `review.ts` | Which questions he asks, for a pull request and for the chat of a day without them. Developer tools finds what he can ask about, and `words/review.ts` has the questions |
+| `coworker-requests.ts` | The coworkers' own pull requests: who asks when, who answers what, and what happens without the player. `stepsOf` has the whole order. `words/coworker-requests.ts` has the words that fit all of them, and each `request.json` in `content/coworker-requests` has the others |
 | `talks.ts` | Talking in person |
 | `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |
 | `state.ts` | This folder's saved data |
@@ -59,6 +61,8 @@ Every other folder. Office draws the people, and Story runs both standups.
 ## Good to know
 
 - **The duck knows only what the player did**, from events such as `database/queried` and `code/pushed`. Nothing reads the player's sentences. What the character notices is always a skipped step of the work, and never a clue about a ticket.
+- **A step of a coworker's pull request is due once a minute, never on every tick.** An event that is sent from inside a listener waits for its turn, so a second look before that would do the same step again. What comes next is counted from the comments that are there already, so nothing about it is saved here.
+- **Nobody may ever mention a review that the player did not do**, and none of it changes the opinion.
 - `visit/arrived` comes from here when the story reaches `arrivesAt`. Nobody waits for Office.
 - After `visit/arrived`, the player cannot look at the monitor or open the notebook until `visit/ended`. A player who is away from the desk keeps their phone, and finds Diane waiting (PPL-3). Other visitors leave after 3 minutes.
 - After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.

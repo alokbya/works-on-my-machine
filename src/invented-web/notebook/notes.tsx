@@ -297,7 +297,8 @@ export const notes: readonly Note[] = [
         </ol>
         <p>Then <u>I</u> press <b>Merge</b>. The ticket closes when the test site is right. Not right? It stays open.</p>
         <p>Something to change? Push to the same branch.</p>
-        <p>In Rash: <b>hitch show</b>, <b>hitch merge</b>. <b>hitch help</b> knows the rest.</p>
+        <p>I <u>can</u> review the others', too. Nobody waits for me.</p>
+        <p>In Rash: <b>hitch help</b> knows all of it.</p>
         <Aside>Still open when I go home? Marcus reads it at seven and merges it. Red ones and conflicts stay mine.</Aside>
       </>
     ),

@@ -37,6 +37,8 @@ export interface CompilerPage {
   /** What Marcus could ask about the change from the first files to the second ones. */
   review(before: SourceFiles, after: SourceFiles, mission: Mission): Promise<readonly ReviewRemark[]>;
   openPage(files: SourceFiles, path: string): Promise<SiteResponse>;
+  /** The text of a page. Throws when it does not open. */
+  showPage(files: SourceFiles, path: string): Promise<string>;
   query(sql: string): Promise<QueryResult>;
   /** The longest time that the page itself did not react, in milliseconds. */
   longestFreeze(): number;
@@ -114,6 +116,17 @@ window.compilerPage = {
     before, after, lines: ownLines(before, after), names: namesIn(mission), failingTests: mission.failingTest?.file ?? "",
   }, mission),
   openPage: async (sources, path) => csharp.openPage(sources, await database.service.copy(), path),
+  async showPage(sources, path) {
+    const response = await csharp.openPage(sources, await database.service.copy(), path);
+    if (response.kind !== "page") {
+      throw new Error(`${path} did not open: ${JSON.stringify(response)}`);
+    }
+    const { text, error } = await services.react.render(sources, response.view, response.data);
+    if (error) {
+      throw new Error(error);
+    }
+    return text;
+  },
   query: database.service.query,
   longestFreeze: () => longestFreeze,
 };

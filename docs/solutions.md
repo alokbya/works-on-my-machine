@@ -1,6 +1,6 @@
 # Solutions
 
-**This page gives everything away.** Each mission is folded up, so you can open one without seeing the others.
+**This page gives everything away.** Each mission is folded up, so you can open one without seeing the others. The pull requests of coworkers are at the end, folded up as well.
 
 This is one good solution for each mission: what a senior engineer would push, with its tests. Other solutions are just as right, and the game accepts them all (rule 3 in [INTENT.md](../INTENT.md)). Players never see this page or its code: the website leaves out every `answers/` folder, and `npm run check -- website` looks for the solutions in the finished files.
 
@@ -233,5 +233,63 @@ Fee = WireFee.For(amount)?.ToString("C") ?? "Ask the wire desk";
 **Also right.** `From(1000.01m, 25m)` one cent later, an `if` in front of a ladder without an end, a ladder that counts cents, `Find` with a `catch` for `OffTheLadderException`, or the words in the React page.
 
 **How the game knows that there is a test.** It moves $50,000 by one cent, up and down, and runs the player's own tests each time. If all of them pass, the test is missing, and the ticket says so. A test that only asks for $75,000, or only for $50,000, isn't enough. See `limitTest` in [mission-format.md](mission-format.md).
+
+</details>
+
+## Coworkers' pull requests
+
+The player can review these (PC-14). Each fold says whether there is a mistake, and which remarks count. The code is in `content/coworker-requests`, and `npm run check -- compiler` runs it to prove all of this.
+
+### nightly-job #118: Ask the file share three times
+
+<details>
+<summary>Show what Marcus noticed</summary>
+
+**There is a mistake.** After the third failure, `Read` in `PaymentFile.cs` returns an empty list. `PostPayments` then writes "0 payments", marks the day as done, and the job turns green. A whole day of card payments is missing, and nobody hears about it.
+
+**What counts.** "Silent" or "wrong result" on any line from the `for` to the `return` in `PaymentFile.cs`, or in `PostPayments.cs` from the call of `Read` to the line for the log. "Silent" on the new test, which never tries three failures.
+
+**The correction** lets the third exception out. The `when` belongs to C# 6:
+
+```csharp
+catch (IOException) when (attempt < Attempts)
+```
+
+The loop has no end of its own anymore, so the compiler does not ask for a `return` after it. A new test, `StopsTheJobWhenTheShareStaysAway`, proves it.
+
+</details>
+
+### nightly-job #121: Let the paper fee survive a second start
+
+<details>
+<summary>Show what Marcus noticed</summary>
+
+**There is no mistake.** `NOT EXISTS` looks for a fee with the same account and the same month, so a second start charges nobody twice, and an account that was missed the first time still gets its fee. A unique index on both columns protects the table, too.
+
+</details>
+
+### loan-application #64: Show the newest loan applications first
+
+<details>
+<summary>Show what Marcus noticed</summary>
+
+**There is a mistake.** `ReceivedOn` is a text such as "11/16/2015", and `localeCompare` sorts texts by their letters. So 9/30 comes before 11/16, because 9 is after 1. The order is only right as long as all dates have the same number of digits and are in the same year.
+
+**What counts.** "Wrong result" on the function that sorts, on the place that calls it, on the cell with the date, or on `ReceivedOn` in `ApplicationListModel.cs`, where the date turns into a text.
+
+**The correction** sorts on the server, where it is still a date:
+
+```csharp
+.OrderByDescending(application => application.ReceivedOn)
+```
+
+</details>
+
+### loan-application #67: Show only the end of the account number
+
+<details>
+<summary>Show what Marcus noticed</summary>
+
+**There is no mistake.** The query already cuts the number with `substr(account_number, -4)`, so the full number never reaches the server's model, the page, or the browser's developer tools. A page that receives the whole number and only hides it would be a mistake.
 
 </details>

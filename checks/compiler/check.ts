@@ -2,7 +2,7 @@
 // endless loops, and the pages of the bank's app.
 //   npm run check -- compiler
 //
-// Fourteen visitors run at the same time, each with its own compiler.
+// Fifteen visitors run at the same time, each with its own compiler.
 
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
@@ -17,6 +17,7 @@ import { readContent } from "../files.ts";
 import { missionIds } from "../mission-format.ts";
 import { createReport } from "../report.ts";
 import { checkCompletion } from "./completion.ts";
+import { checkCoworkerRequests } from "./coworker-requests.ts";
 import type {} from "./main.ts";
 import { checkPackages } from "./packages.ts";
 import { buildPage } from "./page.ts";
@@ -187,6 +188,8 @@ await Promise.all([
       await check(`${day.map(({ id }) => id).join(", ")} can be on one day`, () => checkDay(page, day));
     }
   })),
+
+  group("Coworkers' pull requests", { locale: "de-DE", timezoneId: "Pacific/Auckland" }, (page) => checkCoworkerRequests(page, content, check)),
 
   group("React", {}, async (page) => {
     const withoutHiddenTests = { ...bank, hiddenTests: {}, pageChecks: [{ path: "/customers/2", shows: ["Walter Lindqvist", "Open"], hides: ["N/A"] }] };

@@ -6,9 +6,11 @@
 //                            the ticket closes, or needs the player again ◄─ solved or not? ◄──┘
 //
 // One developer has to approve, and never the one who wrote it. Marcus always does (firm rule 3). What he asks comes from
-// People and time, as events. A pull request also needs a build that passed and a branch without conflicts, because the
-// bank's test site gets whatever is on master. After 5 pm nobody is there to approve. Marcus comes in early on Wednesday,
-// and reads and merges what is left, before the standup.
+// People and time, as events. He may ask for one change first. Then the player pushes something, or gives a reason to
+// leave it, and after either one he approves. A pull request also needs a build that passed and a branch without
+// conflicts, because the bank's test site gets whatever is on master. After 5 pm nobody is there to approve. Marcus comes
+// in early on Wednesday, and reads and merges what is left, before the standup. An answer that is missing by then does not
+// stop him, because he asked too late.
 
 import type { CommitId, SourceFiles } from "../shared/computer.ts";
 import type { GameEventOf } from "../shared/events.ts";
@@ -29,6 +31,11 @@ export interface RequestComment {
   readonly at: number;
   readonly text: string;
   readonly approves?: boolean;
+  /** The approval waits for a push, or for one of the replies: a reason to leave everything as it is. */
+  readonly asksForChange?: boolean;
+  /** The place that the comment is about. Missing when it is about the whole change. */
+  readonly file?: string;
+  readonly line?: number;
   /** What the player can still answer. Missing for most comments, and after an answer. */
   readonly replies?: readonly string[];
 }
@@ -78,6 +85,18 @@ export const reviewersFor = (author: string): PersonId[] => DEVELOPERS.filter((i
 export const approvalsOf = ({ author, comments }: Pick<PullRequest, "author" | "comments">): PersonId[] =>
   [...new Set(comments.flatMap(({ from, approves }) => approves && from !== "player" && PEOPLE[from].name !== author ? [from] : []))];
 
+/** After a push, nobody waits for the player's answer to a requested change anymore. Whatever the push does, it is the answer. */
+const withoutRequest = (comments: readonly RequestComment[]): RequestComment[] =>
+  comments.map(({ replies, ...comment }) => replies && !comment.asksForChange ? { ...comment, replies } : comment);
+
+/** The change that somebody asks for before the approval. Without replies, the player has answered, or pushed something. */
+export const askedChange = (request: Pick<PullRequest, "author" | "comments">): RequestComment | undefined =>
+  approvalsOf(request).length < APPROVALS_NEEDED ? request.comments.findLast(({ asksForChange }) => asksForChange) : undefined;
+
+/** Where a comment belongs, such as "CustomerList.tsx, line 12". */
+export const placeOf = ({ file, line }: Pick<RequestComment, "file" | "line">): string | undefined =>
+  file && `${fileName(file)}${line ? `, line ${line}` : ""}`;
+
 /** The last build of what the pull request holds now. */
 export const buildOf = ({ head }: Pick<PullRequest, "head">, builds: readonly MuleBuild[]): MuleBuild | undefined =>
   builds.findLast(({ commit }) => commit === head);
@@ -102,14 +121,17 @@ export function whatIsMissing(request: PullRequest, builds: readonly MuleBuild[]
   if (conflicts && conflicts.length > 0) {
     return `${conflicts.map(fileName).join(", ")} was changed on ${MASTER} too, on the same lines. Bring ${request.branch} up to date with ${MASTER}, decide what stays, and push again.`;
   }
-  if (!build || isBuilding(build)) {
-    return "Build Mule is still testing the branch.";
-  }
-  if (build.status !== "passed") {
+  if (build && !isBuilding(build) && build.status !== "passed") {
     return "The build of this branch failed. Push a commit that repairs it, and Build Mule tries again.";
   }
+  if (askedChange(request)?.replies) {
+    return `Marcus asks for a change. Push one to ${request.branch}, or say why it stays as it is.${isLate ? " He has gone home, so it can wait: tomorrow at seven he approves it either way." : ""}`;
+  }
+  if (isBuilding(build)) {
+    return "Build Mule is still testing the branch.";
+  }
   if (approvalsOf(request).length < APPROVALS_NEEDED) {
-    return isLate ? READER_IS_GONE : "Marcus is still reading.";
+    return isLate ? READER_IS_GONE : askedChange(request) ? "Marcus is looking at it again." : "Marcus is still reading.";
   }
   return conflicts === null ? `Looking for conflicts with ${MASTER}.` : null;
 }
@@ -123,16 +145,28 @@ export interface Check {
 export function checksOf(request: PullRequest, builds: readonly MuleBuild[], conflicts: readonly string[] | null, isLate: boolean): Check[] {
   const build = buildOf(request, builds);
   const approvals = approvalsOf(request);
+  const asked = askedChange(request);
   return [
     !build || isBuilding(build) ? { is: "wait", text: "Build Mule is testing the branch." }
       : build.status === "passed" ? { is: "ok", text: `Build #${build.number} passed.` }
         : { is: "no", text: `Build #${build.number} failed. Build Mule has the log.` },
     approvals.length >= APPROVALS_NEEDED ? { is: "ok", text: `${approvals.map((id) => PEOPLE[id].name).join(" and ")} approved the change.` }
+      : asked?.replies ? { is: "no", text: "Marcus asks for a change." }
+      : asked && !isLate ? { is: "wait", text: "Marcus is looking at it again." }
       : { is: "wait", text: isLate ? "Nobody has approved it yet, and everybody has gone home." : "Marcus is reading the change. One approval is enough, but it cannot be your own." },
     !conflicts ? { is: "wait", text: `Looking for conflicts with ${MASTER}.` }
       : conflicts.length > 0 ? { is: "no", text: `Conflicts with ${MASTER} in ${conflicts.map(fileName).join(", ")}.` }
         : { is: "ok", text: `No conflicts with ${MASTER}.` },
   ];
+}
+
+/** What Marcus writes on Wednesday, when he approves and merges. */
+function morningWords(request: PullRequest): string {
+  const asked = request.comments.findLast(({ asksForChange }) => asksForChange);
+  return !asked ? "Read it at seven, when nobody asks me anything. Approved, and I'll merge it, too."
+    : asked.replies ? "I asked for a change yesterday, and then it was five. That's my timing and not your ticket's problem. Approved as it is, and I'll merge it, too."
+      : request.comments.at(-1)?.from === "player" ? "I read your reason with my first coffee. Approved, and I'll merge it, too."
+        : "You pushed something after I asked, so I looked again at seven. Approved, and I'll merge it, too.";
 }
 
 /** Marcus's Wednesday, in minutes since midnight. */
@@ -196,7 +230,7 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
     const [title = branch, ...text] = (commits[0] ?? news.at(-1))?.message.trim().split("\n") ?? [];
     const author = game.getState().player.fullName;
     const ticket = ticketFor([branch, ...commits.map(({ message }) => message)]);
-    const request: PullRequest = closed ? { ...closed, head, status: "open" } : {
+    const request: PullRequest = closed ? { ...closed, head, status: "open", comments: closed.head === head ? closed.comments : withoutRequest(closed.comments) } : {
       number: nextNumber(all()), repository: REPOSITORY, branch, title, text: text.join("\n").trim(), author,
       reviewers: reviewersFor(author), ...ticket && { ticket }, openedAt: secondsNow(game.getState()), head, status: "open", comments: [],
     };
@@ -237,7 +271,8 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
   /** The ticket needs the player again, unless it has another pull request that is on its way. */
   function giveBack({ number, ticket }: PullRequest, because: GameEventOf<"mission/needs-work">["because"]): void {
     if (ticket && !all().some((other) => other.ticket === ticket && other.status === "open" && other.number !== number)) {
-      game.send({ type: "mission/needs-work", mission: ticket, because });
+      const reopened = isOpen(ticket) && game.getState().missions[ticket].closedEarly === true && because !== "build";
+      game.send({ type: "mission/needs-work", mission: ticket, because, ...reopened && { reopened } });
     }
   }
 
@@ -263,7 +298,7 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
         change(number, () => ({ left: "conflict" }));
       } else {
         if (approvalsOf(request).length < APPROVALS_NEEDED) {
-          comment(number, { from: "marcus", text: "Read it at seven, when nobody asks me anything. Approved, and I'll merge it, too.", approves: true }, seconds);
+          comment(number, { from: "marcus", text: morningWords(request), approves: true }, seconds);
         }
         await mergeNow(find(number)!, { at: seconds });
         await finishBuilds();
@@ -273,6 +308,9 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
 
   async function morning(): Promise<void> {
     const { refs, builds } = own.getState();
+    const { today } = game.getState();
+    const isClosedEarly = (id: MissionId) => isOpen(id) && game.getState().missions[id].closedEarly === true;
+    const closedEarly = today.filter(isClosedEarly);
     const hasWork = refs && (all().some(({ status }) => status === "open") || builds.some(isBuilding));
     let isOver = false;
     if (hasWork) {
@@ -283,11 +321,16 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
     }
     isOver = true;
     closeTickets();
+    for (const mission of today.filter(isClosedEarly)) {
+      game.send({ type: "mission/needs-work", mission, because: "not merged", reopened: true }); // It counts only after a merge.
+    }
     const about = ({ number, ticket }: PullRequest) => ({ number, mission: ticket ?? null });
+    const reopened = closedEarly.filter(isOpen);
     const event: Morning = {
       type: "pull-request/morning-over",
       merged: all().filter(({ merged }) => merged?.by === "marcus").map(about),
       left: all().filter(({ status }) => status === "open").map((request) => ({ ...about(request), because: request.left ?? "no time" })),
+      ...reopened.length > 0 && { reopened },
     };
     own.setState({ ...own.getState(), morningIsOver: true });
     game.send(event);
@@ -305,7 +348,7 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
       const request = openFor(branch);
       if (request) {
         if (request.head !== head) {
-          change(request.number, () => ({ head }));
+          change(request.number, ({ comments }) => ({ head, comments: withoutRequest(comments) }));
           onChanged(request.number);
         }
         inReview(request);
@@ -381,14 +424,16 @@ export function createPullRequests({ game, own, repository, whenReady, onPushed,
       game.listen((event) => {
         switch (event.type) {
           case "pull-request/commented": {
-            const { number, from, text, approves = false, replies = [] } = event;
-            comment(number, { from, text, ...approves && { approves }, ...replies.length > 0 && { replies } });
+            const { number, from, text, approves = false, asksForChange = false, file, line, replies = [] } = event;
+            comment(number, {
+              from, text, ...approves && { approves }, ...asksForChange && { asksForChange }, ...file && { file }, ...line && { line }, ...replies.length > 0 && { replies },
+            });
             break;
           }
           case "build-mule/finished": {
             const request = all().find(({ head, merged, status }) => merged ? merged.commit === event.commit : status === "open" && head === event.commit);
             if (request && event.outcome !== "passed") {
-              giveBack(request, "build");
+              giveBack(request, request.merged ? "master" : "build");
             }
             break;
           }

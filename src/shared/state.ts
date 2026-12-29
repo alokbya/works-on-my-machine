@@ -80,7 +80,7 @@ export interface GameState {
  */
 export function currentMission({ today, missions }: Pick<GameState, "today" | "missions">): MissionId | undefined {
   const open = today.filter((id) => missions[id].status === "open");
-  const isWaiting = (id: MissionId) => missions[id].inReview === true;
+  const isWaiting = (id: MissionId) => missions[id].inReview === true || missions[id].closedEarly === true;
   return open.find((id) => !isWaiting(id) && !missions[id].solved) ?? open.find((id) => !isWaiting(id)) ?? open.at(-1);
 }
 
@@ -162,14 +162,17 @@ export function restartDone({ clock, computer: { crash, power } }: GameState): n
   return start ? Math.min(1, Math.floor(clock.minutes - start.since) / RESTART_LASTS) : 0;
 }
 
-/** Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). */
+/**
+ * Whether the player can go home now: at 5 pm, while staying late (DAY-8), or when every ticket is closed (DAY-10). A ticket
+ * that was closed before the merge is enough, because Marcus merges its pull request early on Wednesday (PC-11).
+ */
 export function canLeaveOffice(state: GameState): boolean {
   switch (state.story.stage) {
     case "five-pm":
     case "late":
       return true;
     case "work":
-      return state.today.every((id) => state.missions[id].status === "closed");
+      return state.today.every((id) => state.missions[id].status === "closed" || state.missions[id].closedEarly);
     default:
       return false;
   }

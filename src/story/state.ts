@@ -35,6 +35,8 @@ export interface Morning {
   readonly merged: readonly (MissionId | null)[];
   /** Why the others are still open. */
   readonly left: readonly ("build" | "conflict" | "no time")[];
+  /** The tickets that the player had closed before the merge, and that are open again. */
+  readonly reopened?: readonly MissionId[];
 }
 
 export interface StoryState {

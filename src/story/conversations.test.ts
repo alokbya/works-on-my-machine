@@ -31,7 +31,8 @@ const facts = (leftAt: number | null): DayFacts => ({ ...newStoryState().facts, 
 const NOTHING: Morning = { merged: [], left: [] };
 /** Everything that Marcus can have done before the standup. */
 const mornings: readonly Morning[] = [[], [null], ["mission-1"], ["mission-1", "mission-2"], ["mission-1", null, null]].flatMap((merged) =>
-  [[], ["build"], ["conflict"], ["no time"], ["build", "conflict"]].map((left) => ({ merged, left }) as Morning));
+  [[], ["build"], ["conflict"], ["no time"], ["build", "conflict"]].flatMap((left) =>
+    [undefined, ["mission-1"], ["mission-1", "mission-2"]].map((reopened) => ({ merged, left, reopened }) as Morning)));
 
 const everyLine: readonly Line[] = [
   ...mornings.flatMap((morning) => marcusMorning(newGameState(), morning)),

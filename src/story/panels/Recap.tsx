@@ -17,10 +17,10 @@ export function TicketList() {
   return (
     <ul className={styles.tickets}>
       {writtenMissions(game.missions).map((id: MissionId) => {
-        const { status, inReview } = missions[id];
+        const { status, inReview, closedEarly } = missions[id];
         return (
           <li key={id} data-status={status}>
-            <span className={styles.status}>{inReview && status === "open" ? "In review" : STATUS[status]}</span>
+            <span className={styles.status}>{status !== "open" ? STATUS[status] : closedEarly ? "Not merged" : inReview ? "In review" : STATUS.open}</span>
             {/* The player has not seen the name of a ticket that never arrived. */}
             <span>{status === "waiting" ? "The next ticket in the queue" : game.missions[id]!.ticket.subject}</span>
           </li>

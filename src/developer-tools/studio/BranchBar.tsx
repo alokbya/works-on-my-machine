@@ -27,7 +27,7 @@ export function BranchBar({ next, busy, run }: {
   /** The ticket that came while this branch is in review. */
   const nextTicket = useGameState((now) => {
     const mission = currentMission(now);
-    return request?.status === "open" && request.ticket && mission && mission !== request.ticket && !now.missions[mission].inReview ? game.missions[mission]?.ticket.number : undefined;
+    return request?.status === "open" && request.ticket && mission && mission !== request.ticket && !now.missions[mission].inReview && !now.missions[mission].closedEarly ? game.missions[mission]?.ticket.number : undefined;
   });
   if (!state.refs) {
     return null;

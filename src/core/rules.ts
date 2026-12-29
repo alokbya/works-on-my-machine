@@ -1,7 +1,7 @@
 // How each event changes the shared state. A rule returns null when its event is not possible right now.
 
 import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
-import { HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
+import { canCloseEarly, HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
 import { PERSON_IDS, type PersonId } from "../shared/people.ts";
 import { canCrash, canLeaveOffice, computerPhase, type Crash, type GameState, isComputerDown, NO_COFFEE, type Power } from "../shared/state.ts";
@@ -146,18 +146,25 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
       : null;
   },
   "mission/in-review": (state, { mission }) => {
-    const { status, inReview } = state.missions[mission];
-    return status === "open" && !inReview ? updateMission(state, mission, { inReview: true }) : null;
+    const { status, inReview, hasRequest } = state.missions[mission];
+    return status === "open" && !(inReview && hasRequest) ? updateMission(state, mission, { inReview: true, hasRequest: true }) : null;
   },
-  "mission/needs-work": (state, { mission }) => {
-    const { status, inReview } = state.missions[mission];
-    return status === "open" && inReview ? updateMission(state, mission, { inReview: false }) : null;
+  "mission/needs-work": (state, { mission, because }) => {
+    const { status, inReview, hasRequest } = state.missions[mission];
+    if (status !== "open" || !(inReview || hasRequest && because !== "build")) {
+      return null;
+    }
+    // After a failed build of the branch, the pull request is still there.
+    return updateMission(state, mission, because === "build" ? { inReview: false } : { inReview: false, hasRequest: false, closedEarly: false });
   },
+  "mission/closed-early": (state, { mission }) => isFree(state) && canCloseEarly(state.missions[mission])
+    ? updateMission(state, mission, { closedEarly: true })
+    : null,
   "mission/ticket-closed": (state, { mission }) => {
     const { status, solved } = state.missions[mission];
     const isMorning = state.story.stage === "final-standup" && !state.story.update; // PC-11
     return (isFree(state) || isMorning) && status === "open" && solved
-      ? updateMission(state, mission, { status: "closed", ...state.missions[mission].inReview !== undefined && { inReview: false } })
+      ? updateMission(state, mission, { status: "closed", ...state.missions[mission].inReview !== undefined && { inReview: false, hasRequest: false, closedEarly: false } })
       : null;
   },
 

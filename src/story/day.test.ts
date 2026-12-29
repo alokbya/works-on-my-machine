@@ -6,8 +6,10 @@ import type { GameEvent } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import { FIRST_MISSIONS, type MissionId } from "../shared/missions.ts";
 import { THEY } from "../shared/people.ts";
+import { currentMission } from "../shared/state.ts";
 import type { Introduction } from "../shared/story.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
+import { resultOf } from "./score.ts";
 import type { StoryState } from "./state.ts";
 
 const allMissions: Partial<Record<MissionId, Mission>> = Object.fromEntries(FIRST_MISSIONS.map((id) => [id, {
@@ -88,6 +90,50 @@ describe("the order of the missions", () => {
   });
 });
 
+describe("a ticket that is closed before the merge (PC-11)", () => {
+  const closeEarly = (mission: MissionId): GameEvent[] => [{ type: "mission/in-review", mission }, { type: "mission/closed-early", mission }];
+  const refuses = (game: RunningGame, event: GameEvent) => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const isRefused = !game.send(event);
+    warning.mockRestore();
+    return isRefused;
+  };
+
+  it("needs a pull request, and is not done until the test site has it", () => {
+    const game = startWork();
+    expect(refuses(game, { type: "mission/closed-early", mission: "mission-1" })).toBe(true);
+    send(game, ...closeEarly("mission-1"));
+    expect(refuses(game, { type: "mission/closed-early", mission: "mission-1" }), "it is closed already").toBe(true);
+    expect(statuses(game)).toEqual(["open", "open", "waiting"]);
+    expect(currentMission(game.getState())).toBe("mission-2");
+    solve(game, "mission-1");
+    expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
+  });
+
+  it("can be closed while the build of its branch is red, and then the next one arrives", () => {
+    const game = startWork();
+    send(game, { type: "mission/in-review", mission: "mission-1" }, { type: "mission/needs-work", mission: "mission-1", because: "build" });
+    expect(currentMission(game.getState())).toBe("mission-1");
+    send(game, { type: "mission/closed-early", mission: "mission-1" });
+    expect(currentMission(game.getState())).toBe("mission-2");
+  });
+
+  it("comes first again when it opens again", () => {
+    const game = startWork();
+    send(game, ...closeEarly("mission-1"), { type: "site/deployed", commit: "abc", solved: [] }, { type: "mission/needs-work", mission: "mission-1", because: "not solved", reopened: true });
+    expect(currentMission(game.getState())).toBe("mission-1");
+    expect(refuses(game, { type: "mission/closed-early", mission: "mission-1" }), "its pull request is merged").toBe(true);
+  });
+
+  it("does not keep the player at work", () => {
+    const game = startWork();
+    send(game, ...closeEarly("mission-1"), ...closeEarly("mission-2"), { type: "mission/in-review", mission: "mission-3" });
+    expect(refuses(game, { type: "story/left-office" })).toBe(true);
+    send(game, { type: "mission/closed-early", mission: "mission-3" }, { type: "story/left-office" });
+    expect(resultOf(game.getState(), allMissions).closed, "nothing is merged").toBe(0);
+  });
+});
+
 describe("seeing the problem (BRK-3)", () => {
   const seen = (game: RunningGame) => FIRST_MISSIONS.map((id) => game.getState().missions[id].problemSeen);
 
@@ -165,6 +211,12 @@ describe("Wednesday morning (PC-11)", () => {
     expect(morning(game)).toEqual({ merged: ["mission-1"], left: ["build"] });
     expect(statuses(game)).toEqual(["closed", "open", "waiting"]);
     send(game, { type: "story/update-given", update: "straightforward" });
+  });
+
+  it("remembers which tickets are open again", () => {
+    const game = goHome();
+    send(game, { type: "pull-request/morning-over", merged: [], left: [{ number: 1, mission: "mission-1", because: "build" }], reopened: ["mission-1"] });
+    expect(morning(game)).toEqual({ merged: [], left: ["build"], reopened: ["mission-1"] });
   });
 
   it("closes no ticket after the player's update", () => {

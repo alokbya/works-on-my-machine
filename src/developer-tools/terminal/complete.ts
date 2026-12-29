@@ -29,6 +29,8 @@ export interface Names {
   branches(): readonly string[];
   /** The numbers of the pull requests (PC-11). */
   requests(): readonly string[];
+  /** The numbers of the player's tickets that are not closed. */
+  tickets(): readonly string[];
 }
 
 /** Words that stand in front of a command, such as "then" or "NAME=value". */
@@ -92,6 +94,9 @@ async function choicesFor({ before: [command, ...args], text, afterArrow }: Retu
     return args.length === 0 && !folder ? [...words("build", "test"), ...projects] : projects;
   }
   if (command === "hitch") {
+    if (args[0] === "ticket") {
+      return args.length === 1 ? words("close") : args[1] === "close" && args.length === 2 ? words(...names.tickets()) : [];
+    }
     return args.length === 0 ? words(...HITCH_COMMANDS) : args.length === 1 ? words(...names.requests()) : [];
   }
   if (command === "pack") {

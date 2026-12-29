@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useGame } from "../../shared/hooks.ts";
-import { type PullRequest, requestAddress } from "../pull-requests.ts";
+import { askedChange, placeOf, type PullRequest, requestAddress } from "../pull-requests.ts";
 import { useRequest } from "../requests/use-request.ts";
 import { useTools } from "../tools.ts";
 import styles from "./BranchBar.module.css";
@@ -19,6 +19,8 @@ function useShow(number: number) {
 export function OpenRequest({ request, busy }: { readonly request: PullRequest; readonly busy: boolean }) {
   const { missing, problem, merging, merge } = useRequest(request);
   const show = useShow(request.number);
+  const [, tools] = useTools();
+  const asked = askedChange(request);
   return (
     <section className={styles.request} aria-label={`Pull request #${request.number}`}>
       <div>
@@ -26,6 +28,12 @@ export function OpenRequest({ request, busy }: { readonly request: PullRequest; 
         <button type="button" disabled={missing !== null || merging || busy} className={missing === null ? styles.wanted : ""} onClick={() => void merge()}>Merge</button>
       </div>
       <p>{problem ?? missing ?? "Ready to merge."}</p>
+      {asked?.replies && (
+        <div className={styles.asked}>
+          <blockquote>{placeOf(asked) && <small>{placeOf(asked)}</small>}{asked.text}</blockquote>
+          {asked.replies.map((text) => <button key={text} type="button" disabled={busy} onClick={() => tools.requests.reply(request.number, text)}>{text}</button>)}
+        </div>
+      )}
     </section>
   );
 }

@@ -11,7 +11,7 @@ import type { RequestsProps } from "../../shared/parts.ts";
 import { PEOPLE } from "../../shared/people.ts";
 import { TEST_SITE } from "../../shared/state.ts";
 import { commitOf, MASTER } from "../branches.ts";
-import { type Check as RequestCheck, isBuilding, type PullRequest, REPOSITORY, type RequestComment } from "../pull-requests.ts";
+import { type Check as RequestCheck, isBuilding, placeOf, type PullRequest, REPOSITORY, type RequestComment } from "../pull-requests.ts";
 import { describeSeconds } from "../story-date.ts";
 import { type Tools, useTools } from "../tools.ts";
 import { Changes } from "./Changes.tsx";
@@ -45,9 +45,11 @@ function List({ go }: { readonly go: Go }) {
 
 function Comment({ comment, author, onReply }: { readonly comment: RequestComment; readonly author: string; onReply(text: string): void }) {
   const name = comment.from === "player" ? author : PEOPLE[comment.from].name;
+  const place = placeOf(comment);
   return (
     <li className={styles.comment}>
-      <header><b>{name}</b> {comment.approves && <span className={styles.merged}>Approved</span>} <small>{describeSeconds(comment.at)}</small></header>
+      <header><b>{name}</b> {comment.approves && <span className={styles.merged}>Approved</span>}{comment.asksForChange && <span className={styles.open}>Asks for a change</span>} <small>{describeSeconds(comment.at)}</small></header>
+      {place && <p className={styles.quiet}>{place}</p>}
       <p>{comment.text}</p>
       {comment.replies && <div className={styles.replies}>{comment.replies.map((text) => <button key={text} type="button" onClick={() => onReply(text)}>{text}</button>)}</div>}
     </li>
@@ -92,7 +94,7 @@ function AfterTheMerge({ request, tools }: { readonly request: PullRequest; read
               : deployed === build.commit ? `Build #${build.number} is on the test site.` : `Build #${build.number} passed. The test site has a newer one by now.`}
         </Check>
         {ticket && number && (missions[ticket].status === "closed" ? <Check is="ok">{number} is closed.</Check>
-          : !build || isBuilding(build) || missions[ticket].solved ? <Check is="wait">{number} closes by itself, if this solves it.</Check>
+          : !build || isBuilding(build) || missions[ticket].solved ? <Check is="wait">{number} {missions[ticket].closedEarly ? "stays closed" : "closes by itself"}, if this solves it.</Check>
             : <Check is="no">{number} is still open. {missions[ticket].untested ? "The test site is right, but the test that the ticket asks for is missing." : "The test site still has the problem."}</Check>)}
       </ul>
       <div>

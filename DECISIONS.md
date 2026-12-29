@@ -266,32 +266,32 @@ The owner's idea: the game finds solutions that work but are not ideal, and Marc
 
 | Chosen | Why | To change it |
 |---|---|---|
-| Marcus asks questions, and never says that code is bad | The game knows who calls a method. It does not know whether there was a good reason | `src/people-and-time/words/review.ts` |
-| No grade, no points, no change of opinion | A wrong question should not cost anything | `replies` in the same file, where `opinion` is 0 |
+| Marcus says what he sees and why it bothers him, and never that code is bad | The game knows who calls a method. It does not know whether there was a good reason | `src/people-and-time/words/review.ts` and `requested-changes.ts` |
+| No grade and no points. The answer to a question never changes the opinion. Only a false reason does, after he asked for a change (see "Marcus asks for a change") | A wrong question should not cost anything | `replies` in `words/review.ts`, where `opinion` is 0, and `OPINION.falseReason` in `timing.ts` |
 | He asks about at most two things, the most important ones first | Ten remarks are not read | `AT_MOST` in `src/people-and-time/review.ts`, and the order of `REVIEW_KINDS` in `src/shared/computer.ts` |
 | He writes in the pull request, while Build Mule still builds the branch (PC-11). On a day without pull requests, he writes in the chat about four story minutes after the fix is on the test site | The player should not have to wait for him | `READS_REQUEST` and `READS_CHANGE` in `timing.ts` |
 | "What would you do instead?" is one of the three replies | A question alone does not help somebody who has not seen the problem before | `instead` in `words/review.ts` |
 | When the player later pushes a version without what he asked about, he says thank you, once | Otherwise "I'll change it" would lead to nothing | `onReviewed` in `review.ts` |
 | Only the player's own lines count, since the ticket arrived | Old code and Sam's commits are not the player's fault | `ownLines` in `src/developer-tools/review.ts` |
 
-What he can ask about, from the most to the least important:
+What he can ask about, from the most to the least important. The last column says whether he wants a change first, or approves and only asks:
 
-| Kind | When |
-|---|---|
-| `test changed` | The failing test that came with the ticket checks something else now. One more check in it is fine |
-| `test removed` | There are fewer tests than before |
-| `swallowed` | A `catch` that is empty, or that hides a mistake in the code |
-| `fixed value` | A customer, a branch, an ID or a month from the ticket is written into the code |
-| `passes anyway` | The player wrote or changed a test, but every test also passes with the old code |
-| `only tests` | A new method that only tests call, also if its interface has it |
-| `copied` | A new method that is another one with a few words changed |
-| `no test` | The C# changed and no test did. Not for a ticket that came with a test |
-| `note` | A new file that is no code: `.txt`, `.log`, or without an ending. The owner liked the idea that somebody notices |
-| `not run` | No test reaches one of the player's new lines in the C# |
-| `any` | The type `any` or `@ts-ignore` in TypeScript |
-| `unused` | A new method that nobody calls |
-| `debug output` | `Console.WriteLine` or `console.log` |
-| `commented out` | Code in a comment |
+| Kind | When | Wants a change |
+|---|---|---|
+| `test changed` | The failing test that came with the ticket checks something else now. One more check in it is fine | yes |
+| `test removed` | There are fewer tests than before | yes |
+| `swallowed` | A `catch` that is empty, or that hides a mistake in the code | yes |
+| `fixed value` | A customer, a branch, an ID or a month from the ticket is written into the code | yes |
+| `passes anyway` | The player wrote or changed a test, but every test also passes with the old code | yes |
+| `only tests` | A new method that only tests call, also if its interface has it | |
+| `copied` | A new method that is another one with a few words changed | |
+| `no test` | The C# changed and no test did. Not for a ticket that came with a test | yes |
+| `note` | A new file that is no code: `.txt`, `.log`, or without an ending. The owner liked the idea that somebody notices | yes |
+| `not run` | No test reaches one of the player's new lines in the C# | |
+| `any` | The type `any` or `@ts-ignore` in TypeScript | |
+| `unused` | A new method that nobody calls | |
+| `debug output` | `Console.WriteLine` or `console.log` | yes |
+| `commented out` | Code in a comment | |
 
 Every correct answer in `content/` is read in a check, and none of them may bring up anything but `no test`, with two exceptions: one really has an `any`, and one really changes a line that its tests do not reach. Code that is hard to read, or a solution that is too clever, goes unnoticed.
 
@@ -306,6 +306,7 @@ The owner asked for code coverage as a way to judge tests. Coverage alone only s
 | The tests also run with the C# from before the change, with what coworkers pushed since. At least one has to fail there | That is what a test for a fix is for. Before this, even an empty test kept Marcus quiet | `runTests` in `src/developer-tools/review.ts` |
 | It does not have to be the player's own test. One that came with the ticket counts too | The question is whether anybody would notice if the fix got lost | The same function |
 | Marcus says nothing when the new tests do not compile with the old code, when that code never ends, or when the ticket is also solved without the C# change | In these cases the game cannot tell, or the test has nothing to do with the fix | The same function |
+| He also says nothing about a missing test while the test that came with the ticket still fails, or while the player's own test fails with the new code, too | The test is there and complains. He must be right when he asks for a change, and before he calls a reason false | The same function |
 | Coverage comes from the C# compiler that the game already has | The usual tool is part of the normal .NET build, which does not run in a browser. This way there is nothing new to download | `src/developer-tools/compiler/host/Coverage.cs` |
 | A line counts as run if any part of it ran. A property that only passes a value on is left out | The question has to be true, and nobody writes a test for such a property | `LinesNotRun` in the same file |
 | No percentage anywhere | It would be a grade, and people work for the number | `words/review.ts` |
@@ -494,10 +495,10 @@ new branch ─► commit ─► push the branch ─► a pull request opens ─�
 | A day that began before this change keeps the old way: a push goes to `master`, and there are no branches. The new way starts with the next day | Nobody should lose half a day to a new rule. In the story, IT protects `master` overnight | `refs` and `requests` in `newDeveloperState()`, and `requests` in `newPeopleState()`. Without them, a day is an old one |
 | The branch is called `master` | It is 2015 | `MASTER` in `src/developer-tools/branches.ts` |
 | Everybody is stopped by the rule, coworkers too. Sam's changes arrive as pull requests that are already merged | One rule for all is easier to believe | `pushByCoworker` in `src/developer-tools/repository.ts` |
-| A merge needs a passed build of the branch, one approval by another developer, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` and `APPROVALS_NEEDED` in `src/developer-tools/pull-requests.ts` |
+| A merge needs a passed build of the branch, one approval by another developer, and no conflicts. The player presses the button | A broken `master` would stop everybody. Marcus always approves in the end (firm rule 3), so he never decides whether a fix counts | `whatIsMissing` and `APPROVALS_NEEDED` in `src/developer-tools/pull-requests.ts` |
 | The push opens the pull request. Its title is the message of the first commit | The owner's wish, and one form less to fill in | `openWith` in the same file |
 | The ticket of a pull request is the one whose number is in the branch's name, or in a commit message, or else the one that the player works on | The player never has to link anything, and can still say it | `ticketFor` in the same file |
-| A merged pull request closes its ticket when the test site is right. Otherwise the ticket stays open, and whoever reported it says so in the chat. The button "Close ticket" stays, with its old rule | The hidden checks decide, as always (firm rule 3) | `closeTickets` in the same file, `onNotSolved` in `src/people-and-time/day.ts` |
+| A merged pull request closes its ticket when the test site is right. Otherwise the ticket stays open, and whoever reported it says so in the chat | The hidden checks decide, as always (firm rule 3) | `closeTickets` in the same file, `onNotSolved` in `src/people-and-time/day.ts` |
 | The next ticket arrives when the pull request for the last one opens. When a build fails, the older ticket comes first again. **The owner has not confirmed this** | Otherwise the player waits for the review with nothing to do | `NEXT_WHILE_IN_REVIEW` in `src/story/day.ts`: with `false`, the next ticket waits until the last one is closed |
 | After 5 pm nobody approves. On Wednesday Marcus reads and merges what is open, before the standup, the oldest first. He leaves a failed build and a conflict alone. His ticket counts | The owner's wish. Going home with an open pull request is no loss, so nobody has to stay late for a review | `morning` in `src/developer-tools/pull-requests.ts`, `marcusMorning` in `src/story/conversations.ts` |
 | The standup waits for his builds, which takes a few seconds, and for a minute at most | A compiler that did not load must not stop the day | `MORNING_ENDS_MS` in `src/developer-tools/pull-requests.ts` |
@@ -515,9 +516,63 @@ new branch ─► commit ─► push the branch ─► a pull request opens ─�
 
 From the commit to the closed ticket, a ticket takes 2.2 story minutes, which is about 22 real seconds. On a day from before branches it is 1.1 story minutes. The difference is the second build, the one of `master`. The player does not have to wait for it, because the next ticket is there right after the push, 0.1 story minutes after the commit.
 
-A pull request already has what later ideas need: its repository, an author, reviewers, and comments. Not built: a reviewer who asks for a change before approving, a ticket that can be closed by hand before the merge, and pull requests by coworkers that the player reviews. For the last one, a comment also needs a file and a line.
+Not built: pull requests by coworkers that the player reviews. A pull request already has what that needs: its repository, an author, reviewers, and comments that can name a file and a line and can ask for a change.
 
 How the words of Rash were checked: a real Git 2.45 played the same 111 commands, with the same exit codes and the same commit IDs. Where Git 2.7 worded something differently, the words follow its source, because it did not run here.
+
+## Marcus asks for a change
+
+The owner's idea: a reviewer sometimes wants something changed before the merge, and the player can say no. A pull request without such a thing goes the short way, as before.
+
+```
+Marcus reads ─┬─► nothing, or something small ────────────────────────────► approves (with a question or two) ─► merge
+              │                                                                  ▲
+              └─► asks for one change ─┬─► the player pushes to the branch ──► looks again
+                                       └─► the player picks a reason ────────► answers it
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| He wants a change for eight of the fourteen things that he can see: those where a mistake can come back or stays hidden, and those that nobody wants to push, such as a forgotten note. The table in "Marcus reads the change" marks them | They are what a senior engineer would stop. The other six are often a matter of taste | `requestedChanges` in `src/people-and-time/words/requested-changes.ts`: a kind without an entry is only a question |
+| At most one change for each pull request | The owner's rule. After the answer he approves, whatever the player pushed. If the thing is still there, he says so and approves anyway | `lookAgain` and `hearReason` in `src/people-and-time/pull-requests.ts` |
+| The same kind of thing only once a day. After that it is a question with the approval | Somebody who never writes tests would otherwise be stopped three times for the same reason | `findChange` in the same file |
+| One exception: a missing test on a ticket that asks for a test (PC-13) | The ticket would not close anyway, and this way the player hears it before the merge | The same function |
+| There are three reasons to choose from. One of them is a claim that the game can check, such as that a test covers something. The other two are fair | A list in which only honest people pay would be no choice. The two fair ones are also what people really say | `reasons` in `words/requested-changes.ts` |
+| A false claim costs 2 points of opinion, and Marcus says how he knows | The owner's wish. It is a third of what a closed ticket brings, so it stings and does not hurt | `OPINION.falseReason` in `src/people-and-time/timing.ts`, `isUntrue` in `pull-requests.ts` |
+| For a forgotten note, there is no false reason | The game cannot know what somebody needs a note for | The entry `note` in the same list |
+| When the game cannot tell whether a claim is true, he believes it | A wrong accusation is worse than a lie that nobody notices | `isUntrue` in the same file |
+| A push takes the reasons away, and he looks again | It is one answer or the other. Two would need an order | `withoutRequest` in `src/developer-tools/pull-requests.ts` |
+| Studio shows his text and the reasons, too, next to the button for the merge | Nobody should need the website for one click | `src/developer-tools/studio/RequestBox.tsx` |
+
+What happens to a request that has no answer when the day ends was open. I decided:
+
+| Chosen | Why | To change it |
+|---|---|---|
+| After 4:30 pm he asks for no change anymore, and only asks questions | A request at 4:55 pm would leave no time to answer | `LAST_REQUESTED_CHANGE` in `src/people-and-time/timing.ts` |
+| After 5 pm the player can still push or pick a reason, but nobody answers. A false reason costs nothing then | Everybody has gone home, and nobody reads it before Wednesday | `onRequestReplied` in `src/people-and-time/pull-requests.ts` |
+| On Wednesday he approves and merges the pull request in any case, if the build passed and nothing conflicts. He writes that five o'clock was his timing, and not the ticket's problem | No ticket gets lost because he asked something late. Firm rule 3 is about the fix, and the fix is there | `morningWords` in `src/developer-tools/pull-requests.ts` |
+
+## A ticket that is closed before the merge
+
+The owner's idea: the player can close a ticket when the work is done, and forget the merge, as people do.
+
+```
+"Close ticket" ─► closed on the list ─┬─► merge ─► the test site is right ────► it counts
+ (its pull request is open)           │        └─► the test site is wrong ───► open again, the reporter says why
+                                      ├─► the pull request is closed ─────────► open again, Marcus says why
+                                      └─► nobody merges ─► somebody asks, once ─► Wednesday: Marcus merges it if he can.
+                                                                                  If not, it is open again
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| Such a ticket says "Closed" everywhere, and also says that the fix is not on the test site yet | It is the truth in both places | `describeStatus` in `src/shared/missions.ts`, `CLOSED_EARLY` in `src/shared/tickets.ts` |
+| In the saved day it stays open, with a mark (`closedEarly`). The score, the thanks and the opinion wait for the merged code | Closing alone must not bring any points. A version of the game that does not know the mark sees an open ticket | `mission/closed-early` in `src/core/rules.ts` |
+| Diane or Marcus asks after six story minutes, once for each ticket. The question needs no reply, and does not come after 5 pm or when the merge was faster | It is a reminder, and not a test | `ASKS_ABOUT_MERGE` in `src/people-and-time/timing.ts`, `notMerged` in `words/pull-requests.ts` |
+| Opening again costs no opinion | The unfinished ticket costs enough | `onNeedsWork` in `src/people-and-time/day.ts` |
+| The next ticket also arrives after closing. With every ticket closed, the player can go home before 5 pm, also when some are not merged | Closed is closed for the player. Marcus merges on Wednesday, so this is a shortcut only for code that is right | `canLeaveOffice` and `currentMission` in `src/shared/state.ts` |
+| If the build of the branch fails, the ticket stays closed until somebody merges or gives up | The pull request is still there, and the player can push to it | `mission/needs-work` with `"build"` in `src/core/rules.ts` |
+| `hitch ticket` shows the tickets, and `hitch ticket close` closes one, also a ticket without a pull request | The owner's wish: everything works in Rash, too | `src/developer-tools/terminal/hitch-command.ts` |
 
 ## The blue screen
 

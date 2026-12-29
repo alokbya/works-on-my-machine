@@ -4,10 +4,11 @@
 //   Diane wants an update ──────┼─► once per minute, at most one of them happens ─► chat, or a walk to the desk
 //   someone feels like chatting ┘
 
-import type { GameEvent, GameEventType } from "../shared/events.ts";
+import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
 import { HINTS_PER_MISSION, type MissionId } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import type { BreakKind } from "../shared/office.ts";
+import type { PersonId } from "../shared/people.ts";
 import type { Stage } from "../shared/story.ts";
 import { COFFEE_HELPS, type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
 import {
@@ -28,7 +29,7 @@ import { brokenPromises, checkIns } from "./words/check-ins.ts";
 import { chatter, lateMessages, reactions } from "./words/chatter.ts";
 import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
-import { morning, noTest, notSolved } from "./words/pull-requests.ts";
+import { morning, noTest, notMerged, notSolved, reopened, reopenedByMarcus } from "./words/pull-requests.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
 import { dropIns } from "./words/visits.ts";
 
@@ -67,10 +68,14 @@ function onEvent(desk: Desk, event: GameEvent): void {
       return promiseFreeClue(desk, timing.FREE_CLUE_AFTER_PROBLEM);
     case "mission/ticket-closed":
       return onTicketClosed(desk, event.mission);
+    case "mission/closed-early":
+      return onClosedEarly(desk, event.mission);
     case "mission/needs-work":
-      return event.because === "not solved" || event.because === "no test" ? onStillOpen(desk, event.mission, event.because) : undefined;
-    case "code/committed":
+      return onNeedsWork(desk, event);
     case "code/pushed":
+      dropQuestionAboutMerge(desk, event.mission);
+      return planMissionMessages(desk, event.type, event.mission);
+    case "code/committed":
       return planMissionMessages(desk, event.type, event.mission);
     case "code/pulled":
       if (event.conflicts) {
@@ -260,7 +265,7 @@ function checkIn(desk: Desk, at: StoryMinutes): boolean {
   const { game, own } = desk;
   const { planned, promise, question } = own.getState();
   const mission = openMission(desk);
-  if (!mission || question || at > timing.LAST_CHECK_IN || game.getState().missions[mission].solved) {
+  if (!mission || question || at > timing.LAST_CHECK_IN || game.getState().missions[mission].solved || game.getState().missions[mission].closedEarly) {
     return false;
   }
   const isDue = at >= nextCheckInAt(desk);
@@ -421,17 +426,25 @@ function onDeployed(desk: Desk, solved: readonly MissionId[]): void {
   }
 }
 
-function onTicketClosed(desk: Desk, mission: MissionId): void {
+/** Diane does not wait for news about a closed ticket. */
+function stopAskingAbout(desk: Desk, mission: MissionId): void {
   const { game, own } = desk;
-  const { people, story, today, missions } = game.getState();
-  const { planned, promise, question, visit } = own.getState();
-  change(desk, { planned: planned.filter((message) => message.mission !== mission), promise: promise === mission ? null : promise });
+  const { promise, question, visit } = own.getState();
+  const { visitor } = game.getState().people;
+  change(desk, { promise: promise === mission ? null : promise });
   if ((question?.mission ?? mission) === mission) { // PC-11: she may have asked about the next ticket already.
     closeQuestion(desk, "The ticket is closed. No reply needed.");
-    if (visit?.reason === "no reply" && people.visitor && !people.visitor.arrived) {
+    if (visit?.reason === "no reply" && visitor && !visitor.arrived) {
       game.send({ type: "visit/ended", person: "diane" });
     }
   }
+}
+
+function onTicketClosed(desk: Desk, mission: MissionId): void {
+  const { game, own } = desk;
+  const { story, today, missions } = game.getState();
+  change(desk, { planned: own.getState().planned.filter((message) => message.mission !== mission) });
+  stopAskingAbout(desk, mission);
   game.send({ type: "opinion/changed", by: timing.OPINION.ticketClosed, reason: "Closed a ticket" });
   const closed = Math.max(0, today.filter((id) => missions[id].status === "closed").length - 1);
   const late = story.stage === "late";
@@ -441,12 +454,45 @@ function onTicketClosed(desk: Desk, mission: MissionId): void {
   }
 }
 
-/** PC-11: the merge closes a ticket by itself. So somebody has to say why this one is still open. */
-function onStillOpen(desk: Desk, mission: MissionId, because: "not solved" | "no test"): void {
+/** Somebody has asked about the merge of a ticket, or is going to. */
+const aboutMerge = (mission: MissionId): string => `merge/${mission}`;
+
+/** PC-11: the player closed the ticket and still has to merge its pull request. Once for each ticket, somebody asks about that. */
+function onClosedEarly(desk: Desk, mission: MissionId): void {
+  stopAskingAbout(desk, mission);
   const ticket = desk.game.missions[mission]?.ticket;
-  if (ticket && isFree(desk)) {
-    const text = write(because === "no test" ? pickText(desk, "no-test", noTest) : pickText(desk, "not-solved", notSolved), { ticket: ticket.number });
-    plan(desk, { kind: "reaction", from: ticket.from, text, due: now(desk) + timing.TRIES_THE_FIX, mission, useful: true });
+  if (ticket && desk.game.getState().story.stage === "work" && once(desk, aboutMerge(mission))) {
+    const { from, text } = pickUnused(desk, notMerged) ?? notMerged[1];
+    plan(desk, { kind: "unmerged", from, text: write(text, { ticket: ticket.number }), due: now(desk) + timing.ASKS_ABOUT_MERGE, mission });
+  }
+}
+
+/** The merge was faster than the question, or the ticket is open again. */
+function dropQuestionAboutMerge(desk: Desk, mission: MissionId | undefined): void {
+  const question = desk.own.getState().planned.find((message) => message.kind === "unmerged" && message.mission === mission);
+  if (mission && question) {
+    takeFromPlan(desk, question);
+    change(desk, { used: desk.own.getState().used.filter((name) => name !== aboutMerge(mission)) }); // Nobody has asked yet.
+  }
+}
+
+/** PC-11: the merge closes a ticket by itself. So somebody has to say why this one is still open, or open again. */
+function onNeedsWork(desk: Desk, { mission, because, reopened: isReopened }: GameEventOf<"mission/needs-work">): void {
+  if (isReopened) {
+    dropQuestionAboutMerge(desk, mission);
+  }
+  const ticket = desk.game.missions[mission]?.ticket;
+  if (!ticket || !isFree(desk)) {
+    return;
+  }
+  const say = (from: PersonId, text: string) => plan(desk, {
+    kind: "reaction", from, text: write(text, { ticket: ticket.number }), due: now(desk) + timing.TRIES_THE_FIX, mission, useful: true,
+  });
+  if (because === "not solved" || because === "no test") {
+    say(ticket.from, isReopened ? pickText(desk, `reopened/${because}`, reopened[because])
+      : because === "no test" ? pickText(desk, "no-test", noTest) : pickText(desk, "not-solved", notSolved));
+  } else if (isReopened && (because === "closed" || because === "master") && desk.game.getState().story.stage === "work") {
+    say("marcus", reopenedByMarcus[because]);
   }
 }
 

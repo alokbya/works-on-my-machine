@@ -109,7 +109,7 @@ function remember(desk: Desk, part: Partial<Work>): void {
 }
 
 /** What is left of the player's work when a ticket comes back (PC-11). */
-const CAME_BACK = { "build": "build failed", "closed": "committed", "not solved": "on the test site", "no test": "on the test site" } as const satisfies Record<string, Work["code"]>;
+const CAME_BACK = { "build": "build failed", "master": "build failed", "closed": "committed", "not merged": "on a branch", "not solved": "on the test site", "no test": "on the test site" } as const satisfies Record<string, Work["code"]>;
 
 /** Runs after everything else that this folder does with an event, so that Diane still sees whom she interrupts. */
 export function onEventForDuck(desk: Desk, event: GameEvent): void {

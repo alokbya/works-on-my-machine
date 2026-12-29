@@ -1,7 +1,7 @@
 // This folder's own data. It is saved with the game, so a reload continues in the middle of a visit or a sentence.
 // All times are story time, so nothing moves while the game is paused.
 
-import type { BuildOutcome, ReviewRemark } from "../shared/computer.ts";
+import type { BuildOutcome, ReviewKind, ReviewRemark } from "../shared/computer.ts";
 import type { MissionId, MissionProgress } from "../shared/missions.ts";
 import type { Place } from "../shared/office.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
@@ -30,7 +30,7 @@ export interface ChatMessage {
 
 /** A message that is waiting for its moment. */
 export interface PlannedMessage {
-  readonly kind: "answer" | "clue" | "mission" | "reaction" | "review" | "late";
+  readonly kind: "answer" | "clue" | "mission" | "reaction" | "review" | "unmerged" | "late";
   readonly from: PersonId;
   readonly text: string;
   /** The earliest moment. A mission's message may come later, because messages keep their distance from each other. */
@@ -91,11 +91,19 @@ export interface RequestReview {
   readonly asked: readonly Pick<ReviewRemark, "kind" | "name">[];
   /** What he would do instead, for the player who asks. */
   readonly instead: string;
+  /**
+   * The change that he wants before he approves. He asks for one at most, so this stays after the answer. Missing when he
+   * wants none. `untrue`: the reasons that would be false.
+   */
+  readonly asksFor?: { readonly kind: ReviewKind; readonly isOpen: boolean; readonly untrue: readonly string[] };
   /** What he is about to write, the next one first. */
   readonly comments: readonly {
     readonly text: string;
     readonly due: StoryMinutes;
     readonly approves?: boolean;
+    readonly asksForChange?: boolean;
+    readonly file?: string;
+    readonly line?: number;
     readonly replies?: readonly string[];
   }[];
 }

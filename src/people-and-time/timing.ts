@@ -83,6 +83,11 @@ export const READS_CHANGE_AGAIN = 2;
 /** PC-11: Marcus reads a pull request while Build Mule tests it, so that he costs the player nothing. */
 export const READS_REQUEST = 0.5;
 export const ANSWERS_IN_REQUEST = 0.4;
+/** PC-11: after this time he only asks questions, and approves at once. The player needs time to change something before 5 pm. */
+export const LAST_REQUESTED_CHANGE = at(16, 30);
+
+/** PC-11: when somebody asks about a ticket that the player closed before the merge. */
+export const ASKS_ABOUT_MERGE = 6;
 
 /** A coworker has no time for a second talk this soon after the first. */
 export const BETWEEN_TALKS = 10;
@@ -109,6 +114,8 @@ export const OPINION = {
   dianeWaitedLong: -1,
   noAnswerInPerson: -2,
   brokenPromise: -3,
+  /** PC-11: a reason against Marcus's change that he can check, and that is not true. */
+  falseReason: -2,
 } as const;
 /** "Waited long" at an empty desk. */
 export const LONG_WAIT = 10;

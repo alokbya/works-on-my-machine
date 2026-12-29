@@ -66,13 +66,15 @@ async function wrongAnswers({ page, check }: FolderCheck): Promise<void> {
       }
     });
   }
-  await check("After the wrong answers, the test site is as before and the ticket does not close", async () => {
+  await check("After the wrong answers, the test site is as before, and a closed ticket still waits for a merge that solves it", async () => {
     const { computer, missions } = await state(page);
     assert.equal(computer.deployed, before);
     assert.equal(missions["mission-1"].solved, false);
     const tickets = await openTool(page, "Tickets");
-    await tickets.getByRole("button", { name: "Close ticket", exact: true }).click();
-    await tickets.getByText("the problem is still there").waitFor();
+    await tickets.getByRole("button", { name: "Close ticket", exact: true }).click(); // Its pull request is open (PC-11).
+    await tickets.getByText("If it isn't, the ticket opens again.").waitFor();
+    const { status, closedEarly } = (await state(page)).missions["mission-1"];
+    assert.deepEqual([status, closedEarly], ["open", true]);
   });
 }
 

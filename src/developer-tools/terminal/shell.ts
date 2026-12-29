@@ -214,6 +214,10 @@ export function createShell(game: Game, tools: ShellTools, state: () => Develope
     gitCommands: () => commandsIn(state()),
     branch: () => currentBranch(state()),
     requests: () => state().requests?.map(({ number }) => String(number)) ?? [],
+    tickets: () => game.getState().today.flatMap((id) => {
+      const progress = game.getState().missions[id];
+      return progress.status === "open" && !progress.closedEarly ? game.missions[id]?.ticket.number ?? [] : [];
+    }),
     branches: () => state().refs ? [...branchesIn(state(), "local").map(([name]) => name), ...branchesIn(state(), "tracked").map(([name]) => `origin/${name}`)] : [],
     async commands() {
       if (!commands) {

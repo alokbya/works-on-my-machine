@@ -90,6 +90,7 @@ it("begins with what matters most, and asks for no test when the ticket came wit
 
 const crash = { exception: "AssertException", message: "Expected 1", stackTrace: "" };
 const [passes, fails] = [{ name: "PageTests.Opens", crash: null, output: "" }, { name: "PageTests.Opens", crash, output: "" }];
+const other = { name: "CrashTests.Closed", crash, output: "" };
 const ownTest = { file: "tests/PageTests.cs", line: 3, name: "Opens" };
 const unreached = { file: "src/Page.cs", line: 2, name: "Open" };
 
@@ -112,7 +113,9 @@ describe("the tests of a change", () => {
   it.each<[label: string, answers: Parameters<typeof tools>[0], expected: string[]]>([
     ["one fails without the fix", { testChange: tested, build: build("tests failed", [fails]) }, []],
     ["all pass without the fix", { testChange: tested, build: build("passed", [passes]) }, ["passes anyway: Opens"]],
-    ["one fails with the fix and without it", { testChange: { ...tested, tests: [fails] }, build: build("tests failed", [fails]) }, ["passes anyway: Opens"]],
+    ["the player's fails with the fix and without it", { testChange: { ...tested, tests: [fails] }, build: build("tests failed", [fails]) }, []],
+    ["another ticket's fails with the fix and without it", { testChange: { ...tested, tests: [other] }, build: build("tests failed", [passes, other]) }, ["passes anyway: Opens"]],
+    ["another ticket's fails, and none is the player's", { testChange: { ...tested, tests: [other], ownTests: [] }, build: build("tests failed", [other]) }, ["no test"]],
     ["all pass, and none is the player's", { testChange: { ...tested, ownTests: [] }, build: build("passed", [passes]) }, ["no test"]],
     ["they do not compile with the old code", { testChange: tested, build: build("did not compile") }, []],
     ["the old code never ends", { testChange: tested, build: build("stopped") }, []],
@@ -123,6 +126,12 @@ describe("the tests of a change", () => {
     ["the ticket's own test is gone", { review: [{ ...NO_TEST, kind: "test removed", name: "Old" }], testChange: tested }, ["test removed: Old"]],
   ])("%s", async (_label, answers, expected) => {
     expect((await reviewChange(tools(answers), change, mission)).map(({ kind, name }) => name ? `${kind}: ${name}` : kind)).toEqual(expected);
+  });
+
+  it("never misses a test while the one that came with the ticket still fails", async () => {
+    const all = tools({ testChange: { ...tested, tests: [other], ownTests: [], notRun: [unreached] }, build: build("tests failed", [other]) });
+    const found = await reviewChange(all, { ...change, failingTests: "tests/CrashTests.cs" }, mission);
+    expect(found.map(({ kind }) => kind)).toEqual(["not run"]);
   });
 
   it("does not run them when there are none, or when no C# changed", async () => {

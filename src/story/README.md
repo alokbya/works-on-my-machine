@@ -8,8 +8,8 @@
 
 - The stage of the day in `state.story`, and `story/stage-entered` when it changes.
 - `site/page-opened` and `code/file-opened`, to compare with a mission's `problemSeenWhen`.
-- `mission/ticket-closed` and `mission/in-review`, to start the next mission (`NEXT_WHILE_IN_REVIEW` in `day.ts`).
-- `pull-request/morning-over`: what Marcus did with open pull requests before Wednesday's standup. It comes on every day. The final standup waits for it, and Marcus says it there.
+- `mission/ticket-closed`, `mission/in-review` and `mission/closed-early`, to start the next mission (`NEXT_WHILE_IN_REVIEW` in `day.ts`).
+- `pull-request/morning-over`: what Marcus did with open pull requests before Wednesday's standup. It comes on every day. The final standup waits for it, and Marcus says it there, also which closed tickets are open again (`reopened`).
 - `game.services.csharp.start()`: resolves when the compiler is ready, which is when the player may skip the commute (DAY-1). It rejects if the download fails, and the next call tries again. Until step 3 has built the compiler, it resolves at once.
 - `canLeaveOffice` from `src/shared/state.ts`: whether the player can go home now.
 
@@ -42,6 +42,7 @@ Every other folder. The rules that decide which stage comes next are in `src/cor
 - The introduction has effects in two folders: Story makes unfinished tickets cost more after the confident one, and People and time does the rest (check-ins, the free clue, the extra chat).
 - The clock stands still during the commute and the final standup, so `clock/minute-passed` does not arrive there. Use your own timers, and stop them while `state.clock.paused` is true.
 - The introduction event ends the first standup, so Story sends it after the team has reacted. Until then the choice is in Story's own data.
+- A ticket that was closed before the merge (`closedEarly`) lets the player go home, but only a ticket with the status `closed` counts in the score. Marcus merges before the standup, so most of them are closed by then.
 - The final score counts the missions in `game.missions`. A day with one written mission gives all 60 points for its ticket.
 - Keys: Space or Enter goes on, 1 to 3 choose, and H asks about going home while the player looks around the room. Office must not use H, and no other folder may listen to keys while `STAGES[stage].free` is false.
 - "Start a new day" on the score presses the button with the same name in the page's frame (`src/app/Shell.tsx`), because folders have no event for it. The browser check fails if that button is renamed.

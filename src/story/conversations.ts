@@ -15,6 +15,7 @@ export interface Line {
 
 const NUMBERS = ["none", "one", "two", "three"] as const;
 export const inWords = (count: number): string => NUMBERS[count] ?? String(count);
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The first standup (DAY-5, STU-1)
 
@@ -93,7 +94,7 @@ function gwensNews({ leftAt }: DayFacts): Line {
 }
 
 /** PC-11: Marcus likes to be here before everybody else. */
-export function marcusMorning(state: GameState, { merged, left }: Morning): readonly Line[] {
+export function marcusMorning(state: GameState, { merged, left, reopened = [] }: Morning): readonly Line[] {
   const lines: Line[] = [];
   const say = (text: string) => lines.push({ speaker: "marcus", text });
   const [one, several] = [merged.length === 1, inWords(merged.length)];
@@ -110,6 +111,11 @@ export function marcusMorning(state: GameState, { merged, left }: Morning): read
       ? "There's a conflict with master in there, and I don't decide what stays of somebody else's lines."
       : left.includes("build") ? "The build is red, and I don't merge red. Not even at seven."
         : "I ran out of quiet."}`);
+  }
+  if (reopened.length > 0) {
+    say(reopened.length === 1
+      ? "One ticket said that it was closed. I've opened it again, because the problem hadn't heard about it."
+      : `${capital(inWords(reopened.length))} tickets said that they were closed. I've opened them again, because the problems hadn't heard about it.`);
   }
   return lines;
 }

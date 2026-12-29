@@ -86,6 +86,9 @@ export async function checkMenus({ check, site }: Pick<FolderCheck, "check" | "s
   await check("The whole menu is on the monitor, at every edge and in small windows", async () => {
     for (const size of [{ width: 1600, height: 900 }, { width: 1024, height: 600 }, { width: 760, height: 480 }, { width: 1280, height: 800 }]) {
       await page.setViewportSize(size);
+      // A new size closes the menu. On a busy computer, the page hears about it late, and that must not be after the click.
+      await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, size);
+      await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
       await page.waitForTimeout(200);
       const screen = (await monitor.boundingBox())!;
       const right = Math.min(screen.x + screen.width, size.width);

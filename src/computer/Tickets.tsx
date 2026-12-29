@@ -3,10 +3,11 @@ import Markdown from "react-markdown";
 import { copyText } from "../shared/clipboard.ts";
 import { type MenuItem, useContextMenu } from "../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
-import type { MissionId } from "../shared/missions.ts";
+import { canCloseEarly, describeStatus, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import { PEOPLE } from "../shared/people.ts";
 import { writeAbout } from "../shared/player-text.ts";
 import { currentMission } from "../shared/state.ts";
+import { CLOSED_EARLY, closeTicket } from "../shared/tickets.ts";
 import { formatTime } from "../shared/time.ts";
 import type { ComputerState } from "./state.ts";
 import styles from "./Tickets.module.css";
@@ -22,10 +23,15 @@ function useTicketItems(): (id: MissionId) => readonly MenuItem[] {
   };
 }
 
-function Ticket({ id }: { readonly id: MissionId }) {
+function Status({ of }: { readonly of: MissionProgress }) {
+  const status = describeStatus(of);
+  return <span className={status === "Closed" ? styles.closed : styles.open}>{status}</span>;
+}
+
+function Ticket({ id, stay }: { readonly id: MissionId; readonly stay: () => void }) {
   const game = useGame();
-  const { ticket, limitTest } = game.missions[id]!;
-  const { status, inReview } = useGameState((state) => state.missions[id]);
+  const { ticket } = game.missions[id]!;
+  const progress = useGameState((state) => state.missions[id]);
   const player = useGameState((state) => state.player);
   const deployed = useGameState((state) => state.computer.deployed);
   const [{ closedAt }] = useOwnData<ComputerState>("computer");
@@ -38,14 +44,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
     game.send({ type: "computer/tool-opened", tool: "browser" });
   };
 
-  const close = () => {
-    const { solved, untested } = game.getState().missions[id];
-    const closed = solved && game.send({ type: "mission/ticket-closed", mission: id });
-    setRefused(closed ? null
-      : untested && limitTest ? limitTest.refused
-      : `${PEOPLE[ticket.from].name} tried the test site, and the problem is still there. `
-      + "A ticket can only close when the test site runs code that solves it: get your change onto master, and wait for Build Mule to deploy.");
-  };
+  const closed = `Closed${closedAt[id] !== undefined ? ` at ${formatTime(closedAt[id])}` : ""}.`;
 
   return (
     <article className={styles.ticket} onContextMenu={(event) => menu.open(event, ticketItems(id))}>
@@ -53,7 +52,7 @@ function Ticket({ id }: { readonly id: MissionId }) {
         <p className={styles.number}>{ticket.number}</p>
         <h3>{ticket.subject}</h3>
         <dl>
-          <div><dt>Status</dt><dd><span className={status === "closed" ? styles.closed : styles.open}>{status === "closed" ? "Closed" : inReview ? "In review" : "Open"}</span></dd></div>
+          <div><dt>Status</dt><dd><Status of={progress} /></dd></div>
           <div><dt>Reported by</dt><dd>{PEOPLE[ticket.from].name}</dd></div>
           <div><dt>Assigned to</dt><dd>{player.fullName}</dd></div>
         </dl>
@@ -80,12 +79,22 @@ function Ticket({ id }: { readonly id: MissionId }) {
         </Markdown>
       </div>
       <footer>
-        {status === "closed" ? (
-          <p className={styles.done}>Closed{closedAt[id] !== undefined && ` at ${formatTime(closedAt[id])}`}. Nobody will thank you, but it works.</p>
-        ) : (
+        {progress.status === "closed" ? <p className={styles.done}>{closed} Nobody will thank you, but it works.</p>
+        : progress.closedEarly ? <p className={styles.done}>{closed} Your fix is not on the test site yet. {CLOSED_EARLY}</p>
+        : (
           <>
-            <button type="button" onClick={close}>Close ticket</button>
-            {inReview && <p>This ticket has a pull request. After the merge, it closes by itself when the test site is right.</p>}
+            <button
+              type="button"
+              onClick={() => {
+                if (canCloseEarly(progress)) {
+                  stay(); // The next ticket would take the place of what this one says about the merge.
+                }
+                setRefused(closeTicket(game, id));
+              }}
+            >
+              Close ticket
+            </button>
+            {canCloseEarly(progress) && <p>This ticket has a pull request. After the merge, it closes by itself when the test site is right. You can also close it now.</p>}
             <p>{deployed ? <>The test site runs commit <code>{deployed.slice(0, 7)}</code>.</> : "The test site is starting."}</p>
             {/* Below a long ticket, the answer would otherwise appear where nobody sees it. */}
             {refused && <p role="alert" className={styles.refused} key={refused} ref={(line) => { line?.scrollIntoView({ block: "nearest" }); }}>{refused}</p>}
@@ -119,14 +128,14 @@ export function Tickets() {
             onClick={() => setChosen(id)}
             onContextMenu={(event) => menu.open(event, [{ label: "Open", run: () => setChosen(id) }, ...ticketItems(id)])}
           >
-            <span className={missions[id].status === "closed" ? styles.closed : styles.open}>{missions[id].status === "closed" ? "Closed" : missions[id].inReview ? "In review" : "Open"}</span>
+            <Status of={missions[id]} />
             <strong>{game.missions[id]!.ticket.number}</strong>
             <span>{game.missions[id]!.ticket.subject}</span>
           </button>
         ))}
         {ids.length === 0 && <p>No tickets yet. Enjoy it.</p>}
       </nav>
-      <div className={styles.detail}>{shown && <Ticket key={shown} id={shown} />}</div>
+      <div className={styles.detail}>{shown && <Ticket key={shown} id={shown} stay={() => setChosen(shown)} />}</div>
     </div>
   );
 }

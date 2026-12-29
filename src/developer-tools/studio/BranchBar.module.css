@@ -18,3 +18,7 @@
 .request > div { display: flex; gap: 6px; }
 .request button:first-child { flex: 1; font-weight: 400; text-align: left; }
 .request p { font-size: 12px; }
+.request > .asked { display: grid; }
+.asked blockquote { margin: 0 0 2px; padding: 6px 8px; font-size: 12px; white-space: pre-wrap; background: #fff; border-radius: 3px; }
+.asked small { display: block; margin-bottom: 3px; font-size: 11px; color: #6a6380; }
+.request .asked button { padding: 4px 8px; font-size: 12px; font-weight: 400; text-align: left; }

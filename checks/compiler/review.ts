@@ -6,7 +6,7 @@ import type { Page } from "playwright-core";
 import type { ReviewKind, ReviewRemark, SourceFiles } from "../../src/shared/computer.ts";
 import { type ContentFiles, type Mission, readMission, startingFiles } from "../../src/shared/formats/mission.ts";
 import { MISSION_IDS } from "../../src/shared/missions.ts";
-import { filesWithAnswer, readAnswers } from "../answers.ts";
+import { filesOfAnswer, filesWithAnswer, readAnswers } from "../answers.ts";
 import type {} from "./main.ts";
 
 const CORE = "src/CustomerLookup.Core/Statements/ITransactionRepository.cs";
@@ -154,6 +154,9 @@ export async function checkReview(page: Page, check: Check, content: ContentFile
     const kinds = async (by: string) => (await review(before, change(before, { [CRASH_TESTS]: [[assertion, by]] }), crash)).map(({ kind }) => kind);
     assert.deepEqual(await kinds("Assert.AreEqual(1, 1);"), ["test changed"]);
     assert.deepEqual(await kinds(`${assertion}\n            Assert.AreEqual(1, 1);`), []);
+    // This change makes the page work, but not the test. The test is there, so nobody may say that it is missing.
+    const unfinished = { ...before, ...filesOfAnswer(content, "mission-1", "pasted-na") };
+    assert.deepEqual((await review(before, unfinished, crash)).map(({ kind }) => kind), []);
   });
 }
 

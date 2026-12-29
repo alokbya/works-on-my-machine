@@ -10,8 +10,9 @@
 - `game.missions`: the messages, clues, commands and hints of each mission.
 - `break/finished`, which may give a hint. After too much coffee (BRK-4), the hint waits for the bathroom.
 - `computer/crashed` and `computer/ready`. A silence in between costs nothing, and someone mentions it later. A computer that the player turned off (PC-9) is no excuse, and Diane asks about it.
-- `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. He writes nothing after 5 pm. What he merges on Wednesday morning is in Developer tools. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
-- `mission/needs-work`: when merged code does not solve its ticket, or when the test is missing that the ticket asks for, whoever reported the ticket says so in the chat.
+- `pull-request/reviewed`, for what Marcus writes in a pull request (PC-11), and `pull-request/replied` for the player's answer. For some things he asks for a change first, and approves after a push or a reason (PPL-7). He writes nothing after 5 pm. What he merges on Wednesday morning is in Developer tools. `code/reviewed` is the same for a day without pull requests, and he writes in the chat.
+- `mission/needs-work`: when merged code does not solve its ticket, or when the test is missing that the ticket asks for, whoever reported the ticket says so in the chat. For a ticket that was closed before the merge, Marcus says it when its pull request was closed or when the build of `master` failed.
+- `mission/closed-early`: a few minutes later, Diane or Marcus asks why the pull request is not merged, once per ticket.
 - `player/approached`, when the player walks up to someone, and `player/walked-away`, when the two are too far apart to talk.
 - `state.story.introduction`, which changes how often Diane checks in, gives the modest player one free clue, and makes coworkers chat more with the joking one. Story sends the change of the opinion itself.
 
@@ -38,7 +39,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 | `day.ts` | Once per minute, decides what happens next. At most one message or visit |
 | `messages.ts` | The chat, the player's replies, Marcus's clues |
 | `commands.ts` | The commands that Marcus pastes. A line of a message that starts with `$ ` is a command, and gets a Copy button |
-| `pull-requests.ts` | What Marcus writes in a pull request, with his approval. `words/pull-requests.ts` has the words around his questions |
+| `pull-requests.ts` | What Marcus writes in a pull request: a request for a change, his approval, and what he thinks of a reason. `words/pull-requests.ts` has the words around his questions, and `words/requested-changes.ts` has what he wants changed, with the player's reasons |
 | `review.ts` | Which questions he asks, for a pull request and for the chat of a day without them. Developer tools finds what he can ask about, and `words/review.ts` has the questions |
 | `talks.ts` | Talking in person |
 | `rubber-duck.ts` | Talking to the duck, and what the player has done for the open ticket |

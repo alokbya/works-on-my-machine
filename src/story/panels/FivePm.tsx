@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { LATEST } from "../../shared/time.ts";
-import { inWords } from "../conversations.ts";
+import { capital, inWords } from "../conversations.ts";
 import { belongsToControl, useFocus, useFreeMouse, useKeys } from "../keys.ts";
 import { writtenMissions } from "../score.ts";
 import styles from "./FivePm.module.css";
@@ -12,21 +12,22 @@ import { TicketList } from "./Recap.tsx";
 /** At 5 pm the player may be typing or clicking. For this long, the choice does not react. */
 const READY_AFTER_MS = 700;
 
+/** What the ticket system calls open. */
 function useOpenTickets(): number {
   const { missions } = useGame();
-  return useGameState((state) => writtenMissions(missions).filter((id) => state.missions[id].status !== "closed").length);
+  return useGameState((state) => writtenMissions(missions).filter((id) => state.missions[id].status !== "closed" && !state.missions[id].closedEarly).length);
 }
 
 /** PC-11: a ticket with a pull request is not lost when the player goes home. */
 function useInReview(): string {
   const { missions } = useGame();
-  const count = useGameState((state) => writtenMissions(missions).filter((id) => state.missions[id].status === "open" && state.missions[id].inReview).length);
+  const count = useGameState((state) => writtenMissions(missions)
+    .filter((id) => state.missions[id].status === "open" && (state.missions[id].inReview || state.missions[id].closedEarly)).length);
   return count === 0 ? "" : ` Marcus reads your open ${count === 1 ? "pull request" : "pull requests"} early tomorrow.`;
 }
 
 function notDone(tickets: number): string {
-  const number = inWords(tickets);
-  return `${number.charAt(0).toUpperCase()}${number.slice(1)} ${tickets === 1 ? "ticket isn't" : "tickets aren't"} done yet.`;
+  return `${capital(inWords(tickets))} ${tickets === 1 ? "ticket isn't" : "tickets aren't"} done yet.`;
 }
 
 export function FivePm() {
@@ -57,7 +58,7 @@ export function FivePm() {
           </button>
           <button type="button" disabled={!ready} onClick={() => game.send({ type: "story/left-office" })}>
             <strong>Go home</strong>
-            <span>{open === 0 ? "Everything is closed. Standup is tomorrow at 9:00." : `${notDone(open)}${inReview} Standup is tomorrow at 9:00.`}</span>
+            <span>{open === 0 ? `Everything is closed.${inReview} Standup is tomorrow at 9:00.` : `${notDone(open)}${inReview} Standup is tomorrow at 9:00.`}</span>
           </button>
         </div>
       </section>
@@ -104,7 +105,7 @@ export function GoHome() {
     <section className={styles.ask} aria-label="Go home">
       <p>
         {open === 0
-          ? "Every ticket is closed. Go home?"
+          ? `Every ticket is closed.${inReview} Go home?`
           : `${notDone(open)}${inReview} Go home anyway?`}
       </p>
       <button type="button" onClick={() => game.send({ type: "story/left-office" })}>Go home</button>

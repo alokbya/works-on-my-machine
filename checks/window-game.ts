@@ -3,6 +3,7 @@
 import type { Page } from "playwright-core";
 import type { GameEvent } from "../src/shared/events.ts";
 import type { Crash, GameState } from "../src/shared/state.ts";
+import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 
 export async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => window.game);
@@ -57,6 +58,13 @@ export async function waitForStart(page: Page): Promise<void> {
     throw new Error("The computer does not finish starting");
   }
 }
+
+/** Lets story minutes pass, in steps as short as the game's own. */
+export const letPass = (page: Page, minutes: number): Promise<void> => page.evaluate((ms) => {
+  for (let passed = 0; passed < ms; passed += 1000) {
+    (window.game as unknown as HeldGame).advance(1000);
+  }
+}, minutes * REAL_MS_PER_STORY_MINUTE);
 
 /** From the commute to the start of the workday. */
 export async function startWork(page: Page): Promise<void> {

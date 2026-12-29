@@ -18,7 +18,7 @@
 ## Provides
 
 - `Screen`: everything on the monitor. The Office folder decides where it goes and gives it a box of at least 900 by 560 pixels.
-- Events: `computer/tool-opened`, `computer/tool-closed`, `computer/crashed`, `computer/restarting`, `computer/ready`, `power/asleep`, `power/awake`, `power/off`, `power/starting`, `power/on`, `disk/opened`, `browser/navigated`, `site/page-opened`, `mission/ticket-closed`, `story/names-changed`.
+- Events: `computer/tool-opened`, `computer/tool-closed`, `computer/crashed`, `computer/restarting`, `computer/ready`, `power/asleep`, `power/awake`, `power/off`, `power/starting`, `power/on`, `disk/opened`, `browser/navigated`, `site/page-opened`, `mission/ticket-closed`, `mission/closed-early`, `story/names-changed`.
 
 ## May not touch
 
@@ -35,7 +35,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 | `start.ts` | Keeps track of windows, the browser's history and notices, also while nobody looks at the monitor |
 | `PowerScreens.tsx` | The blue screen, the start, and the dark monitor. `start.ts` decides when a crash comes and when a start is finished |
 | `mail/messages.ts` | Every email. All of them are background |
-| `Tickets.tsx` | The tickets, and why one cannot be closed yet |
+| `Tickets.tsx` | The tickets, and why one cannot be closed yet. What closing means is in `src/shared/tickets.ts`, because `hitch` in Rash does it, too |
 | `blotter/` | The player's notepad. `sheets.ts` has its rules |
 | `files/` | The file explorer, and `FilePicker.tsx`, which asks where to save |
 | `browser/` | The address bar, and the bank's app with its error pages |

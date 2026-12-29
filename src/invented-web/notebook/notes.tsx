@@ -292,7 +292,7 @@ export const notes: readonly Note[] = [
         <p>It wants three things before I can merge:</p>
         <ol>
           <li><b>Build Mule</b> has tested the branch</li>
-          <li><b>one other developer</b> has approved it. That is Marcus. He always does, but only until 5</li>
+          <li><b>one other developer</b> has approved it. That is Marcus, until 5. If he wants a change first: push one, or say why not</li>
           <li>no conflicts with master</li>
         </ol>
         <p>Then <u>I</u> press <b>Merge</b>. The ticket closes when the test site is right. Not right? It stays open.</p>

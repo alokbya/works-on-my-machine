@@ -13,6 +13,7 @@ import * as power from "./words/power.ts";
 import * as duck from "./words/duck.ts";
 import * as marcus from "./words/marcus.ts";
 import * as requests from "./words/pull-requests.ts";
+import * as changes from "./words/requested-changes.ts";
 import * as review from "./words/review.ts";
 import * as talks from "./words/talks.ts";
 import { thoughts } from "./words/thoughts.ts";
@@ -25,7 +26,7 @@ function textsIn(value: unknown, key = ""): string[] {
   }
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, inner]) => textsIn(inner, name)) : [];
 }
-const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, commands.general(true), commands.general(false), requests, crash, duck, marcus, power, review, talks, thoughts, visits]);
+const all = textsIn([checkIns, chatter, lateMessages, reactions, commands, commands.general(true), commands.general(false), requests, changes, crash, duck, marcus, power, review, talks, thoughts, visits]);
 
 it("names no real brand and uses only placeholders that exist", () => {
   expect(all.length).toBeGreaterThan(300);
@@ -60,9 +61,18 @@ it("fills in only words that Marcus's questions have (PPL-7)", () => {
   }
   for (const text of [
     ...leadIns, leadInAtHome, ...clean, cleanAtHome,
-    ...requests.leadIns, ...requests.clean, requests.askedBefore, ...requests.notSolved,
+    ...requests.leadIns, ...requests.clean, requests.askedBefore, ...requests.notSolved, ...Object.values(requests.reopened).flat(),
+    ...Object.values(requests.reopenedByMarcus), ...requests.notMerged.map((message) => message.text), ...changes.leadIns,
   ]) {
     expect(known(text), text).toEqual(["ticket"]);
+  }
+  for (const [kind, { why, reasons }] of Object.entries(changes.requestedChanges)) {
+    expect(known(why).filter((word) => !["name", "line"].includes(word!)), kind).toEqual([]);
+    expect(reasons.flatMap(({ answer, caught = "" }) => known(answer + caught)).filter((word) => word !== "name"), kind).toEqual([]);
+    // Only one of them can be false, and he always approves.
+    expect(reasons.filter(({ text, answer, caught = "Approved" }) => text.length > 60 || !answer.includes("Approved") || !caught.includes("Approved")), kind).toEqual([]);
+    expect(reasons.map(({ falseWith, caught }) => [falseWith, caught].filter(Boolean).length), kind).toEqual([kind === "note" ? 0 : 2, 0, 0]);
+    expect(new Set(reasons.map(({ text }) => text)).size, kind).toBe(3);
   }
   expect(requests.replies.filter(({ text, opinion, answer }) => text.length > 45 || opinion !== 0 || !answer)).toHaveLength(1);
   expect(review.replies.filter(({ text, opinion, answer }) => text.length > 45 || opinion !== 0 || !answer)).toHaveLength(1);

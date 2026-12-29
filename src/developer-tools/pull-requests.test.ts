@@ -7,7 +7,7 @@ import type { MissionId, MissionProgress } from "../shared/missions.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { currentBranch, headOf } from "./branches.ts";
 import type { CommitInfo } from "./git/objects.ts";
-import { approvalsOf, createPullRequests, isMerged, type PullRequest } from "./pull-requests.ts";
+import { approvalsOf, checksOf, createPullRequests, isMerged, type PullRequest, whatIsMissing } from "./pull-requests.ts";
 import { createRepository } from "./repository.ts";
 import { type DeveloperState, type MuleBuild, newDeveloperState } from "./state.ts";
 import { coworker, describeSeconds, secondsNow } from "./story-date.ts";
@@ -27,9 +27,10 @@ async function openDay(more: Partial<DeveloperState> = {}) {
   /** What the rules in the core do with these events. */
   const progress = (event: GameEvent): Partial<Record<MissionId, Partial<MissionProgress>>> => {
     switch (event.type) {
-      case "mission/in-review": return { [event.mission]: { inReview: true } };
-      case "mission/needs-work": return { [event.mission]: { inReview: false } };
-      case "mission/ticket-closed": return { [event.mission]: { status: "closed", inReview: false } };
+      case "mission/in-review": return { [event.mission]: { inReview: true, hasRequest: true } };
+      case "mission/needs-work": return { [event.mission]: { inReview: false, ...event.because !== "build" && { hasRequest: false, closedEarly: false } } };
+      case "mission/closed-early": return { [event.mission]: { closedEarly: true } };
+      case "mission/ticket-closed": return { [event.mission]: { status: "closed", inReview: false, hasRequest: false, closedEarly: false } };
       case "site/deployed": return Object.fromEntries(Object.keys(missions).map((id) => [id, { solved: event.solved.includes(id as MissionId), untested: event.untested?.includes(id as MissionId) }]));
       default: return {};
     }
@@ -44,7 +45,7 @@ async function openDay(more: Partial<DeveloperState> = {}) {
   };
   const game = {
     getState: () => ({ player: { fullName: "Alex Doe" }, clock: { day: "tuesday", minutes: 600 }, today: ["mission-1", "mission-2"], missions, story }), send,
-    missions: { "mission-1": { ticket: { number: "TP-1" } }, "mission-2": { ticket: { number: "TP-12" } } },
+    missions: { "mission-1": { ticket: { number: "TP-1", from: "diane", subject: "Loud" } }, "mission-2": { ticket: { number: "TP-12", from: "gwen", subject: "Quiet" } } },
     listen: (listener: (event: GameEvent) => void) => void listeners.push(listener),
   } as unknown as Game;
   const own = {
@@ -91,6 +92,8 @@ async function openDay(more: Partial<DeveloperState> = {}) {
     state: () => state,
     edit: (files: SourceFiles) => own.setState({ ...state, files: { ...state.files, ...files } }),
     approve: (number: number) => send({ type: "pull-request/commented", number, from: "marcus", text: "Approved.", approves: true, replies: ["Good point."] }),
+    askForChange: (number: number) => send({ type: "pull-request/commented", number, from: "marcus", text: "One thing.", asksForChange: true, file: "src/A.cs", line: 3, replies: ["It's fine.", "No time."] }),
+    closeEarly: (mission: MissionId = "mission-1") => send({ type: "mission/closed-early", mission }),
     onServer: async () => repository.service.filesAt(state.branches.server),
   };
 }
@@ -284,6 +287,69 @@ describe("a pull request", () => {
   });
 });
 
+describe("a change that Marcus asks for", () => {
+  /** What the page says about the approval, and why the merge is not possible. */
+  const says = async ({ state, repository }: Day, isLate = false) => {
+    const [request] = state().requests!;
+    const conflicts = await repository.conflictsWithMaster(request!.head);
+    return [checksOf(request!, state().builds, conflicts, isLate)[1], whatIsMissing(request!, state().builds, conflicts, isLate)];
+  };
+
+  test("stops the merge until the player pushes something and Marcus has looked again", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.askForChange(number);
+    expect(await says(day)).toEqual([{ is: "no", text: "Marcus asks for a change." }, "Marcus asks for a change. Push one to TP-1, or say why it stays as it is."]);
+    expect(await day.requests.merge(number)).toContain("Marcus asks for a change.");
+    day.edit({ "B.cs": "1\n" });
+    await day.repository.commit("Do what Marcus says");
+    await day.repository.push();
+    expect(day.state().requests![0]!.comments).toMatchObject([{ asksForChange: true, file: "src/A.cs", line: 3 }]);
+    expect(day.state().requests![0]!.comments[0]).not.toHaveProperty("replies");
+    expect(await says(day)).toEqual([{ is: "wait", text: "Marcus is looking at it again." }, "Marcus is looking at it again."]);
+    expect(day.read).toEqual([number, number]);
+    day.approve(number);
+    expect(await day.requests.merge(number)).toBeNull();
+  });
+
+  test("stays out when the player gives a reason, and then Marcus approves", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.askForChange(number);
+    day.requests.reply(number, "No time.");
+    expect(day.sent.at(-1)).toEqual({ type: "pull-request/replied", number, reply: "No time." });
+    expect(day.state().requests![0]!.comments.map(({ from, replies }) => [from, replies])).toEqual([["marcus", undefined], ["player", undefined]]);
+    expect((await says(day))[1]).toBe("Marcus is looking at it again.");
+    day.approve(number);
+    expect(await says(day)).toEqual([{ is: "ok", text: "Marcus Obi approved the change." }, null]);
+  });
+
+  test("comes before a build that still runs, and after one that failed", async () => {
+    const day = await openDay();
+    day.outcome.is = "running";
+    const { number } = await openRequest(day);
+    day.askForChange(number);
+    expect((await says(day))[1]).toContain("Marcus asks for a change.");
+    day.own.setState({ ...day.state(), builds: day.state().builds.map((build) => ({ ...build, status: "tests failed" }) as MuleBuild) });
+    expect((await says(day))[1]).toContain("The build of this branch failed.");
+  });
+
+  test("can still be answered after the pull request was closed and opened again", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.askForChange(number);
+    day.requests.close(number);
+    await day.requests.open("TP-1");
+    expect(day.state().requests![0]!.comments[0]!.replies).toHaveLength(2);
+    day.requests.close(number);
+    day.edit({ "B.cs": "1\n" });
+    await day.repository.commit("Do what Marcus says");
+    await day.repository.push();
+    expect(day.state().requests![0]).toMatchObject({ number, status: "open" });
+    expect(day.state().requests![0]!.comments[0]).not.toHaveProperty("replies");
+  });
+});
+
 describe("a push to a branch", () => {
   test("opens a pull request with the first commit's words, and the next push updates it", async () => {
     const day = await openDay();
@@ -378,6 +444,58 @@ describe("the ticket of a pull request", () => {
     expect(day.missions["mission-1"]!.status).toBe("closed");
   });
 
+  test("closed before the merge, it counts when the merged code solves it", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.closeEarly();
+    expect(day.missions["mission-1"]).toMatchObject({ status: "open", closedEarly: true });
+    day.approve(number);
+    day.solves.push("mission-1");
+    await day.requests.merge(number);
+    await day.finishBuilds();
+    expect(day.missions["mission-1"]).toMatchObject({ status: "closed", closedEarly: false });
+    expect(day.types()).not.toContain("mission/needs-work");
+  });
+
+  test.each([["not solved", false], ["no test", true]] as const)("closed before the merge, it opens again when the merged code is \"%s\"", async (because, isUntested) => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.closeEarly();
+    day.approve(number);
+    if (isUntested) {
+      day.untested.push("mission-1");
+    }
+    await day.requests.merge(number);
+    await day.finishBuilds();
+    expect(day.sent.at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because, reopened: true });
+    expect(day.missions["mission-1"]).toMatchObject({ status: "open", closedEarly: false, hasRequest: false });
+  });
+
+  test("closed before the merge, it opens again without its pull request, and when the build of master fails", async () => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.closeEarly();
+    day.requests.close(number);
+    expect(day.sent.at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because: "closed", reopened: true });
+    await day.requests.open("TP-1");
+    day.closeEarly();
+    day.approve(number);
+    day.outcome.is = "tests failed";
+    await day.requests.merge(number);
+    await day.finishBuilds();
+    expect(day.sent.at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because: "master", reopened: true });
+  });
+
+  test("closed before the merge, it stays closed while the build of its branch is red, because the pull request is still there", async () => {
+    const day = await openDay();
+    day.outcome.is = "tests failed";
+    await openRequest(day);
+    day.closeEarly();
+    await day.finishBuilds();
+    expect(day.sent.at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because: "build" });
+    expect(day.missions["mission-1"]).toMatchObject({ closedEarly: true, hasRequest: true });
+  });
+
   test("comes back to the player when the build of the branch fails", async () => {
     const day = await openDay();
     day.outcome.is = "tests failed";
@@ -415,6 +533,48 @@ describe("Wednesday morning", () => {
     expect(merged!.author.name).toBe("Marcus Obi");
     expect((await day.onServer())["A.cs"]).toBe("one\ntwo\nTHREE\n");
     expect(day.missions["mission-1"]!.status).toBe("closed");
+  });
+
+  test.each([
+    ["has no answer yet", () => {}, "I asked for a change yesterday, and then it was five."],
+    ["got a reason after 5 pm", (day: Day) => day.requests.reply(1, "No time."), "I read your reason"],
+    ["got a push after 5 pm", async (day: Day) => { day.edit({ "B.cs": "1\n" }); await day.repository.commit("Do it"); await day.repository.push(); }, "You pushed something after I asked"],
+  ] as const)("merges a pull request in any case when his request %s, so that no ticket is lost", async (_name, act, says) => {
+    const day = await openDay();
+    const { number } = await openRequest(day);
+    day.askForChange(number);
+    day.solves.push("mission-1");
+    day.story.stage = "late";
+    expect(await day.requests.merge(number)).toContain("He has gone home, so it can wait");
+    await act(day);
+    expect(await goHome(day)).toMatchObject({ merged: [{ number, mission: "mission-1" }], left: [] });
+    expect(day.state().requests![0]!.comments.at(-1)).toMatchObject({ approves: true, text: expect.stringContaining(says) });
+    expect(day.missions["mission-1"]!.status).toBe("closed");
+  });
+
+  test("counts a ticket that was closed before the merge, if his merge solves it, and opens it again if not", async () => {
+    for (const solves of [true, false]) {
+      const day = await openDay();
+      await openRequest(day);
+      day.closeEarly();
+      if (solves) {
+        day.solves.push("mission-1");
+      }
+      const event = await goHome(day);
+      expect(event).toMatchObject({ merged: [{ mission: "mission-1" }] });
+      expect("reopened" in event ? event.reopened : undefined).toEqual(solves ? undefined : ["mission-1"]);
+      expect(day.missions["mission-1"]).toMatchObject({ status: solves ? "closed" : "open", closedEarly: false });
+    }
+  });
+
+  test("opens a closed ticket again when he could not merge its pull request", async () => {
+    const day = await openDay();
+    day.outcome.is = "tests failed";
+    await openRequest(day);
+    day.closeEarly();
+    expect(await goHome(day)).toEqual({ type: "pull-request/morning-over", merged: [], left: [{ number: 1, mission: "mission-1", because: "build" }], reopened: ["mission-1"] });
+    expect(day.sent.filter(({ type }) => type === "mission/needs-work").at(-1)).toEqual({ type: "mission/needs-work", mission: "mission-1", because: "not merged", reopened: true });
+    expect(day.missions["mission-1"]).toMatchObject({ status: "open", closedEarly: false });
   });
 
   test("leaves a red build and a conflict open", async () => {
@@ -469,7 +629,7 @@ describe("the hitch command of Rash", () => {
     expect(await run("hitch show 1")).toMatch(/Marcus Obi, .+ \(approved\)\n {4}Approved\.\n\n {4}1 {2}Good point\.\n\nAnswer with: hitch reply 1 1\n\[0\]$/);
     expect(await run("hitch reply 2")).toBe('hitch: Which answer? "hitch show 1" has them, from 1 to 1.\n[1]');
     expect(await run("hitch reply 1 1")).toBe("You: Good point.\n[0]");
-    expect(await run("hitch reply 1")).toBe("hitch: There is no question to answer.\n[1]");
+    expect(await run("hitch reply 1")).toBe("hitch: There is nothing to answer.\n[1]");
     const diff = await run("hitch diff");
     expect(diff).toContain("diff --git a/A.cs b/A.cs");
     expect(diff).toContain("-three\n+THREE");
@@ -477,6 +637,36 @@ describe("the hitch command of Rash", () => {
     expect(await run("hitch show")).toContain("Merged as ");
     expect(await run("hitch diff 1"), "after the merge").toBe(diff);
     expect((await day.onServer())["A.cs"]).toBe("one\ntwo\nTHREE\n");
+  });
+
+  test("shows a change that Marcus asks for, and takes a reason", async () => {
+    const day = await openDay();
+    const run = openShell(day);
+    await openRequest(day);
+    day.askForChange(1);
+    const shown = await run("hitch show");
+    expect(shown).toContain("[!] Marcus asks for a change.");
+    expect(shown).toMatch(/Marcus Obi, .+ \(asks for a change\)\n {4}A\.cs, line 3\n\n {4}One thing\.\n\n {4}1 {2}It's fine\.\n {4}2 {2}No time\.\n\nAnswer with: hitch reply 1 1\n\[0\]$/);
+    expect(await run("hitch merge")).toBe("hitch: Marcus asks for a change. Push one to TP-1, or say why it stays as it is.\n[1]");
+    expect(await run("hitch reply 2")).toBe("You: No time.\n[0]");
+    expect(await run("hitch merge")).toBe("hitch: Marcus is looking at it again.\n[1]");
+  });
+
+  test("lists the tickets, and closes one before the merge", async () => {
+    const day = await openDay();
+    const run = openShell(day);
+    expect(await run("hitch ticket")).toBe("TP-1  Open       Loud\n[0]");
+    expect(await run("hitch ticket close")).toMatch(/^hitch: Diane .+ tried the test site, and the problem is still there\./);
+    await openRequest(day);
+    expect(await run("hitch ticket")).toBe("TP-1  In review  Loud\n[0]");
+    expect(await run("hitch ticket close tp-1")).toBe("TP-1 is closed.\nYour fix is not on test.thirdprairie.example yet. It counts after the merge, when the test site is right. If it isn't, the ticket opens again.\n[0]");
+    expect(await run("hitch ticket")).toBe("TP-1  Closed     Loud\n[0]");
+    expect(await run("hitch ticket close")).toBe("hitch: TP-1 is closed already.\n[1]");
+    expect(await run("hitch ticket close TP-12"), "it has not arrived yet").toBe('hitch: You have no ticket TP-12. "hitch ticket" shows the ones that you have.\n[1]');
+    expect(await run("hitch ticket open")).toBe("hitch: 'open' is nothing that hitch can do with a ticket. See 'hitch help'.\n[1]");
+    expect(await run("hitch show")).toContain("Ticket TP-1: Loud (closed)");
+    day.approve(1);
+    expect(await run("hitch merge")).toContain("If that solves TP-1, the ticket stays closed.");
   });
 
   test("closes and opens again, and says what is wrong", async () => {

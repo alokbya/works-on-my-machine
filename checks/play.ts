@@ -96,18 +96,43 @@ export async function openRequest(page: Page): Promise<Locator> {
 export const ticketCloses = (page: Page, mission: MissionId) =>
   page.waitForFunction((id) => window.game!.getState().missions[id].status === "closed", mission, { timeout: BUILD_MS });
 
-/** Merges the pull request in the Browser as soon as Build Mule and Marcus are done, and waits for the test site. */
+/** The comment in which Marcus asks for a change, while nobody has answered it. */
+export const askedInBrowser = (browser: Locator): Locator =>
+  browser.getByRole("list", { name: "Comments" }).getByRole("listitem").filter({ hasText: "Asks for a change" }).filter({ has: browser.page().getByRole("button") });
+
+/**
+ * Merges the pull request in the Browser as soon as Build Mule and Marcus are done, and waits for the test site. If Marcus
+ * asks for a change first, the player leaves everything as it is. The second reason is always a fair one.
+ */
 export async function mergeAndDeploy(browser: Locator): Promise<void> {
-  await browser.getByRole("button", { name: "Merge into master" }).click({ timeout: BUILD_MS });
+  const merge = browser.getByRole("button", { name: "Merge into master", disabled: false });
+  const reason = askedInBrowser(browser).getByRole("button").nth(1);
+  await merge.or(reason).first().waitFor({ timeout: BUILD_MS });
+  if (await reason.isVisible()) {
+    await reason.click();
+  }
+  await merge.click({ timeout: BUILD_MS });
   await browser.getByRole("region", { name: "After the merge" }).getByText(/^Build #\d+ is on the test site\.$/).waitFor({ timeout: BUILD_MS });
 }
 
-/** Merges the pull request of the current branch in Rash as soon as it is ready. Returns what `hitch` said. */
-export async function mergeInRash(page: Page): Promise<string> {
+/** Runs `hitch show` until it says this about the pull request of the current branch. Returns everything that it says. */
+export async function showInRash(page: Page, until: RegExp): Promise<string> {
   const end = Date.now() + BUILD_MS;
-  for (let shown = ""; !shown.includes("Ready: hitch merge"); shown = await runInRash(page, "hitch show")) {
+  for (;;) {
+    const shown = await runInRash(page, "hitch show");
+    if (until.test(shown)) {
+      return shown;
+    }
     assert.ok(Date.now() < end, shown);
     await page.waitForTimeout(500);
+  }
+}
+
+/** The same as mergeAndDeploy with the commands of Rash. Returns what `hitch merge` said. */
+export async function mergeInRash(page: Page): Promise<string> {
+  if ((await showInRash(page, /Ready: hitch merge|Marcus asks for a change\. Push one/)).includes("Marcus asks for a change")) {
+    await runInRash(page, "hitch reply 2");
+    await showInRash(page, /Ready: hitch merge/);
   }
   return runInRash(page, "hitch merge");
 }

@@ -38,8 +38,20 @@ export interface GameEvents {
   "mission/hint-given": { mission: MissionId };
   /** PC-11: there is a pull request for the ticket. The player can go on with the next one. */
   "mission/in-review": { mission: MissionId };
-  /** PC-11: the ticket needs the player again. "not solved": the merged code is on the test site, and the problem is still there. "no test": it is right, but not the test that the ticket asks for (PC-13). */
-  "mission/needs-work": { mission: MissionId; because: "build" | "closed" | "not solved" | "no test" };
+  /**
+   * PC-11: the ticket needs the player again.
+   * - "build": the build of the branch failed. The pull request is still open.
+   * - "closed": the pull request was closed without a merge.
+   * - "not merged": Marcus could not merge it on Wednesday morning.
+   * - "master": it is merged, and then the build of master failed.
+   * - "not solved": the merged code is on the test site, and the problem is still there.
+   * - "no test": the merged code is right, but the test that the ticket asks for is missing (PC-13).
+   *
+   * `reopened`: the player had closed the ticket already. After "build", it stays closed.
+   */
+  "mission/needs-work": { mission: MissionId; because: "build" | "closed" | "not merged" | "master" | "not solved" | "no test"; reopened?: true };
+  /** PC-11: the player closed the ticket while its pull request is on its way. "mission/ticket-closed" follows when it counts. */
+  "mission/closed-early": { mission: MissionId };
   /**
    * Possible only when the code on the test site solves the mission, and not during the choice at 5 pm. On Wednesday it is
    * possible until the player's update, because Marcus merges what is left in the morning (PC-11).
@@ -133,7 +145,13 @@ export interface GameEvents {
    * solves anything. Without an open ticket `mission` is null. `remarks` is null when nobody could compare them.
    */
   "pull-request/reviewed": { number: number; mission: MissionId | null; remarks: readonly ReviewRemark[] | null };
-  "pull-request/commented": { number: number; from: PersonId; text: string; approves?: boolean; replies?: readonly string[] };
+  /**
+   * `asksForChange`: the approval waits until the player pushes something or gives one of the `replies` as a reason to
+   * leave it. `file` and `line`: the place that it is about.
+   */
+  "pull-request/commented": {
+    number: number; from: PersonId; text: string; approves?: boolean; asksForChange?: boolean; replies?: readonly string[]; file?: string; line?: number;
+  };
   "pull-request/replied": { number: number; reply: string };
   /** "code/pushed" follows with the same commit. */
   "pull-request/merged": { number: number; commit: CommitId };
@@ -144,6 +162,8 @@ export interface GameEvents {
   "pull-request/morning-over": {
     merged: readonly { number: number; mission: MissionId | null }[];
     left: readonly { number: number; mission: MissionId | null; because: "build" | "conflict" | "no time" }[];
+    /** The tickets that the player had closed, and that are open again now. */
+    reopened?: readonly MissionId[];
   };
 
   // Phone game

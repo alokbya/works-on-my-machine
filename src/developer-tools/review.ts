@@ -88,14 +88,21 @@ async function runTests({ csharp, solves, freshDatabase }: ReviewTools, change: 
   const notRun = now.notRun.map((place) => ({ kind: "not run", ...place, other: "" }) as const);
   const before = await csharp.build(oldCode, database);
   const failedBefore = before.tests.filter(({ crash }) => crash).map(({ name }) => name);
-  if (!["passed", "tests failed"].includes(before.outcome) || now.tests.some(({ name, crash }) => !crash && failedBefore.includes(name))) {
+  // A test that came with the ticket notices the mistake, also while the change does not solve it yet. Any other test that
+  // still fails can belong to another ticket.
+  const notices = now.tests.some(({ name, crash }) => failedBefore.includes(name) && (!crash || change.failingTests));
+  if (!["passed", "tests failed"].includes(before.outcome) || notices) {
     return notRun;
   }
   // Perhaps the ticket was solved somewhere else, and this C# has nothing to do with it.
   if (await solves(oldCode, mission)) {
     return notRun;
   }
-  const [own] = now.ownTests;
+  // He says that he ran it with the old code, and that it passed. So it has to be one that did.
+  const own = now.ownTests.find(({ name }) => !failedBefore.some((failed) => failed.endsWith(`.${name}`)));
+  if (!own && now.ownTests.length > 0) {
+    return notRun;
+  }
   return [own ? { kind: "passes anyway", ...own, other: "" } : { kind: "no test", file: "", line: 1, name: "", other: "" }, ...notRun];
 }
 

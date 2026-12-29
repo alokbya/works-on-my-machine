@@ -18,7 +18,7 @@ const NEXT_WHILE_IN_REVIEW = true;
 /** One ticket to work on at a time. */
 function startNextMission(game: Game): void {
   const { today, missions, story: { stage } } = game.getState();
-  const needsPlayer = (id: MissionId) => missions[id].status === "open" && !(NEXT_WHILE_IN_REVIEW && missions[id].inReview);
+  const needsPlayer = (id: MissionId) => missions[id].status === "open" && !missions[id].closedEarly && !(NEXT_WHILE_IN_REVIEW && missions[id].inReview);
   if (STAGES[stage].free && !today.some(needsPlayer)) {
     // A mission that nobody has written yet has no ticket, so it cannot start.
     const next = today.find((id) => missions[id].status === "waiting" && game.missions[id]);
@@ -58,6 +58,7 @@ export function runTheDay(game: Game, own: OwnData<StoryState>): void {
     switch (event.type) {
       case "story/stage-entered":
       case "mission/in-review":
+      case "mission/closed-early":
       case "mission/ticket-closed":
         startNextMission(game);
         break;
@@ -80,7 +81,7 @@ export function runTheDay(game: Game, own: OwnData<StoryState>): void {
       case "pull-request/morning-over":
         own.setState({
           ...own.getState(),
-          morning: { merged: event.merged.map(({ mission }) => mission), left: event.left.map(({ because }) => because) },
+          morning: { merged: event.merged.map(({ mission }) => mission), left: event.left.map(({ because }) => because), ...event.reopened && { reopened: event.reopened } },
         });
         break;
       case "code/built":

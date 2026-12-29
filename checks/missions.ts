@@ -4,8 +4,10 @@
 // Two more play mission 7 (package-ticket.ts), after missions 1 and 2, and after 4 and 5.
 // Mission 1 is played in src/computer/browser-check.ts. Two more visitors run everything that Marcus pastes (PPL-6), and
 // read what he asks about a change (PPL-7). Two do the first six tickets with the Git commands of Rash instead of Studio's
-// buttons (PC-11), one pushes after 5 pm and goes home, and one goes on with a day from before there were branches.
+// buttons (PC-11), one pushes after 5 pm and goes home, and one goes on with a day from before there were branches. The last
+// two meet a Marcus who wants a change, and close their tickets before the merge (requested-changes.ts).
 //   npm run check -- missions
+//   node checks/missions.ts playReview playLateDay    only these visitors, in the build that is there already
 
 import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
@@ -23,11 +25,13 @@ import { BANK } from "./bank-files.ts";
 import { type Hands, playPackageInRash, playPackageInStudio } from "./package-ticket.ts";
 import { BUILD_MS, clickIntoCode, commitAndPush, mergeAndDeploy, mergeInRash, openFile, openRequest, openTool, replaceFile, runInRash, ticketCloses } from "./play.ts";
 import { createReport } from "./report.ts";
-import { makeOldDay, send, startWork, state, waitForGame } from "./window-game.ts";
+import { playChangesInRash, playChangesWithButtons } from "./requested-changes.ts";
+import { letPass, makeOldDay, send, startWork, state, waitForGame } from "./window-game.ts";
 
 const { check, finish } = createReport();
 const site = await openSite("dist-checks/game");
 const content = readContent();
+const wanted = process.argv.slice(2);
 /** Every step needs the one before it, so the first mistake ends a mission. */
 class StoppedHere extends Error {}
 async function step(name: string, action: () => Promise<void>): Promise<void> {
@@ -153,6 +157,9 @@ interface Day {
 
 /** A new game, played from the first mission that is not finished. */
 async function visitor(first: MissionId, play: (page: Page) => Promise<void>, { today, finished = [], old = false }: Day): Promise<void> {
+  if (wanted.length > 0 && !wanted.includes(play.name)) {
+    return;
+  }
   const { page, problems } = await site.visit({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(30_000);
   try {
@@ -253,7 +260,6 @@ async function playMission2(page: Page): Promise<void> {
     assert.ok(log.includes("FAIL  StatementTests.OctoberTotalMatchesTheStatement") && log.includes(OLD_TEST), log);
     assert.equal((await state(page)).computer.deployed, deployed);
     assert.equal((await state(page)).missions["mission-2"].inReview, false); // It needs the player again.
-    await ticketStaysOpen(page, "mission-2");
   });
   await step("Mission 2: with the ticket's total in the old test, Build Mule passes, and deploys after the merge", async () => {
     await openFile(page, BANK.statementTests);
@@ -579,13 +585,6 @@ async function playCommands(page: Page): Promise<void> {
   });
 }
 
-/** Lets story minutes pass, in steps as short as the game's own. */
-const letPass = (page: Page, minutes: number) => page.evaluate((ms) => {
-  for (let passed = 0; passed < ms; passed += 1000) {
-    (window.game as unknown as { advance(ms: number): void }).advance(1000);
-  }
-}, minutes * REAL_MS_PER_STORY_MINUTE);
-
 /** A fix that is right, with a method in the repository that only a test needs: the owner's own example. */
 async function playReview(page: Page): Promise<void> {
   const browser = page.getByRole("region", { name: "Browser", exact: true });
@@ -782,6 +781,9 @@ async function playOldDay(page: Page): Promise<void> {
   });
 }
 
+const playChanges = (page: Page) => playChangesWithButtons(page, step);
+const playChangesRash = (page: Page) => playChangesInRash(page, step);
+
 const NEWER_DAY = ["mission-4", "mission-5", "mission-6"] as const;
 /** The longest ones come first. */
 const visits = [
@@ -793,6 +795,8 @@ const visits = [
   () => visitor("mission-7", playMission7InRash, { today: ["mission-4", "mission-5", "mission-7"], finished: ["mission-4", "mission-5"] }),
   () => visitor("mission-2", playMission2, { finished: ["mission-1"] }),
   () => visitor("mission-2", playReview, { finished: ["mission-1"] }),
+  () => visitor("mission-1", playChanges, {}),
+  () => visitor("mission-1", playChangesRash, {}),
   () => visitor("mission-1", playLateDay, {}),
   () => visitor("mission-1", playCommands, {}),
   () => visitor("mission-1", playOldDay, { old: true }),

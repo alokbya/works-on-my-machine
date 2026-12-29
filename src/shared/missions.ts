@@ -72,6 +72,21 @@ export interface MissionProgress {
   readonly solved: boolean;
   /** PC-11: a pull request for this ticket waits for its review, its merge or the test site. */
   readonly inReview?: boolean;
+  /** PC-11: its pull request is open, or merged and not on the test site yet. Missing on days from before this was counted. */
+  readonly hasRequest?: boolean;
+  /**
+   * PC-11: the player closed the ticket before the merge. The ticket system shows it as closed, but `status` stays "open",
+   * because it counts only when the test site has the merged code and that solves it.
+   */
+  readonly closedEarly?: boolean;
   /** The code on the test site is right, and only the test that the ticket asks for is missing. `solved` is false then. */
   readonly untested?: boolean;
 }
+
+/** Whether the player can close the ticket although the test site does not solve it yet. */
+export const canCloseEarly = ({ status, closedEarly, hasRequest, inReview }: MissionProgress): boolean =>
+  status === "open" && !closedEarly && (hasRequest ?? inReview ?? false);
+
+/** What the ticket system says. */
+export const describeStatus = ({ status, closedEarly, inReview }: MissionProgress): "Closed" | "In review" | "Open" =>
+  status === "closed" || closedEarly ? "Closed" : inReview ? "In review" : "Open";

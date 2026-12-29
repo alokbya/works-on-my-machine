@@ -2,7 +2,7 @@
 
 import type { ToolId } from "../shared/computer.ts";
 import { nameOf, programFor } from "../shared/disk.ts";
-import type { GameEvent } from "../shared/events.ts";
+import type { GameEvent, GameEventOf } from "../shared/events.ts";
 import type { Game, OwnData } from "../shared/parts.ts";
 import { PEOPLE } from "../shared/people.ts";
 import { canCrash, isComputerDown, REQUESTS_SITE } from "../shared/state.ts";
@@ -22,6 +22,16 @@ const failures = {
   "tests failed": "a test failed",
   "did not compile": "the code does not compile",
   "stopped": "the code ran for too long",
+};
+
+/** PC-11: why a ticket that the player had closed is open again. */
+const REOPENED: Readonly<Record<GameEventOf<"mission/needs-work">["because"], string>> = {
+  "build": "The build failed.",
+  "closed": "Its pull request was closed without a merge.",
+  "not merged": "Its pull request is not merged.",
+  "master": "The build of master failed.",
+  "not solved": "The test site still has the problem.",
+  "no test": "The test that it asks for is missing.",
 };
 
 export function startComputer(game: Game, own: OwnData<ComputerState>): void {
@@ -135,10 +145,23 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
         }
         break;
       }
-      case "mission/ticket-closed":
+      case "mission/closed-early":
         update({ closedAt: { ...closedAt, [event.mission]: clock.minutes } });
+        break;
+      case "mission/ticket-closed": {
+        const wasClosed = closedAt[event.mission] !== undefined; // Before the merge
+        update({ closedAt: { [event.mission]: clock.minutes, ...closedAt } });
         if (computer.openTool !== "tickets" || player.view !== "monitor") { // PC-11: it closed by itself.
-          notify(`${game.missions[event.mission]?.ticket.number} is closed`, "The test site has your fix.", "tickets");
+          const number = game.missions[event.mission]?.ticket.number;
+          notify(`${number} ${wasClosed ? "stays" : "is"} closed`, "The test site has your fix.", "tickets");
+        }
+        break;
+      }
+      case "mission/needs-work":
+        if (event.reopened) {
+          const { [event.mission]: _closed, ...others } = closedAt;
+          update({ closedAt: others });
+          notify(`${game.missions[event.mission]?.ticket.number} is open again`, REOPENED[event.because], "tickets");
         }
         break;
       case "chat/message-received":
@@ -149,7 +172,7 @@ export function startComputer(game: Game, own: OwnData<ComputerState>): void {
       case "pull-request/commented": {
         const address = `${REQUESTS_SITE}/pulls/${event.number}`;
         if (computer.openTool !== "browser" || computer.browserAddress !== address || player.view !== "monitor") {
-          notify(`Pull request #${event.number}`, `${PEOPLE[event.from].name} ${event.approves ? "approved it" : "wrote a comment"}.`, "browser", address);
+          notify(`Pull request #${event.number}`, `${PEOPLE[event.from].name} ${event.approves ? "approved it" : event.asksForChange ? "asks for a change" : "wrote a comment"}.`, "browser", address);
         }
         break;
       }

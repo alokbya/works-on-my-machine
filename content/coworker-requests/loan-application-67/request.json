@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "repository": "loan-application",
+  "number": 67,
+  "author": "sam",
+  "branch": "account-ending",
+  "title": "Show only the end of the account number",
+  "text": "The page of an application showed the whole account number, and customers can see the screen at the loan desk. The desk only needs the end, to ask \"the one ending in 4417?\".\n\nThe rest of the number doesn't leave the database anymore. Nothing else on the page used it.",
+  "answers": {
+    "wrong result": "I tried the odd ones. A number that ends in 0062 stays 0062, because it's text all the way from the database. There's a test for that one.",
+    "crash": "Every application has an account number, the table won't take one without. And if one was too short, substr would just give back all of it and carry on.",
+    "twice": "It only reads. You can open the page all day, and the application stays as it is.",
+    "silent": "If the application isn't there or the database is, well, not in the mood, it does the same as before. I only changed what it asks for.",
+    "slow": "It looks up one application by its id, same as before. Cutting off a few digits doesn't cost anything.",
+    "exposed": "That's what I was after, too! The database cuts the number off, so the whole one isn't in the page, and not in the data behind the page either. The four digits have to stay, or the desk can't ask which account it is."
+  },
+  "fine": "I looked for the whole number everywhere: in the query, in the model and in the data that the page gets. It's gone from all three. Many people would only have hidden it on the page, and then anybody who looks at the page's data still finds it. This is the right place to cut."
+}

@@ -1,7 +1,8 @@
 // Hitching Post: the bank's website for pull requests (PC-11). The Browser window shows it at REQUESTS_SITE.
 //
-//   /         all pull requests
-//   /pulls/3  one pull request: its ticket, the checks, the merge button, what Marcus says, and the change
+//   /                       all pull requests, also those of the coworkers
+//   /pulls/3                one pull request: its ticket, the checks, the merge button, what Marcus says, and the change
+//   /nightly-job/pulls/118  one that a coworker wrote for another program, and the player may review (PC-14)
 //
 // A push opens a pull request by itself (pull-requests.ts). The hitch command of Rash does the same as these pages.
 
@@ -15,6 +16,7 @@ import { type Check as RequestCheck, isBuilding, placeOf, type PullRequest, REPO
 import { describeSeconds } from "../story-date.ts";
 import { type Tools, useTools } from "../tools.ts";
 import { Changes } from "./Changes.tsx";
+import { CoworkerRequestPage, CoworkersList } from "./CoworkerRequest.tsx";
 import styles from "./PullRequests.module.css";
 import { useLoaded } from "./use-loaded.ts";
 import { useRequest } from "./use-request.ts";
@@ -39,6 +41,7 @@ function List({ go }: { readonly go: Go }) {
           </li>
         ))}
       </ul>
+      <CoworkersList go={go} />
     </>
   );
 }
@@ -160,16 +163,17 @@ const NotYet = () => (
 
 export function PullRequests({ path, onNavigate }: RequestsProps) {
   const [state] = useTools();
-  const [, number] = /^\/pulls\/(\d+)$/.exec(path) ?? [];
+  const [, program, number] = /^(?:\/([a-z-]+))?\/pulls\/(\d+)$/.exec(path) ?? [];
   return (
     <div className={styles.site}>
       <header>
         <button type="button" onClick={() => onNavigate("/")}>Hitching Post</button>
-        <span>{REPOSITORY}</span>
+        <span>{program ?? REPOSITORY}</span>
         {state.refs && <small>{MASTER} is protected: a passed build, one approval, and then the merge.</small>}
       </header>
       <main>
-        {!state.refs ? <NotYet /> : number ? <Request key={number} number={Number(number)} /> : <List go={onNavigate} />}
+        {!state.refs ? <NotYet /> : program ? <CoworkerRequestPage key={path} repository={program} number={Number(number)} />
+          : number ? <Request key={number} number={Number(number)} /> : <List go={onNavigate} />}
       </main>
     </div>
   );

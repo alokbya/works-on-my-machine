@@ -66,7 +66,10 @@ await Promise.all([
       const content = readContent();
       // What the player may read anyway, in the bank's code and in the invented web
       const known = [...Object.entries(content).filter(([path]) => !path.includes("/answers/")).map(([, text]) => text), ...Object.values(readWebPages())].join("\n");
-      const names = MISSION_IDS.flatMap((id) => Object.values(filesOfAnswer(content, id, SOLUTION)))
+      // The proof that the coworkers' pull requests do what they say stays at home, too.
+      const proofs = Object.entries(content).filter(([path]) => /^coworker-requests\/[^/]+\/answers\//.test(path)).map(([, text]) => text);
+      assert.ok(proofs.length > 0);
+      const names = [...MISSION_IDS.flatMap((id) => Object.values(filesOfAnswer(content, id, SOLUTION))), ...proofs]
         .flatMap((text) => text.match(/\w{12,}/g) ?? []).filter((name) => !known.includes(name));
       assert.ok(names.length > 10, "The solutions have no names of their own, so this check cannot see them.");
       const built = readdirSync("dist", { recursive: true, encoding: "utf8" }).filter((path) => /\.(js|html)$/.test(path))

@@ -1,6 +1,7 @@
 // The state that every folder may read. Only events change it. It is saved with the game, so it holds plain data only.
 
 import type { CommitId, ToolId } from "./computer.ts";
+import type { CoworkerRequestProgress } from "./coworker-requests.ts";
 import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
 import type { HandheldItem, PhoneApp, Place, View, Whereabouts } from "./office.ts";
 import { PERSON_IDS, type PersonId, type Pronouns, THEY } from "./people.ts";
@@ -53,6 +54,8 @@ export interface GameState {
   /** The tickets of this day, in the order in which they arrive. */
   readonly today: readonly MissionId[];
   readonly missions: Readonly<Record<MissionId, MissionProgress>>;
+  /** PC-14: the coworkers' pull requests of this day, in the order in which they open. Missing on days from an earlier version. */
+  readonly coworkerRequests?: readonly CoworkerRequestProgress[];
   readonly people: {
     /** The team's hidden opinion of the player, from 0 to 100. */
     readonly opinion: number;
@@ -110,14 +113,18 @@ export const NEW_MISSION: MissionProgress = { status: "waiting", problemSeen: fa
 
 export const NO_COFFEE: GameState["player"]["coffee"] = { cups: 0, helpsUntil: 0 };
 
-/** `crashAt`: the earliest moment for a crash (PC-6). Left out: the computer behaves today. */
-export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS, crashAt?: StoryMinutes): GameState {
+/**
+ * `crashAt`: the earliest moment for a crash (PC-6). Left out: the computer behaves today. `coworkerRequests`: the pull
+ * requests that coworkers open today (PC-14).
+ */
+export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS, crashAt?: StoryMinutes, coworkerRequests: readonly string[] = []): GameState {
   return {
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
     player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null, coffee: NO_COFFEE },
     today,
     missions: forEach(MISSION_IDS, NEW_MISSION),
+    coworkerRequests: coworkerRequests.map((id) => ({ id, status: "planned", comments: [] })),
     people: {
       opinion: 50,
       unreadMessages: 0,

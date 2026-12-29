@@ -22,6 +22,7 @@ const checks: Record<string, readonly Step[]> = {
   content: [script("content.ts")],
   website: [build(), buildForChecks, script("browser.ts")],
   folders: [buildForChecks, script("folder-browser.ts")],
+  reviews: [buildForChecks, script("reviews.ts")],
   missions: [buildForChecks, script("missions.ts")],
   "whole-day": [buildForChecks, script("whole-day.ts")],
   libraries: [script("libraries/check.ts")],
@@ -57,7 +58,7 @@ if (unknown.length > 0) {
 }
 
 /** These need the C# compiler in public/compiler. Building it once, first, keeps them from building it at the same time. */
-const needCompiler = ["website", "folders", "missions", "whole-day", "compiler"];
+const needCompiler = ["website", "folders", "reviews", "missions", "whole-day", "compiler"];
 if (wanted.length === 0 || wanted.some((name) => needCompiler.includes(name))) {
   const output: string[] = [];
   if (!await run([join(projectFolder, "src/developer-tools/compiler/build.ts")], output)) {
@@ -82,7 +83,7 @@ async function runCheck([name, steps]: [string, readonly Step[]]): Promise<void>
 }
 
 const chosen = Object.entries(checks).filter(([name]) => wanted.length === 0 || wanted.includes(name));
-const isLast = ([name]: [string, readonly Step[]]) => name === "missions" || name === "whole-day";
+const isLast = ([name]: [string, readonly Step[]]) => name === "reviews" || name === "missions" || name === "whole-day";
 await Promise.all(chosen.filter((entry) => !isLast(entry)).map(runCheck));
 // Playing the missions keeps the computer busy, and some of the other checks measure time. So the missions come last.
 await Promise.all(chosen.filter(isLast).map(runCheck));

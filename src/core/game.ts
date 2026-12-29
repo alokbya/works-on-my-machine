@@ -2,6 +2,7 @@
 // Nothing in this file needs a browser, so the tests can play through a whole day.
 
 import type { Services } from "../shared/computer.ts";
+import type { CoworkerRequest } from "../shared/coworker-requests.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
@@ -55,13 +56,16 @@ interface Options {
   readonly today?: readonly MissionId[];
   /** When the computer of a new game crashes at the earliest (PC-6). Left out: it does not. */
   readonly crashAt?: StoryMinutes | undefined;
+  /** PC-14: all that are written, and the ones that open on a new day. A saved game has its own. */
+  readonly coworkerRequests?: Readonly<Record<string, CoworkerRequest>>;
+  readonly toReview?: readonly string[] | undefined;
   /** Left out: a new game. */
   readonly save?: Save;
 }
 
-export function createGame({ parts, missions = {}, today, crashAt, save }: Options): RunningGame {
+export function createGame({ parts, missions = {}, today, crashAt, coworkerRequests = {}, toReview, save }: Options): RunningGame {
   const partList: readonly Part[] = Object.values(parts);
-  let state: GameState = save ? upToDate(save.state) : newGameState(today, crashAt);
+  let state: GameState = save ? upToDate(save.state) : newGameState(today, crashAt, toReview);
   const stateChanges = createCallbacks<void>();
   const events = createCallbacks<GameEvent>();
   const changesToSave = createCallbacks<void>();
@@ -181,6 +185,7 @@ export function createGame({ parts, missions = {}, today, crashAt, save }: Optio
       return services;
     },
     missions: Object.fromEntries(state.today.filter((id) => missions[id]).map((id) => [id, missions[id]!])),
+    coworkerRequests: Object.fromEntries((state.coworkerRequests ?? []).filter(({ id }) => coworkerRequests[id]).map(({ id }) => [id, coworkerRequests[id]!])),
     advance,
     ownData: (id) => ownData[id],
     toSave: () => ({

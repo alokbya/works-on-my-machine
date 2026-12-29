@@ -5,6 +5,7 @@
 // (DAY-5), is dropped: nothing changes and nobody hears it.
 
 import type { BuildOutcome, CommitId, ReviewRemark, ToolId } from "./computer.ts";
+import type { CoworkerComment, Remark } from "./coworker-requests.ts";
 import type { MissionId } from "./missions.ts";
 import type { BreakKind, HandheldItem, PersonPlace, PhoneApp, Place, View } from "./office.ts";
 import type { PersonId, Pronouns } from "./people.ts";
@@ -171,6 +172,16 @@ export interface GameEvents {
     /** The tickets that the player had closed, and that are open again now. */
     reopened?: readonly MissionId[];
   };
+
+  // Coworkers' pull requests (PC-14, PPL-8). `request` is the `id` of one in `state.coworkerRequests`. Developer tools sends
+  // "reviewed", and People and time all the others.
+  "coworker-request/opened": { request: string };
+  /** The player's review. There is one for each pull request at most. */
+  "coworker-request/reviewed": { request: string; approves: boolean; remarks: readonly Remark[] };
+  "coworker-request/commented": { request: string } & Omit<CoworkerComment, "at">;
+  /** The author pushed a correction. */
+  "coworker-request/corrected": { request: string };
+  "coworker-request/merged": { request: string };
 
   // The phone
   /** Null: back to the start screen. */

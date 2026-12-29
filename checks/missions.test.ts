@@ -16,6 +16,7 @@ import { type PersonId, THEY } from "../src/shared/people.ts";
 import { REAL_MS_PER_STORY_MINUTE } from "../src/shared/time.ts";
 import { filesOfAnswer, filesWithAnswer, readAnswers, SOLUTION } from "./answers.ts";
 import { BANK } from "./bank-files.ts";
+import { readCoworkerRequests } from "./coworker-request-format.ts";
 import { readContent } from "./files.ts";
 
 const content = readContent();
@@ -83,7 +84,7 @@ it.each(readAnswers(content, "mission-3").answers.filter(({ kind }) => kind === 
 
 it("explains every solution in docs/solutions.md with lines that are really in it", () => {
   const sections = readFileSync("docs/solutions.md", "utf8").split(/^## /m).slice(1);
-  expect(sections.length).toBe(MISSION_IDS.length);
+  expect(sections.length).toBe(MISSION_IDS.length + 1); // The last one is about the coworkers' pull requests.
   for (const [index, id] of MISSION_IDS.entries()) {
     const section = sections[index]!;
     const { subject, number } = missions[id].ticket;
@@ -95,6 +96,23 @@ it("explains every solution in docs/solutions.md with lines that are really in i
     expect(shown.filter((line) => !known.includes(line))).toEqual([]);
     const tests = [...section.matchAll(/^- `(\w+)`/gm)].map(([, name]) => name!);
     expect(tests.filter((name) => !code.includes(`public void ${name}()`))).toEqual([]);
+  }
+});
+
+it("says the truth about every pull request of a coworker in docs/solutions.md, and only inside a fold", () => {
+  const [, ...sections] = readFileSync("docs/solutions.md", "utf8").split("## Coworkers' pull requests\n")[1]!.split(/^### /m);
+  const requests = readCoworkerRequests(content);
+  expect(sections.length).toBe(Object.keys(requests).length);
+  for (const section of sections) {
+    const [, repository, number, title] = /^(\S+) #(\d+): (.+)\n/.exec(section)!;
+    const request = requests[`${repository}-${number}`]!;
+    expect(request.title).toBe(title);
+    const [open, folded] = section.split("<details>") as [string, string];
+    expect(open.trim()).toBe(section.split("\n")[0]);
+    expect(folded).toContain(request.mistake ? "**There is a mistake.**" : "**There is no mistake.**");
+    const known = Object.values(request.mistake?.corrected ?? request.after).join("\n").split("\n").map((line) => line.trim());
+    const shown = [...folded.matchAll(/```\w+\n([^]*?)```/g)].flatMap(([, block]) => block!.trim().split("\n").map((line) => line.trim()));
+    expect(shown.filter((line) => !known.includes(line))).toEqual([]);
   }
 });
 

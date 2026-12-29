@@ -1,5 +1,6 @@
 // How each event changes the shared state. A rule returns null when its event is not possible right now.
 
+import { canReview, type CoworkerRequestProgress, MOST_REMARKS } from "../shared/coworker-requests.ts";
 import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
 import { canCloseEarly, HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
@@ -32,6 +33,13 @@ function enterStage(state: GameState, stage: Stage): GameState {
 
 function updateMission(state: GameState, id: MissionId, change: Partial<MissionProgress>): GameState {
   return { ...state, missions: { ...state.missions, [id]: { ...state.missions[id], ...change } } };
+}
+
+/** PC-14: null when there is no such pull request today, or when `change` says that it is not possible. */
+function updateRequest(state: GameState, id: string, change: (request: CoworkerRequestProgress) => Partial<CoworkerRequestProgress> | null): GameState | null {
+  const request = state.coworkerRequests?.find((other) => other.id === id);
+  const next = request && change(request);
+  return next ? { ...state, coworkerRequests: state.coworkerRequests!.map((other) => other === request ? { ...other, ...next } : other) } : null;
 }
 
 function sendPerson(state: GameState, person: PersonId, place: PersonPlace, arrivesAt: number): GameState {
@@ -305,6 +313,21 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
   "pull-request/replied": changesNothing,
   "pull-request/merged": changesNothing,
   "pull-request/morning-over": changesNothing,
+  "coworker-request/opened": (state, { request }) => state.story.stage === "work"
+    ? updateRequest(state, request, ({ status }) => status === "planned" ? { status: "open", openedAt: state.clock.minutes } : null)
+    : null,
+  "coworker-request/reviewed": (state, { request, approves, remarks }) => {
+    const saysSomething = approves || remarks.length > 0;
+    return isFree(state) && saysSomething && remarks.length <= MOST_REMARKS
+      ? updateRequest(state, request, (now) => canReview(now) ? { review: { at: state.clock.minutes, approves, remarks } } : null)
+      : null;
+  },
+  "coworker-request/commented": (state, { type: _type, request, ...comment }) => updateRequest(state, request, ({ status, comments }) =>
+    status === "open" ? { comments: [...comments, { ...comment, at: state.clock.minutes }] } : null),
+  "coworker-request/corrected": (state, { request }) => updateRequest(state, request, ({ status, correctedAt }) =>
+    status === "open" && correctedAt === undefined ? { correctedAt: state.clock.minutes } : null),
+  "coworker-request/merged": (state, { request }) => updateRequest(state, request, ({ status }) =>
+    status === "open" ? { status: "merged", mergedAt: state.clock.minutes } : null),
   "build-mule/started": changesNothing,
   "build-mule/finished": changesNothing,
   "site/deployed": (state, { commit, solved, untested = [] }) => state.today.reduce<GameState>(

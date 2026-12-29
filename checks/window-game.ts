@@ -1,5 +1,6 @@
 // Controls the game through `window.game`, which only development and the checks' own builds have.
 
+import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import type { GameEvent } from "../src/shared/events.ts";
 import type { Crash, GameState } from "../src/shared/state.ts";
@@ -65,6 +66,23 @@ export const letPass = (page: Page, minutes: number): Promise<void> => page.eval
     (window.game as unknown as HeldGame).advance(1000);
   }
 }, minutes * REAL_MS_PER_STORY_MINUTE);
+
+/** Lets the day go on until something is true. The player answers Diane right away, because nobody asks for a review while she waits. */
+export async function passUntil(page: Page, done: () => Promise<boolean>, most = 300): Promise<void> {
+  for (let minute = 0; minute < most && !await done(); minute++) {
+    await letPass(page, 1);
+    await page.evaluate(() => {
+      const { question, messages } = (window.game as unknown as { ownData(id: string): { getState(): {
+        question: { message: string } | null; messages: { id: string; replies: { text: string }[] }[];
+      } } }).ownData("people-and-time").getState();
+      const reply = question && messages.find(({ id }) => id === question.message)?.replies[0];
+      if (question && reply) {
+        window.game!.send({ type: "chat/replied", id: question.message, reply: reply.text });
+      }
+    });
+  }
+  assert.ok(await done(), `Nothing happened in ${most} minutes`);
+}
 
 /** From the commute to the start of the workday. */
 export async function startWork(page: Page): Promise<void> {

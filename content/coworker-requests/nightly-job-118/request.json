@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "repository": "nightly-job",
+  "number": 118,
+  "author": "marcus",
+  "branch": "file-share-again",
+  "title": "Ask the file share three times",
+  "text": "The nightly job stops at 2:13, every night. That is when it reads the card payments, and when the file share takes its nap. A minute later the share is back.\n\nSo the job asks up to three times, with a minute in between. The log also says how many payments there were.",
+  "answers": {
+    "wrong result": "Not there, I think. The day is in the name of the file, and the file is whatever the card processor sent. I only carry it.",
+    "crash": "The share throws an IOException when it's away, and this catches it. I looked for something else that could throw, and I didn't find it.",
+    "twice": "I thought about that one. Reading a file twice changes nothing, and the ledger marks the day as done together with the payments. A second run finds a day that's done.",
+    "silent": "Not that line, I think. What happens there ends up in the log or in the ledger. But I'll read the rest again with that question.",
+    "slow": "It's one file with a few thousand lines. The slowest part is the minute that it waits, and it waits on purpose.",
+    "exposed": "Only the job's own user can read the share and the log. And the log gets a number, not the payments."
+  },
+  "mistake": {
+    "counts": [
+      { "concerns": ["silent", "wrong result"], "file": "src/NightlyJob/Files/PaymentFile.cs", "from": "for (var attempt", "to": "return new List<string>();" },
+      { "concerns": ["silent", "wrong result"], "file": "src/NightlyJob/Steps/PostPayments.cs", "from": "var payments = _file.Read(day);", "to": "payments are in the ledger." },
+      { "concerns": ["silent"], "file": "tests/NightlyJob.Tests/PaymentFileTests.cs", "from": "public void TriesAgainWhenTheShareIsAway()", "to": "file.Read(Day).Count" }
+    ],
+    "place": { "file": "src/NightlyJob/Files/PaymentFile.cs", "line": "return new List<string>();" },
+    "found": "You're right. After the third failure it returns an empty list, because the compiler wanted a return there and I gave it one. Then the job writes \"0 payments\", marks the day as done and turns green. I've complained about 2:13 for a month, and I nearly made it quiet instead of fixing it. The third failure has to get out.",
+    "noticed": "I read it again after a coffee. After the third failure it returns an empty list, because the compiler wanted a return there. Then the job writes \"0 payments\", marks the day as done and turns green, and a whole day of payments is missing. A red job at 2:13 is rude, but it's honest. I'll let the third failure out.",
+    "correction": "Stop the job when the file share stays away"
+  }
+}

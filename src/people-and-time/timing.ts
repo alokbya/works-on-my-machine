@@ -86,6 +86,24 @@ export const ANSWERS_IN_REQUEST = 0.4;
 /** PC-11: after this time he only asks questions, and approves at once. The player needs time to change something before 5 pm. */
 export const LAST_REQUESTED_CHANGE = at(16, 30);
 
+/**
+ * PC-14: when a coworker asks for a review, on average. The first one comes after the player has had some time with the
+ * first ticket, and both leave enough of the day for somebody else to do it.
+ */
+export const ASKS_FOR_REVIEW = [at(10, 1), at(13, 52)] as const;
+/** PPL-8: how long the coworkers take for the steps after that. Whoever has sent a review can stay on the page and watch. */
+export const COWORKER_REQUEST = {
+  /** Without the player's review, somebody else reads it after this time. */
+  withoutThePlayer: 150,
+  firstAnswer: 2,
+  nextAnswer: 1,
+  marcusWrites: 2,
+  corrects: 3,
+  merges: 1,
+  /** Nobody chats without a reason this soon after somebody asked for a review. */
+  quietAfter: 15,
+} as const;
+
 /** PC-11: when somebody asks about a ticket that the player closed before the merge. */
 export const ASKS_ABOUT_MERGE = 6;
 

@@ -12,8 +12,8 @@ export interface DiffLine {
 
 const AROUND = 3;
 
-/** The changed places of a file, each with a few lines above and below it. */
-export function diffLines(before: string, after: string): DiffLine[][] {
+/** The changed places of a file, each with a few lines above and below it. "all": the whole file is one place. */
+export function diffLines(before: string, after: string, around: "all" | undefined = undefined): DiffLine[][] {
   const [old, now] = [linesOf(before), linesOf(after)];
   const lines: DiffLine[] = [];
   let [i, j] = [0, 0];
@@ -27,6 +27,9 @@ export function diffLines(before: string, after: string): DiffLine[][] {
     if (i < old.length && j < now.length) {
       lines.push({ kind: "same", text: now[j]!.replace(/\r?\n$/, ""), old: ++i, now: ++j });
     }
+  }
+  if (around === "all") {
+    return [lines];
   }
   const shown = new Set(lines.flatMap(({ kind }, at) => kind === "same" ? [] : Array.from({ length: 2 * AROUND + 1 }, (_, index) => at - AROUND + index)));
   const places: DiffLine[][] = [];

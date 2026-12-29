@@ -1,6 +1,7 @@
 // What this folder saves with the game, next to Git's objects and the database in its own files.
 
 import type { BuildOutcome, CommitId, CSharpBuild, SourceFiles } from "../shared/computer.ts";
+import type { Remark } from "../shared/coworker-requests.ts";
 import { HOME, REPO_FOLDER } from "../shared/disk.ts";
 import type { MissionFile } from "../shared/formats/mission.ts";
 import type { MissionId } from "../shared/missions.ts";
@@ -126,6 +127,8 @@ export interface DeveloperState {
   readonly refs?: BranchRefs;
   /** PC-11: the oldest one first (pull-requests.ts). */
   readonly requests?: readonly PullRequest[];
+  /** PC-14: what the player has marked in the coworkers' pull requests and not sent yet. Missing until the first remark. */
+  readonly reviewDrafts?: Readonly<Record<string, readonly Remark[]>>;
   /** PC-11: Wednesday's standup can begin, because Marcus has read what was left. */
   readonly morningIsOver?: boolean;
   /**

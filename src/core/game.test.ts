@@ -326,6 +326,62 @@ describe("visits (PPL-2, PPL-3)", () => {
   });
 });
 
+describe("coworkers' pull requests (PC-14)", () => {
+  const remark = { file: "A.cs", line: 1, concern: "crash" } as const;
+  const review = { type: "coworker-request/reviewed", request: "a-60", approves: false, remarks: [remark] } as const;
+  const startWithRequests = () => {
+    const game = createGame({ parts, toReview: ["a-60", "b-70"] });
+    untilWork.forEach((event) => game.send(event));
+    return game;
+  };
+  const statusOf = (game: RunningGame) => game.getState().coworkerRequests!.map(({ status }) => status);
+
+  it("open during the workday, once each, and only those of this day", () => {
+    const early = createGame({ parts, toReview: ["a-60"] });
+    expect(refuses(early, { type: "coworker-request/opened", request: "a-60" })).toBe(true);
+    const game = startWithRequests();
+    expect(refuses(game, { type: "coworker-request/opened", request: "c-80" })).toBe(true);
+    expect(game.send({ type: "coworker-request/opened", request: "b-70" })).toBe(true);
+    expect(refuses(game, { type: "coworker-request/opened", request: "b-70" })).toBe(true);
+    expect(statusOf(game)).toEqual(["planned", "open"]);
+  });
+
+  it("take one review from the player, with something in it, before anybody else begins", () => {
+    const game = startWithRequests();
+    expect(refuses(game, review)).toBe(true);
+    game.send({ type: "coworker-request/opened", request: "a-60" });
+    game.send({ type: "coworker-request/opened", request: "b-70" });
+    expect(refuses(game, { ...review, remarks: [] })).toBe(true);
+    expect(refuses(game, { ...review, remarks: [remark, remark, remark, remark] })).toBe(true);
+    expect(game.send(review)).toBe(true);
+    expect(refuses(game, { ...review, approves: true })).toBe(true);
+    expect(game.getState().coworkerRequests![0]!.review).toMatchObject({ approves: false, remarks: [remark] });
+    game.send({ type: "coworker-request/commented", request: "b-70", from: "marcus", text: "Hm." });
+    expect(refuses(game, { ...review, request: "b-70" })).toBe(true);
+  });
+
+  it("get one correction at most, and nothing after the merge", () => {
+    const game = startWithRequests();
+    game.send({ type: "coworker-request/opened", request: "a-60" });
+    expect(game.send({ type: "coworker-request/corrected", request: "a-60" })).toBe(true);
+    expect(refuses(game, { type: "coworker-request/corrected", request: "a-60" })).toBe(true);
+    expect(game.send({ type: "coworker-request/merged", request: "a-60" })).toBe(true);
+    expect(refuses(game, { type: "coworker-request/merged", request: "a-60" })).toBe(true);
+    expect(refuses(game, { type: "coworker-request/commented", request: "a-60", from: "sam", text: "Late." })).toBe(true);
+    expect(refuses(game, review)).toBe(true);
+    expect(statusOf(game)).toEqual(["merged", "planned"]);
+  });
+
+  it("are missing on a day from an earlier version, which goes on as before", () => {
+    const save = startWork().toSave();
+    const { coworkerRequests: _, ...state } = save.state;
+    const game = createGame({ parts, save: { ...save, state } });
+    expect(game.getState().story.stage).toBe("work");
+    expect(refuses(game, { type: "coworker-request/opened", request: "a-60" })).toBe(true);
+    expect(game.coworkerRequests).toEqual({});
+  });
+});
+
 describe("events between parts", () => {
   it("lets every part hear one event before the next, in order, even if a listener sends more", () => {
     const game = createGame({ parts });

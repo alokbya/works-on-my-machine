@@ -18,6 +18,7 @@ import {
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickText, pickUnused, type PlannedMessage, roll,
 } from "./state.ts";
+import { finishCoworkerRequests, followCoworkerRequests, onAskedForReview, planRequestsForReview } from "./coworker-requests.ts";
 import { onRequestReplied, onRequestReviewed, writeComments } from "./pull-requests.ts";
 import { onReviewed, write } from "./review.ts";
 import { onEventForDuck } from "./rubber-duck.ts";
@@ -70,6 +71,7 @@ function tellAboutTalks({ game, own }: Desk): void {
 function onEvent(desk: Desk, event: GameEvent): void {
   switch (event.type) {
     case "clock/minute-passed":
+      followCoworkerRequests(desk, event.minutes);
       return everyMinute(desk, event.minutes);
     case "story/stage-entered":
       return onStageEntered(desk, event.stage);
@@ -158,9 +160,11 @@ function onStageEntered(desk: Desk, stage: Stage): void {
     if (desk.own.getState().requests) {
       plan(desk, { kind: "reaction", ...morning, due: at, useful: true });
     }
+    planRequestsForReview(desk);
     return;
   }
   closeQuestion(desk);
+  finishCoworkerRequests(desk);
   if (stage === "late") {
     change(desk, {
       lastInterruptionAt: at,
@@ -234,6 +238,12 @@ function send(desk: Desk, message: PlannedMessage, at: StoryMinutes): void {
   if (message.needsTicket && !openMission(desk)) {
     return;
   }
+  if (message.opens) {
+    if (!desk.game.send({ type: "coworker-request/opened", request: message.opens })) {
+      return; // Nobody asks for a review of something that is not there.
+    }
+    onAskedForReview(desk);
+  }
   if (isQuestion(message) && message.kind === "mission" && desk.game.getState().story.stage === "work") {
     askForUpdate(desk, message, at);
   } else {
@@ -241,10 +251,14 @@ function send(desk: Desk, message: PlannedMessage, at: StoryMinutes): void {
   }
 }
 
-/** What the missions and the day's events have planned. Diane's plain questions wait for her next check-in. */
+/**
+ * What the missions and the day's events have planned. Diane's plain questions wait for her next check-in. A pull request
+ * that somebody else can review as well (PC-14) waits for Diane, and for the times when the player works in peace.
+ */
 function sendPlanned(desk: Desk, at: StoryMinutes): boolean {
   const { question } = desk.own.getState();
-  const message = nextPlanned(desk, at, (planned) => !isCheckIn(planned) && !(isQuestion(planned) && question));
+  const message = nextPlanned(desk, at, (planned) => !isCheckIn(planned) && !(isQuestion(planned) && question)
+    && !(planned.opens && (question || isQuietTime(at))));
   if (message) {
     send(desk, message, at);
   }

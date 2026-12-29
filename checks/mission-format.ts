@@ -7,7 +7,7 @@ import { ANSWER_IDS, isMissionId } from "../src/shared/missions.ts";
 import { filesTouchedBy, SOLUTION } from "./answers.ts";
 import { textProblems } from "./content-text.ts";
 
-function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, schema: Schema, problems: string[]) {
+export function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, schema: Schema, problems: string[]) {
   const text = files[path];
   if (text === undefined) {
     problems.push(`${path}: is missing`);
@@ -29,7 +29,7 @@ function parseJson<Schema extends z.ZodType>(files: ContentFiles, path: string, 
 }
 
 /** Folder names directly below a folder. */
-function foldersIn(folder: string, files: ContentFiles): string[] {
+export function foldersIn(folder: string, files: ContentFiles): string[] {
   return [...new Set(Object.keys(filesIn(folder, files)).filter((path) => path.includes("/")).map((path) => path.split("/")[0]!))];
 }
 

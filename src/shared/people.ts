@@ -34,7 +34,8 @@ export interface Person extends Named {
 }
 
 /** PC-11: who may approve a pull request, except for whoever wrote it. */
-export const DEVELOPERS: readonly PersonId[] = ["marcus", "sam"];
+export const DEVELOPERS = ["marcus", "sam"] as const satisfies readonly PersonId[];
+export type Developer = (typeof DEVELOPERS)[number];
 
 export const PEOPLE: Readonly<Record<PersonId, Person>> = {
   diane: { name: "Diane Kowalski", pronouns: SHE, role: "Manager" },

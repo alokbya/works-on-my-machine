@@ -1,0 +1,6 @@
+{
+  "pages": [
+    { "path": "/applications/1", "inOrder": ["Edith Marlowe", "A tractor", "ending in 4417"] },
+    { "path": "/applications/2", "inOrder": ["Otis Granger", "ending in 0062"] }
+  ]
+}

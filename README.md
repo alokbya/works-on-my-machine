@@ -25,10 +25,11 @@ npm run check    runs every automated check
 | `content` | Every mission file and every page of the invented web |
 | `website` | The built game in Chrome: it loads, runs, pauses, saves and restores |
 | `folders` | Each folder's own `browser-check.ts` in Chrome. `npm run check -- folders office` runs one |
+| `reviews` | Reviews all pull requests of coworkers in Chrome, half of them with the buttons and half in Rash, and plays a day on which nobody reviews anything |
 | `missions` | Plays missions 2 to 7 in Chrome like a person, with the expected mistakes and the merge conflict. Then the first six with the Git commands of Rash, a day that ends with open pull requests, a day with changes that Marcus asks for and tickets that are closed before the merge, and a day from before there were branches |
 | `whole-day` | Plays one day without a break in Chrome, from the commute to the score, with three tickets |
 | `libraries` | Every library from section 9 of INTENT.md works in Chrome under the game's security rules |
-| `compiler` | The C# compiler itself, then every mission answer in the real C# compiler. Takes about a minute the first time |
+| `compiler` | The C# compiler itself, then every mission answer and every coworker's pull request in the real C# compiler. Takes about a minute the first time |
 
 ## Put it on the web
 
@@ -68,7 +69,7 @@ The game is at <https://works-on-my-machine-game.netlify.app>. The website is th
 | [src/invented-web](src/invented-web/README.md) | Search, pages, training notebook | Step 4, Invented web |
 | [src/phone-game](src/phone-game/README.md) | The phone, and *Pigeon Commute* on it | Step 4, Phone game |
 | [src/music](src/music/README.md) | *Hold Music* and its songs | After the first version |
-| [content](docs/mission-format.md) | Missions and the bank's code | Step 3, then step 5 |
+| [content](docs/mission-format.md) | Missions, the bank's code, and the [pull requests of coworkers](docs/coworker-request-format.md) | Step 3, then step 5 |
 | [checks](checks), build settings, `package.json`, `public` | The automated checks and the build | Step 3, then only in a separate pull request |
 | [prototype](prototype/README.md) | What step 1 found out about the C# compiler, which now lives in [src/developer-tools](docs/compiler.md) | Step 1 |
 
@@ -76,7 +77,8 @@ The game is at <https://works-on-my-machine-game.netlify.app>. The website is th
 
 - [How the folders work together](docs/how-it-fits-together.md): read this before you build a part
 - [Mission files](docs/mission-format.md)
-- [Solutions](docs/solutions.md): one for each mission, folded up. Do not open it if you still want to play
+- [Files of coworkers' pull requests](docs/coworker-request-format.md)
+- [Solutions](docs/solutions.md): one for each mission and each pull request of a coworker, folded up. Do not open it if you still want to play
 - [Web page files](docs/web-page-format.md)
 - [Where the C# compiler belongs](docs/compiler.md)
 - [Credits](CREDITS.md)

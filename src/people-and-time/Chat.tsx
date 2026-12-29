@@ -6,6 +6,7 @@ import { useContextMenu } from "../shared/context-menu.ts";
 import { useGame, useGameState, useOwnData } from "../shared/hooks.ts";
 import type { OwnData } from "../shared/parts.ts";
 import { PEOPLE, PERSON_IDS, type PersonId } from "../shared/people.ts";
+import { REQUESTS_SITE } from "../shared/state.ts";
 import { STAGES } from "../shared/story.ts";
 import { formatTime } from "../shared/time.ts";
 import styles from "./Chat.module.css";
@@ -97,9 +98,32 @@ function Command({ command }: { readonly command: string }) {
   );
 }
 
+/** PC-14: the address of a pull request opens in the browser. */
+function Link({ address }: { readonly address: string }) {
+  const game = useGame();
+  const menu = useContextMenu();
+  const open = () => {
+    game.send({ type: "browser/navigated", address });
+    game.send({ type: "computer/tool-opened", tool: "browser" });
+  };
+  return (
+    <button
+      type="button"
+      className={styles.link}
+      onClick={open}
+      onContextMenu={(event) => menu.open(event, [{ label: "Open the link", run: open }, { label: "Copy the link's address", run: () => void copyText(address) }])}
+    >
+      {address}
+    </button>
+  );
+}
+
+const ADDRESS = new RegExp(`(${REQUESTS_SITE.replaceAll(".", "\\.")}/[\\w/-]+)`);
+const withLinks = (text: string) => text.split(ADDRESS).map((part, index) => index % 2 === 1 ? <Link key={index} address={part} /> : part);
+
 /** A message. A line that starts with "$ " is a command from somebody's terminal, and can be copied. */
 function Text({ text }: { readonly text: string }) {
-  return text.split(/^\$ (.+)\n?/m).map((part, index) => index % 2 === 1 ? <Command key={index} command={part} /> : part && <p key={index}>{part.trimEnd()}</p>);
+  return text.split(/^\$ (.+)\n?/m).map((part, index) => index % 2 === 1 ? <Command key={index} command={part} /> : part && <p key={index}>{withLinks(part.trimEnd())}</p>);
 }
 
 function Log({ conversation, messages }: { readonly conversation: ConversationId; readonly messages: readonly ChatMessage[] }) {

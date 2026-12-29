@@ -8,6 +8,7 @@ import type { Game, OwnData } from "../shared/parts.ts";
 import { currentBranch, headOf } from "./branches.ts";
 import type { CommitInfo } from "./git/objects.ts";
 import { approvalsOf, checksOf, createPullRequests, isMerged, type PullRequest, whatIsMissing } from "./pull-requests.ts";
+import { createReviews } from "./coworker-requests.ts";
 import { createRepository } from "./repository.ts";
 import { type DeveloperState, type MuleBuild, newDeveloperState } from "./state.ts";
 import { coworker, describeSeconds, secondsNow } from "./story-date.ts";
@@ -603,7 +604,7 @@ describe("Wednesday morning", () => {
 
 describe("the hitch command of Rash", () => {
   const openShell = ({ game, own, repository, requests }: Day) => {
-    const tools = { repository, requests, whenReady: async () => {}, git: (command: () => Promise<unknown>) => command(), ticketNumber: () => "TP-1" };
+    const tools = { repository, requests, reviews: createReviews({ game, own }), whenReady: async () => {}, git: (command: () => Promise<unknown>) => command(), ticketNumber: () => "TP-1" };
     const shell = createShell(game, tools as unknown as ShellTools, own.getState, (change) => own.setState({ ...own.getState(), ...change }));
     return async (line: string) => {
       const { text, exitCode } = await shell.run(line);

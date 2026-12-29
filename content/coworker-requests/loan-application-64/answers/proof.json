@@ -1,0 +1,6 @@
+{
+  "pages": [
+    { "path": "/applications/last-week", "inOrder": ["11/13/2015", "11/12/2015", "11/10/2015"] },
+    { "path": "/applications/autumn", "inOrder": ["11/16/2015", "11/9/2015", "10/2/2015", "9/30/2015"] }
+  ]
+}

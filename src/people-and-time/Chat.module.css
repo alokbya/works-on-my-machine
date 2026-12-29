@@ -67,6 +67,11 @@
 .message[data-from="player"] p { width: fit-content; padding: 3px 10px; background: #f4ead6; border-left: 3px solid #d98e2b; }
 .note { padding: 6px 0 0 44px !important; font-size: 12.5px; font-style: italic; color: var(--soft); }
 
+.deskside .link {
+  display: inline; padding: 0; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px;
+  overflow-wrap: anywhere; color: #1f5f86; background: none; border: 0; cursor: pointer;
+}
+.deskside .link:hover { color: #123f5c; }
 .command { display: flex; gap: 10px; align-items: flex-start; margin: 5px 0; padding: 7px 8px 7px 12px; color: #f3ecde; background: var(--ink); border-radius: 4px; }
 .command code { flex: 1; min-width: 0; font: 13px/1.5 Consolas, "Cascadia Mono", Menlo, monospace; overflow-wrap: anywhere; }
 .command code::before { content: "$ "; color: #a8c98a; }

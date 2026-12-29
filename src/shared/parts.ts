@@ -4,6 +4,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { PageData, Services, SourceFiles } from "./computer.ts";
 import type { MenuPlace } from "./context-menu.ts";
+import type { CoworkerRequest } from "./coworker-requests.ts";
 import type { GameEvent } from "./events.ts";
 import type { Mission } from "./formats/mission.ts";
 import type { MissionId } from "./missions.ts";
@@ -34,6 +35,8 @@ export interface Game {
   readonly services: Services;
   /** The content of docs/mission-format.md, for each mission that has been written. */
   readonly missions: Readonly<Partial<Record<MissionId, Mission>>>;
+  /** PC-14: the content of docs/coworker-request-format.md, for each pull request in `state.coworkerRequests`. */
+  readonly coworkerRequests: Readonly<Record<string, CoworkerRequest>>;
 }
 
 /** Binary files that a part saves with the game, such as a Git repository or a database. Reading is instant. */

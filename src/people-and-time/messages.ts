@@ -30,12 +30,10 @@ function update(desk: Desk, id: string, next: Partial<ChatMessage>): void {
 export function deliver(desk: Desk, message: Pick<PlannedMessage, "from" | "text" | "replies">, at: StoryMinutes): string {
   const { from } = message;
   const text = fill(desk, message.text);
-  if (message.replies.length > 0) {
-    // A new question from the same person replaces the old one. Nobody has to answer both.
-    for (const old of desk.own.getState().messages) {
-      if (old.conversation === from && old.replies.length > 0) {
-        update(desk, old.id, { replies: [] });
-      }
+  // The replies always belong to the last thing that this person said, so an older question is over.
+  for (const old of desk.own.getState().messages) {
+    if (old.conversation === from && old.replies.length > 0) {
+      update(desk, old.id, { replies: [] });
     }
   }
   // Saved first, because the event can already make another folder ask for it.
@@ -43,6 +41,12 @@ export function deliver(desk: Desk, message: Pick<PlannedMessage, "from" | "text
   desk.game.send({ type: "chat/message-received", id, from, text });
   change(desk, { lastInterruptionAt: at });
   return id;
+}
+
+/** Diane waits for a reply, or this person's own answer is on its way. Until then, they write about nothing else. */
+export function isInConversation(desk: Desk, person: PersonId): boolean {
+  const { planned, question } = desk.own.getState();
+  return (person === "diane" && question !== null) || planned.some(({ kind, from }) => kind === "answer" && from === person);
 }
 
 /** A question from Diane has to be answered, or she comes to the desk (PPL-2). */

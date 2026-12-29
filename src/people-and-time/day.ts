@@ -12,8 +12,8 @@ import type { PersonId } from "../shared/people.ts";
 import type { Stage } from "../shared/story.ts";
 import { COFFEE_HELPS, type StoryMinutes, WORKDAY_START } from "../shared/time.ts";
 import {
-  closeQuestion, deliver, deliverQuestion, excuseQuestion, keepForeignMessage, offerExcuse, onReplied, plan, planClue,
-  takeFromPlan, writeNote,
+  closeQuestion, deliver, deliverQuestion, excuseQuestion, isInConversation, keepForeignMessage, offerExcuse, onReplied, plan,
+  planClue, takeFromPlan, writeNote,
 } from "./messages.ts";
 import {
   around, change, type Desk, fill, isFree, needsHelp, now, once, openMission, type PeopleState, pickText, pickUnused, type PlannedMessage, roll,
@@ -243,8 +243,7 @@ function send(desk: Desk, message: PlannedMessage, at: StoryMinutes): void {
 
 /** What the missions and the day's events have planned. Diane's plain questions wait for her next check-in. */
 function sendPlanned(desk: Desk, at: StoryMinutes): boolean {
-  const { question } = desk.own.getState();
-  const message = nextPlanned(desk, at, (planned) => !isCheckIn(planned) && !(isQuestion(planned) && question));
+  const message = nextPlanned(desk, at, (planned) => !isCheckIn(planned) && !isInConversation(desk, planned.from));
   if (message) {
     send(desk, message, at);
   }
@@ -278,9 +277,9 @@ function askForUpdate(desk: Desk, message: Pick<PlannedMessage, "from" | "text" 
 
 function checkIn(desk: Desk, at: StoryMinutes): boolean {
   const { game, own } = desk;
-  const { planned, promise, question } = own.getState();
+  const { planned, promise } = own.getState();
   const mission = openMission(desk);
-  if (!mission || question || at > timing.LAST_CHECK_IN || game.getState().missions[mission].solved || game.getState().missions[mission].closedEarly) {
+  if (!mission || isInConversation(desk, "diane") || at > timing.LAST_CHECK_IN || game.getState().missions[mission].solved || game.getState().missions[mission].closedEarly) {
     return false;
   }
   const isDue = at >= nextCheckInAt(desk);
@@ -351,6 +350,7 @@ function chat(desk: Desk, at: StoryMinutes): boolean {
     && (!message.between || isBetween(at, message.between))
     && (!message.mission || (message.mission === mission && hasSeenProblem))
     && !(message.from === "diane" && dianeAsksSoon)
+    && !isInConversation(desk, message.from)
     && message.from !== lastFrom);
   // After the joking introduction, coworkers are more often useful (section 8 of INTENT.md).
   const useful = introduction === "joking" ? possible.filter((message) => message.mission) : [];

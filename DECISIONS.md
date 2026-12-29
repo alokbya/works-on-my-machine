@@ -86,6 +86,7 @@ The numbers are in `src/people-and-time/timing.ts` unless another file is named.
 |---|---|---|
 | Diane asks for an update about every 70 story minutes. A low opinion or a modest introduction makes it more often, a high opinion or a confident one less often | Section 8 gives the direction, not the numbers | `timing.ts` |
 | Nobody writes in the first 7 minutes after standup, unasked messages are at least 5 minutes apart, and three stretches of about 40 minutes are quiet | Annoying, but not unfair | `QUIET_AFTER_STANDUP`, `BETWEEN_INTERRUPTIONS`, `QUIET_TIMES` |
+| The replies always answer the last thing that somebody wrote. Diane writes about nothing else while she waits for a reply. When somebody else writes again, their older question is over | The owner got three replies that did not fit Diane's newest message, because a note about a closed ticket had come after her question | `isInConversation` and `deliver` in `src/people-and-time/messages.ts` |
 | Diane remembers "nearly done": if the ticket is still open the next time she asks, the opinion drops by 3 | A comfortable answer should have a price | `OPINION.brokenPromise` |
 | Opinion: closing a ticket gives +6, and making Diane walk to the desk costs 4. The pull request lists the rest | Section 8 gives no numbers | `OPINION` |
 | One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |

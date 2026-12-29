@@ -73,3 +73,7 @@ node src/office/models/make-models.mjs <furniture pack's Models folder> <folder 
 - The conversations of Story and People and time cover the bottom of the view, up to about 290 pixels. The prompts stay above them, the explanation of the keys stays to their left, and talking to someone turns the view so that the face is above the middle.
 - Raise `stateVersion` in `index.tsx` when `OfficeState` changes.
 - In development and in the checks, `document.querySelector("[data-scene] canvas").officePose()` returns where the player stands, and `officeMoves()` whether the player or the view is still moving.
+
+## Desk and room details
+
+`Desk.tsx` presents keyboard and pointer controls. `DeskStill.tsx` draws the close view. `scene/Belongings.tsx` batches the changing objects and owns the nameplate, notice and board textures. The monitor dimensions stay the same. Use `desk/acted` from the shared event contract, `subject` for the chosen ticket and `useWork` for build and request facts. When adding an object, provide a named control in the plain view and check pause, visits, pointer lock and reload. Run `npm run check -- folders office`.

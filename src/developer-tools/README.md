@@ -85,3 +85,7 @@ update from master ──► conflicts ──► decide each one ──► test 
 ## Left out
 
 **Suggestions for the pages (`.tsx`).** TypeScript runs in the worker of React preview, and the service `react` only offers `check` and `render`. Real suggestions need a third call there and in `src/shared/computer.ts`. For now, the editor suggests words that are already in the same file.
+
+## Work visible from the office
+
+`work-feed.ts` projects local checks, builds and request heads through `repository.work`. Its snapshot is stable across unrelated window changes. It never starts a build. The desk asks Build Mule to open an existing build by number. `studio/Studio.tsx` remembers the focused file across a look around and restores typing after Monaco restores its view. The browser check replaces a selected line after F9 and then undoes the edit.

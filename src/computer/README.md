@@ -52,3 +52,7 @@ Every other folder. The Browser window shows `WebPage` for every address except 
 - **Something new on the screen gets a menu** with `onContextMenu={(event) => menu.open(event, […])}` and `useContextMenu()` from `src/shared/context-menu.ts`. Copy, paste, the search and "Browser's own menu" come by themselves. Without it, the place has only those.
 - The menu is a part of the desktop, so it disappears together with the desktop: when the player looks away, or when the computer crashes, sleeps or is turned off. A pause closes it too.
 - An old page stays on the screen until the next one has arrived, so `Preview` keeps its frame.
+
+## Desk links
+
+Tickets can pick a subject. Blotter hands a single line to the desk as a draft, where the player checks the ticket and confirms the pin. Pins are private to the day. A desk inspection makes the underlying screen inert. Fenestra handles keyboard context menus even in browsers that omit the native keyboard event for a menu. The code editor keeps its own bindings.

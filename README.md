@@ -4,6 +4,14 @@ A browser game about one day as a junior developer at a small bank in 2015, befo
 
 **Now:** the whole day can be played: the 3D office, three tickets, and the standups at both ends. A new day picks its tickets from seven. [DECISIONS.md](DECISIONS.md) lists what was decided while building it.
 
+## Try A desk of your own
+
+On the signature form, choose **Building pass** to customize the staff photo or go straight to standup. At the computer, open **My desk**, unpack the box and pin a thought. Use **Build slip** to compare your files with the build server and the installed version. **F9** looks up, **B** opens the desk from the chair, **Esc** closes a detail and **E** returns to the screen. The board and printer also have walk-up actions.
+
+On a later day, open **Training notes** and try **Sam’s printer test**. Your day and any remembered appearance stay in the browser at that address. Use a different port when trying this branch alongside another version. This branch upgrades older saves, and an older build cannot read the upgraded day.
+
+The [implementation plan](docs/office-follow-up.md) and [delivery notes](docs/office-delivery.md) cover the work, checks and what a lab game can reuse.
+
 ## Run it
 
 You need Node 22.18 or newer and the .NET 10 SDK, which builds the C# compiler for the browser. `npm run check` also needs Chrome.

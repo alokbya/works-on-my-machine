@@ -62,3 +62,7 @@ Every other folder. Office draws the people, and Story runs both standups.
 - After `visit/ended` the player still looks at the room. Office lets the player turn back to the monitor.
 - To see a visit at once: `game.send({ type: "visit/started", person: "diane", arrivesAt: 545 })`.
 - Everything is measured in story time, and no timer is used. So a pause stops it and a reload continues it. After a coffee the clock runs slower. Put a short wait of the player, such as the time to say a sentence, through `wait` in `state.ts`, so that it does not get longer.
+
+## Ticket subjects and invitations
+
+`progress.ts` binds an update to the captured job number and ticket. The routine check-in delay ends on completion or after 30 story minutes. A different push cannot fulfill it. The optional Sam invitation records a due minute and uses the existing drop-in checks. Duck and walk-up conversations keep the ticket they started with. Private state version 3 adds the pending report and invitation. Version 2 upgrades with neither pending.

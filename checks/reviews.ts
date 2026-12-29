@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import { CONCERNS, type CoworkerRequest, nameOfRequest } from "../src/shared/coworker-requests.ts";
+import { PEOPLE } from "../src/shared/people.ts";
 import { openSite, withPlainOffice } from "./browser-page.ts";
 import { readCoworkerRequests } from "./coworker-request-format.ts";
 import { readContent } from "./files.ts";
@@ -54,6 +55,8 @@ async function reviewWithButtons(page: Page, request: CoworkerRequest, picture: 
   const [path] = Object.keys(request.after).filter((file) => request.before[file] !== undefined) as [string];
   const changes = browser.getByRole("region", { name: `Changes in ${path}` });
   const name = nameOfRequest(request);
+  const other = PEOPLE[request.author === "marcus" ? "sam" : "marcus"].name;
+  const reviewers = async () => (await browser.getByRole("region", { name: "Reviewers" }).getByRole("listitem").allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
   /** Lines with code that everybody sees at first. */
   const lines = async () => (await changes.getByRole("button", { name: /^Line \d+$/ }).allInnerTexts()).map(Number);
 
@@ -65,7 +68,7 @@ async function reviewWithButtons(page: Page, request: CoworkerRequest, picture: 
     await picture(`${number}-1-chat`);
     await chat.getByRole("button", { name: `git.thirdprairie.example/${request.repository}/pulls/${number}`, exact: true }).click();
     await browser.getByRole("heading", { name: `${title} #${number}` }).waitFor();
-    await browser.getByText(/, Alex \(you\)$/).waitFor();
+    assert.deepEqual(await reviewers(), [`${other} Nothing yet`, "Alex (you) If you like"]);
     assert.ok(await review.getByRole("button", { name: "Send remarks" }).isDisabled());
     await picture(`${number}-2-page`);
   });
@@ -117,6 +120,7 @@ async function reviewWithButtons(page: Page, request: CoworkerRequest, picture: 
     const { correctedAt, comments: said } = await progressOf(page, request);
     assert.equal(await comments.getByRole("listitem").count(), 1 + said.length + (correctedAt === undefined ? 0 : 1) + 1);
     assert.equal(await browser.getByRole("group", { name: "Which version" }).count(), correctedAt === undefined ? 0 : 1);
+    assert.deepEqual(await reviewers(), [`${other} Approved`, "Alex (you) Sent 1 remark"]);
     if (correctedAt !== undefined) {
       await browser.getByRole("button", { name: "The first version" }).click();
       await changes.waitFor();

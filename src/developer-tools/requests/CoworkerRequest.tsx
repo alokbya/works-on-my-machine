@@ -2,7 +2,7 @@
 // or approves. After that, the page shows what the others say, and what changed because of it.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { type Concern, nameOfRequest, otherReviewers, type Remark } from "../../shared/coworker-requests.ts";
+import { type Concern, nameOfRequest, type Remark } from "../../shared/coworker-requests.ts";
 import { useGame, useGameState } from "../../shared/hooks.ts";
 import { PEOPLE } from "../../shared/people.ts";
 import { MASTER } from "../branches.ts";
@@ -12,8 +12,8 @@ import { describeSeconds } from "../story-date.ts";
 import { useTools } from "../tools.ts";
 import { ChangedFiles, type Marking } from "./ChangedFiles.tsx";
 import styles from "./PullRequests.module.css";
-
-const LOOKS = { planned: "Planned", open: "Open", merged: "Merged" };
+import { About, LOOKS, RequestPage } from "./RequestPage.tsx";
+import { reviewersOfCoworker } from "./reviewers.ts";
 
 /** Below the player's own pull requests. Nothing here waits for the player. */
 export function CoworkersList({ go }: { go(path: string): void }) {
@@ -136,24 +136,8 @@ export function CoworkerRequestPage({ repository, number }: { readonly repositor
       );
     },
   };
-  return (
+  const change = (
     <>
-      <h1>{request.title} <small>#{number}</small></h1>
-      <p className={styles.way}><span className={styles[status]}>{LOOKS[status]}</span> <b>{request.branch}</b> → <b>{MASTER}</b>, opened by {authorOfRequest(request)}, {describeSeconds(secondsAt(openedAt))}</p>
-      <dl className={styles.facts}>
-        <div><dt>Program</dt><dd>{repository}</dd></div>
-        <div><dt>Reviewers</dt><dd>{[...otherReviewers(request.author).map((id) => PEOPLE[id].name), `${player} (you)`].join(", ")}</dd></div>
-        <div><dt>Build Mule</dt><dd>It compiles, and its tests pass</dd></div>
-      </dl>
-      <p className={styles.text}>{request.text}</p>
-      <YourReview
-        review={review}
-        draft={draft}
-        onTakeBack={(remark) => { reviews.takeBack(review, remark); setProblem(null); }}
-        onSend={(approves) => { setMarked(null); setProblem(reviews.send(review, approves)); }}
-      />
-      <p role="status" className={styles.problem}>{problem}</p>
-      {entries.length > 0 && <ul className={styles.comments} aria-label="Comments">{entries.map((entry, index) => <Said key={index} entry={entry} review={review} />)}</ul>}
       {correctedAt !== undefined && (
         <div className={styles.versions} role="group" aria-label="Which version">
           <button type="button" aria-pressed={corrected !== undefined} onClick={() => setVersion("corrected")}>The correction</button>
@@ -163,5 +147,23 @@ export function CoworkerRequestPage({ repository, number }: { readonly repositor
       {corrected ? <ChangedFiles key="corrected" before={request.after} after={corrected} canShowAll />
         : <ChangedFiles key={nameOfRequest(request)} before={request.before} after={request.after} canShowAll marking={marking} />}
     </>
+  );
+  return (
+    <RequestPage
+      title={request.title} number={number} status={status} branch={request.branch} author={authorOfRequest(request)} openedAt={secondsAt(openedAt)}
+      reviewers={reviewersOfCoworker(review, player)}
+      about={<About title="Build Mule"><p>It compiles, and its tests pass.</p></About>}
+      change={change}
+    >
+      <p className={styles.text}>{request.text}</p>
+      <YourReview
+        review={review}
+        draft={draft}
+        onTakeBack={(remark) => { reviews.takeBack(review, remark); setProblem(null); }}
+        onSend={(approves) => { setMarked(null); setProblem(reviews.send(review, approves)); }}
+      />
+      <p role="status" className={styles.problem}>{problem}</p>
+      {entries.length > 0 && <ul className={styles.comments} aria-label="Comments">{entries.map((entry, index) => <Said key={index} entry={entry} review={review} />)}</ul>}
+    </RequestPage>
   );
 }

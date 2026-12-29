@@ -37,7 +37,7 @@ Every other folder. The desktop, the window frames and the test site belong to C
 | `repository.ts`, `git/` | Commit, push, pull, merge and everything about branches, with real Git objects from isomorphic-git |
 | `branches.ts` | Reads and changes the names of branches: on the player's computer, on the server, and what the player's computer last heard from the server |
 | `pull-requests.ts`, `requests/` | The rules for a merge into `master`, which ticket a pull request closes, Wednesday morning, and the website of Hitching Post |
-| `coworker-requests.ts` | The player's review of a coworker's pull request, for the website and for Rash: the remarks that are not sent yet, what can be marked, and what stands on the page in which order. `requests/CoworkerRequest.tsx` is the page, and `requests/ChangedFiles.tsx` shows a change for both kinds of pull requests |
+| `coworker-requests.ts` | The player's review of a coworker's pull request, for the website and for Rash: the remarks that are not sent yet, what can be marked, and what stands on the page in which order. `requests/CoworkerRequest.tsx` has what only its page has. `requests/RequestPage.tsx` is the layout for both kinds of pull requests, `requests/reviewers.ts` says what each reviewer has done, and `requests/ChangedFiles.tsx` shows a change |
 | `disk.ts` | The player's files in one place (PC-8): the bank's code from `files`, and everything else from `home` and `folders` |
 | `paths.ts` | Folders, file names, and the search in all files |
 | `projects.ts` | Reads the solution and its projects, and knows which built files are out of date |

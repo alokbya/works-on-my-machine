@@ -549,6 +549,27 @@ The player also reviews what the others write: [The player reviews the others](#
 
 How the words of Rash were checked: a real Git 2.45 played the same 111 commands, with the same exit codes and the same commit IDs. Where Git 2.7 worded something differently, the words follow its source, because it did not run here.
 
+### The page of a pull request
+
+The owner played with the page and found it disorganized: the reviewers were only names, and the commits stood right above the change. It has two columns now, and the player's own pull requests and those of coworkers share the same page.
+
+```
+title, state, branch, author
+checks, buttons, comments  │  Reviewers: who approved, who asked for a change
+                           │  Ticket
+the changed files, over the whole width
+the commits
+```
+
+| Chosen | Why | To change it |
+|---|---|---|
+| "Reviewers" has one line for each person, and says in words what they did | The color alone would not be enough, and the answer to "who approved it?" was further down in the comments | `src/developer-tools/requests/reviewers.ts` |
+| After one approval, the others are "Not needed". On a coworker's pull request, the player's own line says "If you like" | One approval is enough, so nobody should look late | The same file |
+| The changed files use the whole width, below both columns | Code needs the room most. Beside a column, it would get less than before in a window of the usual size | `RequestPage.tsx` in the same folder |
+| The commits come last | They repeat the title most of the time. Whoever wants them finds them after the change | `Changes.tsx` in the same folder |
+| When the page is less than 720 pixels wide, the reviewers and the ticket stand above the checks, side by side | The page measures itself and not the screen, because the player can make the Browser window small on a large screen | `@container` in `PullRequests.module.css` |
+| It keeps the colors and the shapes of Hitching Post | Firm rule 4: it must not look like a real website | The same file |
+
 ## Marcus asks for a change
 
 The owner's idea: a reviewer sometimes wants something changed before the merge, and the player can say no. A pull request without such a thing goes the short way, as before.

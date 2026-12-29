@@ -607,6 +607,15 @@ async function pause({ page, check }: FolderCheck): Promise<void> {
 }
 
 /** PC-11 with the buttons of Studio. The missions check does every ticket with the commands of Rash. */
+/** Makes the Browser window this many pixels wide, or puts it back to where it was. */
+const resizeBrowser = (page: Page, width: number | null): Promise<void> => page.evaluate((wanted) => {
+  interface Places { readonly places: Readonly<Record<string, object>> }
+  const own = (window.game as unknown as { ownData(id: string): { getState(): Places; setState(state: Places): void } }).ownData("computer");
+  const { browser: _, ...places } = own.getState().places;
+  const desk = document.querySelector("section[aria-label=Browser], [role=region][aria-label=Browser]")!.parentElement!.clientWidth;
+  own.setState({ ...own.getState(), places: wanted === null ? places : { ...places, browser: { x: 0.01, y: 0.01, width: wanted / desk, height: 0.9, full: false } } });
+}, width);
+
 async function branches({ page, check }: FolderCheck): Promise<void> {
   const studio = await openTool(page, "Lanternworks Studio");
   const browser = page.getByRole("region", { name: "Browser", exact: true });
@@ -618,6 +627,8 @@ async function branches({ page, check }: FolderCheck): Promise<void> {
     await openTool(page, "Lanternworks Studio");
     await studio.getByRole("tab", { name: "Git" }).click();
   };
+
+  const reviewers = async () => (await browser.getByRole("region", { name: "Reviewers" }).getByRole("listitem").allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
 
   await check("The server refuses a push to master, and says what to do. A new branch takes the commits along (PC-11)", async () => {
     await replaceFile(page, FILE, answer("pasted-na"));
@@ -648,14 +659,32 @@ async function branches({ page, check }: FolderCheck): Promise<void> {
     await browser.getByRole("heading", { name: "Show N/A #1" }).waitFor();
     await browser.getByText("Build Mule is testing the branch.").waitFor();
     await browser.getByRole("button", { name: "TP-1042", exact: true }).waitFor(); // The ticket
-    await browser.getByText("Marcus Obi, Sam Whitfield").waitFor(); // Who may approve
+    assert.deepEqual(await reviewers(), ["Marcus Obi Nothing yet", "Sam Whitfield Nothing yet"]);
     await picture("4-waiting");
     await browser.getByText(/^Build #\d+ failed\. Build Mule has the log\.$/).waitFor({ timeout: BUILD_MS });
     await browser.getByText("Marcus Obi approved the change.").waitFor({ timeout: BUILD_MS });
     assert.ok(await browser.getByRole("button", { name: "Merge into master" }).isDisabled());
+    assert.deepEqual(await reviewers(), ["Marcus Obi Approved", "Sam Whitfield Not needed"]); // One is enough, so nobody looks late.
     await browser.getByText(/N\/A/).last().waitFor();
     await picture("5-failed");
     assert.equal((await state(page)).missions["mission-1"].solved, false);
+  });
+  await check("The reviewers stand beside the checks, or above them in a narrow window. The commits never stand above the changed files", async () => {
+    const screen = page.viewportSize()!;
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    for (const [width, beside] of [[1290, true], [860, true], [560, false]] as const) {
+      await resizeBrowser(page, width);
+      const box = async (name: string) => (await browser.getByRole("region", { name, exact: true }).boundingBox())!;
+      const [checks, who, ticket, files, commits] = [await box("Before the merge"), await box("Reviewers"), await box("Ticket"), await box("Changed files"), await box("Commits")];
+      assert.equal(who.x >= checks.x + checks.width, beside, `Reviewers at ${width}`);
+      assert.equal(who.y + who.height <= checks.y, !beside, `Reviewers at ${width}`);
+      assert.ok(ticket.y < files.y && checks.y + checks.height < files.y && files.y + files.height <= commits.y, `Order at ${width}`);
+      const { all, scrolls } = await browser.locator("main").evaluate((main) => ({ all: main.clientWidth, scrolls: main.scrollWidth > main.clientWidth }));
+      assert.ok(files.width > all - 50 && !scrolls, `The changed files are ${files.width} of ${all} pixels wide`);
+      await picture(`5-width-${width}`);
+    }
+    await resizeBrowser(page, null);
+    await page.setViewportSize(screen);
   });
   await check("A push to the same branch goes into the same pull request, and everything is still there after a reload", async () => {
     await replaceFile(page, FILE, answer("fix"));

@@ -18,12 +18,12 @@ import { type Tools, useTools } from "../tools.ts";
 import { Changes } from "./Changes.tsx";
 import { CoworkerRequestPage, CoworkersList } from "./CoworkerRequest.tsx";
 import styles from "./PullRequests.module.css";
+import { About, LOOKS, RequestPage } from "./RequestPage.tsx";
+import { reviewersOf } from "./reviewers.ts";
 import { useLoaded } from "./use-loaded.ts";
 import { useRequest } from "./use-request.ts";
 
 type Go = RequestsProps["onNavigate"];
-
-const LOOKS: Readonly<Record<PullRequest["status"], string>> = { open: "Open", merged: "Merged", closed: "Closed" };
 
 function List({ go }: { readonly go: Go }) {
   const [state] = useTools();
@@ -108,15 +108,14 @@ function AfterTheMerge({ request, tools }: { readonly request: PullRequest; read
   );
 }
 
-/** The ticket that it closes, and who may approve it. */
-function Facts({ request: { ticket: id, reviewers = [] } }: { readonly request: PullRequest }) {
+/** The ticket that it closes. */
+function Ticket({ request: { ticket: id } }: { readonly request: PullRequest }) {
   const game = useGame();
   const ticket = id && game.missions[id]?.ticket;
-  return (
-    <dl className={styles.facts}>
-      {ticket && <div><dt>Ticket</dt><dd><button type="button" onClick={() => game.send({ type: "computer/tool-opened", tool: "tickets" })}>{ticket.number}</button> {ticket.subject}</dd></div>}
-      {reviewers.length > 0 && <div><dt>Reviewers</dt><dd>{reviewers.map((person) => PEOPLE[person].name).join(", ")}</dd></div>}
-    </dl>
+  return ticket && (
+    <About title="Ticket">
+      <p><button type="button" onClick={() => game.send({ type: "computer/tool-opened", tool: "tickets" })}>{ticket.number}</button> {ticket.subject}</p>
+    </About>
   );
 }
 
@@ -129,15 +128,14 @@ function Request({ number }: { readonly number: number }) {
   if (!request) {
     return <><h1>There is no pull request #{number}</h1><p>The list has all of them.</p></>;
   }
+  const hasBranch = commitOf(state, "server", request.branch) !== undefined;
   return (
-    <>
-      <h1>{request.title} <small>#{request.number}</small></h1>
-      <p className={styles.way}><span className={styles[request.status]}>{LOOKS[request.status]}</span> <b>{request.branch}</b> → <b>{MASTER}</b>, opened by {request.author}, {describeSeconds(request.openedAt)}</p>
-      <Facts request={request} />
+    <RequestPage {...request} reviewers={reviewersOf(request)} about={<Ticket request={request} />} change={<Changes change={change} />}>
       {request.text && <p className={styles.text}>{request.text}</p>}
-      {request.status === "closed" && commitOf(state, "server", request.branch) !== undefined && (
+      {request.status === "closed" && (
         <section className={styles.checks} aria-label="Closed">
-          <div><button type="button" onClick={() => void tools.requests.open(request.branch).then((answer) => setProblem(typeof answer === "string" ? answer : null))}>Open again</button></div>
+          <p>Closed without merging. {hasBranch ? `${request.branch} is still on the server.` : `${request.branch} is gone from the server, too.`}</p>
+          {hasBranch && <div><button type="button" onClick={() => void tools.requests.open(request.branch).then((answer) => setProblem(typeof answer === "string" ? answer : null))}>Open again</button></div>}
           {problem && <p role="status" className={styles.problem}>{problem}</p>}
         </section>
       )}
@@ -148,8 +146,7 @@ function Request({ number }: { readonly number: number }) {
           {request.comments.map((comment, index) => <Comment key={index} comment={comment} author={request.author} onReply={(text) => tools.requests.reply(number, text)} />)}
         </ul>
       )}
-      <Changes change={change} />
-    </>
+    </RequestPage>
   );
 }
 

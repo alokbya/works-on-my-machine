@@ -91,7 +91,7 @@ First-person 3D, with simple, blocky shapes and stylized people.
 | Code editor | Lanternworks Studio | Monaco (a browser code editor) with the real C# compiler: folders, search in all files, back and forward, completion, go to definition, implementation and interface, all references, the type of the name under the mouse, live errors, build, run tests |
 | Database viewer | Rowkeeper | Real SQLite running in the browser: browse tables, run queries |
 | Version control | Git, inside Lanternworks Studio and Rash | A real Git repository in the browser: see changes, branches, commit, push, pull, resolve conflicts |
-| Pull requests | Hitching Post, in the Browser window, and the command `hitch` in Rash | One page for each pull request: its ticket, the change, the build, what the reviewers say, and the button for the merge. The pull requests of the other developers are there, too, and the player can review them |
+| Pull requests | Hitching Post, in the Browser window, and the command `hitch` in Rash | One page for each pull request: the build, what the reviewers say, the button for the merge, a list of the reviewers with what each one has done, its ticket, the change, and the commits after that. The pull requests of the other developers are there, too, and the player can review them |
 | Build and deployment | Build Mule | Runs the real compile and the real tests after each push, and deploys `master` to the test site |
 | Web browser | Browser window | The search engine, the invented web, the bank's test site, and the bank's app on the player's own machine, which runs the code in the editor |
 | Search engine | Lookabout | Keyword search over the invented web |

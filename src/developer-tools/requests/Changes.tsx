@@ -1,4 +1,4 @@
-// The commits and the changed lines of a pull request.
+// The changed lines of a pull request, and its commits below them.
 
 import type { SourceFiles } from "../../shared/computer.ts";
 import type { CommitInfo } from "../git/objects.ts";
@@ -19,15 +19,15 @@ export function Changes({ change }: { readonly change: Change | null }) {
   const { commits, before, after } = change;
   return (
     <>
+      <ChangedFiles before={before} after={after} />
       <section aria-label="Commits">
         <h2>{commits.length === 1 ? "1 commit" : `${commits.length} commits`}</h2>
         <ul className={styles.commits}>
           {commits.map(({ commit, message, author }) => (
-            <li key={commit}><code>{commit.slice(0, 7)}</code> <span>{message.split("\n")[0]}</span> <small>{author.name}, {describeSeconds(author.timestamp)}</small></li>
+            <li key={commit}><code>{commit.slice(0, 7)}</code> <span>{message.split("\n")[0]} <small>{author.name}, {describeSeconds(author.timestamp)}</small></span></li>
           ))}
         </ul>
       </section>
-      <ChangedFiles before={before} after={after} />
     </>
   );
 }

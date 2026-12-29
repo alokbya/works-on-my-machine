@@ -3,6 +3,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Disk, DiskContents } from "./disk.ts";
 import type { Game, OwnData, PartId, Parts } from "./parts.ts";
+import { emptyWork } from "./work.ts";
 import type { GameState } from "./state.ts";
 
 export interface GameAccess {
@@ -43,6 +44,13 @@ export function useParts(): Parts {
 export function useDisk(): readonly [DiskContents, Disk] {
   const { disk } = useAccess().game.services;
   return [useSyncExternalStore(disk.subscribe, disk.contents), disk];
+}
+
+const noWork = () => emptyWork;
+const noWatch = () => () => {};
+export function useWork() {
+  const feed = useGame().services.repository.work;
+  return useSyncExternalStore(feed?.subscribe ?? noWatch, feed?.snapshot ?? noWork);
 }
 
 /** The private data of the part that calls this. */

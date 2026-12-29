@@ -5,6 +5,7 @@ import { useGameState, useOwnData } from "../../shared/hooks.ts";
 import type { NotebookProps } from "../../shared/parts.ts";
 import type { WebState } from "../state.ts";
 import css from "./Notebook.module.css";
+import PrinterPractice from "./PrinterPractice.tsx";
 import { notes } from "./notes.tsx";
 
 const LAST_SPREAD = notes.length - 2;
@@ -23,6 +24,8 @@ function Page({ number }: { readonly number: number }) {
 
 export default function Notebook({ onClose }: NotebookProps) {
   const [state, own] = useOwnData<WebState>("invented-web");
+  const practice = useGameState(s=>s.desk.practice);
+  const [testing,setTesting] = useState(false);
   const paused = useGameState((game) => game.clock.paused);
   const open = Math.min(state.notebookPage, LAST_SPREAD);
   /** The pages that were open before, while a page is turning. */
@@ -45,6 +48,10 @@ export default function Notebook({ onClose }: NotebookProps) {
       return undefined;
     }
     const onKey = (event: KeyboardEvent) => {
+      if (testing) {
+        if (event.key==="Escape") setTesting(false);
+        return;
+      }
       const { notebookPage } = own.getState();
       if (/^[ad]$/i.test(event.key) && (event.ctrlKey || event.metaKey || event.altKey)) {
         return; // One of the browser's own shortcuts
@@ -61,8 +68,9 @@ export default function Notebook({ onClose }: NotebookProps) {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [paused, onClose, own, turnTo]);
+  }, [paused, onClose, own, turnTo, testing]);
 
+  if (testing) return <div className={css.scene}><PrinterPractice close={()=>setTesting(false)}/></div>;
   const forward = before !== null && before < open;
   // While a page turns, the side that it leaves already shows the new page, and the side where it lands the old one.
   const left = forward ? before : open;
@@ -93,6 +101,7 @@ export default function Notebook({ onClose }: NotebookProps) {
         <div className={css.rings} aria-hidden="true" />
         <button type="button" className={css.previous} aria-label="Previous page" disabled={open === 0} onClick={() => turnTo(open - 2)}>‹</button>
         <button type="button" className={css.next} aria-label="Next page" disabled={open === LAST_SPREAD} onClick={() => turnTo(open + 2)}>›</button>
+        {practice && <button type="button" className={css.practice} onClick={()=>setTesting(true)}>Sam’s printer test</button>}
         <button type="button" className={css.close} onClick={onClose}>Put it away</button>
       </div>
     </div>

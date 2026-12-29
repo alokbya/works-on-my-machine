@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry, Color, Euler, LatheGeometry, type Material, Matrix4, MeshLambertMaterial, type Object3D, Quaternion, SphereGeometry, Vector2, Vector3 } from "three";
+import { bands, shirts } from "../../shared/desk.ts";
+import { useGameState } from "../../shared/hooks.ts";
 import type { ComputerPhase, GameState } from "../../shared/state.ts";
 import { cubicleOf, DESK, DUCK, insideCubicle, KITCHEN, STALL } from "../layout.ts";
 import { MONITOR } from "../monitor-view.ts";
@@ -69,8 +71,8 @@ export const coffeeOnDesk = (shape: number): Vector3 =>
 export const COFFEE_IN_HAND = new Vector3(CUP_IN_HAND.x, CUP_IN_HAND.y + COFFEE_HEIGHT, CUP_IN_HAND.z);
 
 /** A paper cup with the bank's green band. */
-function buildCup(): BufferGeometry {
-  const profile = [[0, 0.004, PAINT.cup], [0.027, 0.004, PAINT.cup], [0.03, 0.034, PAINT.cup], [0.03, 0.034, PAINT.bank], [0.0345, 0.07, PAINT.bank], [0.0345, 0.07, PAINT.cup], [0.037, 0.095, PAINT.cup], [0.039, 0.097, PAINT.cup], [0.036, 0.097, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.coffee], [0, COFFEE_HEIGHT, PAINT.coffee]] as const;
+function buildCup(band: string): BufferGeometry {
+  const profile = [[0, 0.004, PAINT.cup], [0.027, 0.004, PAINT.cup], [0.03, 0.034, PAINT.cup], [0.03, 0.034, band], [0.0345, 0.07, band], [0.0345, 0.07, PAINT.cup], [0.037, 0.095, PAINT.cup], [0.039, 0.097, PAINT.cup], [0.036, 0.097, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.cup], [0.035, COFFEE_HEIGHT, PAINT.coffee], [0, COFFEE_HEIGHT, PAINT.coffee]] as const;
   const geometry = new LatheGeometry(profile.map(([radius, height]) => new Vector2(radius, height)), 14);
   // The corners come in columns, one for each step around the cup.
   const colors = new Float32Array(geometry.getAttribute("position").count * 3);
@@ -148,7 +150,10 @@ export function PlayerDesk({ player, own, furniture, material, computer, restart
   const light = computer === "asleep" ? "#d9a441" : computer === "off" ? "#39424a" : "#7fd08a";
   const monitor = useMemo(() => buildMonitor(shape, light), [shape, light]);
   const things = useMemo(() => buildDeskThings(furniture), [furniture]);
-  const cup = useMemo(buildCup, []);
+  const mug = useGameState(s=>s.desk.decor.mug);
+  const shirt = useGameState(s=>s.desk.look.shirt);
+  const cup = useMemo(()=>buildCup(mug ? bands[mug]! : PAINT.bank), [mug]);
+  useEffect(()=>()=>cup.dispose(),[cup]);
   const onDesk = useMemo(() => coffeeOnDesk(shape), [shape]);
   const duckShape = useMemo(buildDuck, []);
   const map = useMemo(() => printOne(1024, 576, playersScreen(computer, restarted)), [computer, restarted]);
@@ -184,6 +189,9 @@ export function PlayerDesk({ player, own, furniture, material, computer, restart
       {brewing && <mesh geometry={cup} material={material} position={[KITCHEN.machine.x, 1.0, KITCHEN.machine.z - 0.07]} rotation={[0, 2.2, 0]} />}
       <StallDoor closed={player.place === "bathroom-stall"} material={material} />
       <group ref={hand as React.Ref<never>} visible={own.cup === "hand" && !seated}>
+        <mesh position={[CUP_IN_HAND.x+.025,CUP_IN_HAND.y-.05,CUP_IN_HAND.z+.085]} rotation={[.4,.2,.07]}>
+          <boxGeometry args={[.104,.095,.23]}/><meshLambertMaterial color={shirts[shirt]}/>
+        </mesh>
         <mesh geometry={cup} material={material} position={[CUP_IN_HAND.x, CUP_IN_HAND.y, CUP_IN_HAND.z]} rotation={[0.12, 0, -0.04]} frustumCulled={false} />
       </group>
     </>

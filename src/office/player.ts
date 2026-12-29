@@ -49,7 +49,7 @@ export const atMonitor = (state: GameState): boolean =>
  * editor and every text field use the same ones.
  */
 export const hasAttention = (state: GameState): boolean =>
-  isFree(state) && !state.clock.paused && !state.player.holding && state.player.place !== "outside" && !atMonitor(state);
+  isFree(state) && !state.desk.section && !state.clock.paused && !state.player.holding && state.player.place !== "outside" && !atMonitor(state);
 
 /**
  * Puts the player where the story says. Another folder may have moved the player, and a stage may start somewhere else.

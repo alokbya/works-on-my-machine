@@ -41,6 +41,8 @@
 
 .keepsake { display:flex;align-items:center;gap:16px;color:#fff3d7;background:#254d45;border-bottom:5px solid #d8ad55;padding:10px 16px;margin:14px 0;overflow-wrap:anywhere; }
 .keepsake svg {flex:none}
+.keepsake .souvenir {margin-left:auto; transform:rotate(3deg)}
+@media (max-width:660px) {.keepsake .souvenir {display:none}}
 .keepsake b {font: bold 20px Georgia;color:#ffdf91}
 .keepsake small {display:block;font-size:13px}
 @media (max-height: 850px) {

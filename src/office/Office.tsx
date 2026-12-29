@@ -1,7 +1,8 @@
 // The office's layer of the page: the 3D scene at the back, the monitor's page over it, and the prompts on top.
 
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useGame, useGameState } from "../shared/hooks.ts";
+import { useGame, useGameState, useWork } from "../shared/hooks.ts";
+import { subject } from "../shared/state.ts";
 import type { OfficeProps } from "../shared/parts.ts";
 import { findGraphics } from "./graphics.ts";
 import { Hud } from "./hud.ts";
@@ -12,6 +13,7 @@ import { PlainOffice } from "./PlainOffice.tsx";
 import { atMonitor, isFree, look, takeOut } from "./player.ts";
 import type { PlayerRig } from "./scene/player-rig.ts";
 
+const Desk = lazy(() => import("./Desk.tsx").then(({Desk}) => ({default:Desk})));
 const OfficeScene = lazy(() => import("./scene/OfficeScene.tsx"));
 
 /** Works everywhere, also while the player types in the code editor, which uses every letter and Escape itself. */
@@ -62,9 +64,12 @@ function useSize() {
 /** What the player can do from the monitor without the computer: open the notebook, look around, and talk to the duck. */
 function MonitorEdge({ box, onLookAway }: { readonly box: Box; readonly onLookAway: () => void }) {
   const game = useGame();
+  const id = useGameState(subject);
+  const note = useGameState(s => id && s.desk.pins[id]);
+  const job = useWork().builds.findLast(b => id && b.mission === id);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.code === LOOK_AWAY_KEY && !event.repeat && !game.getState().clock.paused) {
+      if (event.code === LOOK_AWAY_KEY && !event.repeat && !game.getState().clock.paused && !game.getState().desk.section) {
         event.preventDefault();
         event.stopPropagation();
         onLookAway();
@@ -77,6 +82,11 @@ function MonitorEdge({ box, onLookAway }: { readonly box: Box; readonly onLookAw
   return (
     <>
       <div className={styles.edge} style={{ left: 0, width: box.left - FRAME }}>
+        <button type="button" aria-label="My desk" title={note || "Inspect your desk"}
+          onClick={()=>game.send({type:"desk/acted",action:{type:"view",section:"desk"}})}>
+          My desk{note && <small>Note pinned</small>}
+          {job && <small>#{job.number} · {job.status}</small>}
+        </button>
         <button type="button" onClick={() => takeOut(game, "notebook")}>Training notes</button>
       </div>
       <div className={styles.edge} style={{ right: 0, width: box.left - FRAME }}>
@@ -96,9 +106,25 @@ export function Office({ screen }: OfficeProps) {
   const hud = useMemo(() => new Hud(), []);
   const rig = useRef<PlayerRig | null>(null);
   const monitor = useGameState(atMonitor);
+  const panel = useGameState(s=>s.desk.section);
   const free = useGameState(isFree);
   const outside = useGameState((state) => state.player.place === "outside");
   const box = size && monitorBox(size.width, size.height);
+
+  // Capture the opener before making the monitor inert. Returning from the room may have removed it.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => game.listen(event => {
+    if (event.type === "desk/acted" && event.action.type === "view" && event.action.section && !opener.current) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) opener.current = active;
+    }
+  }), [game]);
+  useEffect(() => {
+    if (panel) return;
+    const target = opener.current;
+    opener.current = null;
+    if (target?.isConnected && document.activeElement === document.body) target.focus({ preventScroll: true });
+  }, [panel]);
 
   // The scene is big, so the first screen comes first.
   useEffect(() => {
@@ -124,6 +150,7 @@ export function Office({ screen }: OfficeProps) {
 
   return (
     <div ref={observe} className={styles.office} data-scene={scene}>
+      <div inert={!!panel}>
       {size && (scene === "loading" || scene === "ready") && (
         <div className={styles.scene}>
           <SceneGuard onError={onFailed}>
@@ -147,6 +174,8 @@ export function Office({ screen }: OfficeProps) {
       )}
       {monitor && (scene === "waiting" || scene === "loading") && <p className={styles.quiet} role="status">The rest of the office is loading.</p>}
       {monitor && box && free && <MonitorEdge box={box} onLookAway={lookAway} />}
+      </div>
+      {panel && free && <Suspense fallback={null}><Desk section={panel}/></Suspense>}
     </div>
   );
 }

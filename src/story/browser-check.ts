@@ -237,6 +237,14 @@ const run: RunFolderCheck = async ({ page: working, site, check }) => {
         await page.getByLabel("… desk").fill("zir");
         await reload(page);
         await page.getByText(`${LONG_NAME} (ze/zir)`).waitFor();
+        await button(page, "Building pass").click();
+        await button(page, "Denim").click();
+        await page.getByLabel("Hair", { exact: true }).selectOption("1");
+        await reload(page);
+        await button(page, "Apply to signature").click();
+        assert.equal((await state(page)).desk.look.shirt, 2);
+        assert.equal((await state(page)).desk.look.style, 1);
+        await page.getByText(`${LONG_NAME} (ze/zir)`).waitFor();
         await button(page, "Save signature").click();
 
         await fits(page, "First standup");

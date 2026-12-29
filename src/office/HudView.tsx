@@ -66,7 +66,7 @@ export function HudView({ hud }: { readonly hud: Hud }) {
       )}
       {toast && <p className={styles.toast} role="status">{toast}</p>}
       {active && prompts.length > 0 && (
-        <div className={styles.prompts}>{prompts.map((prompt) => <PromptButton key={prompt.label} prompt={prompt} />)}</div>
+        <div className={styles.prompts} data-seated={place==="desk" && !talking}>{prompts.map((prompt) => <PromptButton key={prompt.label} prompt={prompt} />)}</div>
       )}
       {active && !talking && (mouseCaught ? walked < LEARNED && !seated : true) && (
         <div className={styles.keys}>

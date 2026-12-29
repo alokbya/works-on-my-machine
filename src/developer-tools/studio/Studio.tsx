@@ -83,6 +83,9 @@ function useLiveProblems(files: SourceFiles): readonly Diagnostic[] | null {
   return problems;
 }
 
+// Looking around unmounts the monitor. Remember focus only for a live game and the file that had it.
+const resumeTyping = new WeakMap<ReturnType<typeof useGame>, string>();
+
 function Editor({ path, text, target, onArrived, onCursor, onTabKey }: {
   readonly path: string;
   readonly text: string;
@@ -92,6 +95,7 @@ function Editor({ path, text, target, onArrived, onCursor, onTabKey }: {
   readonly onTabKey: (leaves: boolean) => void;
 }) {
   const [, tools] = useTools();
+  const game = useGame();
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<CodeEditor | null>(null);
   useEffect(() => {
@@ -101,6 +105,20 @@ function Editor({ path, text, target, onArrived, onCursor, onTabKey }: {
   useEffect(() => {
     editor.current?.show(path, text);
   }, [path, text]);
+  useEffect(() => {
+    const previous = resumeTyping.get(game);
+    resumeTyping.delete(game);
+    const state = game.getState();
+    if (previous === path && state.computer.openTool === "studio" && state.player.view === "monitor" &&
+        !state.clock.paused && !state.desk.section && !state.people.visitor?.arrived) {
+      editor.current?.focus();
+    }
+    return game.listen(event => {
+      if (event.type === "player/looked-at" && event.view === "room" && container.current?.contains(document.activeElement)) {
+        resumeTyping.set(game, path);
+      }
+    });
+  }, [game, path]);
   useEffect(() => {
     if (target?.file === path) {
       if (target.line === undefined) {

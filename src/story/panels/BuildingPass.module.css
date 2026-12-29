@@ -1,27 +1,156 @@
-.pass { width:min(775px,100%);margin:auto;background:#faf7ec;color:#243e36;font:15px/1.5 "Segoe UI",system-ui,sans-serif;box-shadow:0 16px 46px #091c2499;border:1px solid #274d43 }
-.pass header,.card>b {display:flex;justify-content:space-between;background:#214f45;color:#ffe1a0;padding:10px 15px;border-bottom:4px solid #e4b456;font-weight:650}
-.pass header span {font-weight:400;color:white}
-.body {display:grid;grid-template-columns:1fr 1.18fr;gap:26px;padding:25px}
-.card {box-shadow:0 3px 12px #2e43392a;border-radius:10px;overflow:hidden;background:white}
-.card>div {display:flex;align-items:center;padding:12px;gap:12px;overflow-wrap:anywhere}
-.card strong {display:block;font: bold 19px Georgia;margin:6px 0}
-.card small {font-size:11px;letter-spacing:1px}
-.card>div small {color:#9a452e}
-.card i {display:block;width:82px;height:15px;margin-top:10px;background:repeating-linear-gradient(90deg,#324744 0 2px,transparent 2px 4px,#324744 4px 5px,transparent 5px 8px)}
-.card svg {flex:none}
-.body p {font:italic 17px/1.45 Georgia}
-.pass fieldset {margin:10px 0 0;padding:0;border:none;min-width:0}
-.pass fieldset:disabled {opacity:.45}
-.pass label {margin-right:14px}
-.pass select {float:right;width:55%;padding:4px 9px;font:inherit}
-.pass label:has(select) {display:block;margin:6px 0;line-height:35px}
-.swatches {display:flex;align-items:center;gap:6px;margin:12px 0}
-.swatches span {margin-right:auto}
-.swatches button {color:#fff;text-shadow:0 0 3px black;border:2px solid #faf7ec;border-radius:50%;height:30px;width:30px;cursor:pointer;font-weight:700;padding:0}
-.swatches button[aria-pressed=true] {box-shadow:0 0 0 2px #214f45}
-.pass footer {background:#e7e4d7;padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.pass footer button {cursor:pointer;background:#275448;color:#fff;border:none;padding:8px 16px;font:inherit;border-radius:3px}
-.pass footer button+button {background:white;color:#304b45}
-.pass :focus-visible {outline:3px solid #b35924;outline-offset:3px}
-.pass input {accent-color:#235247}
-@media(max-width:730px){.body {grid-template-columns:1fr}.swatches button{height:24px;width:24px}.body{padding:14px}}
+.pass {
+  width: min(775px, 100%);
+  margin: auto;
+  background: #faf7ec;
+  color: #243e36;
+  font:
+    15px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+  box-shadow: 0 16px 46px #091c2499;
+  border: 1px solid #274d43;
+}
+.pass header,
+.card > b {
+  display: flex;
+  justify-content: space-between;
+  background: #214f45;
+  color: #ffe1a0;
+  padding: 10px 15px;
+  border-bottom: 4px solid #e4b456;
+  font-weight: 650;
+}
+.pass header span {
+  font-weight: 400;
+  color: white;
+}
+.body {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 26px;
+  padding: 25px;
+}
+.card {
+  box-shadow: 0 3px 12px #2e43392a;
+  border-radius: 10px;
+  overflow: hidden;
+  background: white;
+}
+.card > div {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.card strong {
+  display: block;
+  font: bold 19px Georgia;
+  margin: 6px 0;
+}
+.card small {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.card > div small {
+  color: #9a452e;
+}
+.card i {
+  display: block;
+  width: 82px;
+  height: 15px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(90deg, #324744 0 2px, transparent 2px 4px, #324744 4px 5px, transparent 5px 8px);
+}
+.card svg {
+  flex: none;
+}
+.body p {
+  font: italic 17px/1.45 Georgia;
+}
+.pass fieldset {
+  margin: 10px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.pass fieldset:disabled {
+  opacity: 0.45;
+}
+.pass label {
+  margin-right: 14px;
+}
+.pass select {
+  float: right;
+  width: 55%;
+  padding: 4px 9px;
+  font: inherit;
+}
+.pass label:has(select) {
+  display: block;
+  margin: 6px 0;
+  line-height: 35px;
+}
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+.swatches span {
+  margin-right: auto;
+}
+.swatches button {
+  color: #fff;
+  text-shadow: 0 0 3px black;
+  border: 2px solid #faf7ec;
+  border-radius: 50%;
+  height: 30px;
+  width: 30px;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0;
+}
+.swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #214f45;
+}
+.pass footer {
+  background: #e7e4d7;
+  padding: 12px 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pass footer button {
+  cursor: pointer;
+  background: #275448;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  font: inherit;
+  border-radius: 3px;
+}
+.pass footer button + button {
+  background: white;
+  color: #304b45;
+}
+.pass :focus-visible {
+  outline: 3px solid #b35924;
+  outline-offset: 3px;
+}
+.pass input {
+  accent-color: #235247;
+}
+@media (max-width: 730px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+  .swatches button {
+    height: 24px;
+    width: 24px;
+  }
+  .body {
+    padding: 14px;
+  }
+}

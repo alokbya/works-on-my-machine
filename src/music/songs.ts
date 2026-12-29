@@ -64,9 +64,9 @@ export const SONGS: readonly Song[] = [
     file: new URL("./songs/samba-isobel.m4a", import.meta.url).href,
   },
   {
-    id: "around-the-mountain", title: "Around the Mountain", musician: "Spinning Clocks", year: 2015, seconds: 307, loudness: -9.7,
-    license: "4.0", page: "https://archive.org/details/Spirits_in_the_Juice-17450",
-    file: new URL("./songs/around-the-mountain.m4a", import.meta.url).href,
+    id: "local-forecast-elevator", title: "Local Forecast - Elevator", musician: "Kevin MacLeod", year: 2013, seconds: 189, loudness: -19.3,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012",
+    file: new URL("./songs/local-forecast-elevator.m4a", import.meta.url).href,
   },
   {
     id: "backbay-lounge", title: "Backbay Lounge", musician: "Kevin MacLeod", year: 2017, seconds: 267, loudness: -21.2,
@@ -92,6 +92,11 @@ export const SONGS: readonly Song[] = [
     id: "lunar-dunes", title: "Lunar Dunes", musician: "Spinning Clocks", year: 2015, seconds: 96, loudness: -13.8,
     license: "3.0/us", page: "https://archive.org/details/Spirits_in_the_Juice-17450",
     file: new URL("./songs/lunar-dunes.m4a", import.meta.url).href,
+  },
+  {
+    id: "cool-vibes", title: "Cool Vibes", musician: "Kevin MacLeod", year: 2011, seconds: 218, loudness: -22,
+    license: "4.0", page: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100863",
+    file: new URL("./songs/cool-vibes.m4a", import.meta.url).href,
   },
   {
     id: "rendezvous", title: "Rendezvous", musician: "Shane Ivers", year: 2016, seconds: 129, loudness: -11.8,

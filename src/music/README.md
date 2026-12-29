@@ -42,7 +42,9 @@ Every other folder. The headphones on the desk belong to Office, the phone to Ph
 
 ## Add a song
 
-Only songs that a person wrote and recorded, without AI, and with a license that allows this game to use and change them: CC0 or CC BY. NC and ND do not. The owner decides.
+Only songs that a person wrote and recorded, without AI, and with a license that allows this game to use and change them: CC0 or CC BY. NC and ND do not. The owner decides, and likes Kevin MacLeod's calm songs best. "Around the Mountain" by Spinning Clocks was too intense.
+
+Read what the musician writes about the song. A date before 2023 is not enough: in "On Hold for You" from 2020, an AI plays the saxophone.
 
 1. Make the file small, with its table of contents in front, so that it starts at once:
 
@@ -50,7 +52,7 @@ Only songs that a person wrote and recorded, without AI, and with a license that
    ffmpeg -i song.mp3 -vn -map_metadata -1 -c:a aac -b:a 96k -movflags +faststart src/music/songs/<id>.m4a
    ```
 
-2. Measure how loud it is. The last `I:` in the output is the number for `loudness`:
+2. Measure how loud it is. The last `I:` in the output is the number for `loudness`. The game only turns songs down, so a song below -22 needs `-af volume=<difference>dB` in step 1:
 
    ```
    ffmpeg -i src/music/songs/<id>.m4a -af ebur128 -f null -

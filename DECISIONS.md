@@ -489,9 +489,9 @@ headphones on the desk ──► on the player's head ──► the music goes a
 
 | Chosen | Why | To change it |
 |---|---|---|
-| 17 songs, 64 minutes, by five musicians and bands. All are from 2021 or earlier | The owner wants real musicians and no songs that were written with AI. Programs that write whole songs became common in 2023. **The owner listens to them later** | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
+| 18 songs, 66 minutes, by five musicians and bands. Ten are by Kevin MacLeod, whose sound the owner likes best for this game. All are from 2021 or earlier | The owner wants real musicians and no songs that were written with AI. Programs that write whole songs became common in 2023. **The owner listens to them later** | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
 | The songs come from the musicians' own websites and the Internet Archive, and all allow this use under CC BY | They cost nothing, and the license only asks for the names | [CREDITS.md](CREDITS.md) |
-| The songs are files of the website, 47 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
+| The songs are files of the website, 49 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
 | Play puts the headphones on. The player can also put them on with H or a click | One step less. Without the headphones there is no sound, so the two always belong together | `play` in `src/music/player.ts` |
 | Headphones go on and off only at the desk, and stay there overnight | Their stand is there | `src/core/rules.ts` |
 | The music waits during a pause, a standup, and while someone talks to the player in person. Then it goes on by itself | A person is more important. The chat does not stop it | `canHear` in `src/music/player.ts` |

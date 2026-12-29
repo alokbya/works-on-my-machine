@@ -203,7 +203,7 @@ export function DeskStill({ cup }: { cup: boolean }) {
           {time}
         </text>
         <text x="25" y="69" fontSize="19" fontWeight="650" fill="#273936">
-          {job ? (job.mission && job.mission === id ? "Build #" : "Other build #") + job.number + " · " + job.status : "No build yet"}
+          {job ? (job.mission && job.mission === id ? "Build #" : "Repo build #") + job.number + " · " + job.status : "No build yet"}
         </text>
         <path d="M25 84H344M25 126H344M25 167H344" stroke="#c2c8c0" strokeWidth="1.5" />
         <text x="25" y="109" fontSize="14" fill="#465d56">

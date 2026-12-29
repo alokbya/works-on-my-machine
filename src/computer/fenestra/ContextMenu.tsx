@@ -211,7 +211,16 @@ export function ContextMenus({ className, children }: { readonly className?: str
   const menu = useMemo(() => ({ open, say, letBrowserNext, browserNext }), [open, say, letBrowserNext, browserNext]);
   return (
     <ContextMenuContext value={menu}>
-      <div ref={screen} className={className} onContextMenu={(event) => open(event, [])}>
+      <div ref={screen} className={className} onContextMenu={(event) => open(event, [])}
+        onKeyDown={(event) => {
+          // Some browsers never send contextmenu from the keyboard. Let Monaco handle its own keys first.
+          if (event.defaultPrevented || event.nativeEvent.isComposing || paused || opened || browserNext) return;
+          if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+          if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.closest(".monaco-editor")) return;
+          event.preventDefault();
+          if (!event.repeat) event.target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+        }}
+      >
         {children}
         {opened && <Menu opened={opened} onClose={close} />}
         <p className={hint ? css.hint : css.noHint} role="status">{hint?.text}</p>

@@ -173,7 +173,7 @@ export function Office({ screen }: OfficeProps) {
         </div>
       )}
       {monitor && (scene === "waiting" || scene === "loading") && <p className={styles.quiet} role="status">The rest of the office is loading.</p>}
-      {monitor && box && free && <MonitorEdge box={box} onLookAway={lookAway} />}
+      {monitor && box && free && <div hidden={!!panel}><MonitorEdge box={box} onLookAway={lookAway} /></div>}
       </div>
       {panel && free && <Suspense fallback={null}><Desk section={panel}/></Suspense>}
     </div>

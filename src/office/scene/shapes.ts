@@ -47,6 +47,25 @@ export class Shapes {
     return this;
   }
 
+  /** A short band of a pot or cup, including the rim when the two heights agree. */
+  band(at: Placement, from: readonly [number, number], to: readonly [number, number], paint: string): this {
+    color.set(paint);
+    const sides = 14;
+    for (let i = 0; i < sides; i++) {
+      const edge = (step: number, [radius, height]: readonly [number, number]) => {
+        const angle = step * Math.PI * 2 / sides;
+        this.#corner(at.x + radius * Math.sin(angle), (at.y ?? 0) + height, at.z + radius * Math.cos(angle));
+      };
+      edge(i, from);
+      edge(i + 1, from);
+      edge(i, to);
+      edge(i, to);
+      edge(i + 1, from);
+      edge(i + 1, to);
+    }
+    return this;
+  }
+
   /** A box between two corners, for walls. */
   block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, paint: string): this {
     return this.box({ x: (x0 + x1) / 2, y: y0, z: (z0 + z1) / 2 }, x1 - x0, y1 - y0, z1 - z0, paint);

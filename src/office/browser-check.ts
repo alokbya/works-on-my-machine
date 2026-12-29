@@ -594,7 +594,7 @@ const run: RunFolderCheck = async ({ page, check, site }) => {
     await note.fill("Draft for later");
     await other.reload();
     await waitForGame(other);
-    await other.getByText("Try an empty list.", { exact: true }).waitFor();
+    await other.locator("blockquote").filter({ hasText: "Try an empty list." }).waitFor();
     assert.equal(await note.inputValue(), "Draft for later");
     const { desk } = await state(other);
     assert.equal(desk.strip, "mounted");

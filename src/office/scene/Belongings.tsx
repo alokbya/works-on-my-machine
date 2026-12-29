@@ -30,9 +30,11 @@ function objects(d: Decor, lost: DeskState["lost"], empty: boolean, unpacked: bo
   if (d.plant) {
     const a = x + RESERVED_ON_DESK.plant.x,
       b = z + RESERVED_ON_DESK.plant.z;
-    shapes.box({ x: a, y, z: b }, 0.127, 0.107, 0.126, "#c66841");
-    shapes.box({ x: a, y: y + 0.1, z: b }, 0.155, 0.032, 0.155, "#e58b59");
-    shapes.box({ x: a, y: y + 0.132, z: b }, 0.135, 0.005, 0.135, "#4a3026");
+    const pot = { x: a, y, z: b };
+    shapes.band(pot, [0.055, 0], [0.074, 0.1], "#c66841");
+    shapes.band(pot, [0.079, 0.1], [0.079, 0.132], "#e58b59");
+    shapes.band(pot, [0.079, 0.132], [0.068, 0.132], "#f6ad72");
+    shapes.band(pot, [0.068, 0.131], [0, 0.131], "#4a3026");
     for (let i = 0; i < 9; i++) {
       shapes.box(
         { x: a, y: y + 0.136, z: b, turn: i * 2.4 + (d.turned ? 1.65 : 0), tilt: 0.23 + i * 0.123 },
@@ -60,11 +62,23 @@ function objects(d: Decor, lost: DeskState["lost"], empty: boolean, unpacked: bo
   }
   if (pinned) shapes.box({ x: x + 0.37, y: y + 0.07, z: z - 0.267 }, 0.108, 0.097, 0.008, "#f9d367");
   shapes.box({ x: x + 0.54, y: y + 0.002, z: z + 0.19, turn: -0.15 }, 0.142, 0.004, 0.165, "#f0e9cf");
+  for (let line = 0; line < 5; line++) {
+    shapes.box({ x: x + 0.545 - line * 0.003, y: y + 0.006, z: z + 0.145 + line * 0.021, turn: -0.15 },
+      line === 4 ? 0.067 : 0.101, 0.001, line === 0 ? 0.011 : 0.004, line === 0 ? "#386659" : "#9e9a88");
+  }
   if (tray) shapes.box({ x: PRINTER.x + 0.42, y: 0.777, z: PRINTER.z, turn: 0.1 }, 0.187, 0.003, 0.045, "#fff6d9");
   function mug(a: number, b: number, h: number, color: string) {
-    shapes.box({ x: a, y: h, z: b }, 0.077, 0.095, 0.077, color);
-    shapes.box({ x: a, y: h + 0.095, z: b }, 0.062, 0.003, 0.062, "#d2d8cd");
-    shapes.box({ x: a + 0.05, y: h + 0.028, z: b }, 0.027, 0.049, 0.013, color);
+    const base = { x: a, y: h, z: b };
+    shapes.band(base, [0.037, 0], [0.043, 0.094], color);
+    shapes.band(base, [0.043, 0.094], [0.036, 0.094], "#f9f0db");
+    shapes.band(base, [0.036, 0.094], [0.034, 0.07], "#c7caba");
+    shapes.band(base, [0.034, 0.07], [0, 0.07], "#69716a");
+    if (color !== "#4278b8") {
+      shapes.band(base, [0.042, 0.062], [0.043, 0.073], "#f8ddb0");
+      shapes.box({ x: a - 0.017, y: h + 0.026, z: b + 0.038, turn: -0.42 }, 0.023, 0.014, 0.004, "#ecb854");
+    }
+    for (const height of [0.02, 0.066]) shapes.box({ x: a + 0.053, y: h + height, z: b }, 0.033, 0.012, 0.014, color);
+    shapes.box({ x: a + 0.069, y: h + 0.024, z: b }, 0.012, 0.049, 0.014, color);
   }
   if (empty && d.mug) mug(x + 0.48, z - 0.16, y, bands[d.mug]!);
   if (lost === "gwen") mug(gwen.x + 0.45, gwen.z + 0.02, y, "#4278b8");

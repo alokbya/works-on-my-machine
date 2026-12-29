@@ -26,5 +26,5 @@ export function readSearch(address: string): Search | null {
 
 export const hostOf = (address: string): string => address.split("/")[0]!;
 
-/** False for something like "null date c#", typed where an address belongs. */
-export const looksLikeAddress = (text: string): boolean => /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(text);
+/** False for something like "null date c#", typed where an address belongs. What comes after a "?" can be anything. */
+export const isAddress = (typed: string): boolean => /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/[^\s?]*)?(\?.*)?$/is.test(typed.trim());

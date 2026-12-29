@@ -16,7 +16,7 @@ import { formatTime, REAL_MS_PER_STORY_MINUTE } from "../shared/time.ts";
 import { askForCommand, askWhichPart, canAsk, canAskWhichPart } from "./commands.ts";
 import { nextCheckInAt, runDay } from "./day.ts";
 import { explain } from "./rubber-duck.ts";
-import { type Desk, newPeopleState, type PeopleState } from "./state.ts";
+import { type Desk, newPeopleState, type PeopleState, type PlannedMessage } from "./state.ts";
 import { choose } from "./talks.ts";
 import { BETWEEN_INTERRUPTIONS, checkInInterval, OPINION, QUIET_AFTER_STANDUP } from "./timing.ts";
 import * as crashWords from "./words/crash.ts";
@@ -320,6 +320,91 @@ describe("a player who always replies", () => {
     const next = day.messages.slice(day.messages.indexOf(replied) + 1);
     expect(next.map(({ from }) => from).slice(0, 2)).toEqual(["diane", "marcus"]);
     expect(next[1]!.at - replied.at).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("one thing after the other in the chat (PPL-1)", () => {
+  /** The replies on the screen belong to a message. Whoever wrote it has written nothing after it. */
+  const expectInStep: Player = (day) => {
+    for (const { id, conversation, text } of day.messages.filter(({ replies }) => replies.length > 0)) {
+      const last = day.messages.filter(({ from }) => from === conversation).at(-1)!;
+      expect(last.id, `${formatTime(day.minutes)}: "${last.text}" came after "${text}"`).toBe(id);
+    }
+  };
+  const slowly: Player = (day) => {
+    const message = day.messages.find(({ replies, at: arrived }) => replies.length > 0 && day.minutes >= arrived + 12);
+    if (message) {
+      day.send({ type: "chat/replied", id: message.id, reply: message.replies[1]!.text });
+    }
+    choose(day.desk, 1);
+  };
+  const question = (day: Day) => day.messages.find(({ id }) => id === day.own.getState().question?.message);
+  const planned = (more: Partial<PlannedMessage>): PlannedMessage =>
+    ({ kind: "reaction", from: "gwen", text: "", due: 0, mission: null, useful: false, replies: [], ...more });
+  const replies = [{ text: "Yes.", opinion: 0 }, { text: "No.", opinion: 0 }, { text: "Maybe.", opinion: 0 }] as const;
+
+  it.each(introductions.flatMap((introduction) => seeds.flatMap((seed) =>
+    ([["quickly", answers(0)], ["slowly", slowly], ["never", ignores(1)]] as const).map(([how, player]) => ({ introduction, seed, how, player })))))(
+    "keeps the replies with the question: $introduction, day $seed, answers $how", ({ introduction, seed, player }) => {
+      const day = new Day(introduction, seed).planMissions();
+      // PC-11: each ticket is closed a while before the merge, so the next one has begun when the first one is really over.
+      const early = (mission: MissionId, next: MissionId): GameEvent[] =>
+        [{ type: "mission/in-review", mission }, { type: "mission/closed-early", mission }, { type: "mission/started", mission: next }];
+      const over = (mission: MissionId): GameEvent[] =>
+        [{ type: "site/deployed", commit: "c", solved: [mission] }, { type: "mission/ticket-closed", mission }];
+      day.plan.set(at(11, 40), early("mission-1", "mission-2"));
+      day.plan.set(at(11, 57), over("mission-1"));
+      day.plan.set(at(14, 15), early("mission-2", "mission-3"));
+      day.plan.set(at(14, 32), over("mission-2"));
+      day.until(at(17), (now) => {
+        player(now);
+        expectInStep(now);
+      });
+    });
+
+  it("lets Diane wait for the reply before she writes about a closed ticket", () => {
+    const toldEveryone = "I've told everyone";
+    const day = new Day("joking");
+    day.send(
+      { type: "mission/in-review", mission: "mission-1" }, { type: "mission/closed-early", mission: "mission-1" },
+      { type: "mission/started", mission: "mission-2" },
+    );
+    while (question(day) === undefined) {
+      day.pass(0.25);
+    }
+    expect(day.own.getState().question!.mission).toBe("mission-2");
+    day.send({ type: "site/deployed", commit: "c", solved: ["mission-1"] }, { type: "mission/ticket-closed", mission: "mission-1" });
+    day.pass(10, expectInStep);
+    expect(day.messageWith(toldEveryone)).toBeUndefined();
+    const { id, replies: [reply] } = question(day)!;
+    day.send({ type: "chat/replied", id, reply: reply!.text });
+    day.pass(12, expectInStep);
+    const texts = day.messages.slice(day.messages.findIndex((message) => message.id === id)).filter(({ conversation }) => conversation === "diane");
+    expect(texts.map(({ from }) => from)).toEqual(["diane", "player", "diane", "diane"]);
+    expect(texts[3]!.text).toContain(toldEveryone);
+  });
+
+  it("ends a question that nobody has to answer when the same person writes again", () => {
+    const day = new Day("confident");
+    day.own.setState({ ...day.own.getState(), planned: [
+      planned({ text: "Do you like the soup?", due: day.minutes, replies }), planned({ text: "The soup is gone.", due: day.minutes + 1 }),
+    ] });
+    day.pass(QUIET_AFTER_STANDUP + 2);
+    expect(day.messageWith("Do you like the soup?")!.replies).toHaveLength(3);
+    day.pass(BETWEEN_INTERRUPTIONS + 1);
+    expect(day.messageWith("The soup is gone.")).toBeDefined();
+    expect(day.messageWith("Do you like the soup?")!.replies).toEqual([]);
+  });
+
+  it("brings the answer to the last reply before the same person asks something new", () => {
+    const day = new Day("confident");
+    day.pass(QUIET_AFTER_STANDUP + 1);
+    day.own.setState({ ...day.own.getState(), planned: [
+      planned({ kind: "mission", from: "diane", text: "And the next thing?", due: day.minutes, useful: true, replies }),
+      planned({ kind: "answer", from: "diane", text: "Good to know.", due: day.minutes + 2 }),
+    ] });
+    day.pass(12, expectInStep);
+    expect(day.messages.filter(({ from }) => from === "diane").map(({ text }) => text)).toEqual(["Good to know.", "And the next thing?"]);
   });
 });
 

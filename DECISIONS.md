@@ -86,6 +86,7 @@ The numbers are in `src/people-and-time/timing.ts` unless another file is named.
 |---|---|---|
 | Diane asks for an update about every 70 story minutes. A low opinion or a modest introduction makes it more often, a high opinion or a confident one less often | Section 8 gives the direction, not the numbers | `timing.ts` |
 | Nobody writes in the first 7 minutes after standup, unasked messages are at least 5 minutes apart, and three stretches of about 40 minutes are quiet | Annoying, but not unfair | `QUIET_AFTER_STANDUP`, `BETWEEN_INTERRUPTIONS`, `QUIET_TIMES` |
+| The replies always answer the last thing that somebody wrote. Diane writes about nothing else while she waits for a reply. When somebody else writes again, their older question is over | The owner got three replies that did not fit Diane's newest message, because a note about a closed ticket had come after her question | `isInConversation` and `deliver` in `src/people-and-time/messages.ts` |
 | Diane remembers "nearly done": if the ticket is still open the next time she asks, the opinion drops by 3 | A comfortable answer should have a price | `OPINION.brokenPromise` |
 | Opinion: closing a ticket gives +6, and making Diane walk to the desk costs 4. The pull request lists the rest | Section 8 gives no numbers | `OPINION` |
 | One trip away from the desk gives at most one hint, even with several breaks | Three coffees in a row would otherwise give every hint | `onBreakFinished` in `src/people-and-time/day.ts` |
@@ -406,7 +407,7 @@ The owner asked for a start menu, a task bar with open windows that can be minim
 | Mail and Deskside are always next to the clock, with a count | The task bar no longer has them while they are closed, and a missed message brings Diane to the desk | `TaskBar.tsx` |
 | The icons on the desktop stay | They are the second way to open an application | `Screen.tsx` |
 | News, horoscope and stocks are the same every day, because it is always the same Tuesday. Only the prices move, while the market is open | The owner wants to build these websites later | `src/computer/fenestra/today.ts` |
-| Three websites are blocked, each with a category. The rest of the invented web stays open, also its newspaper | Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts` |
+| The bank's network blocks every website that the game does not have, and says so. News, horoscope and stocks have a category of their own, and the rest is "Everything else". The whole invented web stays open, also its newspaper | The owner finds a block sillier and more believable than an address that nobody answers. Pages that help with a ticket must never be blocked | `src/shared/blocked-sites.ts`, `Blocked` in `src/invented-web/WebPage.tsx` |
 
 ### Files
 
@@ -489,9 +490,9 @@ headphones on the desk ──► on the player's head ──► the music goes a
 
 | Chosen | Why | To change it |
 |---|---|---|
-| 18 songs, 66 minutes, by five musicians and bands. Ten are by Kevin MacLeod, whose sound the owner likes best for this game. All are from 2021 or earlier | The owner wants real musicians and no songs that were written with AI. Programs that write whole songs became common in 2023. **The owner listens to them later** | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
-| The songs come from the musicians' own websites and the Internet Archive, and all allow this use under CC BY | They cost nothing, and the license only asks for the names | [CREDITS.md](CREDITS.md) |
-| The songs are files of the website, 49 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
+| 18 songs, 73 minutes, all by Kevin MacLeod and from 2017 or earlier | The owner listened to a first list with four other musicians and bands, found one song very intense, and prefers his sound for this game. No song may be written with AI | `src/music/songs.ts`, and [how to add a song](src/music/README.md#add-a-song) |
+| The songs come from the musician's own website, which allows this use under CC BY | They cost nothing, and the license only asks for the name | [CREDITS.md](CREDITS.md) |
+| The songs are files of the website, 54 MB together | No other company sees who listens, and none can take a song away. The project's rule against requests to other sites stays | `src/music/songs/` |
 | Play puts the headphones on. The player can also put them on with H or a click | One step less. Without the headphones there is no sound, so the two always belong together | `play` in `src/music/player.ts` |
 | Headphones go on and off only at the desk, and stay there overnight | Their stand is there | `src/core/rules.ts` |
 | The music waits during a pause, a standup, and while someone talks to the player in person. Then it goes on by itself | A person is more important. The chat does not stop it | `canHear` in `src/music/player.ts` |
@@ -499,7 +500,7 @@ headphones on the desk ──► on the player's head ──► the music goes a
 | A blue screen does not stop it, and neither does turning the computer off | The sound comes from the phone | |
 | After a reload it is paused, at the same place in the song | A browser allows no sound before the first click | The end of `createPlayer` in `src/music/player.ts` |
 | Each day begins with another song. After that, the order is always the same | Most days are shorter than the list | `newMusicState` |
-| All songs are about equally loud | One is 14 dB louder than another, which hurts in real headphones | `loudness` in `songs.ts`, `QUIETEST` for all of them |
+| All songs are about equally loud | One is 8 dB louder than another, which is unpleasant in real headphones | `loudness` in `songs.ts`, `QUIETEST` for all of them |
 | The phone comes out anywhere with P, not only in the restroom stall. A visitor at the desk makes the player put it away | Otherwise the music could only be changed at the desk. *Pigeon Commute* still costs time, and only the stall counts as a break | `player/picked-up` in `src/core/rules.ts` |
 | The phone has a start screen, and remembers what was open | There are two applications now | `src/phone-game/Phone.tsx` |
 | Music has no effect on hints, the clock, the opinion or the score, and nobody mentions it | The owner wants it inconspicuous | |

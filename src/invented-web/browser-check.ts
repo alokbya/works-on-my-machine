@@ -92,9 +92,18 @@ const run: RunFolderCheck = async ({ page, check }) => {
     assert.equal(looks.size, hosts.length);
   });
 
-  await check("A wrong address and a page that is gone say so", async () => {
-    await open("nobody-lives-here.example");
-    await web.getByText("This page can’t be found").waitFor();
+  await check("The bank's network blocks every website that the game does not have (PC-7)", async () => {
+    for (const address of ["google.com", "nobody-lives-here.example/a-page", "maps.somewhere.org:8080/find?q=lunch near me"]) {
+      await open(address);
+      await web.getByRole("heading", { name: "This website is not available on the work network" }).waitFor();
+      await web.getByText(address, { exact: true }).waitFor();
+      await web.getByText("Everything else", { exact: true }).waitFor();
+    }
+    await web.getByRole("button", { name: "Go to Lookabout" }).click();
+    await web.getByRole("searchbox").waitFor();
+  });
+
+  await check("A page that is gone and text that is no address say so", async () => {
     await open("heapunderflow.example/questions/99999999");
     assert.ok(((await web.textContent()) ?? "").length > 40);
     await open("null date c#");

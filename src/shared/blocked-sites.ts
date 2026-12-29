@@ -1,5 +1,5 @@
-// Websites that the bank's network blocks. The start menu links to them (PC-7), and the Browser window says why they stay
-// closed. A site that gets real pages one day leaves this list.
+// The bank's network blocks every website that the game does not have. These are the ones with a name, because the start
+// menu links to them (PC-7). A site that gets real pages one day leaves this list.
 
 export interface BlockedSite {
   readonly name: string;

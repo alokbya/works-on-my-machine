@@ -1,13 +1,13 @@
-// Everything in the Browser window except the bank's test site: the search engine, every website, and addresses that
-// lead nowhere.
+// Everything in the Browser window except the bank's own sites: the search engine, every website, and what the bank's
+// network says about all the others.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { type BlockedSite, blockedSite } from "../shared/blocked-sites.ts";
+import { blockedSite } from "../shared/blocked-sites.ts";
 import { useGame, useOwnData } from "../shared/hooks.ts";
 import type { WebPageProps } from "../shared/parts.ts";
 import { BROWSER_HOME } from "../shared/state.ts";
 import { searchAddress } from "../shared/web-search.ts";
-import { hostOf, readSearch, tidyAddress, looksLikeAddress } from "./addresses.ts";
+import { hostOf, isAddress, readSearch, tidyAddress } from "./addresses.ts";
 import { ResultsPage, StartPage } from "./lookabout/Lookabout.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { NavigationContext, useNavigation } from "./navigation.tsx";
@@ -17,34 +17,27 @@ import { siteDesigns } from "./sites/index.ts";
 import type { WebState } from "./state.ts";
 import css from "./WebPage.module.css";
 
-/** `typed` is the address before it was tidied, because "c# null" is a search and not half an address. */
-function NoSuchSite({ address, typed }: { readonly address: string; readonly typed: string }) {
+function NotAnAddress({ typed }: { readonly typed: string }) {
   const { go } = useNavigation();
-  const isAddress = looksLikeAddress(address) && !/\s/.test(typed.trim());
   return (
     <main className={css.nowhere}>
-      <h1>{isAddress ? "This page can’t be found" : "That is not an address"}</h1>
-      <p>
-        {isAddress
-          ? <>The browser looked for <strong>{hostOf(address)}</strong> and nobody answered. Check the address for typing mistakes. After that, check whether the website is simply gone. It happens.</>
-          : <>An address looks like <strong>{BROWSER_HOME}</strong>. If you wanted to look for something, Lookabout can do that.</>}
-      </p>
-      <button type="button" onClick={() => go(isAddress ? BROWSER_HOME : searchAddress(typed))}>
-        {isAddress ? "Go to Lookabout" : `Look for “${typed.trim()}”`}
-      </button>
+      <h1>That is not an address</h1>
+      <p>An address looks like <strong>{BROWSER_HOME}</strong>. If you wanted to look for something, Lookabout can do that.</p>
+      <button type="button" onClick={() => go(searchAddress(typed))}>Look for “{typed.trim()}”</button>
     </main>
   );
 }
 
-/** What the bank's network answers instead of a website that is not for work (PC-7). */
-function Blocked({ address, site: { name, category } }: { readonly address: string; readonly site: BlockedSite }) {
+/** What the bank's network answers instead of a website that the game does not have (PC-7). */
+function Blocked({ address, host }: { readonly address: string; readonly host: string }) {
   const { go } = useNavigation();
+  const { name, category } = blockedSite(host) ?? { category: "Everything else" };
   return (
     <main className={css.blocked}>
       <p className={css.department}>Third Prairie Savings Bank, Information Technology</p>
       <h1>This website is not available on the work network</h1>
       <dl>
-        <dt>Website</dt><dd>{name}</dd>
+        {name && <><dt>Website</dt><dd>{name}</dd></>}
         <dt>Address</dt><dd>{address}</dd>
         <dt>Category</dt><dd>{category}</dd>
         <dt>Computer</dt><dd>Asset 0417</dd>
@@ -65,13 +58,9 @@ function Contents({ address, typed }: { readonly address: string; readonly typed
   if (host === BROWSER_HOME) {
     return <StartPage />;
   }
-  const blocked = blockedSite(host);
-  if (blocked) {
-    return <Blocked address={address} site={blocked} />;
-  }
   const Site = siteDesigns[host];
   if (!Site) {
-    return <NoSuchSite address={address} typed={typed} />;
+    return isAddress(typed) ? <Blocked address={address} host={host} /> : <NotAnAddress typed={typed} />;
   }
   const page = pageAt(address);
   return page

@@ -1,6 +1,7 @@
 # Works on My Machine · A desk of your own
 
-**Implementation plan for the WoMM agent**  
+**Implementation plan for the WoMM agent**
+
 A follow-up to the playable bank game. The aim is to make the office feel personal, help the player pick up a debugging thought after an interruption, and make a second playthrough teach something new.
 
 ## 1. Assignment

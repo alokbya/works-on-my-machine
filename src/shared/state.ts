@@ -183,4 +183,3 @@ export function subject(state: GameState): MissionId | undefined {
   const id = state.desk.focus;
   return id && state.missions[id].status === "open" ? id : currentMission(state);
 }
-

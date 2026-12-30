@@ -1,6 +1,7 @@
 // Holds the running game: the shared state, each part's private data, the events and the clock.
 // Nothing in this file needs a browser, so the tests can play through a whole day.
 
+import type { DeskState } from "../shared/desk.ts";
 import type { Services } from "../shared/computer.ts";
 import type { CoworkerRequest } from "../shared/coworker-requests.ts";
 import type { GameEvent } from "../shared/events.ts";
@@ -61,11 +62,13 @@ interface Options {
   readonly toReview?: readonly string[] | undefined;
   /** Left out: a new game. */
   readonly save?: Save;
+  readonly desk?: DeskState;
 }
 
-export function createGame({ parts, missions = {}, today, crashAt, coworkerRequests = {}, toReview, save }: Options): RunningGame {
+export function createGame({ parts, missions = {}, today, crashAt, coworkerRequests = {}, toReview, save, desk }: Options): RunningGame {
   const partList: readonly Part[] = Object.values(parts);
   let state: GameState = save ? upToDate(save.state) : newGameState(today, crashAt, toReview);
+  if (!save && desk) state = { ...state, desk };
   const stateChanges = createCallbacks<void>();
   const events = createCallbacks<GameEvent>();
   const changesToSave = createCallbacks<void>();
@@ -122,7 +125,7 @@ export function createGame({ parts, missions = {}, today, crashAt, coworkerReque
 
   function advance(realMs: number): void {
     const { stage } = state.story;
-    if (state.clock.paused || !STAGES[stage].clockRuns) {
+    if (state.clock.paused || (stage === "signature" && state.desk.passDraft) || !STAGES[stage].clockRuns) {
       return;
     }
     const before = state.clock.minutes;

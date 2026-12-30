@@ -2,6 +2,7 @@
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Physics, useRapier } from "@react-three/rapier";
+import { Belongings } from "./Belongings.tsx";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BufferAttribute, BufferGeometry, Color, type DirectionalLight, DirectionalLight as Sun, type Group, HemisphereLight, type Mesh, MeshBasicMaterial, MeshLambertMaterial, NeutralToneMapping, type Object3D, type PerspectiveCamera, PlaneGeometry, PointLight, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -43,7 +44,7 @@ const LAMPS: readonly (readonly [x: number, z: number])[] = [
  * and behind the phone or the notebook, a new one is drawn only when something changes.
  */
 const moves = (state: GameState): boolean =>
-  !state.clock.paused && !state.player.holding && !atMonitor(state) && state.player.place !== "outside" && state.story.stage !== "score";
+  !state.clock.paused && !state.desk.section && !state.player.holding && !atMonitor(state) && state.player.place !== "outside" && state.story.stage !== "score";
 
 /**
  * How much work a picture may be, from the best to the cheapest. The game starts with the first one, and goes on to the
@@ -147,6 +148,9 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
   const { rapier, world } = useRapier();
   const furnitureModel = useLoader(GLTFLoader, furnitureUrl);
   const peopleModels = useLoader(GLTFLoader, PEOPLE_URLS);
+  const objects = useRef<Object3D>(null);
+  const desk = useGameState(s=>s.desk);
+  const missions = useGameState(s=>s.missions);
   const notebook = useRef<Object3D>(null);
   const duck = useRef<Object3D>(null);
   const headphones = useRef<Object3D>(null);
@@ -189,7 +193,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
 
   useEffect(() => {
     const walker = createWalker(rapier, world);
-    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, onDesk: { notebook: () => notebook.current, duck: () => duck.current, headphones: () => headphones.current } });
+    const created = new PlayerRig({ game, own, hud, walker, camera: camera as PerspectiveCamera, surface: gl.domElement, coworkers, onDesk: { objects: () => objects.current, notebook: () => notebook.current, duck: () => duck.current, headphones: () => headphones.current } });
     rig.current = created;
     onRig(created);
     refresh();
@@ -210,7 +214,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
     refresh();
   }, [minute, late, lighting, outside, scene, gl, refresh]);
   // Everything else that can change while the player looks at the monitor
-  useEffect(() => refresh(), [paused, ownState, refresh]);
+  useEffect(() => refresh(), [paused, ownState, desk, missions, refresh]);
   useEffect(() => {
     // Only the best quality has time for this. Otherwise the steam stands still, and is still a sign.
     if (steaming && !moving && !paused && quality === 0) {
@@ -374,6 +378,7 @@ function World({ hud, quality, onSlow, onRig, onDrawn }: WorldProps) {
       {!late && <mesh geometry={surfaces.screens} material={lighting.screens} />}
       {coworkers.map(({ id, root }) => <primitive key={id} object={root} />)}
       <primitive object={steam} />
+      <Belongings objectRef={objects} material={material} empty={ownState.cup==="none" && ownState.coffeeReadyAt===null}/>
       <PlayerDesk player={player} own={ownState} furniture={furniture} material={material} computer={computer} restarted={restarted} shape={shape} notebook={notebook} duck={duck} headphones={headphones} hand={hand} />
     </>
   );

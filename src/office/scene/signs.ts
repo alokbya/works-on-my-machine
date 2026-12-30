@@ -1,9 +1,9 @@
-// Everything with writing on it. All signs share one picture, so together they are one draw call.
+// Everything with writing on it. Static signs share one picture. Belongings updates the player’s sign and both boards.
 
 import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from "three";
 import { PEOPLE, type PersonId } from "../../shared/people.ts";
 import type { ComputerPhase } from "../../shared/state.ts";
-import { BOARD, CUBICLES, ELEVATOR, KITCHEN, PARTITION, PRINTER, STALL } from "../layout.ts";
+import { CUBICLES, ELEVATOR, KITCHEN, PARTITION, PRINTER, STALL } from "../layout.ts";
 import { NOTES, PAINT } from "./paint.ts";
 
 type Draw = (context: CanvasRenderingContext2D, width: number, height: number) => void;
@@ -64,7 +64,7 @@ const plate = (owner: PersonId | "player"): Draw => {
 };
 
 /** The team's board: three columns of paper notes. */
-const board: Draw = (context, width, height) => {
+export const board: Draw = (context, width, height) => {
   context.fillStyle = "#f3f2ec";
   context.fillRect(0, 0, width, height);
   const columns = [["To do", 7], ["Doing", 4], ["Done", 3]] as const;
@@ -122,14 +122,18 @@ const desktop = (dark: boolean): Draw => (context, width, height) => {
 };
 
 /** Papers on cork, next to the restroom. */
-const noticeBoard: Draw = (context, width, height) => {
+export const noticeBoard = (resolved: boolean): Draw => (context, width, height) => {
   context.fillStyle = PAINT.woodDark;
   context.fillRect(0, 0, width, height);
   context.fillStyle = "#c9a878";
   context.fillRect(height * 0.035, height * 0.035, width - height * 0.07, height * 0.93);
   const papers: readonly (readonly [left: number, top: number, wide: number, high: number, lean: number, paper: string, lines: readonly Line[]])[] = [
     [0.05, 0.1, 0.27, 0.42, -0.02, PAINT.paper, [{ text: "Fire drill", size: 0.19, at: 0.25 }, { text: "The date is a surprise.", size: 0.12, at: 0.52, weight: 400 }, { text: "It is Thursday.", size: 0.12, at: 0.73, weight: 400 }]],
-    [0.37, 0.08, 0.26, 0.36, 0.03, PAINT.noteYellow, [{ text: "LOST: a blue mug", size: 0.17, at: 0.28, font: HAND }, { text: "FOUND: a blue mug", size: 0.17, at: 0.54, font: HAND }, { text: "Please talk to each other.", size: 0.12, at: 0.8, font: HAND, weight: 400 }]],
+    [0.37, 0.08, 0.26, 0.36, 0.03, PAINT.noteYellow, resolved ? [
+      { text: "Resolved.", size: 0.2, at: 0.26, font: HAND },
+      { text: "Please stop bringing me", size: 0.13, at: 0.56, font: HAND },
+      { text: "blue mugs.", size: 0.13, at: 0.78, font: HAND },
+    ] : [{ text: "LOST: a blue mug", size: 0.17, at: 0.28, font: HAND }, { text: "FOUND: a blue mug", size: 0.17, at: 0.54, font: HAND }, { text: "Please talk to each other.", size: 0.12, at: 0.8, font: HAND, weight: 400 }]],
     [0.68, 0.12, 0.27, 0.48, 0.01, PAINT.paper, [{ text: "Potluck", size: 0.19, at: 0.2, font: HAND, color: "#2c5a4e" }, { text: "Label your dish with a name,", size: 0.095, at: 0.42, weight: 400 }, { text: "a date, and what it is.", size: 0.095, at: 0.56, weight: 400 }, { text: "We are not doing that again.", size: 0.095, at: 0.8, weight: 400 }]],
     [0.09, 0.59, 0.25, 0.32, 0.03, PAINT.noteGreen, [{ text: "Chess club, 12:15", size: 0.17, at: 0.36, font: HAND }, { text: "Looking for a second member.", size: 0.12, at: 0.68, font: HAND, weight: 400 }]],
     [0.4, 0.52, 0.23, 0.38, -0.03, PAINT.paper, [{ text: "Password tip", size: 0.15, at: 0.26 }, { text: "Do not write it", size: 0.13, at: 0.52, weight: 400 }, { text: "on this board.", size: 0.13, at: 0.72, weight: 400 }]],
@@ -148,7 +152,7 @@ const noticeBoard: Draw = (context, width, height) => {
   }
 };
 
-const plateSigns: Sign[] = CUBICLES.map(({ owner, x, front, faces }) => ({
+const plateSigns: Sign[] = CUBICLES.filter(c=>c.owner!=="player").map(({ owner, x, front, faces }) => ({
   x: x - 1.0, y: PARTITION.height - 0.2, z: front - faces * (PARTITION.thickness / 2 + 0.012), width: 0.62, height: 0.17, turn: faces === -1 ? 0 : Math.PI, pixels: 420, draw: plate(owner),
 }));
 
@@ -156,10 +160,10 @@ const restroomDoor = 10.6;
 
 const SIGNS: readonly Sign[] = [
   ...plateSigns,
-  { x: BOARD.x, y: 1.38, z: BOARD.z + 0.034, width: BOARD.width - 0.1, height: 1.1, draw: board },
+
   { x: 5, y: 2.65, z: 11.99, width: 1.6, height: 0.3, turn: Math.PI, draw: lettering(PAINT.bank, "#f4efe0", [{ text: "Coffee", size: 0.66, at: 0.52 }]) },
   { x: restroomDoor, y: 2.45, z: 11.99, width: 1.1, height: 0.24, turn: Math.PI, draw: lettering(PAINT.bank, "#f4efe0", [{ text: "Restroom", size: 0.62, at: 0.52 }]) },
-  { x: 13.2, y: 1.55, z: 11.985, width: 2.1, height: 1.15, turn: Math.PI, pixels: 420, draw: noticeBoard },
+  // The notice by the restroom changes when Gwen finds her mug. Belongings draws it.
   { x: ELEVATOR.x, y: 2.55, z: ELEVATOR.z - 0.05, width: 0.42, height: 0.26, turn: Math.PI, draw: lettering("#1d2226", "#f0b25a", [{ text: "4", size: 0.75, at: 0.54 }]) },
   {
     x: 22.0, y: 1.72, z: ELEVATOR.z - 0.045, width: 2.4, height: 0.75, turn: Math.PI,

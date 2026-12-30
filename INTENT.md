@@ -405,3 +405,7 @@ None of these block step 1.
 3. **Sound:** the music is decided (OFF-9). Everything else is not discussed yet. Suggested default: quiet office sounds and keyboard clicks, with a mute button.
 4. **Accessibility:** not discussed yet. Suggested default: adjustable text size, reduced camera motion, and no information shown by color alone.
 5. **Names:** a quick web search found no matching products for the invented names. That is not a trademark check.
+
+## Follow-up scope for A desk of your own
+
+The owner asked to try a more personal player and an interactive office while keeping the cartoon style. This branch uses the two reserved spots in OFF-3 for optional props. The earlier table records the scope of the first version. A new player can still just sign, go to standup, work and leave. Taking a portrait, changing decorations, printing a name, helping Gwen or testing Sam’s idea never enters the score. The [plan](docs/office-follow-up.md) records design choices for this experiment.

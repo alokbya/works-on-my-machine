@@ -2,6 +2,7 @@
 // where it can be copied. A line of a message that starts with "$ " is a command.
 
 import type { PastedCommand } from "../shared/formats/mission.ts";
+import { subject } from "../shared/state.ts";
 import type { MissionId } from "../shared/missions.ts";
 import { add, plan } from "./messages.ts";
 import { change, type Desk, isFree, needsHelp, now, once, openMission, pickText } from "./state.ts";
@@ -12,20 +13,20 @@ const isWriting = (desk: Desk): boolean => desk.own.getState().planned.some(({ k
 /** The ticket that a command would be for. Undefined when there is nothing to ask, or nobody. */
 function ticketFor(desk: Desk): MissionId | undefined {
   const { missions, people } = desk.game.getState();
-  const mission = openMission(desk);
+  const mission = desk.own.getState().talk?.topic ?? subject(desk.game.getState());
   return mission && isFree(desk) && needsHelp(missions[mission]) && people.whereabouts.marcus.place !== "gone-home" ? mission : undefined;
 }
 
 export const canAsk = (desk: Desk): boolean => ticketFor(desk) !== undefined && !isWriting(desk);
 
 /** Whether Marcus's last command is about the open ticket, and he has not explained it yet. */
-export const canAskWhichPart = (desk: Desk): boolean => canAsk(desk) && desk.own.getState().pasted?.mission === openMission(desk);
+export const canAskWhichPart = (desk: Desk): boolean => canAsk(desk) && desk.own.getState().pasted?.mission === ticketFor(desk);
 
 /** The next command that fits what the player is doing, and that Marcus has not pasted for this ticket. */
 function nextCommand(desk: Desk, mission: MissionId): readonly [id: string, command: PastedCommand] | undefined {
   const { work, used, requests } = desk.own.getState();
   const own = (desk.game.missions[mission]?.commands ?? []).map((command, index) => [`own-${index}`, command] as const);
-  return words.general(requests !== undefined)[work?.code ?? "untouched"].flatMap((entry) => entry === "ticket" ? own : [entry])
+  return words.general(requests !== undefined)[mission===openMission(desk) ? work?.code ?? "untouched" : "untouched"].flatMap((entry) => entry === "ticket" ? own : [entry])
     .find(([id]) => !used.includes(`command/${mission}/${id}`));
 }
 

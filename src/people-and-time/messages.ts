@@ -2,7 +2,7 @@
 
 import type { MissionId } from "../shared/missions.ts";
 import type { PersonId } from "../shared/people.ts";
-import { hasCrashed } from "../shared/state.ts";
+import { hasCrashed, subject } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import {
   change, type ChatMessage, type ConversationId, type Desk, fill, fillReplies, isFree, now, openMission, pickText,
@@ -147,7 +147,10 @@ export function planClue(desk: Desk, due: StoryMinutes, { directly = false, extr
 
 /** Marcus says the next clue in person, and sends it in writing too. Null when he has nothing new to say. */
 export function clueInPerson(desk: Desk): string | null {
-  const mission = openMission(desk);
+  const mission = desk.own.getState().talk?.topic ?? subject(desk.game.getState());
+  if (mission && desk.game.getState().missions[mission].status !== "open") return null;
+  if (mission && desk.game.getState().desk.focus === mission && !desk.game.getState().missions[mission].problemSeen)
+    return "Show me what happens first. Open the affected file or try the page.";
   const clue = mission ? nextClue(desk, mission) : null;
   if (mission && clue !== null) {
     plan(desk, {

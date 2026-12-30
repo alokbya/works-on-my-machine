@@ -249,7 +249,7 @@ const standing = (x: number, z: number, yaw: number, pitch = 0): Pose => ({ x, z
 
 /** Where the player is when an event from elsewhere, or a new stage of the day, brings them to a place. */
 export const START: Readonly<Record<Exclude<Place, "outside">, Pose>> = {
-  "desk": { x: player.seat.x, z: player.seat.z, yaw: 0, pitch: 0, seat: "desk" },
+  "desk": { x: player.seat.x, z: player.seat.z, yaw: 0, pitch: -0.28, seat: "desk" },
   "walking": standing(9.6, 6.15, 0),
   "standup-area": standing(BOARD.x, 7.5, 0, -0.05),
   "coffee-machine": standing(KITCHEN.machine.x, 13.95, Math.PI, -0.2),

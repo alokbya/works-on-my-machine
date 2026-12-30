@@ -49,3 +49,7 @@ notebook/notes.tsx ───────► notebook/Notebook.tsx            the
 ## For the authors of missions
 
 `leadsTo` names answers of missions that others are writing at the same time. Their ids are agreed in `ANSWER_IDS` in `src/shared/missions.ts`. Some pages use names from the bank's code: `account.ClosedOn` in mission 1, `transactions`, `PostedAt`, `monthStart` and `monthEnd` in mission 2, and `customer.lastContacted` and `<th>Last contacted</th>` in mission 3.
+
+## Optional printer exercise
+
+On a new day after at least one previous ticket arrived, the notebook can open `PrinterPractice`. It sends only valid job sequences to the desk. The comparison in `src/shared/printer.ts` derives each tray, identifies the first disagreement and supports undo and replay. It makes no web or compiler request. The current sequence and one saved example live for this day.

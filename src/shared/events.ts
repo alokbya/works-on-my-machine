@@ -4,6 +4,7 @@
 // folder hears the event. An event that is not possible right now, such as walking away during the first standup
 // (DAY-5), is dropped: nothing changes and nobody hears it.
 
+import type { DeskAction } from "./desk.ts";
 import type { BuildOutcome, CommitId, ReviewRemark, ToolId } from "./computer.ts";
 import type { CoworkerComment, Remark } from "./coworker-requests.ts";
 import type { MissionId } from "./missions.ts";
@@ -13,6 +14,7 @@ import type { Introduction, Score, Stage, Update } from "./story.ts";
 import type { StoryMinutes } from "./time.ts";
 
 export interface GameEvents {
+  "desk/acted": { action: DeskAction };
   // Clock. Only src/core sends the last two.
   "clock/paused": object;
   "clock/resumed": object;
@@ -90,7 +92,7 @@ export interface GameEvents {
   "opinion/changed": { by: number; reason: string };
 
   // The computer
-  "computer/tool-opened": { tool: ToolId };
+  "computer/tool-opened": { tool: ToolId; number?: number };
   "computer/tool-closed": object;
   /** PC-6: the screen turns blue and every window is gone. Two minutes later the computer starts again. */
   "computer/crashed": object;

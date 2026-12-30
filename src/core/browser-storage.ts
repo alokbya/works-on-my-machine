@@ -7,6 +7,7 @@ import type { Played } from "./todays-missions.ts";
 const DATABASE = "works-on-my-machine";
 const STORE = "saves";
 const KEY = "current";
+const ORIGINAL = "before-desk";
 const PLAYED = "played";
 
 function finished<Value>(request: IDBRequest<Value>): Promise<Value> {
@@ -22,7 +23,7 @@ function open(): Promise<IDBDatabase> {
   return finished(request);
 }
 
-export function createBrowserStorage(): SaveStorage {
+export function createBrowserStorage(): SaveStorage & { upgrade(original: unknown, next: import("./save.ts").Save): Promise<void> } {
   let database: Promise<IDBDatabase> | undefined;
 
   async function run<Value>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<Value>): Promise<Value> {
@@ -40,14 +41,23 @@ export function createBrowserStorage(): SaveStorage {
   }
 
   return {
+    upgrade: async (original, next) => {
+      await run("readwrite", (store) => {
+        store.put(original, ORIGINAL);
+        return store.put(next, KEY);
+      });
+    },
     load: () => run<unknown>("readonly", (store) => store.get(KEY)),
     store: async (save) => {
       await run("readwrite", (store) => store.put(save, KEY));
     },
     loadPlayed: async () => await run<Played | undefined>("readonly", (store) => store.get(PLAYED)) ?? {},
     startOver: async (played) => {
-      await run("readwrite", (store) => store.put(played, PLAYED));
-      await run("readwrite", (store) => store.delete(KEY));
+      await run("readwrite", (store) => {
+        store.put(played, PLAYED);
+        store.delete(ORIGINAL);
+        return store.delete(KEY);
+      });
     },
   };
 }

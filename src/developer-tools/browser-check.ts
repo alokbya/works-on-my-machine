@@ -9,7 +9,7 @@ import { filesWithAnswer, readAnswers } from "../../checks/answers.ts";
 import { readFolder } from "../../checks/files.ts";
 import type { FolderCheck, RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, runInRash, seeFile, ticketCloses } from "../../checks/play.ts";
+import { BUILD_MS, DOCUMENT_START, DOCUMENT_END, MAC, commitAndPush, mergeAndDeploy, openFile, openRequest, openTool, replaceFile, runInRash, seeFile, ticketCloses } from "../../checks/play.ts";
 import { makeOldDay, send, startWork, state, waitForGame } from "../../checks/window-game.ts";
 import type { GameEvent } from "../shared/events.ts";
 import type { Mission } from "../shared/formats/mission.ts";
@@ -181,7 +181,9 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     });
     assert.equal(await colorOf(menu), "rgb(251, 250, 246)");
     const keys = (await menu.getByRole("menuitem").allInnerTexts()).slice(0, 4).map((entry) => entry.split("\n").join(": "));
-    assert.deepEqual(keys, ["Go to Definition: F12", "Go to Implementation: Ctrl+F12", "Go to Base or Interface: Alt+Home", "Find All References: Shift+F12"]);
+    assert.deepEqual(keys, MAC
+      ? ["Go to Definition: F12", "Go to Implementation: ⌘F12", "Go to Base or Interface: ⌥Home", "Find All References: ⇧F12"]
+      : ["Go to Definition: F12", "Go to Implementation: Ctrl+F12", "Go to Base or Interface: Alt+Home", "Find All References: Shift+F12"]);
     assert.equal(await colorOf(menu.locator(".focused .action-menu-item")), "rgb(220, 212, 238)");
     await page.keyboard.press("Escape");
     await menu.waitFor({ state: "detached" });
@@ -201,7 +203,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
   });
   await check("Typing very fast gives exactly what was typed, and the page keeps up", async () => {
     await openFile(page, REPOSITORY);
-    await page.keyboard.press("Control+Home");
+    await page.keyboard.press(DOCUMENT_START);
     const typed = "// x\nusing System.Collections.Generic;using System.Linq;using System.Text;using System;";
     await watchFrames(page, () => page.keyboard.type(typed));
     await page.waitForTimeout(500); // A late list must not change the text either.
@@ -213,7 +215,7 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await studio.getByRole("button", { name: "Run tests" }).click();
     await studio.getByText("still running after 3 seconds").waitFor({ timeout: 30_000 });
     await replaceFile(page, REPOSITORY, "using System;\npublic static class CustomerRepository\n{\n    public static int Year()\n    {\n        var today = DateTime.Today;\n        ");
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(DOCUMENT_END);
     await type("today.AddD");
     await take("AddDays", "Enter");
     assert.ok((await workingFiles(page))[REPOSITORY]!.endsWith("        today.AddDays"));
@@ -226,7 +228,18 @@ async function completion({ page, check }: FolderCheck): Promise<void> {
     await code.waitFor();
     const inCode = () => page.evaluate(() => document.activeElement?.closest(".monaco-editor") !== null);
     await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") !== null);
-    await page.keyboard.press("Control+m");
+    await page.keyboard.press(DOCUMENT_START);
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("F9");
+    await page.getByTestId("monitor").waitFor({state:"detached"});
+    await send(page, {type:"player/looked-at",view:"monitor"});
+    await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") != null);
+    const original = (await workingFiles(page))[BANK.statement]!;
+    await page.keyboard.insertText("test-selection");
+    assert.equal((await workingFiles(page))[BANK.statement], "test-selection" + original.slice(original.indexOf("\n")+1));
+    await page.keyboard.press("ControlOrMeta+z");
+    assert.equal((await workingFiles(page))[BANK.statement], original);
+    await page.keyboard.press(MAC ? "Control+Shift+m" : "Control+m");
     await studio.getByText("The Tab key leaves the editor").waitFor();
     await page.keyboard.press("Tab");
     assert.equal(await inCode(), false);
@@ -368,7 +381,7 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await seeLine(lineOf("src/CustomerLookup.Core/Accounts/IAccountRepository.cs", "ForCustomer"));
 
     // The cursor is on the interface's method now. From there to the class, and back again.
-    await page.keyboard.press("Control+F12");
+    await page.keyboard.press("ControlOrMeta+F12");
     await openTab("AccountRepository.cs");
     await seeLine(lineOf(BANK.accountRepository, "ForCustomer"));
     await page.keyboard.press("Alt+Home");
@@ -376,7 +389,7 @@ async function solution({ page, check }: FolderCheck): Promise<void> {
     await studio.getByRole("button", { name: "Back" }).click();
     await openTab("AccountRepository.cs");
     await seeLine(lineOf(BANK.accountRepository, "ForCustomer"));
-    await page.keyboard.press("Control+F12");
+    await page.keyboard.press("ControlOrMeta+F12");
     await message.getByText("This is the only implementation of 'ForCustomer'").waitFor();
 
     await choose(": Controller", "Controller", "Go to Implementation");

@@ -69,3 +69,5 @@
 .leaf > * { backface-visibility: hidden; }
 .leaf > .left { left: 50%; transform: rotateY(180deg); transform-origin: center; }
 @keyframes turn { to { transform: rotateY(-180deg); } }
+
+.practice { position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#25594b;color:#fff;border:none;border-radius:5px;padding:7px 15px;cursor:pointer;font:600 14px system-ui }

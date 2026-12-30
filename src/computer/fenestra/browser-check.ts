@@ -139,9 +139,9 @@ export async function checkMenus({ check, site }: Pick<FolderCheck, "check" | "s
     await paper.click(RIGHT);
     await entry(/^Paste/).click();
     await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>("[aria-label=Notes]")!.value === "nullable date");
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await paper.inputValue(), "", "Ctrl+Z does not undo a paste from the menu");
-    await page.keyboard.press("Control+y");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+Shift+z" : "Control+y");
 
     await page.context().clearPermissions();
     await paper.click(RIGHT);
@@ -149,7 +149,7 @@ export async function checkMenus({ check, site }: Pick<FolderCheck, "check" | "s
     await monitor.getByRole("status").getByText(/Ctrl\+V works/).waitFor();
     assert.equal(await paper.inputValue(), "nullable date");
 
-    await page.keyboard.press("Control+a");
+    await page.keyboard.press("ControlOrMeta+a");
     await paper.click({ ...RIGHT, position: { x: 30, y: 14 } });
     await entry("Search the web for “nullable date”").click();
     const browser = page.getByRole("region", { name: "Browser", exact: true });

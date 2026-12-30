@@ -46,6 +46,9 @@ export function PlainOffice({ note }: { readonly note: string }) {
           <>
             <div className={styles.choices}>
               {place === "desk" && button("Look at the monitor", () => look(game, "monitor"))}
+              {place === "desk" && button("My desk", () => game.send({type:"desk/acted",action:{type:"view",section:"desk"}}))}
+              {button("Check the printer", () => game.send({type:"desk/acted",action:{type:"view",section:"printer"}}))}
+              {button("Read the team board", () => game.send({type:"desk/acted",action:{type:"view",section:"board"}}))}
               {place === "desk" && button("Open the notebook", () => takeOut(game, "notebook"))}
               {place === "desk" && button("Talk to the duck", () => takeOut(game, "duck"))}
               {place === "desk" && button(HEADPHONES_LABEL[headphones], () => useHeadphones(game))}

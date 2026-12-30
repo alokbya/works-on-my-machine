@@ -706,3 +706,11 @@ push to main ──► all checks pass on GitHub ──► build ──► Netli
 - **Traffic:** a first visit downloads about 10 MB without music, and a reload almost nothing. The free plan of this account allows 100 GB a month, which is about 10,000 first visits. At the limit, Netlify pauses every project of the account, the blog too. It does not charge anything by itself.
 - **Netlify's badge:** Netlify adds a small "Hosted on Netlify" badge to the pages of new projects on the free plan. The game's security policy does not let it run, so nobody sees it. That policy was there before, and section 11 of `INTENT.md` wants no real brand on the screen. Netlify's agreement does not mention the badge.
 - **Found on the way:** over the internet, the start page of the game's browser arrives a moment late. Its search box then took the cursor out of the address bar while the player was typing. It no longer does that.
+
+## A desk of your own
+
+- Keep the existing monitor rectangle and mounted applications during a close look at the desk. The drawing and the walkable room read the same facts. Only looking up with F9 unmounts the monitor. Studio restores the view and typing focus for the same file.
+- Keep one saved desk record under the game clock. Office renders it, Story and Deskside read it, and the core checks each action. One transactional upgrade installs format 2 and retains the previous day under `before-desk`. Starting a new day clears both records. Only the optional appearance lives in local storage.
+- Keep builds and requests in Developer tools. The paper and board subscribe to a read-only snapshot. A chosen subject affects notes and questions. Assignments, scoring, Git operations and pending questions retain their own identity.
+- Let a player report a particular build result to Diane, including a failure. Defer routine reminders for up to 30 story minutes. Sam’s walk-up invitation uses the existing visit queue. Both still yield to the end of the day.
+- Leave the printer experiment outside the assigned tickets. Its positive example and counterexample come from executing the player’s own sequence. See [delivery notes](docs/office-delivery.md) for reuse and verification.

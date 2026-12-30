@@ -2,6 +2,7 @@
 // finds no mistakes, because it is only paper. A sheet stays without being saved. Saving puts it where Files and Rash see it.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { subject } from "../../shared/state.ts";
 import { copyText } from "../../shared/clipboard.ts";
 import { useContextMenu } from "../../shared/context-menu.ts";
 import { HOME, nameOf, parentOf } from "../../shared/disk.ts";
@@ -111,6 +112,15 @@ export function Blotter() {
     >
       <div className={styles.desk} inert={asking !== null}>
         <div className={styles.tools} role="toolbar" aria-label="Blotter">
+          <button type="button" onClick={()=>{
+            const id = subject(game.getState());
+            const field = paper.current;
+            if (!id || !field) return;
+            const line = text.slice(field.selectionStart,field.selectionEnd) || text.slice(0,field.selectionStart).split("\n").at(-1)! + text.slice(field.selectionStart).split("\n")[0];
+            if (line.length>400 || /[\r\n]/.test(line)) return setProblem("Select a single line of up to 400 characters.");
+            game.send({type:"desk/acted",action:{type:"draft",id,text:line}});
+            game.send({type:"desk/acted",action:{type:"view",section:"notes"}});
+          }}>Pin next step</button>
           <button type="button" onClick={() => setAsking("Open")}>Open</button>
           <button type="button" title="Ctrl+S" disabled={!canSave} onClick={save}>Save</button>
           <button type="button" title="Ctrl+Shift+S" onClick={() => setAsking("Save")}>Save as</button>

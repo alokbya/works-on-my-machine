@@ -51,7 +51,7 @@ function TalkPanel({ talk }: { readonly talk: Talk }) {
       tabIndex={-1}
     >
       <header>
-        <strong>{PEOPLE[person].name}</strong>
+        <strong>{PEOPLE[person].name}{talk.topic && " · "+game.missions[talk.topic]?.ticket.number}</strong>
         <span>{PEOPLE[person].role}{kind === "visit" && ", at your desk"}</span>
         {canChoose && <span className={styles.keys}>Press {choices.length > 3 ? "1, 2, 3 or 4" : choices.length > 2 ? "1, 2 or 3" : choices.length > 1 ? "1 or 2" : "1"}, or click</span>}
       </header>

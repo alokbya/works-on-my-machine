@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import type { RunFolderCheck } from "../../checks/folder-browser.ts";
 import { BANK } from "../../checks/bank-files.ts";
-import { BUILD_MS, clickIntoCode, commitAndPush, openFile, openRequest, openTool, replaceFile, ticketCloses } from "../../checks/play.ts";
+import { BUILD_MS, DOCUMENT_START, DOCUMENT_END, clickIntoCode, commitAndPush, openFile, openRequest, openTool, replaceFile, ticketCloses } from "../../checks/play.ts";
 import { holdClock, send, startWork, state, waitForCrash, waitForGame, waitForStart } from "../../checks/window-game.ts";
 import { LOCAL_SITE, TEST_SITE } from "../shared/state.ts";
 import { checkMenus } from "./fenestra/browser-check.ts";
@@ -150,7 +150,7 @@ const wholeMission: RunFolderCheck = async ({ page, check, site }) => {
     await reload();
     await studio.getByRole("status").getByText("All tests passed").waitFor();
     await clickIntoCode(studio);
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(DOCUMENT_END);
     await studio.locator(".monaco-editor .view-line").filter({ hasText: "?? \"Open\"" }).waitFor();
     assert.equal((await state(page)).computer.openTool, "studio");
   });
@@ -318,15 +318,15 @@ const wholeMission: RunFolderCheck = async ({ page, check, site }) => {
     const deskside = page.getByRole("region", { name: "Deskside", exact: true });
     await deskside.getByRole("navigation").getByRole("button", { name: /Gwen/ }).click();
     await deskside.getByRole("log").getByText("Did you read the ticket?").click({ clickCount: 3 });
-    await page.keyboard.press("Control+c");
+    await page.keyboard.press("ControlOrMeta+c");
     const blotter = await openTool(page, "Blotter");
     const paper = blotter.getByLabel("Notes");
-    await page.keyboard.press("Control+v"); // The paper is ready without a click.
+    await page.keyboard.press("ControlOrMeta+v"); // The paper is ready without a click.
     assert.equal((await paper.inputValue()).trim(), "Did you read the ticket?");
-    await page.keyboard.press("Control+Home");
+    await page.keyboard.press(DOCUMENT_START);
     await page.keyboard.press("Tab");
     assert.match(await paper.inputValue(), /^ {4}Did you/);
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.match(await paper.inputValue(), /^Did you/);
     await blotter.getByRole("button", { name: "Did you read the ticket?", exact: true }).waitFor();
     await page.keyboard.press("Shift+Tab");
@@ -339,12 +339,12 @@ const wholeMission: RunFolderCheck = async ({ page, check, site }) => {
     await blotter.getByText("Line 3, column 13").waitFor();
     await page.keyboard.press("Backspace");
     await page.keyboard.type("1");
-    await page.keyboard.press("Control+a");
-    await page.keyboard.press("Control+c");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
     const rowkeeper = await openTool(page, "Rowkeeper");
     await rowkeeper.getByLabel("SQL").click();
-    await page.keyboard.press("Control+a");
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+v");
     assert.equal(await rowkeeper.getByLabel("SQL").inputValue(), "SELECT city\nFROM customers\nWHERE id = 1");
     await rowkeeper.getByRole("button", { name: "Run query" }).click();
     await rowkeeper.getByRole("cell", { name: "Testville" }).waitFor();

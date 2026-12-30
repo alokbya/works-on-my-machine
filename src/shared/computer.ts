@@ -167,6 +167,7 @@ export interface BankDatabase {
  * coworkers' commits, committing, pushing, pulling and conflicts stay inside that folder.
  */
 export interface Repository {
+  readonly work?: import("./work.ts").WorkFeed;
   /** The files as the player has them now, saved or not committed. */
   workingFiles(): Promise<SourceFiles>;
   filesAt(commit: CommitId): Promise<SourceFiles>;

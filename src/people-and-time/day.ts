@@ -32,6 +32,7 @@ import { afterwards } from "./words/crash.ts";
 import { freeClue } from "./words/marcus.ts";
 import { morning, noTest, notMerged, notSolved, reopened, reopenedByMarcus } from "./words/pull-requests.ts";
 import { thoughts, tooMuchCoffee } from "./words/thoughts.ts";
+import { waitingForBuild } from "./progress.ts";
 import { dropIns } from "./words/visits.ts";
 
 const isBetween = (at: StoryMinutes, [from, to]: readonly [StoryMinutes, StoryMinutes]): boolean => at >= from && at < to;
@@ -72,6 +73,7 @@ function onEvent(desk: Desk, event: GameEvent): void {
   switch (event.type) {
     case "clock/minute-passed":
       followCoworkerRequests(desk, event.minutes);
+      if (desk.own.getState().report) waitingForBuild(desk);
       return everyMinute(desk, event.minutes);
     case "story/stage-entered":
       return onStageEntered(desk, event.stage);
@@ -145,7 +147,7 @@ function onEvent(desk: Desk, event: GameEvent): void {
 function onStageEntered(desk: Desk, stage: Stage): void {
   const at = now(desk);
   // The rules bring everyone back to their desk or home, and end every visit.
-  change(desk, { visit: null, talk: null, errands: [] });
+  change(desk, { visit: null, talk: null, errands: [], report:null, invitedAt:null });
   if (stage === "work") {
     change(desk, {
       workStartedAt: at,
@@ -316,7 +318,7 @@ function checkIn(desk: Desk, at: StoryMinutes): boolean {
     send(desk, fromMission, at);
     return true;
   }
-  const general = isDue ? pickUnused(desk, checkIns) : undefined;
+  const general = isDue && !waitingForBuild(desk) ? pickUnused(desk, checkIns) : undefined;
   if (general) {
     askForUpdate(desk, { from: "diane", ...general }, at);
   }
@@ -329,15 +331,22 @@ const isQuietTime = (at: StoryMinutes): boolean => timing.QUIET_TIMES.some((time
 
 function dropIn(desk: Desk, at: StoryMinutes): boolean {
   const { game, own } = desk;
-  const { dianeHeardAt, nextDropInAt, question, used } = own.getState();
+  const { dianeHeardAt, nextDropInAt, question, used, invitedAt } = own.getState();
+  const invited = !!invitedAt && at>=invitedAt;
   const { people, player, story } = game.getState();
   if (
-    story.introduction !== "joking" || at < nextDropInAt || at > timing.LAST_DROP_IN || isQuietTime(at) || question
+    (!invited && (story.introduction !== "joking" || at < nextDropInAt)) || at > timing.LAST_DROP_IN || isQuietTime(at) || question
     || player.place !== "desk" || nextCheckInAt(desk) < at + 10
     || (dianeHeardAt !== null && at < dianeHeardAt + timing.DROP_IN_AFTER_DIANE)
   ) {
     return false;
   }
+  if (invited && people.whereabouts.sam.place==="own-desk" && people.whereabouts.sam.arrivesAt<=at) {
+    change(desk,{invitedAt:null,nextDropInAt:at+timing.BETWEEN_DROP_INS});
+    startVisit(desk,"sam","drop-in",at);
+    return true;
+  }
+  if (invited) return false;
   const next = dropIns.find(({ id, person }) => !used.includes(id) && people.whereabouts[person].place === "own-desk");
   if (!next) {
     return false;

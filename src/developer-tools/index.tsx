@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import type { CSharpCompiler } from "../shared/computer.ts";
+import type { CSharpCompiler, Repository } from "../shared/computer.ts";
 import { notBuiltYet } from "../shared/not-built.ts";
 import type { DeveloperToolsPart } from "../shared/parts.ts";
 import { BuildMule } from "./BuildMule.tsx";
@@ -7,6 +7,7 @@ import { createDisk } from "./disk.ts";
 import { PullRequests } from "./requests/PullRequests.tsx";
 import { Rowkeeper } from "./Rowkeeper.tsx";
 import { type DeveloperState, newDeveloperState } from "./state.ts";
+import { workFeed } from "./work-feed.ts";
 import { toolsFor } from "./tools.ts";
 
 /** Tests of the rules run without a browser. The compiler and the database cannot run there. */
@@ -26,12 +27,12 @@ export const developerTools: DeveloperToolsPart<DeveloperState> = {
       return {
         csharp: notBuiltYet<CSharpCompiler>("csharp", { start: async () => {} }),
         database: notBuiltYet("database"),
-        repository: notBuiltYet("repository"),
+        repository: notBuiltYet<Repository>("repository", {work:workFeed(own)}),
         disk: createDisk(own),
       };
     }
     const { csharp, database, repository, disk } = toolsFor(game, own);
-    return { csharp, database: database.service, repository: repository.service, disk };
+    return { csharp, database: database.service, repository: { ...repository.service, work: workFeed(own) }, disk };
   },
   start(game, own) {
     if (hasWorkers) {

@@ -7,6 +7,11 @@ import type { MissionId } from "../src/shared/missions.ts";
 /** Waits longer than a build in Build Mule takes: about one story minute, or ten seconds. */
 export const BUILD_MS = 40_000;
 
+// Monaco uses native shortcuts, even inside the bank's fictional operating system.
+export const MAC = process.platform === "darwin";
+export const DOCUMENT_START = MAC ? "Meta+ArrowUp" : "Control+Home";
+export const DOCUMENT_END = MAC ? "Meta+ArrowDown" : "Control+End";
+
 /** Opens a window from the start menu, or brings it to the front from the task bar. Returns it. */
 export async function openTool(page: Page, name: string): Promise<Locator> {
   const window = page.getByRole("region", { name, exact: true }).first(); // What is inside may have the same name.
@@ -52,7 +57,7 @@ export async function openFile(page: Page, path: string): Promise<Locator> {
 /** Replaces the whole text of a file by pasting. Typing would add spaces, because the editor indents by itself. */
 export async function replaceFile(page: Page, path: string, text: string): Promise<void> {
   await openFile(page, path);
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.evaluate((pasted) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", pasted);

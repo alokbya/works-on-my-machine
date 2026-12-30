@@ -1,6 +1,6 @@
 // Build Mule: every push, what it did with it, and the complete log.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { copyText } from "../shared/clipboard.ts";
 import { type MenuItem, useContextMenu } from "../shared/context-menu.ts";
 import { useGameState } from "../shared/hooks.ts";
@@ -44,7 +44,9 @@ const logItem = ({ log }: MuleBuild): MenuItem => ({ label: "Copy the log", disa
 export function BuildMule() {
   const [{ builds, refs }] = useTools();
   const menu = useContextMenu();
-  const [chosen, setChosen] = useState<number | null>(null);
+  const target = useGameState(state => state.computer.showBuild);
+  const [chosen, setChosen] = useState<number | null>(target ?? null);
+  useEffect(() => { if (target !== undefined) setChosen(target); }, [target]);
   const newest = [...builds].reverse();
   // Follows the newest build until the player picks another one.
   const build = builds.find(({ number }) => number === chosen) ?? newest[0];

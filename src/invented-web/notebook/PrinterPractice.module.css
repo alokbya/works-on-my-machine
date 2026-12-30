@@ -1,0 +1,67 @@
+.practice {
+  margin: auto;
+  width: min(690px, 94%);
+  color: #283933;
+  background: #fff9e9;
+  max-height: 90%;
+  overflow: auto;
+  box-shadow: 0 16px 34px #16342f77;
+  font:
+    16px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+.practice header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #783b34;
+  color: white;
+  padding: 10px 22px;
+  gap: 10px;
+}
+.practice h2 {
+  font: 30px Georgia;
+  margin: 0;
+}
+.body {
+  padding: 22px 30px;
+}
+.practice form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.practice input,
+.practice button {
+  padding: 7px 12px;
+  font: inherit;
+  border: 1px solid #bca680;
+  border-radius: 4px;
+  max-width: 100%;
+}
+.practice button {
+  color: #fff;
+  background: #24564b;
+  cursor: pointer;
+  margin: 2px;
+  font-size: 14px;
+}
+.practice button:disabled {
+  opacity: 0.5;
+}
+.queue {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.queue span {
+  background: #e4e0c9;
+  padding: 5px 8px;
+}
+.queue span[data-wrong="true"] {
+  background: #f3c479;
+  outline: 2px solid #844d18;
+}

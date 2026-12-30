@@ -4,7 +4,7 @@
 // talk, and a reload continues it.
 
 import type { PersonId } from "../shared/people.ts";
-import { hasCrashed } from "../shared/state.ts";
+import { hasCrashed, subject } from "../shared/state.ts";
 import type { StoryMinutes } from "../shared/time.ts";
 import { commandInPerson } from "./commands.ts";
 import { clueInPerson, closeQuestion, hasFreshClue, planClue } from "./messages.ts";
@@ -44,7 +44,7 @@ function begin(desk: Desk, kind: Talk["kind"], person: PersonId, says: readonly 
   const { lines, until } = speak(desk, says, now(desk));
   const readyAt = choices.length > 0 ? until : until + wait(desk, GOODBYE);
   change(desk, {
-    talk: { kind, person, place: desk.game.getState().player.place, away: false, lines, choices, readyAt, next },
+    talk: { kind, person, topic: person==="marcus" ? subject(desk.game.getState()) : undefined, place: desk.game.getState().player.place, away: false, lines, choices, readyAt, next },
     talkedAt: { ...desk.own.getState().talkedAt, [person]: now(desk) },
   });
 }
@@ -161,7 +161,7 @@ export function onApproached(desk: Desk, person: PersonId): void {
 function beginWalkUp(desk: Desk, person: PersonId): void {
   const { game, own } = desk;
   const last = own.getState().talkedAt[person];
-  const mission = openMission(desk);
+  const mission = subject(game.getState());
   const helps = person === "marcus" && mission !== undefined && needsHelp(game.getState().missions[mission]);
   if (last !== undefined && now(desk) < last + BETWEEN_TALKS && !helps) {
     begin(desk, "walk-up", person, [pickText(desk, `busy-${person}`, words.busy[person])], [], null);
@@ -198,6 +198,9 @@ function choicesFor(desk: Desk, person: PersonId, helps: boolean): Choice[] {
         { text: "What are you changing today?", opinion: 0, answer: mission === "mission-3" ? words.samWorkMission3 : words.samWork },
         friendly(words.samTalks),
         words.samGoodbye,
+        ...(!own.getState().invitedAt && now(desk)<16*60+15 && game.getState().story.stage==="work" ? [{
+          text: "Stop by my desk later?", opinion: 0, answer: "Sure. If I can get away, I’ll come find you.", invite: true as const
+        }] : []),
       ];
     case "diane": {
       const crash = hasCrashed(game.getState()) ? [crashChoice] : [];
@@ -224,6 +227,7 @@ export function choose(desk: Desk, index: number): boolean {
     return false;
   }
   const { person, kind } = talk;
+  if (choice.invite) change(desk,{invitedAt: at + 6});
   const said: Line = { who: "player", text: fill(desk, choice.text), at };
   const round = choice.stuck ? null : talk.next;
   const says = choice.stuck && person === "marcus" ? marcusHelps(desk) : choice.command ? [commandInPerson(desk)] : [choice.answer];

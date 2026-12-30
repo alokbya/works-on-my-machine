@@ -46,3 +46,7 @@ Every other folder. The rules that decide which stage comes next are in `src/cor
 - The final score counts the missions in `game.missions`. A day with one written mission gives all 60 points for its ticket.
 - Keys: Space or Enter goes on, 1 to 3 choose, and H asks about going home while the player looks around the room. Office must not use H, and no other folder may listen to keys while `STAGES[stage].free` is false.
 - "Start a new day" on the score presses the button with the same name in the page's frame (`src/app/Shell.tsx`), because folders have no event for it. The browser check fails if that button is renamed.
+
+## Building pass and keepsake
+
+`panels/Signature.tsx` opens the optional `BuildingPass`. A draft lives in the saved desk, which lets the clock hold survive a reload. Applying the appearance returns to the ordinary form. The existing signature event commits any opt-in preference in the app. `ScoreScreen` reads the portrait, selected props, strip and saved printer example after review. Leave score computation independent of those fields.

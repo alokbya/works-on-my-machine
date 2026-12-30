@@ -53,6 +53,7 @@ export interface Line {
 
 /** Someone talks to the player in person: at the player's desk ("visit"), or after the player walked up to them. */
 export interface Talk {
+  readonly topic?: MissionId;
   readonly kind: "visit" | "walk-up";
   readonly person: PersonId;
   /** Where the player was when it began. */
@@ -138,6 +139,8 @@ export interface PeopleState {
   readonly question: { readonly message: string; readonly comesAt: StoryMinutes; readonly excused?: boolean; readonly mission?: MissionId } | null;
   /** The player said "nearly done" about this mission. */
   readonly promise: MissionId | null;
+  readonly report?: { number: number; mission: MissionId; until: number } | null;
+  readonly invitedAt?: number | null;
   /** When the player first saw the problem of the open mission. */
   readonly problemSeenAt: StoryMinutes | null;
 
@@ -179,7 +182,7 @@ export interface PeopleState {
    * The talk with the rubber duck, and what the player still has to put into words. Null while nobody talks to it.
    * Days from an earlier version do not have this, or `work`.
    */
-  readonly duck?: { readonly lines: readonly DuckLine[]; readonly questions: readonly string[] } | null;
+  readonly duck?: { readonly topic?: MissionId; readonly lines: readonly DuckLine[]; readonly questions: readonly string[] } | null;
   readonly work?: Work;
 
   /** Trips to the coffee machine that are still to come or going on. */
@@ -201,6 +204,8 @@ export function newPeopleState(): PeopleState {
     dianeHeardAt: null,
     question: null,
     promise: null,
+    report: null,
+    invitedAt: null,
     problemSeenAt: null,
     visit: null,
     talk: null,

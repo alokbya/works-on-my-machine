@@ -1,6 +1,7 @@
 // How each event changes the shared state. A rule returns null when its event is not possible right now.
 
 import { canReview, type CoworkerRequestProgress, MOST_REMARKS } from "../shared/coworker-requests.ts";
+import { atDesk, followDesk } from "./desk.ts";
 import type { GameEvent, GameEventOf, GameEventType } from "../shared/events.ts";
 import { canCloseEarly, HINTS_PER_MISSION, type MissionId, type MissionProgress } from "../shared/missions.ts";
 import type { PersonPlace, Whereabouts } from "../shared/office.ts";
@@ -81,6 +82,7 @@ const lookAtMonitor = (state: GameState): GameState =>
   state.computer.power?.phase === "ready" ? setPower(state, null) : moveCrash(state, "ready", "over") ?? state;
 
 const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
+  "desk/acted": (state, event) => atDesk(state, event.action),
   "clock/paused": (state) => state.clock.paused ? null : { ...state, clock: { ...state.clock, paused: true } },
   "clock/resumed": (state) => state.clock.paused ? { ...state, clock: { ...state.clock, paused: false } } : null,
   "clock/minute-passed": changesNothing,
@@ -95,7 +97,7 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     return { ...next, computer: { ...next.computer, openTool: "mail" } };
   },
   "story/signature-created": (state, { name, fullName = name, pronouns }) => {
-    if (state.story.stage !== "signature") {
+    if (state.story.stage !== "signature" || state.desk.passDraft) {
       return null;
     }
     const next = enterStage(state, "first-standup");
@@ -266,8 +268,8 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
     people: { ...state.people, opinion: Math.min(100, Math.max(0, state.people.opinion + by)) },
   }),
 
-  "computer/tool-opened": (state, { tool }) => canUseComputer(state)
-    ? { ...state, computer: { ...state.computer, openTool: tool } }
+  "computer/tool-opened": (state, { tool, number }) => canUseComputer(state)
+    ? { ...state, computer: { ...state.computer, openTool: tool, showBuild: number } }
     : null,
   "computer/tool-closed": (state) => isFree(state) && state.computer.openTool
     ? { ...state, computer: { ...state.computer, openTool: null } }
@@ -345,5 +347,6 @@ const rules: { readonly [Type in GameEventType]: Rule<Type> } = {
 /** The state after the event, or null if the event is not possible right now. */
 export function applyEvent(state: GameState, event: GameEvent): GameState | null {
   const rule = rules[event.type] as Rule<GameEventType>;
-  return rule(state, event);
+  const next = rule(state, event);
+  return next && followDesk(next, event);
 }

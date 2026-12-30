@@ -30,6 +30,7 @@ function Status({ of }: { readonly of: MissionProgress }) {
 
 function Ticket({ id, stay }: { readonly id: MissionId; readonly stay: () => void }) {
   const game = useGame();
+  const topic = useGameState(state=>state.desk.focus);
   const { ticket } = game.missions[id]!;
   const progress = useGameState((state) => state.missions[id]);
   const player = useGameState((state) => state.player);
@@ -57,6 +58,8 @@ function Ticket({ id, stay }: { readonly id: MissionId; readonly stay: () => voi
           <div><dt>Assigned to</dt><dd>{player.fullName}</dd></div>
         </dl>
       </header>
+      {progress.status==="open" && <button type="button" aria-pressed={topic===id}
+        onClick={()=>game.send({type:"desk/acted",action:{type:"focus",id: topic===id ? null : id}})}>About this ticket</button>}
       <div className={styles.text}>
         <Markdown
           urlTransform={(url) => url}

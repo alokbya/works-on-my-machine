@@ -8,7 +8,7 @@ import { PEOPLE, type PersonId } from "../../shared/people.ts";
 import type { GameState } from "../../shared/state.ts";
 import { Controls } from "../controls.ts";
 import type { Hud, Prompt } from "../hud.ts";
-import { DESK, cubicleOf, direction, distance, DUCK, EYES, insideCubicle, KITCHEN, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "../layout.ts";
+import { BOARD, PRINTER, DESK, cubicleOf, direction, distance, DUCK, EYES, insideCubicle, KITCHEN, type Point, type Pose, STAND_UP, START, turnBetween, VISITOR } from "../layout.ts";
 import { monitorView, type View } from "../monitor-view.ts";
 import { approach, atDuck, atMonitor, coffeeStep, hasAttention, isFree, look, type Own, HEADPHONES_LABEL, rememberPose, sitDown, standUp, takeOut, useCoffeeMachine, useHeadphones, walkedTo } from "../player.ts";
 import type { Walker } from "../walker.ts";
@@ -64,7 +64,7 @@ interface Options {
   readonly onDesk: Readonly<Record<OnDesk, () => Object3D | null>>;
 }
 
-type OnDesk = "notebook" | "duck" | "headphones";
+type OnDesk = "notebook" | "duck" | "headphones" | "objects";
 type Mode = "monitor" | "duck" | "seat" | "feet";
 
 export class PlayerRig {
@@ -110,7 +110,7 @@ export class PlayerRig {
     document.addEventListener("visibilitychange", () => document.hidden && this.#save(), { capture: true, signal: this.#stop.signal });
     surface.addEventListener("pointermove", ({ offsetX, offsetY }) => {
       const { player } = game.getState();
-      const canClick = !this.#controls.mouseCaught && isFree(game.getState()) && player.place === "desk" && !player.holding;
+      const canClick = !this.#controls.mouseCaught && isFree(game.getState()) && !game.getState().desk.section && player.place === "desk" && !player.holding;
       surface.style.cursor = canClick && this.#onDeskAt(offsetX, offsetY) ? "pointer" : "";
     }, { signal: this.#stop.signal });
   }
@@ -174,7 +174,8 @@ export class PlayerRig {
     const { surface, camera, onDesk } = this.#options;
     pointer.set((x / surface.clientWidth) * 2 - 1, 1 - (y / surface.clientHeight) * 2);
     this.#raycaster.setFromCamera(pointer, camera as Camera);
-    return (["duck", "notebook", "headphones"] as const).find((item) => {
+    return (["duck", "notebook", "headphones", "objects"] as const).find((item) => {
+      if (item==="objects" && atMonitor(this.#options.game.getState())) return false;
       const thing = onDesk[item]();
       if (item === "headphones") {
         // Most of them is a gap, and the stand under it takes them back.
@@ -187,12 +188,23 @@ export class PlayerRig {
   #click(at: { x: number; y: number } | null): "catch-mouse" | "done" {
     const { game, hud, surface, camera } = this.#options;
     const state = game.getState();
-    if (!isFree(state) || state.clock.paused || state.player.holding || this.#greeted) {
+    if (!isFree(state) || state.clock.paused || state.desk.section || state.player.holding || this.#greeted) {
       return "done";
     }
     if (state.player.place === "desk") {
       // With a caught mouse, the player aims with the dot in the middle.
       const item = this.#onDeskAt(at?.x ?? surface.clientWidth / 2, at?.y ?? surface.clientHeight / 2);
+      if (item==="objects") {
+        const object = this.#options.onDesk.objects();
+        const point = object && this.#raycaster.intersectObject(object,true)[0]?.point;
+        if (point && Math.hypot(point.x-seat.x,point.z-seat.z) < 1.8) {
+          const dx = point.x-seat.x;
+          const section = point.y < DESK.height ? "box" : dx < -.49 ? "lamp" : dx < 0 ? "picture" :
+            point.z > seat.z-.8 ? "build" : dx > .537 ? "plant" : dx > .43 ? "mug" : "notes";
+          game.send({type:"desk/acted",action:{type:"view",section}});
+        }
+        return "done";
+      }
       if (item) {
         return (item === "headphones" ? useHeadphones(game) : takeOut(game, item)) ? "done" : "catch-mouse";
       }
@@ -302,7 +314,7 @@ export class PlayerRig {
   #ownView(): View {
     const { x, z, yaw, pitch, seat: sitting } = this.pose;
     const bob = reduceMotion.matches ? 0 : Math.sin(this.#bob * 3.7) * 0.016;
-    return { x, z, yaw, pitch, y: sitting ? EYES.sitting : EYES.standing + bob, fov: ROOM_FOV };
+    return { x, z, yaw, pitch, y: sitting ? EYES.sitting : EYES.standing + bob, fov: sitting==="desk" ? Math.min(105, Math.max(ROOM_FOV, MathUtils.radToDeg(2*Math.atan(1.05 / this.#options.camera.aspect)))) : ROOM_FOV };
   }
 
   #aimCamera(view: View, seconds: number): void {
@@ -407,6 +419,7 @@ export class PlayerRig {
     if (this.pose.seat === "desk") {
       return state.people.visitor?.arrived ? [] : [
         { key: "E", label: "Look at the monitor", run: () => look(game, "monitor") },
+        { key: "B", label: "My desk", run: () => game.send({type:"desk/acted",action:{type:"view",section:"desk"}}) },
         { key: "N", label: "Open the notebook", run: () => takeOut(game, "notebook") },
         { key: "T", label: "Talk to the duck", run: () => takeOut(game, "duck") },
         { key: "H", label: HEADPHONES_LABEL[state.player.headphones ? "on" : "off"], run: () => useHeadphones(game) },
@@ -422,6 +435,8 @@ export class PlayerRig {
     }
 
     const options: { readonly target: Point; readonly reach: number; readonly prompt: Prompt }[] = [
+      { target: PRINTER, reach: 1.85, prompt: {key:"E",label:"Check the printer",run:()=>game.send({type:"desk/acted",action:{type:"view",section:"printer"}})} },
+      { target: BOARD, reach: 2.4, prompt: {key:"E",label:"Read the team board",run:()=>game.send({type:"desk/acted",action:{type:"view",section:"board"}})} },
       { target: seat, reach: 1.5, prompt: { key: "E", label: "Sit down at your desk", run: () => sitDown(game, own, "desk") } },
       { target: { x: STAND_UP["bathroom-stall"].x, z: 14.9 }, reach: 1.9, prompt: { key: "E", label: "Sit down", run: () => sitDown(game, own, "bathroom-stall") } },
     ];

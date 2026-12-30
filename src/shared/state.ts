@@ -1,5 +1,6 @@
 // The state that every folder may read. Only events change it. It is saved with the game, so it holds plain data only.
 
+import { newDesk, type DeskState } from "./desk.ts";
 import type { CommitId, ToolId } from "./computer.ts";
 import type { CoworkerRequestProgress } from "./coworker-requests.ts";
 import { FIRST_MISSIONS, MISSION_IDS, type MissionId, type MissionProgress } from "./missions.ts";
@@ -25,6 +26,7 @@ export interface Power {
 }
 
 export interface GameState {
+  readonly desk: DeskState;
   readonly clock: {
     readonly day: Day;
     readonly minutes: StoryMinutes;
@@ -68,6 +70,7 @@ export interface GameState {
   };
   readonly computer: {
     readonly openTool: ToolId | null;
+    readonly showBuild?: number;
     readonly browserAddress: string;
     /** The commit that the test site runs. */
     readonly deployed: CommitId | null;
@@ -119,6 +122,7 @@ export const NO_COFFEE: GameState["player"]["coffee"] = { cups: 0, helpsUntil: 0
  */
 export function newGameState(today: readonly MissionId[] = FIRST_MISSIONS, crashAt?: StoryMinutes, coworkerRequests: readonly string[] = []): GameState {
   return {
+    desk: newDesk(),
     clock: { day: "tuesday", minutes: WORKDAY_START, paused: false },
     story: { stage: "commute", introduction: null, stayedLate: false, update: null, score: null },
     player: { name: "", fullName: "", pronouns: THEY, place: "outside", view: "room", holding: null, coffee: NO_COFFEE },
@@ -189,4 +193,9 @@ export function canLeaveOffice(state: GameState): boolean {
     default:
       return false;
   }
+}
+
+export function subject(state: GameState): MissionId | undefined {
+  const id = state.desk.focus;
+  return id && state.missions[id].status === "open" ? id : currentMission(state);
 }

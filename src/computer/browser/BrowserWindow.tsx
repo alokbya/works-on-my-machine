@@ -8,6 +8,7 @@ import { BROWSER_HOME, LOCAL_SITE, REQUESTS_SITE, TEST_SITE } from "../../shared
 import type { ComputerState } from "../state.ts";
 import { BankSite, type Site } from "./BankSite.tsx";
 import styles from "./Browser.module.css";
+import { useHistoryButtons } from "./useHistoryButtons.ts";
 
 const BANK_SITES: readonly Site[] = [TEST_SITE, LOCAL_SITE];
 
@@ -52,6 +53,10 @@ export function BrowserWindow() {
   const menu = useContextMenu();
   const canGoBack = browser.at > 0;
   const canGoForward = browser.at < browser.history.length - 1;
+  useHistoryButtons(
+    () => { if (canGoBack) step(-1); },
+    () => { if (canGoForward) step(1); },
+  );
   const reload = () => setVisit(visit + 1);
   const pageItems: readonly MenuItem[] = [
     { label: "Back", disabled: !canGoBack, run: () => step(-1) },

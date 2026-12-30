@@ -1,12 +1,13 @@
 // Rowkeeper: the bank's real SQLite database. Browse the tables, and run any SQL.
 
-import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { copyText } from "../shared/clipboard.ts";
 import type { QueryResult } from "../shared/computer.ts";
 import { useContextMenu } from "../shared/context-menu.ts";
 import { useGame } from "../shared/hooks.ts";
 import styles from "./Rowkeeper.module.css";
 import { useTools } from "./tools.ts";
+
 
 const MOST_ROWS = 500;
 
@@ -67,6 +68,7 @@ export function Rowkeeper() {
   const [restoring, setRestoring] = useState(false);
   const { service } = tools.database;
   const menu = useContextMenu();
+  const editor = useRef<HTMLTextAreaElement>(null);
 
   const readTables = useCallback(async () => {
     const { rows } = await service.query("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
@@ -115,7 +117,14 @@ export function Rowkeeper() {
 
   const wholeTable = tables.find(({ name }) => everythingIn(name) === sql.trim())?.name ?? null;
   const canRun = ready && !running && sql.trim() !== "";
-  const runWritten = () => void run(sql, wholeTable);
+  /** Runs the highlighted text, or everything in the editor if nothing is highlighted. */
+  const runWritten = () => {
+    const box = editor.current;
+    const selected = box?.value.slice(box.selectionStart, box.selectionEnd) ?? "";
+    const statement = selected.trim() ? selected : sql;
+    const from = tables.find(({ name }) => everythingIn(name) === statement.trim())?.name ?? null;
+    void run(statement, from);
+  };
   /** Shows a table. Its query is an example to start from, so it never replaces one that the player wrote. */
   const open = (name: string) => {
     if (!sql.trim() || wholeTable) {
@@ -130,9 +139,11 @@ export function Rowkeeper() {
     setAnswer({ kind: "done", text: "Your copy of the database is as it was this morning." });
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (event.key === "F8") {
       event.preventDefault();
-      runWritten();
+      if (canRun) {
+        runWritten();
+      }
     }
   };
 
@@ -169,17 +180,18 @@ export function Rowkeeper() {
       </nav>
       <div className={styles.query}>
         <textarea
+          ref={editor}
           aria-label="SQL"
           spellCheck={false}
           placeholder="SELECT …"
           value={sql}
           onChange={(event) => tools.updateRowkeeper({ sql: event.target.value, table })}
           onKeyDown={onKeyDown}
-          onContextMenu={(event) => menu.open(event, [{ label: "Run the query", keys: "Ctrl+Enter", disabled: !canRun, run: runWritten }])}
+          onContextMenu={(event) => menu.open(event, [{ label: "Run the query", keys: "F8", disabled: !canRun, run: runWritten }])}
         />
         <div className={styles.actions}>
-          <button type="button" disabled={!canRun} onClick={runWritten}>Run query</button>
-          <span>Ctrl+Enter</span>
+          <button type="button" disabled={!canRun} onMouseDown={(event) => event.preventDefault()} onClick={runWritten}>Run query</button>
+          <span>F8</span>
           <p role="status">
             {running ? "Running…" : answer?.kind === "rows"
               ? `${table ?? "Your query"}: ${answer.result.rows.length} row${answer.result.rows.length === 1 ? "" : "s"}${answer.result.rows.length > MOST_ROWS ? `, showing the first ${MOST_ROWS}` : ""}`
